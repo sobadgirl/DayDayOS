@@ -12,12 +12,6 @@
 
 ---
 
-<p align="center">
-  <img src="assets/screenshots/01-hero-immersive.png" alt="DayDayOS 沉浸式三栏工作模式：左侧目录树、中间所见即所得实时文档编辑与批注、右侧 BOT 对话协作" width="100%" />
-  <br />
-  <sub>▲ 沉浸式工作模式：屏蔽多余界面杂音，专注内容创作 —— 左目录树 · 中 Notion 般所见即所得编辑与批注 · 右侧 AI 协作对话</sub>
-</p>
-
 ## DayDayOS 是什么？
 
 **DayDayOS** 是为 **Hermes Agent** 打造的日常工作客户端（以 Hermes 插件形式安装，打开浏览器即可使用），直连本机或远程 Hermes 后端。它的核心不是堆叠功能，而是**大幅降低 Hermes 的上手门槛，并专门针对每天高频使用场景做了大量体验优化**——不用反复折腾终端命令或手改配置文件，打开就能顺手用起来：
@@ -77,10 +71,23 @@
 - **沉浸式三栏工作区**：左侧目录树 + 中间阅读/实时编辑 + 右侧对话并行展开，栏宽可自由拖动；看到某份文档可以直接点 **加入对话**，自动把文件引用追加到右侧草稿中继续讨论。
 - **全高响应自适应**：针对笔记本屏幕与窄窗口优化，宽屏三栏并列，窄屏切换目录 / 文件 / 聊天而不丢失编辑草稿或阅读位置。
 
-| 项目管理清单 | 项目主页与成员分配 |
-| :---: | :---: |
-| <img src="assets/screenshots/06-projects-directory.jpg" alt="DayDayOS 项目管理清单" /> | <img src="assets/screenshots/06-project-overview.jpg" alt="DayDayOS 项目主页与成员分配" /> |
-| <sub>集中管理所有项目、负责人与目录，一键固定到「快速访问」</sub> | <sub>直观查看成员分工、对话与 Tokens 用量，一键「继续上次对话」或进入沉浸工作</sub> |
+<p align="center">
+  <img src="assets/screenshots/06-projects-directory.jpg" alt="DayDayOS 项目管理清单" width="100%" />
+  <br />
+  <sub>▲ 项目清单：集中管理所有项目、负责人与目录，一键固定到左侧「快速访问」</sub>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/06-project-overview.jpg" alt="DayDayOS 项目主页与成员分配" width="100%" />
+  <br />
+  <sub>▲ 项目主页与成员分配：直观查看成员分工、对话与 Tokens 用量，一键「继续上次对话」或进入沉浸工作</sub>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/01-hero-immersive.png" alt="DayDayOS 沉浸式三栏工作模式：左侧目录树、中间所见即所得实时文档编辑与批注、右侧 BOT 对话协作" width="100%" />
+  <br />
+  <sub>▲ 沉浸式工作模式：屏蔽多余界面杂音，专注内容创作 —— 左目录树 · 中 Notion 般所见即所得编辑与批注 · 右侧 AI 协作对话</sub>
+</p>
 
 ---
 
