@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-11-18T05:51:06.459904+00:00",
+  "layer": "CONTRACT",
+  "nativeCommit": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19",
+  "files": [
+    {
+      "path": "/Users/bin.chen/GitHub/hermes-team/hermes-lite/src/services/gateway/domain-api.ts",
+      "sha256": "baaba5ae87aa07936d086aac304ce6373967c1b99ee1fb92132118e5fb49b672"
+    },
+    {
+      "path": "/Users/bin.chen/GitHub/hermes-team/hermes-lite/src/app/App.tsx",
+      "sha256": "9c3702639ec1913b4ba7857e0058c68d4ff68fb958fd4a2d199c0fa548168716"
+    },
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/hermes_cli/web_routers/files.py",
+      "sha256": "04f266578abb10e5425199f0ca49bc499373849e4b6b7efcf155bdc1aad323aa"
+    }
+  ],
+  "findings": [
+    "默认工作目录来自 GET /api/fs/default-cwd?profile=BOT，原生按 profile 返回目录。",
+    "App.startHomeChat 在未指定 cwd/project.primaryPath 时重新请求该 BOT 的原生目录，再创建原生 session。",
+    "项目只提供原生主目录，不建立另一个项目-会话持久化关系；已有 Hermes 归属投影继续为真源。"
+  ],
+  "boundary": "源码契约核对；没有发送消息、创建会话或验证实际写入。"
+}

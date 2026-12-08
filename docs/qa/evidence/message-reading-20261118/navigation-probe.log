@@ -1,0 +1,27 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx tests/App.file-reference.test.tsx tests/message-reading-scroll.test.tsx tests/user-message-reading.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/message-reading-20261118/navigation-probe.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/user-message-reading.test.tsx (13 tests) 493ms
+ ✓ tests/message-reading-scroll.test.tsx (15 tests) 1074ms
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":5,"count":0,"editing":false},{"event":"subscribe","id":5,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":5,"count":1,"editing":false},{"event":"after-update","id":5,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+ ✓ tests/App.file-reference.test.tsx (10 tests) 2134ms
+   ✓ App opened file to native conversation draft (10)
+     ✓ checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 644ms
+ ✓ tests/App.navigation.test.tsx (48 tests) 4670ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 483ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 362ms
+
+ Test Files  4 passed (4)
+      Tests  86 passed (86)
+   Start at  01:39:38
+   Duration  6.86s (tests 53%, environment 22%, import 17%, transform 8%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/message-reading-20261118/navigation-probe.json

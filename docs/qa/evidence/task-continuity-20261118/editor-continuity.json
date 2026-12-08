@@ -1,0 +1,515 @@
+{
+  "beforeSelection": [
+    6370,
+    6370
+  ],
+  "afterSelection": [
+    6379,
+    6379
+  ],
+  "insertedExactlyAtOriginalSelection": true,
+  "states": [
+    {
+      "label": "editor caret near end 1280",
+      "viewport": [
+        1280,
+        800
+      ],
+      "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+      "overflow": false,
+      "workspaces": [
+        {
+          "class": "wl-workspace conversation-workspace",
+          "compact": "false",
+          "rect": {
+            "x": 243.1953125,
+            "y": 45,
+            "width": 1036.8046875,
+            "height": 755
+          }
+        }
+      ],
+      "panes": [
+        {
+          "pane": "chat",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 243.1953125,
+            "y": 45,
+            "width": 393.984375,
+            "height": 755
+          }
+        },
+        {
+          "pane": "files",
+          "visible": true,
+          "collapsed": "true",
+          "rect": {
+            "x": 637.1796875,
+            "y": 45,
+            "width": 40,
+            "height": 755
+          }
+        },
+        {
+          "pane": "editor",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 677.1796875,
+            "y": 45,
+            "width": 602.8203125,
+            "height": 755
+          }
+        }
+      ],
+      "chat": {
+        "rect": {
+          "x": 243.1953125,
+          "y": 217.890625,
+          "width": 392.984375,
+          "height": 385.015625
+        },
+        "top": 431.5,
+        "all": 1723,
+        "first": [
+          {
+            "tag": "BUTTON",
+            "line": null,
+            "text": "完整消息收起",
+            "offset": 1.15625
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+            "offset": 40.15625
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+            "offset": 158.421875
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "--- Attached Context ---",
+            "offset": 232.5
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+            "offset": 262.390625
+          }
+        ]
+      },
+      "file": null,
+      "expanded": [
+        "true"
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+      "editor": {
+        "visible": true,
+        "length": 6371,
+        "selection": [
+          6370,
+          6370,
+          "none"
+        ],
+        "top": 5910.5,
+        "rect": {
+          "x": 678.1796875,
+          "y": 151,
+          "width": 601.8203125,
+          "height": 649
+        },
+        "end": "和会话的归属保持不变。\n\n这是 TC-36 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。\n\n```text\nSOURCE_TC_36: 专用源码行，用于核对换行后的阅读位置。\n```\n\n## 编辑定位终点\n\nEDIT_CONTINUITY_END：这行用于未保存草稿和光标可见性检查。\n"
+      },
+      "focus": {
+        "tag": "TEXTAREA",
+        "label": "编辑文件 /private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+        "hidden": false
+      }
+    },
+    {
+      "label": "editor direct resize 1024",
+      "viewport": [
+        1024,
+        640
+      ],
+      "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+      "overflow": false,
+      "workspaces": [
+        {
+          "class": "wl-workspace conversation-workspace",
+          "compact": "true",
+          "rect": {
+            "x": 220,
+            "y": 45,
+            "width": 804,
+            "height": 595
+          }
+        }
+      ],
+      "panes": [
+        {
+          "pane": "chat",
+          "visible": false,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "pane": "files",
+          "visible": false,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "pane": "editor",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 220,
+            "y": 96,
+            "width": 804,
+            "height": 544
+          }
+        }
+      ],
+      "chat": null,
+      "file": null,
+      "expanded": [
+        "true"
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+      "editor": {
+        "visible": true,
+        "length": 6371,
+        "selection": [
+          6370,
+          6370,
+          "none"
+        ],
+        "top": 6124.5,
+        "rect": {
+          "x": 220,
+          "y": 205,
+          "width": 804,
+          "height": 435
+        },
+        "end": "和会话的归属保持不变。\n\n这是 TC-36 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。\n\n```text\nSOURCE_TC_36: 专用源码行，用于核对换行后的阅读位置。\n```\n\n## 编辑定位终点\n\nEDIT_CONTINUITY_END：这行用于未保存草稿和光标可见性检查。\n"
+      },
+      "focus": {
+        "tag": "TEXTAREA",
+        "label": "编辑文件 /private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+        "hidden": false
+      }
+    },
+    {
+      "label": "editor direct resize 390 before typing",
+      "viewport": [
+        390,
+        844
+      ],
+      "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+      "overflow": false,
+      "workspaces": [
+        {
+          "class": "wl-workspace conversation-workspace",
+          "compact": "true",
+          "rect": {
+            "x": 0,
+            "y": 93,
+            "width": 390,
+            "height": 751
+          }
+        }
+      ],
+      "panes": [
+        {
+          "pane": "chat",
+          "visible": false,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "pane": "files",
+          "visible": false,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "pane": "editor",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 148,
+            "width": 390,
+            "height": 696
+          }
+        }
+      ],
+      "chat": null,
+      "file": null,
+      "expanded": [
+        "true"
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+      "editor": {
+        "visible": true,
+        "length": 6371,
+        "selection": [
+          6370,
+          6370,
+          "none"
+        ],
+        "top": 7505,
+        "rect": {
+          "x": 0,
+          "y": 304,
+          "width": 390,
+          "height": 540
+        },
+        "end": "和会话的归属保持不变。\n\n这是 TC-36 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。\n\n```text\nSOURCE_TC_36: 专用源码行，用于核对换行后的阅读位置。\n```\n\n## 编辑定位终点\n\nEDIT_CONTINUITY_END：这行用于未保存草稿和光标可见性检查。\n"
+      },
+      "focus": {
+        "tag": "TEXTAREA",
+        "label": "编辑文件 /private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+        "hidden": false
+      }
+    },
+    {
+      "label": "editor 390 continues at original caret",
+      "viewport": [
+        390,
+        844
+      ],
+      "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+      "overflow": false,
+      "workspaces": [
+        {
+          "class": "wl-workspace conversation-workspace",
+          "compact": "true",
+          "rect": {
+            "x": 0,
+            "y": 93,
+            "width": 390,
+            "height": 751
+          }
+        }
+      ],
+      "panes": [
+        {
+          "pane": "chat",
+          "visible": false,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "pane": "files",
+          "visible": false,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        },
+        {
+          "pane": "editor",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 0,
+            "y": 148,
+            "width": 390,
+            "height": 696
+          }
+        }
+      ],
+      "chat": null,
+      "file": null,
+      "expanded": [
+        "true"
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+      "editor": {
+        "visible": true,
+        "length": 6380,
+        "selection": [
+          6379,
+          6379,
+          "none"
+        ],
+        "top": 7505,
+        "rect": {
+          "x": 0,
+          "y": 304,
+          "width": 390,
+          "height": 540
+        },
+        "end": "变。\n\n这是 TC-36 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。\n\n```text\nSOURCE_TC_36: 专用源码行，用于核对换行后的阅读位置。\n```\n\n## 编辑定位终点\n\nEDIT_CONTINUITY_END：这行用于未保存草稿和光标可见性检查。【TC未保存续写】\n"
+      },
+      "focus": {
+        "tag": "TEXTAREA",
+        "label": "编辑文件 /private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+        "hidden": false
+      }
+    },
+    {
+      "label": "editor return short laptop 1280x720",
+      "viewport": [
+        1280,
+        720
+      ],
+      "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+      "overflow": false,
+      "workspaces": [
+        {
+          "class": "wl-workspace conversation-workspace",
+          "compact": "false",
+          "rect": {
+            "x": 243.1953125,
+            "y": 45,
+            "width": 1036.8046875,
+            "height": 675
+          }
+        }
+      ],
+      "panes": [
+        {
+          "pane": "chat",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 243.1953125,
+            "y": 45,
+            "width": 393.984375,
+            "height": 675
+          }
+        },
+        {
+          "pane": "files",
+          "visible": true,
+          "collapsed": "true",
+          "rect": {
+            "x": 637.1796875,
+            "y": 45,
+            "width": 40,
+            "height": 675
+          }
+        },
+        {
+          "pane": "editor",
+          "visible": true,
+          "collapsed": "false",
+          "rect": {
+            "x": 677.1796875,
+            "y": 45,
+            "width": 602.8203125,
+            "height": 675
+          }
+        }
+      ],
+      "chat": {
+        "rect": {
+          "x": 243.1953125,
+          "y": 217.890625,
+          "width": 392.984375,
+          "height": 305.015625
+        },
+        "top": 431.5,
+        "all": 1723,
+        "first": [
+          {
+            "tag": "BUTTON",
+            "line": null,
+            "text": "完整消息收起",
+            "offset": 1.15625
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+            "offset": 40.15625
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+            "offset": 158.421875
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "--- Attached Context ---",
+            "offset": 232.5
+          },
+          {
+            "tag": "P",
+            "line": null,
+            "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+            "offset": 262.390625
+          }
+        ]
+      },
+      "file": null,
+      "expanded": [
+        "true"
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+      "editor": {
+        "visible": true,
+        "length": 6380,
+        "selection": [
+          6379,
+          6379,
+          "none"
+        ],
+        "top": 5966.5,
+        "rect": {
+          "x": 678.1796875,
+          "y": 151,
+          "width": 601.8203125,
+          "height": 569
+        },
+        "end": "变。\n\n这是 TC-36 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。\n\n```text\nSOURCE_TC_36: 专用源码行，用于核对换行后的阅读位置。\n```\n\n## 编辑定位终点\n\nEDIT_CONTINUITY_END：这行用于未保存草稿和光标可见性检查。【TC未保存续写】\n"
+      },
+      "focus": {
+        "tag": "TEXTAREA",
+        "label": "编辑文件 /private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+        "hidden": false
+      }
+    }
+  ]
+}

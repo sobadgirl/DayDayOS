@@ -1,0 +1,26 @@
+{
+  "at": "2026-11-17T15:24:31.749Z",
+  "deletedProfile": "lite-qa-20261117-final",
+  "receipt": {
+    "ok": true
+  },
+  "remainingNames": [
+    "default",
+    "assistant",
+    "content-ops",
+    "content-research",
+    "dev-designer",
+    "dev-engineer",
+    "dev-product-manager",
+    "diet-supervisor",
+    "fitness",
+    "goals",
+    "knowledge",
+    "partnermm",
+    "people",
+    "project",
+    "strategy",
+    "thinking"
+  ],
+  "deleted": true
+}

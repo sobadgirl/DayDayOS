@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-18T08:05:36.513Z",
+  "taskSpaceId": 14,
+  "page": "p1",
+  "qaDraftsClearedBeforeNavigation": [
+    "single default stored QA",
+    "group default QA",
+    "project default/p_ef62a678 assistant draft",
+    "directory default QA assistant draft"
+  ],
+  "sent": false,
+  "savedFile": false,
+  "renamed": false,
+  "finalDraft": "",
+  "finalTitle": "Hermes Lite 第8轮界面验收连接",
+  "viewport": [
+    1280,
+    800
+  ]
+}

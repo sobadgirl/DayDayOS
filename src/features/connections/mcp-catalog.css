@@ -1,0 +1,89 @@
+/* BOT 连接管理：参照 Claude Code /plugin 的“清单行 → 详情页”。 */
+.plugin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.plugin-search { display: flex; flex: 1 1 220px; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--mute); }
+.plugin-search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; font-size: 14px; color: var(--ink); background: transparent; }
+.plugin-search:focus-within { border-color: var(--line-2); }
+section > .plugin-search { flex: none; margin-bottom: 10px; }
+.plugin-filters { display: flex; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--raise); }
+.plugin-filters button { min-height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; color: var(--ink-2); background: transparent; }
+.plugin-filters button[aria-pressed="true"] { color: var(--accent); font-weight: 600; background: var(--panel); }
+.plugin-muted { margin: 8px 0 12px; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+.plugin-group + .plugin-group { margin-top: 18px; }
+.plugin-group > h3 { display: flex; gap: 6px; margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.plugin-group > h3 span { font-weight: 400; }
+.plugin-list { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.plugin-list > * + * { border-top: 1px solid var(--line); }
+.plugin-row { display: flex; align-items: center; min-width: 0; }
+.plugin-row > .plugin-switch, .plugin-row > .ghost-action { flex: none; margin-right: 12px; }
+.plugin-row-main { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 10px 12px; text-align: left; color: var(--ink); background: transparent; }
+button.plugin-row-main:hover { background: var(--hover); }
+.plugin-row-main > svg { flex: none; color: var(--faint); }
+.plugin-icon { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: var(--r); background: var(--raise); color: var(--ink-2); font-size: 14px; font-weight: 600; }
+.plugin-row-copy { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.plugin-row-copy strong { font-size: 14px; overflow-wrap: anywhere; }
+.plugin-row-copy small { overflow: hidden; color: var(--mute); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.plugin-tag { flex: none; padding: 3px 7px; border-radius: 5px; background: var(--raise); color: var(--ink-2); font-size: 12px; }
+.plugin-status { display: inline-flex; flex: none; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.plugin-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.plugin-status[data-tone="ok"], .plugin-status[data-tone="on"] { color: var(--ok); }
+.plugin-status[data-tone="ok"]::before, .plugin-status[data-tone="on"]::before { background: var(--ok); }
+.plugin-status[data-tone="bad"] { color: var(--bad); }
+.plugin-status[data-tone="bad"]::before { background: var(--bad); }
+.plugin-switch { position: relative; width: 34px; height: 20px; padding: 0; border-radius: 999px; background: var(--line-2); }
+.plugin-switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--panel); transition: left .15s; }
+.plugin-switch[aria-checked="true"] { background: var(--accent); }
+.plugin-switch[aria-checked="true"] span { left: 16px; }
+.plugin-switch:disabled { opacity: .5; }
+.plugin-detail { min-width: 0; outline: none; }
+.plugin-back { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 8px; padding: 0 8px 0 0; font-size: 13px; color: var(--ink-2); background: transparent; }
+.plugin-back:disabled { opacity: .5; }
+.plugin-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.plugin-detail-head > div { flex: 1; min-width: 0; }
+.plugin-detail-head h2 { margin: 0 0 2px; font-size: 18px; overflow-wrap: anywhere; }
+.plugin-detail-head .plugin-switch { flex: none; }
+.plugin-description { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.plugin-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0 0 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; }
+.plugin-facts dt { color: var(--mute); }
+.plugin-facts dd { margin: 0; overflow-wrap: anywhere; }
+.plugin-actions { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.plugin-actions > button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; min-height: 44px; padding: 11px 14px; text-align: left; border-radius: 0; color: var(--ink); background: transparent; }
+.plugin-actions > button + button { border-top: 1px solid var(--line); }
+.plugin-actions > button:hover:not(:disabled) { background: var(--hover); }
+.plugin-actions > button:disabled { opacity: .5; }
+.plugin-actions strong { min-width: 96px; font-size: 14px; }
+.plugin-actions small { color: var(--mute); font-size: 12px; }
+.plugin-actions .is-danger strong { color: var(--bad); }
+.plugin-tools h3 { margin: 0 0 8px; font-size: 14px; }
+.plugin-tools ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.plugin-tools li { display: grid; gap: 3px; padding: 9px 14px; font-size: 13px; overflow-wrap: anywhere; }
+.plugin-tools li + li { border-top: 1px solid var(--line); }
+.plugin-tools code { font-family: var(--mono); font-size: 12px; }
+.plugin-tools span { color: var(--mute); line-height: 1.6; }
+.plugin-expanded { padding: 4px 12px 12px 56px; }
+.connection-management-tabs > button span { margin-left: 6px; color: var(--faint); font-size: 12px; font-weight: 400; }
+.mcp-catalog-more { display: flex; justify-content: center; margin-top: 12px; }
+.mcp-catalog-form { margin: 14px 0; padding: 16px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); }
+.mcp-catalog-form h3 { margin: 0; font-size: 15px; }
+.mcp-catalog-form label > small { display: block; color: var(--ink-2); font-size: 12px; }
+.mcp-catalog-form input { font-family: inherit; }
+.mcp-catalog-install-details { margin: 10px 0; font-size: 13px; }
+.mcp-catalog-install-details summary { cursor: pointer; color: var(--ink-2); padding: 4px 0; }
+.mcp-catalog-install-details pre { max-height: 240px; margin: 8px 0; padding: 12px; overflow: auto; border-radius: 7px; background: var(--raise); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
+.mcp-catalog-install-details a { display: inline-flex; margin-right: 12px; color: var(--purple); }
+.mcp-catalog-diagnostics { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; margin: 12px 0; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); background: var(--warn-soft); font-size: 13px; }
+.mcp-catalog-success { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.connection-management-tabs { display: flex; flex: 0 0 auto; gap: 6px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
+.connection-management-tabs > button { min-width: 128px; min-height: 40px; padding: 9px 16px; border-radius: 8px; color: var(--ink-2); font-size: 14px; background: transparent; }
+.connection-management-tabs > button[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.connection-management-tabs > button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.connection-management-tabpanel { display: grid; gap: 16px; min-width: 0; }
+.connection-management-tabpanel > [hidden] { display: none !important; }
+.connection-management-draft-note { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; margin: 0 0 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); background: var(--warn-soft); font-size: 13px; }
+@media (max-width: 640px) {
+  .plugin-tag { display: none; }
+  .plugin-row-main { gap: 8px; min-height: 60px; }
+  .plugin-row-main .plugin-icon { display: none; }
+  .plugin-expanded { padding-left: 12px; }
+  .plugin-toolbar button, .plugin-back { min-height: 40px; }
+  .connection-management-tabs > button { flex: 1; min-width: 0; min-height: 44px; }
+}

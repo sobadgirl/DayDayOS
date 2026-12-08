@@ -1,0 +1,179 @@
+Hermes Lite 0.1.0 | 2026-11-17 | darwin-arm64 | Node v22.22.3 | npm 10.9.8
+Local upstream source HEAD 2bd378ed1b. The Lite workspace has no Git metadata.
+
+=== Whole suite ===
+
+> hermes-lite@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/App.session-management.test.tsx (8 tests | 1 failed) 11417ms
+   ❯ App BOT create/settings entry integration (2)
+     × persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions 456ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.session-management.test.tsx > App BOT create/settings entry integration > persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/App.session-management.test.tsx:265:131
+    263|     expect(profiles.find(row => row.name === 'designer')).toMatchObjec…
+    264|     expect(profiles.find(row => row.name === 'default')).toMatchObject…
+    265|     const unload = new Event('beforeunload', { cancelable: true }); wi…
+       |                                                                                                                                   ^
+    266|     fireEvent.click(screen.getByRole('tab', { name: '概览', exact: true …
+    267|     expect(window.location.hash).toBe('#/bots/designer')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 66 passed (67)
+      Tests  1 failed | 796 passed (797)
+   Start at  17:35:34
+   Duration  43.68s (tests 42%, environment 40%, import 16%, transform 2%)
+
+    Isolate  67 workers spawned · ~1.99s startup each (spawn + environment, per file)
+             at least ~17.05s faster with isolate: false — reuses workers across files instead of one per file
+
+=== Targeted rerun ===
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.session-management.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/App.session-management.test.tsx (8 tests | 1 failed) 1294ms
+   ❯ App BOT create/settings entry integration (2)
+     × persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions 60ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.session-management.test.tsx > App BOT create/settings entry integration > persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/App.session-management.test.tsx:265:131
+    263|     expect(profiles.find(row => row.name === 'designer')).toMatchObjec…
+    264|     expect(profiles.find(row => row.name === 'default')).toMatchObject…
+    265|     const unload = new Event('beforeunload', { cancelable: true }); wi…
+       |                                                                                                                                   ^
+    266|     fireEvent.click(screen.getByRole('tab', { name: '概览', exact: true …
+    267|     expect(window.location.hash).toBe('#/bots/designer')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  17:37:06
+   Duration  2.57s (tests 53%, environment 23%, import 17%, transform 7%)
+
+=== Single failing case ===
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.session-management.test.tsx -t persists BOT settings
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/App.session-management.test.tsx (8 tests | 1 failed | 7 skipped) 201ms
+   ❯ App BOT create/settings entry integration (2)
+     × persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions 200ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.session-management.test.tsx > App BOT create/settings entry integration > persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/App.session-management.test.tsx:265:131
+    263|     expect(profiles.find(row => row.name === 'designer')).toMatchObjec…
+    264|     expect(profiles.find(row => row.name === 'default')).toMatchObject…
+    265|     const unload = new Event('beforeunload', { cancelable: true }); wi…
+       |                                                                                                                                   ^
+    266|     fireEvent.click(screen.getByRole('tab', { name: '概览', exact: true …
+    267|     expect(window.location.hash).toBe('#/bots/designer')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 skipped (8)
+   Start at  17:47:18
+   Duration  1.48s (environment 42%, import 31%, tests 15%, transform 12%)
+
+=== Separately verified browser journeys ===
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx tests/HomeView.test.tsx tests/ChatComposer.test.tsx tests/page-layout.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  4 passed (4)
+      Tests  77 passed (77)
+   Start at  17:38:07
+   Duration  6.32s (tests 47%, environment 31%, import 16%, transform 6%)
+
+=== Build in a fresh temporary directory ===
+
+> hermes-lite@0.1.0 build
+> tsc -b && vite build --outDir /tmp/hermes-diagnosis.rer9QN/dist
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2465 modules transformed.
+
+(!) outDir /tmp/hermes-diagnosis.rer9QN/dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../tmp/hermes-diagnosis.rer9QN/dist/index.html                   0.44 kB │ gzip:   0.29 kB
+../../../../../tmp/hermes-diagnosis.rer9QN/dist/assets/index-BiDVy7mV.css  116.49 kB │ gzip:  21.40 kB
+../../../../../tmp/hermes-diagnosis.rer9QN/dist/assets/index-CRZYwdoU.js   774.51 kB │ gzip: 233.75 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.77s
+
+=== SHA256, fresh production build ===
+f3b4b6031f97ee7247807217f1e997226c5ffa0bf6f9697115229994be9ba4e0  assets/index-BiDVy7mV.css
+e9da99658c34d2ae4fed07582322c6f42ff5781df66be5cafd072e2a01785371  assets/index-CRZYwdoU.js
+b2e0cfae5f54f7206cf0e3bfffb2e3eff54f2af648260dc1e0b38b546cdbf06c  index.html
+
+=== Browser observations, recorded from UI and DOM measurements ===
+ego-browser 2.2.1 | task space 6, p1 | Vite preview 127.0.0.1:5180, Hermes listener 127.0.0.1:9120
+Home controls: project remained selected after manual cwd change. Clearing the project preserved an auto-filled project cwd distinct from the original cwd. No submission.
+Warm local reload, n=1: auth/me responseEnd 247 ms; first observed Home task textarea 759 ms from navigationStart (MutationObserver mark).
+Two native projects with different chat BOTs, new-chat inputs: benign in-memory marker entered in A, absent in B, removed in A; no message sent.
+CSS width / visible panels (px) / document horizontal overflow:
+1280: projects 184, tree 210, editor 340, chat 330 / false
+1101: projects 184, tree 210, editor 180, chat 311 / false
+1024: tree 808 / false
+390: tree 390 / false
+390 x 844, selected project chat using the panels control: message area y=307, height=397. Textarea and send button fully within viewport. No OS keyboard emulation.
+Task space finished with no retained pages. Only the preview started by this review was stopped.

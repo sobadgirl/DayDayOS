@@ -1,0 +1,269 @@
+{
+  "before": {
+    "label": "resumed-file-after-chat",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=assistant",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 0,
+        "y": 276.5,
+        "width": 390,
+        "height": 567.5
+      },
+      "top": 2142,
+      "all": 10052,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-08。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": -37.40625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 56.3828125
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 168.5859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 221.3359375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-09 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 315.125
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "文件"
+    }
+  },
+  "continued": {
+    "label": "actual-file-scroll-continued",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=assistant",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 0,
+        "y": 276.5,
+        "width": 390,
+        "height": 567.5
+      },
+      "top": 2262,
+      "all": 10052,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": -63.6171875
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 48.5859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 101.3359375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-09 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 195.125
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-10：把当前工作接下去",
+          "offset": 307.328125
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "文件"
+    }
+  },
+  "method": "Waited for actual scrollTop change after real wheel; this is continuation, not MR02 overlap reproduction"
+}

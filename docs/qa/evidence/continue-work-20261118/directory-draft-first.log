@@ -1,0 +1,223 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.file-reference.test.tsx tests/App.navigation.test.tsx tests/useConversationDraft.test.tsx tests/file-reference.test.ts tests/file-reference-button.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/directory-draft-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-reference.test.ts (32 tests) 14ms
+ ✓ tests/file-reference-button.test.tsx (7 tests) 143ms
+ ❯ tests/App.file-reference.test.tsx (10 tests | 1 failed) 2428ms
+   ❯ App opened file to native conversation draft (10)
+     ✓ checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 367ms
+     ✓ refuses an unconfirmed cross-owner file instead of trusting the owner file read 138ms
+     ✓ uses the current stored conversation file panel without changing its cwd 134ms
+     ✓ prepares a new project draft without native creation and sends its token only on explicit send 135ms
+     ✓ keeps unsaved file edits and the chat draft while explaining that saving is required 78ms
+     ✓ discards a late native result after switching to another BOT with the same stored session id 92ms
+     ✓ appends to text edited while native verification was pending 55ms
+     ✓ isolates new directory drafts from another directory and ordinary new chat, restoring each on return 200ms
+     ✓ pins a legacy directory deep link root so navigating folders keeps its draft and eventual create cwd 126ms
+     × moves a directory reference draft into its created conversation and preserves it after a failed first send 1102ms
+ ✓ tests/App.navigation.test.tsx (48 tests) 3804ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send
+AssertionError: expected '按目录 A 材料继续\n\n@file:`/work/A/资料 方案.md`' to be '按目录 A 材料继续\n\n@file:`/work/A/资料 方案.md…' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"/work/A 沉浸工作区"[39m
+        [33mclass[39m=[32m"immersive-workspace wl-workspace wl-immersive-workspace"[39m
+        [33mdata-compact[39m=[32m"false"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-mode-toolbar"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"退出沉浸模式"[39m
+            [33mclass[39m=[32m"ghost-action"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-arrow-left"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"16"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"16"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m12 19-7-7 7-7"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M19 12H5"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0m退出沉浸[0m
+          [36m</button>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"/work/A"[39m
+          [36m>[39m
+            [0m/work/A[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<nav[39m
+          [33maria-label[39m=[32m"工作区面板"[39m
+          [33mclass[39m=[32m"wl-panel-tabs"[39m
+          [33mhidden[39m=[32m""[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m"_r_2j_-tree"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m目录[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m"_r_2j_-editor"[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m"_r_2j_-chat"[39m
+            [33maria-pressed[39m=[32m"true"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</button>[39m
+        [36m</nav>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-columns"[39m
+        [36m>[39m
+          [36m<section[39m
+            [33maria-label[39m=[32m"文件目录"[39m
+            [33mclass[39m=[32m"wl-pane wl-file-tree"[39m
+            [33mdata-collapsed[39m=[32m"false"[39m
+            [33mdata-pane[39m=[32m"tree"[39m
+            [33mid[39m=[32m"_r_2j_-tree"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"wl-pane-header"[39m
+            [36m>[39m
+              [36m<strong[39m
+                [33mtitle[39m=[32m"文件目录"[39m
+              [36m>[39m
+                [0m文件目录[0m
+              [36m</strong>[39m
+              [36m<button[39m
+                [33maria-controls[39m=[32m"_r_2j_-tree-body"[39m
+                [33maria-expanded[39m=[32m"true"[39m
+                [33maria-label[39m=[32m"收起文件目录"[39m
+                [33mclass[39m=[32m"wl-pane-toggle"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-panel-left-close lucide-sidebar-close"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<rect[39m
+                    [33mheight[39m=[32m"18"[39m
+                    [33mrx[39m=[32m"2"[39m
+                    [33mwidth[39m=[32m"18"[39m
+                    [33mx[39m=[32m"3"[39m
+                    [33my[39m=[32m"3"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M9 3v18"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m16 15-3-3 3-3"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</header>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"wl-pane-body"[39m
+              [33mid[39m=[32m"_r_2j_-tree-body"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"wl-file-owner"[39m
+                [33mtitle[39m=[32m"文件所属 BOT · 开发 BOT"[39m
+              [36m>[39m
+                [0m文件所属 BOT · [0m
+                [0m开发 BOT[0m
+              [36m</p>[39m
+              [36m<nav[39m
+                [33maria-label[39m=[32m"文件夹导航"[39m
+                [33mclass[39m=[32m"file-navigation"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"file-navigation-actions"[39m
+                [36m>[39m
+                  [36m<button[39m
+                    [33mclass[39m=[32m"ghost-action"[39m
+                    [33mdisabled[39m=[32m""[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-arrow-up"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"14"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"14"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<path[39m
+                        [33md[39...
+
+- Expected
++ Received
+
+  按目录 A 材料继续
+
+- @file:`/work/A/资料 方案.md` 
++ @file:`/work/A/资料 方案.md`
+
+ ❯ tests/App.file-reference.test.tsx:202:56
+    200|     await waitFor(() => expect(window.location.hash).toContain('chatSe…
+    201|     await waitFor(() => expect(backend.api.submit).toHaveBeenCalledOnc…
+    202|     await waitFor(() => expect(draft('default').value).toBe(expected))
+       |                                                        ^
+    203|     expect(backend.api.createSession).toHaveBeenCalledExactlyOnceWith(…
+    204|     await waitFor(() => expect((screen.getByRole('button', { name: '发送…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 96 passed (97)
+   Start at  01:14:39
+   Duration  5.19s (tests 64%, environment 18%, import 12%, transform 6%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/directory-draft-targeted.json

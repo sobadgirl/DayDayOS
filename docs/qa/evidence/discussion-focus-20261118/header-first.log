@@ -1,0 +1,62 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/ChatView.test.tsx tests/GroupChatView.test.tsx tests/discussion-header.test.tsx tests/session-title-ui.test.tsx tests/session-title-service.test.ts tests/App.navigation.test.tsx tests/App.session-management.test.tsx tests/page-layout.test.tsx tests/task-continuity-scroll.test.tsx --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/discussion-focus-20261118/header-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/session-title-service.test.ts (27 tests) 233ms
+ ✓ tests/session-title-ui.test.tsx (12 tests) 855ms
+ ✓ tests/page-layout.test.tsx (6 tests) 627ms
+ ✓ tests/ChatView.test.tsx (9 tests) 818ms
+ ❯ tests/discussion-header.test.tsx (7 tests | 1 failed) 879ms
+   ❯ discussion-first information hierarchy (7)
+     ✓ keeps the title, identity and file action direct; reveals full native context without changing the draft or requesting work 366ms
+     × closes with Escape back to its trigger and does not resume following a reader during subsequent streaming 118ms
+     ✓ keeps a native management owner mounted and its unknown receipt visible while details are closed 98ms
+     ✓ keeps details open when runtime hydration arrives, but resets for another stored conversation 157ms
+     ✓ isolates disclosure state for different unsent workspace drafts under the same BOT 60ms
+     ✓ keeps unavailable context visible and does not invent a known directory or file action 40ms
+     ✓ shows exact group ownership and members, never falling back to default when ownership is missing 37ms
+ ✓ tests/task-continuity-scroll.test.tsx (17 tests) 958ms
+ ✓ tests/GroupChatView.test.tsx (3 tests) 309ms
+ ✓ tests/App.session-management.test.tsx (8 tests) 2609ms
+   ✓ App persisted session management integration (6)
+     ✓ renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 1104ms
+     ✓ keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups 353ms
+     ✓ does not clear an edited file when title changes, preserves it while archiving, and blocks deleting its conversation 469ms
+ ✓ tests/App.navigation.test.tsx (48 tests) 5305ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 496ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 554ms
+     ✓ switches owner and cwd without retaining the previous file or directory in the URL 343ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/discussion-header.test.tsx > discussion-first information hierarchy > closes with Escape back to its trigger and does not resume following a reader during subsequent streaming
+AssertionError: expected 1300 to be 110 // Object.is equality
+
+- Expected
++ Received
+
+- 110
++ 1300
+
+ ❯ tests/discussion-header.test.tsx:64:31
+     62|     expect(screen.queryByRole('region', { name: '会话详情' })).toBeNull()
+     63|     view.rerender(<ChatView {...p} isStreaming messages={[{ ...p.messa…
+     64|     expect(history.scrollTop).toBe(110)
+       |                               ^
+     65|     expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+     66|     expect(screen.getByText('回复中')).toBeTruthy()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 8 passed (9)
+      Tests  1 failed | 136 passed (137)
+   Start at  02:49:38
+   Duration  9.30s (tests 36%, environment 30%, import 19%, transform 14%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/discussion-focus-20261118/header-first.json

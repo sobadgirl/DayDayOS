@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "qa": {
+    "name": "qa-hermes-lite-20261116",
+    "transport": "http",
+    "url": "http://127.0.0.1:9/hermes-lite-qa",
+    "command": null,
+    "args": [],
+    "env": {},
+    "auth": null,
+    "enabled": false,
+    "tools": null,
+    "source": "config",
+    "plugin": null
+  },
+  "existing": [
+    {
+      "name": "notion",
+      "enabled": true
+    }
+  ]
+}

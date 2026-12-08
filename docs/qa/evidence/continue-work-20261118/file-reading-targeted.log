@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/file-reading.test.tsx tests/file-workspace.test.tsx tests/file-workspace-state.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/file-reading-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-reading.test.tsx (8 tests) 246ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 655ms
+ ✓ tests/file-workspace-state.test.tsx (13 tests) 1099ms
+
+ Test Files  3 passed (3)
+      Tests  48 passed (48)
+   Start at  01:05:53
+   Duration  1.96s (tests 42%, environment 37%, import 17%, transform 3%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/file-reading-targeted.json

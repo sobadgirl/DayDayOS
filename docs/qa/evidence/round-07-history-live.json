@@ -1,0 +1,29 @@
+{
+  "initial": {
+    "reads": [
+      "http://127.0.0.1:5181/api/sessions/local-0edf133819e449ebb77e578f5c06257d340c46c7fdf108579f2c51b9d9929b16/messages?profile=default&limit=50&offset=0&order=latest&include_compacted=true&inline_images=false"
+    ],
+    "first": "history-22759",
+    "top": 5963,
+    "height": 6639,
+    "client": 676
+  },
+  "before": {
+    "id": "history-22759",
+    "relativeY": 137.5,
+    "height": 6639,
+    "top": 0
+  },
+  "after": {
+    "first": "history-22753",
+    "relativeY": 137.28125,
+    "height": 6729,
+    "top": 90,
+    "reads": [
+      "http://127.0.0.1:5181/api/sessions/local-0edf133819e449ebb77e578f5c06257d340c46c7fdf108579f2c51b9d9929b16/messages?profile=default&limit=50&offset=0&order=latest&include_compacted=true&inline_images=false",
+      "http://127.0.0.1:5181/api/sessions/local-0edf133819e449ebb77e578f5c06257d340c46c7fdf108579f2c51b9d9929b16/messages?profile=default&limit=50&offset=50&order=latest&include_compacted=true&inline_images=false"
+    ],
+    "errors": []
+  },
+  "anchorDifference": -0.21875
+}

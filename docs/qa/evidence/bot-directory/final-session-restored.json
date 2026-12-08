@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-17T15:14:40.540Z",
+  "url": "http://127.0.0.1:5181/#/sessions/lite-qa-20261117-final/local-6795042094e8d4c14c2ea68ec249eb5e174cf36d33e84828790c3e192c91c5ab?profile=lite-qa-20261117-final",
+  "title": "最终验收会话",
+  "transcript": "这是 Hermes Lite 本地验收。不要调用工具、不要修改任何文件，只回复：LITE_FINAL_OK\n\nL\n\nLITE_FINAL_OK",
+  "sessions": [
+    {
+      "id": "local-6795042094e8d4c14c2ea68ec249eb5e174cf36d33e84828790c3e192c91c5ab",
+      "title": "最终验收会话",
+      "archived": false,
+      "messageCount": 2,
+      "cwd": "/Users/bin.chen/hermes-agent"
+    }
+  ],
+  "total": 1
+}

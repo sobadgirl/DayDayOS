@@ -1,0 +1,16 @@
+{
+  "skillOptions": [
+    "/dual-machine-access",
+    "/ego-browser",
+    "/grounded-citations",
+    "/oo",
+    "/oo-create-skill",
+    "/oo-find-skills",
+    "/oo-publish-skill",
+    "/partener-creator",
+    "/space-management",
+    "/yixiaoer"
+  ],
+  "temporarySkillVisible": false,
+  "errors": []
+}

@@ -1,0 +1,50 @@
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/bot-directory-metrics.test.tsx (17 tests | 2 failed) 409ms
+   ❯ BOT directory native metric sources (10)
+     × rejects an invalid skill catalog instead of reporting a fake count: {"name":""} 11ms
+   ❯ BOT directory metric loading and isolation (7)
+     × keeps the same-identity native model request ceiling during repeated refreshes 12ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > rejects an invalid skill catalog instead of reporting a fake count: {"name":""}
+AssertionError: promise resolved "1" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+1
+
+ ❯ tests/bot-directory-metrics.test.tsx:33:48
+     31|   it.each([{ skills: [] }, null, [null], [{ name: 3 }], [{ name: '' }]…
+     32|     vi.mocked(fetch).mockResolvedValueOnce(Response.json(payload))
+     33|     await expect(loadBotSkillCount('designer')).rejects.toThrow('技能清单')
+       |                                                ^
+     34|   })
+     35|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > keeps the same-identity native model request ceiling during repeated refreshes
+AssertionError: expected "vi.fn()" to be called 3 times, but got 6 times
+ ❯ tests/bot-directory-metrics.test.tsx:159:21
+    157|     await waitFor(() => expect(request).toHaveBeenCalledTimes(3))
+    158|     act(() => result.current.refresh())
+    159|     expect(request).toHaveBeenCalledTimes(3)
+       |                     ^
+    160|     await act(async () => { for (const job of pending.slice()) job.res…
+    161|     await waitFor(() => expect(request.mock.calls.length).toBeGreaterT…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 15 passed (17)
+   Start at  00:16:30
+   Duration  4.06s (environment 54%, transform 21%, import 14%, tests 11%)
+

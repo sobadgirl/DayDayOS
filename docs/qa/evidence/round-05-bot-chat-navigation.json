@@ -1,0 +1,13 @@
+{
+  "landed": {
+    "hash": "#/sessions?profile=assistant",
+    "profile": "assistant",
+    "hasChat": false,
+    "emptyHint": true
+  },
+  "reloaded": {
+    "hash": "#/sessions?profile=assistant",
+    "profile": "assistant",
+    "hasChat": false
+  }
+}

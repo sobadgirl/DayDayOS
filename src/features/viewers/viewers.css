@@ -1,0 +1,61 @@
+/* 各类文件查看器共用：占满编辑区，内部滚动。 */
+.viewer-surface { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
+.viewer-fill { flex: 1 1 0; min-height: 0; position: relative; }
+.viewer-scroll { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 14px 14px; }
+.viewer-bar { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--hover); }
+.viewer-bar button { min-height: 28px; padding: 3px 12px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--panel); color: var(--ink-2); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.viewer-bar button:disabled { opacity: .45; cursor: default; }
+.viewer-bar button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.viewer-bar span, .viewer-note { color: var(--mute); font-size: 12px; }
+.viewer-note { margin: 8px 14px; }
+
+.viewer-grid { flex: 1 1 0; min-height: 0; block-size: auto; border: 0; font-size: 13px; --rdg-background-color: var(--panel); --rdg-header-background-color: var(--raise); --rdg-color: var(--ink); --rdg-selection-color: var(--accent); }
+.viewer-grid .csv-index { color: var(--faint); }
+.csv-header { display: block; width: 100%; }
+.csv-header-input { width: 100%; font: inherit; }
+
+.viewer-table { border-collapse: collapse; font-size: 13px; }
+.viewer-table td, .viewer-table th { max-width: 360px; padding: 4px 10px; border: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.viewer-table th { background: var(--raise); color: var(--faint); font-weight: 400; }
+.slide-outline { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.slide-outline h3 { margin: 0 0 6px; font-size: 13px; color: var(--mute); }
+.slide-outline p { margin: 3px 0; font-size: 14px; }
+
+.canvas-card { box-sizing: border-box; width: 100%; height: 100%; padding: 8px 12px; border: 2px solid var(--line-2); border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 13px; }
+.canvas-card.is-group { background: color-mix(in oklab, var(--hover) 45%, transparent); }
+.canvas-text { width: 100%; height: 100%; overflow: auto; }
+.canvas-input { box-sizing: border-box; width: 100%; height: 100%; border: 0; outline: 0; resize: none; background: transparent; font: inherit; color: inherit; }
+.canvas-file { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.canvas-link, .canvas-group-label { overflow-wrap: anywhere; color: var(--ink-2); }
+
+/* 工具栏用浅底，不用整条主题色。 */
+.json-viewer { --jse-theme-color: var(--raise); --jse-theme-color-highlight: var(--hover); --jse-menu-color: var(--ink-2); --jse-main-border: 0; }
+.json-viewer > div { flex: 1 1 0; min-height: 0; }
+.mermaid-viewer { overflow: auto; padding: 16px; }
+.mermaid-viewer svg { max-width: 100%; height: auto; margin: 0 auto; display: block; }
+.media-viewer { display: flex; flex: 1 1 0; min-height: 0; align-items: center; justify-content: center; padding: 16px; }
+.media-viewer video { max-width: 100%; max-height: 100%; }
+.media-viewer audio { width: min(520px, 100%); }
+/* Mermaid 编辑：源码在左，图在右。 */
+.live-file-split { display: flex; flex: 1 1 0; min-height: 0; }
+.live-file-split > .live-file-editor-slot, .live-file-split > .viewer-surface { flex: 1 1 0; min-width: 0; }
+.live-file-split > .viewer-surface { border-left: 1px solid var(--line); }
+@media (max-width: 700px) { .live-file-split { flex-direction: column; } .live-file-split > .viewer-surface { border-left: 0; border-top: 1px solid var(--line); } }
+.canvas-viewer .react-flow { --xy-background-color: var(--panel); }
+.canvas-viewer .react-flow__controls button { min-height: 0; width: 28px; height: 28px; padding: 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ink-2); }
+.canvas-viewer .react-flow__controls button svg { fill: currentColor; }
+.canvas-viewer .react-flow__handle:not(.connectable) { opacity: 0; }
+
+/* PDF：浅底上排纸页。 */
+.pdf-viewer .viewer-bar button, .pdf-download { display: inline-flex; align-items: center; gap: 4px; }
+.pdf-gap { width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
+.pdf-download { margin-left: auto; min-height: 28px; padding: 3px 12px; border: 1px solid var(--line-2); border-radius: 7px; color: var(--ink-2); font-size: 12px; text-decoration: none; }
+.pdf-pages { flex: 1 1 0; min-height: 0; overflow: auto; padding: 16px; background: var(--raise); }
+.pdf-page { position: relative; margin: 0 auto 14px; background: white; border-radius: 4px; box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 14%, transparent), 0 6px 18px color-mix(in oklab, var(--ink) 6%, transparent); }
+.pdf-page canvas { display: block; width: 100%; height: 100%; border-radius: 4px; }
+/* PDF.js 的透明文字层（只搬需要的几条：它的整份样式表会把全页改成跟随系统深色）。 */
+.pdf-page .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; z-index: 1; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.pdf-page .textLayer :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0% 0%; user-select: text; }
+.pdf-page .textLayer > :not(.markedContent), .pdf-page .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--text-scale-factor) * var(--font-height)); transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.pdf-page .textLayer .markedContent { display: contents; }
+.pdf-page .textLayer ::selection { background: color-mix(in oklab, var(--accent) 30%, transparent); color: transparent; }

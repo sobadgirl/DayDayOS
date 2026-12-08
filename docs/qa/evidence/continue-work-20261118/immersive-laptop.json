@@ -1,0 +1,38 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "pageWidth": 1440,
+    "compact": "false",
+    "tree": 40,
+    "reader": 980,
+    "chat": 420,
+    "draft": "请帮我梳理这份项目说明中的下一步工作。（布局验收，暂不发送）\n\n@file:`/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram/AGENTS.md` ",
+    "scroll": 300
+  },
+  {
+    "width": 1024,
+    "height": 640,
+    "pageWidth": 1024,
+    "compact": "false",
+    "tree": 40,
+    "reader": 644,
+    "chat": 340,
+    "draft": "请帮我梳理这份项目说明中的下一步工作。（布局验收，暂不发送）\n\n@file:`/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram/AGENTS.md` ",
+    "scroll": 300
+  },
+  {
+    "explicitExpand": 230,
+    "afterResize": 230
+  },
+  {
+    "beforeReturn": {
+      "scroll": 340,
+      "draft": "请帮我梳理这份项目说明中的下一步工作。（布局验收，暂不发送）\n\n@file:`/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram/AGENTS.md` "
+    },
+    "afterReturn": {
+      "scroll": 340,
+      "draft": "请帮我梳理这份项目说明中的下一步工作。（布局验收，暂不发送）\n\n@file:`/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram/AGENTS.md` "
+    }
+  }
+]

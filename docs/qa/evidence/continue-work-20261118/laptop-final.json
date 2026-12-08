@@ -1,0 +1,103 @@
+{
+  "project": {
+    "viewport": [
+      1280,
+      800
+    ],
+    "readerHeight": 563,
+    "readerWidth": 599.609375,
+    "pageWidth": 1280
+  },
+  "conversation": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "workspace": 1184,
+      "compact": "false",
+      "pageWidth": 1440,
+      "panes": [
+        {
+          "name": "当前会话",
+          "width": 420,
+          "height": 855,
+          "hidden": false
+        },
+        {
+          "name": "会话文件",
+          "width": 40,
+          "height": 855,
+          "hidden": false
+        },
+        {
+          "name": "文件内容",
+          "width": 724,
+          "height": 855,
+          "hidden": false
+        }
+      ],
+      "readerHeight": 694
+    },
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "workspace": 1036.8046875,
+      "compact": "false",
+      "pageWidth": 1280,
+      "panes": [
+        {
+          "name": "当前会话",
+          "width": 393.984375,
+          "height": 755,
+          "hidden": false
+        },
+        {
+          "name": "会话文件",
+          "width": 40,
+          "height": 755,
+          "hidden": false
+        },
+        {
+          "name": "文件内容",
+          "width": 602.8203125,
+          "height": 755,
+          "hidden": false
+        }
+      ],
+      "readerHeight": 594
+    },
+    {
+      "viewport": [
+        1024,
+        640
+      ],
+      "workspace": 804,
+      "compact": "true",
+      "pageWidth": 1024,
+      "panes": [
+        {
+          "name": "当前会话",
+          "width": 0,
+          "height": 0,
+          "hidden": true
+        },
+        {
+          "name": "会话文件",
+          "width": 0,
+          "height": 0,
+          "hidden": true
+        },
+        {
+          "name": "文件内容",
+          "width": 804,
+          "height": 544,
+          "hidden": false
+        }
+      ],
+      "readerHeight": 380
+    }
+  ]
+}

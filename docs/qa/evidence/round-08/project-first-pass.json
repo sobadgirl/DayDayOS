@@ -1,0 +1,86 @@
+{
+  "url": "#/projects/default/p_ef62a678",
+  "viewport": {
+    "w": 1908,
+    "h": 962
+  },
+  "panes": [
+    {
+      "label": "项目清单",
+      "rect": {
+        "x": 248,
+        "y": 55,
+        "width": 162,
+        "height": 907,
+        "top": 55,
+        "right": 410,
+        "bottom": 962,
+        "left": 248
+      },
+      "hidden": false,
+      "overflow": false
+    },
+    {
+      "label": "文件目录",
+      "rect": {
+        "x": 410,
+        "y": 55,
+        "width": 206,
+        "height": 907,
+        "top": 55,
+        "right": 616,
+        "bottom": 962,
+        "left": 410
+      },
+      "hidden": false,
+      "overflow": false
+    },
+    {
+      "label": "文件预览",
+      "rect": {
+        "x": 616,
+        "y": 55,
+        "width": 615.765625,
+        "height": 907,
+        "top": 55,
+        "right": 1231.765625,
+        "bottom": 962,
+        "left": 616
+      },
+      "hidden": false,
+      "overflow": false
+    },
+    {
+      "label": "项目详情",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
+      "hidden": true,
+      "overflow": false
+    },
+    {
+      "label": "项目对话",
+      "rect": {
+        "x": 1231.765625,
+        "y": 55,
+        "width": 676.234375,
+        "height": 907,
+        "top": 55,
+        "right": 1908,
+        "bottom": 962,
+        "left": 1231.765625
+      },
+      "hidden": false,
+      "overflow": false
+    }
+  ],
+  "nativeSelects": 0,
+  "bodyOverflow": false
+}

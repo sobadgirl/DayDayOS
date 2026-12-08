@@ -1,0 +1,7 @@
+{
+  "head": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19",
+  "workingTree": "clean before this work",
+  "installation": "/Users/bin.chen/.hermes/hermes-agent",
+  "isolatedWorktree": "/private/tmp/hermes-material-provenance-20261118",
+  "note": "No native production mutation, restart, activation or model call performed by this iteration yet"
+}

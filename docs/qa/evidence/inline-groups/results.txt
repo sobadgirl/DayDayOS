@@ -1,0 +1,14 @@
+2026-11-17 EDT, Hermes Lite 0.1.0, Vite 8.3.8, Vitest 5.1.0
+npm run build: passed (TypeScript + Vite); large bundle advisory
+npm test -- --maxWorkers=3 tests/BotProfileManagement.test.tsx tests/bot-settings-service.test.ts tests/domain-api.test.ts tests/BotsView.test.tsx tests/BotCard.test.tsx tests/App.bot-management.test.tsx tests/DepartmentManager.test.tsx tests/bot-departments.test.ts: 8 files, 121 passed; 4.61s
+npm test -- --maxWorkers=3: 65 files passed / 2 failed; 805 tests passed / 2 failed; 39.75s
+Full suite failures: App.session-management.test.tsx:265 (BOT settings leave guard), connections-catalog-ui.test.tsx:281 (refresh focus).
+Isolated rerun of those two files, --maxWorkers=1: 24/24 passed; 3.57s.
+
+SHA-256
+872da9993783454bf5aeb513aec8b851b2837755913977d64f6d36c7588f1744  src/components/BotsView.tsx
+ce73070e99c7e0fc836045f4e6ab5f09b067c9e38990868b3f2e85c286d9b229  src/components/BotCard.tsx
+80232a6dac1247f19a7d26dbb69b92e8d6e54c1f60c57599cb3eb84b24f7cab7  src/components/BotProfileView.tsx
+bcad5a7d7e6899ba2ad1540dba66fb95d7bda69e5ebd8d92a37e855ead0cb153  src/features/bot-directory/useGroupEditing.ts
+4399fa7b83319eebec663fde5ef3e6c8955201685de54c43e84161c83ff69c75  src/features/bot-directory/BotGroupPicker.tsx
+816904d5865a1fd195994a415441718c114590718af4aa2c8eb08885956a6bd8  src/features/bot-directory/department-service.ts

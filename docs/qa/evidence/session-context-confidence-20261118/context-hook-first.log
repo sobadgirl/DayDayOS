@@ -1,0 +1,183 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/session-context.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/session-context-confidence-20261118/context-hook-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/session-context.test.tsx (16 tests | 7 failed) 4667ms
+   ❯ selected session native context lifecycle (16)
+     ✓ reads stored metadata independently of history/index pages, then asks native attribution for its cwd 89ms
+     ✓ isolates the same stored ID across owners, including an aborted response that ignores cancellation 59ms
+     ✓ invalidates old reads across a connection identity change and hides metadata while disabled 57ms
+     ✓ uses the supplied actual session cwd and ignores a late project response for the previous cwd 59ms
+     ✓ keeps unassociated, failed and still-loading project results distinct and supports explicit retry 112ms
+     ✓ preserves last metadata through a failed refresh and refreshes after the running state changes 116ms
+     ✓ prevents an older source revision response from overwriting freshly refreshed title/count metadata 58ms
+     ✓ does not let an in-flight metadata refresh revert a newly committed title 59ms
+     ✓ does not read for a disabled route or missing identity, but can resolve a new draft cwd without a stored session 6ms
+     × exposes first reads and same-row refreshes without clearing usable metadata or projects 9ms
+     × keeps a confirmed no-project result distinct from a first lookup failure 1013ms
+     × ends pending reads on disconnect and disable while retaining only same-identity cached data 1008ms
+     × settles an aborted title refresh without claiming it newly verified the cwd 1009ms
+     × settles an aborted archive refresh without claiming it newly verified the cwd 1006ms
+     × settles cancellation before a first summary exists, without fabricating a summary 2ms
+     × does not let an aborted identity response end the newer pending read 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > exposes first reads and same-row refreshes without clearing usable metadata or projects
+AssertionError: expected undefined to be 'pending' // Object.is equality
+
+- Expected:
+"pending"
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:136:34
+    134|     test.api.getProjectForCwd.mockResolvedValueOnce(project('owner', '…
+    135|     const { result } = test.mount()
+    136|     expect(result.current.phase).toBe('pending')
+       |                                  ^
+    137|     expect(result.current.loading).toBe(true)
+    138|     await act(async () => first.resolve(row('owner', 'stored')))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > keeps a confirmed no-project result distinct from a first lookup failure
+AssertionError: expected undefined to be 'ready' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected:
+"ready"
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:162:61
+    160|     test.api.getProjectForCwd.mockResolvedValueOnce(null).mockRejected…
+    161|     const { result } = test.mount()
+    162|     await waitFor(() => expect(result.current.projectPhase).toBe('read…
+       |                                                             ^
+    163|     expect(result.current.project).toBeNull()
+    164|     act(() => result.current.retry())
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > ends pending reads on disconnect and disable while retaining only same-identity cached data
+AssertionError: expected undefined to be 'ready' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected:
+"ready"
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:180:61
+    178|     test.api.getProjectForCwd.mockResolvedValueOnce(project('owner', '…
+    179|     const { result, rerender } = test.mount()
+    180|     await waitFor(() => expect(result.current.projectPhase).toBe('read…
+       |                                                             ^
+    181|     test.api.getSessionSummary.mockReturnValueOnce(summaryRefresh.prom…
+    182|     test.api.getProjectForCwd.mockReturnValueOnce(projectRefresh.promi…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > settles an aborted title refresh without claiming it newly verified the cwd
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > settles an aborted archive refresh without claiming it newly verified the cwd
+AssertionError: expected undefined to be 'ready' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+- Expected:
+"ready"
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:207:54
+    205|     const test = setup(), late = deferred<SessionSummary>()
+    206|     const { result } = test.mount()
+    207|     await waitFor(() => expect(result.current.phase).toBe('ready'))
+       |                                                      ^
+    208|     test.api.getSessionSummary.mockReturnValueOnce(late.promise)
+    209|     act(() => result.current.retry())
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > settles cancellation before a first summary exists, without fabricating a summary
+AssertionError: expected undefined to be 'idle' // Object.is equality
+
+- Expected:
+"idle"
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:229:34
+    227|     const { result } = test.mount()
+    228|     act(() => result.current.updateTitle('已保存但摘要未读到'))
+    229|     expect(result.current.phase).toBe('idle')
+       |                                  ^
+    230|     expect(result.current.loading).toBe(false)
+    231|     expect(result.current.session).toBeUndefined()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > does not let an aborted identity response end the newer pending read
+AssertionError: expected undefined to be 'pending' // Object.is equality
+
+- Expected:
+"pending"
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:241:34
+    239|     rerender({ ...test.options, identity: 2 })
+    240|     await act(async () => first.reject(new Error('old failure')))
+    241|     expect(result.current.phase).toBe('pending')
+       |                                  ^
+    242|     expect(result.current.error).toBeUndefined()
+    243|     expect(result.current.session).toBeUndefined()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 9 passed (16)
+   Start at  03:16:26
+   Duration  6.16s (tests 79%, environment 17%, import 3%, transform 1%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/session-context-confidence-20261118/context-hook-first.json

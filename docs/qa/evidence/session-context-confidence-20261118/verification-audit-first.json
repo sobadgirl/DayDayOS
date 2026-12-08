@@ -1,0 +1,126 @@
+{
+  "auditedAt": "2026-11-18T08:27:37.672883+00:00",
+  "method": "Independent read-only audit. No tests/build rerun; static preview requests only, no authentication or native user API requests.",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git; SHA256 snapshot, not a commit",
+  "source": {
+    "manifest": "source-manifest.json",
+    "recordedFiles": 219,
+    "checkedFiles": 219,
+    "uniquePaths": 219,
+    "missing": [],
+    "mismatches": [],
+    "unlistedCurrentSourceTestConfigFiles": [],
+    "extraManifestPaths": [],
+    "allMatch": true
+  },
+  "changesFromPreviousRound": {
+    "baseline": "../discussion-focus-20261118/source-manifest.json",
+    "changed": 10,
+    "added": 3,
+    "removed": 0,
+    "totalAffected": 13,
+    "changedPaths": [
+      "src/app/App.tsx",
+      "src/app/hooks/useSessionContext.ts",
+      "src/components/ChatView.tsx",
+      "src/components/DiscussionHeader.tsx",
+      "src/components/ImmersiveWorkspaceView.tsx",
+      "src/components/discussion-header.css",
+      "src/features/session-management/SessionActions.tsx",
+      "tests/App.navigation.test.tsx",
+      "tests/SessionActions.test.tsx",
+      "tests/session-context.test.tsx"
+    ],
+    "addedPaths": [
+      "src/features/session-context/presentation.ts",
+      "tests/session-context-header.test.tsx",
+      "tests/session-context-presentation.test.ts"
+    ],
+    "removedPaths": []
+  },
+  "auto": {
+    "json": "full-tests.json",
+    "log": "full-tests.log",
+    "testFiles": 82,
+    "fileStatuses": {
+      "passed": 82
+    },
+    "assertionCount": 1075,
+    "assertionStatuses": {
+      "passed": 1075
+    },
+    "nonPassedOrFailureMessages": [],
+    "reportedSuccess": true,
+    "reportedTotalTests": 1075,
+    "logConfirms82Files1075Tests": true,
+    "topLevelGroupedSuiteCount": 186,
+    "note": "Actual test file count is testResults length; every assertion checked."
+  },
+  "build": {
+    "log": "build.log",
+    "completionMarkerPresent": true,
+    "hasSizeWarning": true,
+    "warning": "Existing minified chunk size above 500 kB."
+  },
+  "typecheck": {
+    "log": "typecheck.log",
+    "logContainsNoDiagnostics": true,
+    "exitStatusEvidence": "Root reported completed final chain success; audit reads the saved log without rerunning."
+  },
+  "preview": {
+    "origin": "http://127.0.0.1:5181",
+    "responses": [
+      {
+        "path": "/",
+        "httpStatus": 200,
+        "distBytes": 449,
+        "previewBytes": 449,
+        "distSha256": "8ffd57a7f0397ca992d883fa945d7dc8c00f978a71f15318e5e7315481664abd",
+        "previewSha256": "8ffd57a7f0397ca992d883fa945d7dc8c00f978a71f15318e5e7315481664abd",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-BNDwFUUi.js",
+        "httpStatus": 200,
+        "distBytes": 830508,
+        "previewBytes": 830508,
+        "distSha256": "8dc4008f509a74e572a1ff1aadb41de4f8106a6e4d7afc9e47bdc2e3b55bf230",
+        "previewSha256": "8dc4008f509a74e572a1ff1aadb41de4f8106a6e4d7afc9e47bdc2e3b55bf230",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-BUC7Yqdh.css",
+        "httpStatus": 200,
+        "distBytes": 151032,
+        "previewBytes": 151032,
+        "distSha256": "9815c8a424b452fc287c74dc049f6142717f9241aa5ff10b5a2132e1ebe0d3f0",
+        "previewSha256": "9815c8a424b452fc287c74dc049f6142717f9241aa5ff10b5a2132e1ebe0d3f0",
+        "byteEqual": true
+      }
+    ],
+    "allByteEqual": true
+  },
+  "staticIntegrationReview": {
+    "effectiveCwd": "Existing sessionContext.cwd ?? (files route ? directoryChatRoot : undefined) extracted without changing send/files/reference selection.",
+    "nativeInputs": "Raw hook session and project inputs are independent of the synthetic header session title.",
+    "drafts": "Fixed paths remain visible; unresolved project/directory workspaces do not fall back to ordinary draft default policy.",
+    "projects": "Selected workspace and index project retain identity independently of the current chat profile cwd attribution.",
+    "observationPendingRootDecision": "At audit time App runtime.loading used a derived !ready expression instead of thread.loading. Forced same-runtime refresh can retain ready=true while loading=true. Reported to root; no source edits by auditor.",
+    "rootDecision": "Accepted one-line source correction to forward thread.loading; root will rerun final chain and freeze a replacement manifest/build before browser."
+  },
+  "evidenceSha256": {
+    "source-manifest.json": "1b49319cae7f368a5a85aba5e6728622ccff6e2107b5807228e82b4920009232",
+    "full-tests.json": "caba61dc7e2ef00f09e1c01c034c8ec84e2f5e1ef455bcecd02aa86d51678241",
+    "full-tests.log": "ffa3e9aea87fe3b88168b95ca1ef6a233098824f5f4154fc477af9d09b2db505",
+    "typecheck.log": "a5ccc41526d6b1d2543cec933cea38d43c6709a067ad63aa6e13423a6bcd1edf",
+    "build.log": "6e272447087ec1b0c555a5acc962e6f6f87bcc4c68a1ce376615842edc4af1f6"
+  },
+  "scopeLimits": [
+    "AUTO/version consistency is not BROWSER, LIVE or AT.",
+    "Original hook, presentation and App fixture failures are preserved in their separate evidence records.",
+    "Browser outcomes are recorded separately by root."
+  ],
+  "artifactVerificationPass": true,
+  "status": "Historical first frozen build audit; superseded after App raw runtime.loading forwarding correction. Not the final round verdict."
+}

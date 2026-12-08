@@ -1,0 +1,20 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.session-management.test.tsx --maxWorkers=1 --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/session-management-probe.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+stdout | tests/App.session-management.test.tsx > App persisted session management integration > does not clear an edited file when title changes, preserves it while archiving, and blocks deleting its conversation
+EDITOR_TIMING_PROBE {"before":{"connected":true,"current":true,"fileBusy":"false"},"after":{"connected":true,"nativeClicks":1,"inputPresent":true,"cancelPresent":true},"eventuallyPresent":true}
+
+ ✓ tests/App.session-management.test.tsx (8 tests) 1465ms
+   ✓ App persisted session management integration (6)
+     ✓ renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 581ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  02:22:04
+   Duration  3.44s (tests 46%, environment 26%, import 17%, transform 11%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/session-management-probe.json

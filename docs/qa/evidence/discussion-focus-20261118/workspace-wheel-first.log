@@ -1,0 +1,1193 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/workspace-wheel-transition.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/discussion-focus-20261118/workspace-wheel-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/workspace-wheel-transition.test.tsx (11 tests | 8 failed) 206ms
+   ❯ wheel input while the measured workspace becomes compact (11)
+     × keeps the file task when a tail wheel hits the old chat column before resize delivery 94ms
+     × keeps the last file wheel in one React batch: wheel-before-observer 13ms
+     × keeps the last file wheel in one React batch: observer-before-wheel 11ms
+     ✓ ignores events in a hidden column after the compact layout has committed 8ms
+     ✓ accepts a new wheel in the other visible column after widening, without a timer or click 19ms
+     × gives a real pointer action priority even before the compact commit 9ms
+     × gives a real keyboard action priority even before the compact commit 9ms
+     × gives a real touch action priority even before the compact commit 9ms
+     × lets explicit show clear passive task memory before a later wheel in the old column 10ms
+     ✓ does not revive old task memory after A to B to A, or a collapsed file from a tail event 13ms
+     × does not record an unavailable pane and revive it when availability returns 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > keeps the file task when a tail wheel hits the old chat column before resize delivery
+TestingLibraryElementError: Unable to find an accessible element with the role "article" and name "材料"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "聊天":
+  [36m<section[39m
+    [33maria-label[39m=[32m"聊天"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"chat"[39m
+    [33mid[39m=[32m"_r_0_-chat"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "聊天":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"聊天"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "聊天草稿":
+  [36m<textarea[39m
+    [33maria-label[39m=[32m"聊天草稿"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_0_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_0_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mid[39m=[32m"_r_0_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_0_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ expectFile tests/workspace-wheel-transition.test.tsx:44:17
+     42| function narrow() { act(() => { width = 800; notifyResize() }) }
+     43| function expectFile() {
+     44|   expect(screen.getByRole('article', { name: '材料' })).toBeTruthy()
+       |                 ^
+     45|   expect(screen.queryByRole('textbox', { name: '聊天草稿' })).toBeNull()
+     46| }
+ ❯ tests/workspace-wheel-transition.test.tsx:57:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > keeps the last file wheel in one React batch: wheel-before-observer
+TestingLibraryElementError: Unable to find an accessible element with the role "article" and name "材料"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "聊天":
+  [36m<section[39m
+    [33maria-label[39m=[32m"聊天"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"chat"[39m
+    [33mid[39m=[32m"_r_1_-chat"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "聊天":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"聊天"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "聊天草稿":
+  [36m<textarea[39m
+    [33maria-label[39m=[32m"聊天草稿"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_1_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_1_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mid[39m=[32m"_r_1_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_1_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ expectFile tests/workspace-wheel-transition.test.tsx:44:17
+     42| function narrow() { act(() => { width = 800; notifyResize() }) }
+     43| function expectFile() {
+     44|   expect(screen.getByRole('article', { name: '材料' })).toBeTruthy()
+       |                 ^
+     45|   expect(screen.queryByRole('textbox', { name: '聊天草稿' })).toBeNull()
+     46| }
+ ❯ tests/workspace-wheel-transition.test.tsx:72:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > keeps the last file wheel in one React batch: observer-before-wheel
+TestingLibraryElementError: Unable to find an accessible element with the role "article" and name "材料"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "聊天":
+  [36m<section[39m
+    [33maria-label[39m=[32m"聊天"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"chat"[39m
+    [33mid[39m=[32m"_r_2_-chat"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "聊天":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"聊天"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "聊天草稿":
+  [36m<textarea[39m
+    [33maria-label[39m=[32m"聊天草稿"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_2_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_2_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mid[39m=[32m"_r_2_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_2_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ expectFile tests/workspace-wheel-transition.test.tsx:44:17
+     42| function narrow() { act(() => { width = 800; notifyResize() }) }
+     43| function expectFile() {
+     44|   expect(screen.getByRole('article', { name: '材料' })).toBeTruthy()
+       |                 ^
+     45|   expect(screen.queryByRole('textbox', { name: '聊天草稿' })).toBeNull()
+     46| }
+ ❯ tests/workspace-wheel-transition.test.tsx:72:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > gives a real pointer action priority even before the compact commit
+TestingLibraryElementError: Unable to find an accessible element with the role "textbox" and name "聊天草稿"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "文件":
+  [36m<section[39m
+    [33maria-label[39m=[32m"文件"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"editor"[39m
+    [33mid[39m=[32m"_r_5_-editor"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "文件":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"文件"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  article:
+
+  Name "材料":
+  [36m<article[39m
+    [33maria-label[39m=[32m"材料"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mid[39m=[32m"_r_5_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_5_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_5_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_5_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ tests/workspace-wheel-transition.test.tsx:107:19
+    105|       notifyResize()
+    106|     })
+    107|     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBe(chat)
+       |                   ^
+    108|   })
+    109|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > gives a real keyboard action priority even before the compact commit
+TestingLibraryElementError: Unable to find an accessible element with the role "textbox" and name "聊天草稿"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "文件":
+  [36m<section[39m
+    [33maria-label[39m=[32m"文件"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"editor"[39m
+    [33mid[39m=[32m"_r_6_-editor"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "文件":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"文件"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  article:
+
+  Name "材料":
+  [36m<article[39m
+    [33maria-label[39m=[32m"材料"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mid[39m=[32m"_r_6_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_6_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_6_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_6_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ tests/workspace-wheel-transition.test.tsx:107:19
+    105|       notifyResize()
+    106|     })
+    107|     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBe(chat)
+       |                   ^
+    108|   })
+    109|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > gives a real touch action priority even before the compact commit
+TestingLibraryElementError: Unable to find an accessible element with the role "textbox" and name "聊天草稿"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "文件":
+  [36m<section[39m
+    [33maria-label[39m=[32m"文件"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"editor"[39m
+    [33mid[39m=[32m"_r_7_-editor"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "文件":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"文件"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  article:
+
+  Name "材料":
+  [36m<article[39m
+    [33maria-label[39m=[32m"材料"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mid[39m=[32m"_r_7_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_7_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_7_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_7_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ tests/workspace-wheel-transition.test.tsx:107:19
+    105|       notifyResize()
+    106|     })
+    107|     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBe(chat)
+       |                   ^
+    108|   })
+    109|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > lets explicit show clear passive task memory before a later wheel in the old column
+TestingLibraryElementError: Unable to find an accessible element with the role "textbox" and name "聊天草稿"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "文件":
+  [36m<section[39m
+    [33maria-label[39m=[32m"文件"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"editor"[39m
+    [33mid[39m=[32m"_r_8_-editor"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "文件":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"文件"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  article:
+
+  Name "材料":
+  [36m<article[39m
+    [33maria-label[39m=[32m"材料"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mid[39m=[32m"_r_8_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_8_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_8_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_8_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ tests/workspace-wheel-transition.test.tsx:120:19
+    118|       notifyResize()
+    119|     })
+    120|     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBeTruthy()
+       |                   ^
+    121|   })
+    122|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > does not record an unavailable pane and revive it when availability returns
+TestingLibraryElementError: Unable to find an accessible element with the role "textbox" and name "聊天草稿"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "工作区":
+  [36m<section[39m
+    [33maria-label[39m=[32m"工作区"[39m
+    [33mdata-compact[39m=[32m"true"[39m
+  [36m/>[39m
+
+  Name "文件":
+  [36m<section[39m
+    [33maria-label[39m=[32m"文件"[39m
+    [33mclass[39m=[32m"wl-pane "[39m
+    [33mdata-collapsed[39m=[32m"false"[39m
+    [33mdata-pane[39m=[32m"editor"[39m
+    [33mid[39m=[32m"_r_a_-editor"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "明确打开聊天":
+  [36m<button />[39m
+
+  Name "切换文件收放":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"wl-pane-header"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "文件":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"文件"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  article:
+
+  Name "材料":
+  [36m<article[39m
+    [33maria-label[39m=[32m"材料"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"工作区"[39m
+      [33mdata-compact[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<button>[39m
+        [0m明确打开聊天[0m
+      [36m</button>[39m
+      [36m<button>[39m
+        [0m切换文件收放[0m
+      [36m</button>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"文件"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"editor"[39m
+        [33mid[39m=[32m"_r_a_-editor"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"文件"[39m
+          [36m>[39m
+            [0m文件[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_a_-editor-body"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33maria-label[39m=[32m"材料"[39m
+          [36m>[39m
+            [0m材料正文[0m
+          [36m</article>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"聊天"[39m
+        [33mclass[39m=[32m"wl-pane "[39m
+        [33mdata-collapsed[39m=[32m"false"[39m
+        [33mdata-pane[39m=[32m"chat"[39m
+        [33mhidden[39m=[32m""[39m
+        [33mid[39m=[32m"_r_a_-chat"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"wl-pane-header"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mtitle[39m=[32m"聊天"[39m
+          [36m>[39m
+            [0m聊天[0m
+          [36m</strong>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"wl-pane-body"[39m
+          [33mid[39m=[32m"_r_a_-chat-body"[39m
+        [36m>[39m
+          [36m<textarea[39m
+            [33maria-label[39m=[32m"聊天草稿"[39m
+          [36m>[39m
+            [0m未发送的草稿[0m
+          [36m</textarea>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ tests/workspace-wheel-transition.test.tsx:143:19
+    141|     view.rerender(<Workbench />)
+    142|     narrow()
+    143|     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBeTruthy()
+       |                   ^
+    144|   })
+    145| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 3 passed (11)
+   Start at  02:46:30
+   Duration  1.15s (environment 55%, tests 20%, import 19%, transform 5%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/discussion-focus-20261118/workspace-wheel-first.json

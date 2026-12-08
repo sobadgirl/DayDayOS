@@ -1,0 +1,48 @@
+/* 把上游样式用到的 Obsidian 变量接到本应用的 token 上。 */
+.live-code-editor, .dc-scope, .dc-menu {
+  --text-normal: var(--ink); --text-muted: var(--mute); --text-faint: var(--faint); --text-accent: var(--accent); --text-on-accent: var(--accent-ink); --text-warning: var(--warn);
+  --background-primary: var(--panel); --background-secondary: var(--raise); --background-modifier-border: var(--line); --background-modifier-border-hover: var(--line-2);
+  --background-modifier-hover: var(--hover); --background-modifier-form-field: var(--panel);
+  --interactive-accent: var(--accent); --interactive-accent-hover: var(--accent); --radius-m: 8px;
+  --shadow-s: 0 1px 3px color-mix(in oklab, var(--ink) 8%, transparent); --shadow-l: var(--sheet-shadow);
+  --font-ui-small: 13px; --font-ui-smaller: 12px; --font-smaller: 12px; --font-medium: 500; --font-semibold: 600;
+  --layer-popover: 80; --layer-menu: 90; --file-line-width: 740px;
+}
+.live-code-editor .cm-editor { position: relative; }
+.live-code-editor .doc-comment-card button { cursor: pointer; }
+.live-code-editor .doc-comment-card textarea { font: inherit; color: var(--ink); }
+.dc-menu { position: fixed; z-index: 90; display: flex; flex-direction: column; min-width: 140px; padding: 4px; border-radius: 8px; background: var(--panel); box-shadow: var(--sheet-shadow); }
+.dc-menu button { padding: 6px 10px; border: 0; border-radius: 5px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.dc-menu button:hover { background: var(--hover); }
+.dc-notice { position: fixed; right: 16px; bottom: 16px; z-index: 95; max-width: 320px; padding: 8px 14px; border-radius: 8px; background: var(--ink); color: var(--panel); font-size: 13px; }
+/* 本应用编辑器面板对 textarea、pre 的全局样式不适用于批注卡片。 */
+.file-editor-panel .doc-comment-card textarea { display: block; box-sizing: border-box; width: 100%; min-height: 0; height: auto; margin: 0; padding: 6px 8px; resize: none; background: transparent; font: inherit; line-height: 1.45; white-space: pre-wrap; }
+.file-editor-panel .doc-comment-card pre { min-height: 0; }
+.cm-md-cell.dc-cell { text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--accent) 55%, transparent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* 空间不够时：行尾数量按钮和弹出面板。 */
+.dc-badges { position: absolute; inset: 0 0 auto auto; z-index: 5; }
+.cm-editor[data-dc-badges] .cm-content { padding-right: 52px; }
+.dc-badge { position: absolute; right: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--mute); font: 12px/18px var(--font); white-space: nowrap; cursor: pointer; }
+.dc-badge:hover, .dc-badge:focus-visible { background: var(--hover); color: var(--ink); }
+.dc-popover.cm-editor { position: fixed; z-index: 80; display: block; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); height: auto; max-height: 70vh; overflow: auto; padding: 6px; border-radius: 12px; background: var(--panel); box-shadow: var(--sheet-shadow); color: var(--ink); font: 14px/1.5 var(--font); }
+.dc-popover-item + .dc-popover-item { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.dc-popover-item blockquote { margin: 6px 12px 2px; padding-left: 8px; border-left: 3px solid var(--accent-line); overflow: hidden; color: var(--mute); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.dc-popover .doc-comment-card { position: static; width: auto; margin: 0; border: 0; box-shadow: none; pointer-events: auto; }
+.dc-popover .doc-comment-card textarea { box-sizing: border-box; width: 100%; min-height: 0; resize: none; font: inherit; color: var(--ink); background: transparent; }
+
+/*
+ * 高亮配色（版式参考 Notion，颜色用主题色）：浅底加下划线，悬停、选中时加深。
+ * 上游把作者色写在元素的行内变量里（没有作者色时是正文色），这里统一改用主题色，所以需要 !important。
+ */
+.cm-editor .doc-comment-span, .dc-scope .doc-comment-span {
+  --dc-highlight-color: var(--accent) !important;
+  --dc-highlight-bg: color-mix(in oklab, var(--accent) 11%, transparent);
+  --dc-highlight-bg-active: color-mix(in oklab, var(--accent) 24%, transparent);
+  --dc-highlight-border: color-mix(in oklab, var(--accent) 45%, transparent);
+  padding-bottom: 1px;
+}
+.cm-editor.dc-highlights .doc-comment-span:hover, .cm-editor .doc-comment-span.is-active,
+.dc-scope.dc-highlights .doc-comment-span:hover { --dc-highlight-border: var(--accent); background-color: var(--dc-highlight-bg-active); cursor: pointer; }
+/* 已解决（显示出来时）只留淡虚线。 */
+.cm-editor .doc-comment-span.is-resolved, .dc-scope .doc-comment-span.is-resolved { --dc-highlight-border: color-mix(in oklab, var(--accent) 35%, transparent); }

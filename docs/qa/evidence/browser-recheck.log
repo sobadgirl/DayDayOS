@@ -1,0 +1,23 @@
+2026-11-16 13:42:37.724 ego-browser[91465:14267805] Failure on line 688 in function id scheduleApplicationNotification(LSNotificationCode, NSWorkspaceNotificationCenter *): noErr == _LSModifyNotification(notificationID, 1, &code, 0, NULL, NULL, NULL)
+2026-11-16 13:42:38.049 ego-browser[91465:14267805] TISFileInterrogator updateSystemInputSources false but old data invalid: currentCacheHeaderPtr nonNULL? 0, ->cacheFormatVersion 0, ->magicCookie 00000000, inputSourceTableCountSys 0
+2026-11-16 13:42:38.062 ego-browser[91465:14267811] Connection Invalid error for service com.apple.hiservices-xpcservice.
+2026-11-16 13:42:38.062 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.067 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+Keyboard Layouts: duplicate keyboard layout identifier -17410.
+Keyboard Layouts: keyboard layout identifier -17410 has been replaced with -28673.
+2026-11-16 13:42:38.089 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.090 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.107 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.116 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.118 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.128 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.131 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.141 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+Keyboard Layouts: duplicate keyboard layout identifier -30769.
+Keyboard Layouts: keyboard layout identifier -30769 has been replaced with -28674.
+Keyboard Layouts: duplicate keyboard layout identifier -14934.
+Keyboard Layouts: keyboard layout identifier -14934 has been replaced with -28675.
+2026-11-16 13:42:38.170 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+2026-11-16 13:42:38.171 ego-browser[91465:14267805] Error received in message reply handler: Connection invalid
+Failed to start ego lite.
+Agent note: if ego-browser runs in the default agent sandbox, retry with Full Access. Otherwise launch ego lite manually.

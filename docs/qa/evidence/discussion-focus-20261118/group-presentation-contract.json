@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-11-18T07:48:35.617424+00:00",
+  "layer": "STATIC/CONTRACT read only, not LIVE",
+  "findings": [
+    "GroupChatView uses the existing BotGroup.ownerProfile projection; domain-api groups.list keeps the requested native profile as the owner scope, not a newly persisted relationship.",
+    "App resolves ownerLabel only from bots with an exact matching ownerProfile. Absent owner is not replaced with default; the component can present unknown.",
+    "Native create_room stores clock(now) in created_at/updated_at, clock defaults to time.time(); room_from_row returns updated_at as float. The existing adapter forwards this seconds value. Display conversion multiplies by1000 once.",
+    "Group member displayName/profile/memberId are existing native roster fields. Details add no single-chat cwd/model/session-management protocol."
+  ],
+  "files": [
+    {
+      "path": "/Users/bin.chen/GitHub/hermes-team/hermes-lite/src/domain/types.ts",
+      "sha256": "1b896d3a69e4ac33d7b53227bcb16c32a62824e65b0b632279d98572a7714c00"
+    },
+    {
+      "path": "/Users/bin.chen/GitHub/hermes-team/hermes-lite/src/services/gateway/domain-api.ts",
+      "sha256": "baaba5ae87aa07936d086aac304ce6373967c1b99ee1fb92132118e5fb49b672"
+    },
+    {
+      "path": "/Users/bin.chen/GitHub/hermes-team/hermes-lite/src/features/groups/service.ts",
+      "sha256": "30c0158fce7008241c8ce3c7efda74a0061cbb53c711c75c5fc4cad8af889120"
+    },
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/gateway/hosted_rooms_common.py",
+      "sha256": "6d4b880834e68e8eb9a9b58f75a0abda22da4181028397639413036919ccfbaf"
+    },
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/gateway/hosted_rooms.py",
+      "sha256": "2d429e421f02fe8b1e3a5ddac3d74f3f9dff3f653c17d3425ddb3f79f082341a"
+    }
+  ]
+}

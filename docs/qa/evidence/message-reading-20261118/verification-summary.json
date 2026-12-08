@@ -1,0 +1,135 @@
+{
+  "recordedAt": "2026-11-18T06:43:48.100923+00:00",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git in workspace/app; this is a SHA-256 snapshot, not a commit.",
+  "AUTO": {
+    "status": "PASS",
+    "report": "full-final.json",
+    "log": "full-final.log",
+    "reportedStartTime": "2026-11-18T06:41:55.029000+00:00",
+    "files": 76,
+    "fileStatuses": {
+      "passed": 76
+    },
+    "assertions": 961,
+    "assertionStatuses": {
+      "passed": 961
+    },
+    "reportedNestedSuites": 173,
+    "failedAssertions": [],
+    "note": "Independently counted every assertionResults entry. Nested suites are not test files. This final audit did not rerun tests."
+  },
+  "BUILD": {
+    "status": "PASS",
+    "log": "build-final.log",
+    "command": "npm run build (tsc -b && vite build)",
+    "warning": "JavaScript chunk exceeds 500 kB after minification."
+  },
+  "TYPECHECK": {
+    "status": "PASS",
+    "log": "typecheck-final.log",
+    "note": "Standalone final typecheck log has no diagnostics; completed build also runs tsc -b."
+  },
+  "SOURCE_SNAPSHOT": {
+    "status": "PASS",
+    "manifest": "source-manifest.json",
+    "manifestPhase": "frozen source after minimal async UI assertion change, before final typecheck/test/build",
+    "manifestRecordedAt": "2026-11-18T06:41:53.692134+00:00",
+    "checkedFiles": 209,
+    "currentFiles": 209,
+    "changed": [],
+    "addedSinceFreeze": [],
+    "missingSinceFreeze": [],
+    "changesFromPreviousRound": {
+      "changed": [
+        "src/components/ChatView.tsx",
+        "src/components/GroupChatView.tsx",
+        "src/features/chat-messages/MessageList.tsx",
+        "src/features/chat-messages/messages.css",
+        "tests/App.navigation.test.tsx"
+      ],
+      "added": [
+        "src/app/hooks/useMessageReadingScroll.ts",
+        "src/features/chat-messages/MarkdownContent.tsx",
+        "src/features/chat-messages/UserMessageContent.tsx",
+        "tests/message-reading-scroll.test.tsx",
+        "tests/user-message-reading.test.tsx"
+      ],
+      "removed": []
+    },
+    "method": "Read and SHA-256 compare every declared src/tests/package/config/index file; independently enumerate the same non-secret scope. Manifest metadata updated to include the single App.navigation test synchronization change; expected file hashes were not rewritten by this audit."
+  },
+  "STATIC_SERVING": {
+    "status": "PASS",
+    "baseUrl": "http://127.0.0.1:5181",
+    "method": "Unauthenticated read-only HTTP GET of HTML and same-origin generated JS/CSS; compare full response bytes and SHA-256 to dist. No auth/session/user-data endpoint requested.",
+    "assets": [
+      {
+        "url": "http://127.0.0.1:5181/",
+        "distPath": "dist/index.html",
+        "status": 200,
+        "contentType": "text/html",
+        "servedBytes": 449,
+        "distBytes": 449,
+        "servedSha256": "25e31091e4a8d29b50a7dbbfb2505015451f5ca962cccf88479d9d73f196a5a2",
+        "distSha256": "25e31091e4a8d29b50a7dbbfb2505015451f5ca962cccf88479d9d73f196a5a2",
+        "matches": true
+      },
+      {
+        "url": "http://127.0.0.1:5181/assets/index-Of77HU9q.js",
+        "distPath": "dist/assets/index-Of77HU9q.js",
+        "status": 200,
+        "contentType": "text/javascript",
+        "servedBytes": 809038,
+        "distBytes": 809038,
+        "servedSha256": "c9ce09b80df929eae070e7f7453c8b140700285f6fbcd77d2dae6ae1c0710bab",
+        "distSha256": "c9ce09b80df929eae070e7f7453c8b140700285f6fbcd77d2dae6ae1c0710bab",
+        "matches": true
+      },
+      {
+        "url": "http://127.0.0.1:5181/assets/index-OhtNc4Zw.css",
+        "distPath": "dist/assets/index-OhtNc4Zw.css",
+        "status": 200,
+        "contentType": "text/css",
+        "servedBytes": 144684,
+        "distBytes": 144684,
+        "servedSha256": "3a80232d78c1a2b1a4a1f9a4ca68cbdb4031bf3900a3a717ef1279a1df0ed1db",
+        "distSha256": "3a80232d78c1a2b1a4a1f9a4ca68cbdb4031bf3900a3a717ef1279a1df0ed1db",
+        "matches": true
+      }
+    ],
+    "authenticationOrUserDataRequested": false
+  },
+  "FIRST_FULL_RUN": {
+    "report": "full-first.json",
+    "log": "full-first.log",
+    "files": 76,
+    "assertionStatuses": {
+      "passed": 960,
+      "failed": 1
+    },
+    "diagnosis": "navigation-diagnosis.md",
+    "scopeOfCorrection": "One App.navigation test now awaits the observable textarea after its single edit click, using the default findByRole limit. Other assertions and production code unchanged. Isolated and instrumented diagnostics did not reproduce the failure, so a production root cause was not established.",
+    "diagnosticRepeatsExcludedFromFinalCount": true
+  },
+  "PUBLIC_TEXT_REVIEW": {
+    "status": "No blocking finding in read-only review",
+    "files": [
+      "src/features/chat-messages/native-transcript.ts",
+      "src/features/chat-messages/MessageList.tsx",
+      "src/features/chat-messages/UserMessageContent.tsx"
+    ],
+    "findings": [
+      "User reader and clipboard receive only projected message.text; no raw suppressed field is read for preview/copy.",
+      "Native hidden rows are removed and explicit empty display_content suppresses raw fallback.",
+      "Clipboard completion is invalidated by text changes or unmount; parent scope key isolates profile/session/draftScope and group owner/room.",
+      "Neither display_content nor the reader grants file access or authorizes content. Existing backend/auth boundaries remain authoritative.",
+      "Long-message folding does not parse markers into question/material provenance; complete public original remains expandable and copyable."
+    ]
+  },
+  "BOUNDARIES": [
+    "Final audit performs no test/build rerun or browser operation. Separate diagnostic testing is recorded above.",
+    "Asset identity verifies that preview serves the built files; it does not prove browser usability, clipboard permission, native writes or assistive-technology behavior.",
+    "Browser/LIVE/AT evidence remains separately attributed; no new model turn, user message, file write or authorization was performed by this audit."
+  ]
+}

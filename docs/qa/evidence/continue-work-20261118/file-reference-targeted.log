@@ -1,0 +1,15 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/file-reference.test.ts --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/file-reference-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-reference.test.ts (32 tests) 12ms
+
+ Test Files  1 passed (1)
+      Tests  32 passed (32)
+   Start at  01:06:41
+   Duration  201ms (transform 46%, import 36%, tests 14%, worker 4%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/file-reference-targeted.json

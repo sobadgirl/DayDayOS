@@ -1,0 +1,17 @@
+
+
+The Agency -- Installing agents
+  Repo:       /Users/bin.chen/GitHub/hermes-team/tools/agency-agents
+  Installing: codex
+
+  [====================] 1/1
+
+  [1/1] codex
+[OK]  Codex: 283 agents -> /Users/bin.chen/GitHub/hermes-team/tools/agency-codex-agents
+
+  +------------------------------------------------+
+  |   Done!  Installed 1 tool(s).                  |
+  +------------------------------------------------+
+
+  Run ./scripts/convert.sh to regenerate after adding or editing agents.
+

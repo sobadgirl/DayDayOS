@@ -1,0 +1,122 @@
+{
+  "auditedAt": "2026-11-18T09:02:02.482348+00:00",
+  "status": "Final frozen source and saved integrated validation audited independently; browser/live results are separate.",
+  "method": "No suites/builds rerun. Only source/log/JSON reads and three unauthenticated preview static GETs; no native user API requests.",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git; SHA256 snapshot, not a commit",
+  "source": {
+    "manifest": "source-manifest.json",
+    "recordedAt": "2026-11-18T08:58:30.741149+00:00",
+    "recordedFiles": 226,
+    "checkedFiles": 226,
+    "uniquePaths": 226,
+    "missing": [],
+    "mismatches": [],
+    "postAuditDrift": [],
+    "unlistedCurrentSourceTestConfigFiles": [],
+    "extraManifestPaths": [],
+    "allMatch": true
+  },
+  "changesFromPreviousRound": {
+    "baseline": "../session-context-confidence-20261118/source-manifest.json",
+    "changed": 7,
+    "added": 7,
+    "removed": 0,
+    "totalAffected": 14,
+    "changedPaths": [
+      "src/app/App.tsx",
+      "src/app/hooks/useConversationDraft.ts",
+      "src/components/ChatView.tsx",
+      "src/components/ImmersiveWorkspaceView.tsx",
+      "src/services/gateway/domain-api.ts",
+      "tests/App.navigation.test.tsx",
+      "tests/ChatView.test.tsx"
+    ],
+    "addedPaths": [
+      "src/app/hooks/useProjectDirectoryConversations.ts",
+      "src/components/ProjectConversationPicker.tsx",
+      "src/components/project-conversation-picker.css",
+      "tests/ProjectConversationPicker.test.tsx",
+      "tests/directory-session-api.test.ts",
+      "tests/project-directory-conversations.test.tsx",
+      "tests/project-draft-recipient.test.tsx"
+    ],
+    "removedPaths": []
+  },
+  "auto": {
+    "json": "full-tests.json",
+    "log": "full-tests.log",
+    "testFiles": 86,
+    "fileStatuses": {
+      "passed": 86
+    },
+    "assertionCount": 1130,
+    "assertionStatuses": {
+      "passed": 1130
+    },
+    "nonPassedOrFailureMessages": [],
+    "reportedSuccess": true,
+    "reportedTotalTests": 1130,
+    "logConfirms86Files1130Tests": true,
+    "topLevelGroupedSuiteCount": 195,
+    "note": "Actual test file count is testResults length; every assertion status/failureMessages checked."
+  },
+  "typecheck": {
+    "log": "typecheck.log",
+    "logContainsNoDiagnostics": true,
+    "exitStatusEvidence": "Root reported final completed chain exit success; independent audit reads terminal logs without rerunning."
+  },
+  "build": {
+    "log": "build.log",
+    "completionMarkerPresent": true,
+    "hasSizeWarning": true,
+    "warning": "Existing minified chunk size above 500 kB.",
+    "assetsMatchLog": true
+  },
+  "preview": {
+    "origin": "http://127.0.0.1:5181",
+    "responses": [
+      {
+        "path": "/",
+        "httpStatus": 200,
+        "distBytes": 449,
+        "previewBytes": 449,
+        "distSha256": "56bf24e99b06ea9e1fc89eb16b434030aac376a901e70a8b4cf742279c21dde6",
+        "previewSha256": "56bf24e99b06ea9e1fc89eb16b434030aac376a901e70a8b4cf742279c21dde6",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-CitDHqiY.js",
+        "httpStatus": 200,
+        "distBytes": 847242,
+        "previewBytes": 847242,
+        "distSha256": "22b1d06c6c70d003d78fcbdea8f52709804511d5848d4deca58b2f2e1a075660",
+        "previewSha256": "22b1d06c6c70d003d78fcbdea8f52709804511d5848d4deca58b2f2e1a075660",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-Cdqh7oIH.css",
+        "httpStatus": 200,
+        "distBytes": 154367,
+        "previewBytes": 154367,
+        "distSha256": "899b7307e81ceb4b6038ee9571bd40d66ef62d9f3c160ca19ea25f1e7432685f",
+        "previewSha256": "899b7307e81ceb4b6038ee9571bd40d66ef62d9f3c160ca19ea25f1e7432685f",
+        "byteEqual": true
+      }
+    ],
+    "allByteEqual": true
+  },
+  "evidenceSha256": {
+    "source-manifest.json": "db7e6121fa211873f0a35360d09fd6ddd6e054783fdaf632cf600377921c19ee",
+    "full-tests.json": "a699c7aba93df8990e071c1ddc654331340fb325d2bc56df5630d2a1231c3b8c",
+    "full-tests.log": "bee6befdc7e7721aa5992203e64bd11cb9c7c387aa3078979e22ebf5931bc9eb",
+    "typecheck.log": "a5ccc41526d6b1d2543cec933cea38d43c6709a067ad63aa6e13423a6bcd1edf",
+    "build.log": "e2d15a7120a24f33b2619be295b0b53873ec8f4c46894b9eb38d3a098ceff42a"
+  },
+  "scopeLimits": [
+    "AUTO/version consistency is not BROWSER, LIVE or AT.",
+    "New API absence/import RED, picker and App first failures remain in their original evidence.",
+    "Native QA project/session setup, browser use and cleanup are handled and evidenced separately by root."
+  ],
+  "artifactVerificationPass": true
+}

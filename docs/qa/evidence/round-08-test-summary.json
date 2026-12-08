@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "files": 53,
+  "passed_files": 53,
+  "assertions": 571,
+  "passed_assertions": 571,
+  "failed_assertions": 0,
+  "pending_assertions": 0,
+  "failure_messages": 0,
+  "numRuntimeErrorTestSuites": null,
+  "command": "npm test -- --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/round-08-vitest.json",
+  "includes": "Frozen Board project-context patch; first failed run retained separately"
+}

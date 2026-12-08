@@ -1,0 +1,201 @@
+{
+  "label": "1024 recovered",
+  "viewport": [
+    1024,
+    640
+  ],
+  "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace conversation-workspace",
+      "compact": "true",
+      "rect": {
+        "x": 220,
+        "y": 45,
+        "width": 804,
+        "height": 595
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 220,
+        "y": 96,
+        "width": 804,
+        "height": 544
+      }
+    },
+    {
+      "pane": "files",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 220,
+      "y": 184,
+      "width": 804,
+      "height": 258.90625
+    },
+    "top": 246.5,
+    "all": 1328,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "ping",
+        "offset": 23.78125
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "pong",
+        "offset": 83.875
+      },
+      {
+        "tag": "BUTTON",
+        "line": null,
+        "text": "完整消息收起",
+        "offset": 141.96875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+        "offset": 180.96875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+        "offset": 232.953125
+      }
+    ]
+  },
+  "file": null,
+  "expanded": [
+    "true"
+  ],
+  "draft": "QA失败恢复：已有目录仍可核对，继续原稿。 恢复后继续。",
+  "editor": null,
+  "focus": {
+    "tag": "TEXTAREA",
+    "label": "发送消息给 陈斌.mini",
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 220,
+      "y": 96,
+      "width": 804,
+      "height": 88
+    },
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "✦陈斌.mini",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 236,
+          "y": 148.5,
+          "width": 74.9375,
+          "height": 25
+        }
+      },
+      {
+        "text": "新建会话",
+        "label": "新建会话",
+        "disabled": false,
+        "rect": {
+          "x": 832,
+          "y": 108,
+          "width": 82,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 920,
+          "y": 108,
+          "width": 88,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 671.3828125,
+          "y": 146,
+          "width": 269.6171875,
+          "height": 30
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 948,
+          "y": 146,
+          "width": 60,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "发送消息给 陈斌.mini"
+  },
+  "context": {
+    "status": null,
+    "owner": null,
+    "detailsPath": "/private/tmp/hermes-lite-round08-qa",
+    "activeLabel": "发送消息给 陈斌.mini",
+    "assets": [
+      "/assets/index-MJ5JtDNN.js",
+      "/assets/index-BUC7Yqdh.css"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/task-continuity-scroll.test.tsx tests/message-reading-scroll.test.tsx tests/file-reading.test.tsx tests/file-workspace.test.tsx tests/chat-history-scroll.test.tsx tests/ChatView.test.tsx tests/GroupChatView.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/reading-position-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/GroupChatView.test.tsx (3 tests) 232ms
+ ✓ tests/file-reading.test.tsx (8 tests) 412ms
+ ✓ tests/message-reading-scroll.test.tsx (15 tests) 1087ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1574ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 313ms
+ ✓ tests/ChatView.test.tsx (9 tests) 418ms
+ ✓ tests/task-continuity-scroll.test.tsx (17 tests) 501ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 142ms
+
+ Test Files  7 passed (7)
+      Tests  81 passed (81)
+   Start at  02:06:51
+   Duration  4.16s (environment 37%, tests 31%, import 27%, transform 5%)
+
+    Isolate  7 workers spawned · ~887ms startup each (spawn + environment, per file)
+             at least ~665ms faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/reading-position-targeted.json

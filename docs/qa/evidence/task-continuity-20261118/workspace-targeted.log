@@ -1,0 +1,20 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/workspace-continuity.test.tsx tests/WorkspacePanels.test.tsx tests/ConversationWorkspace.test.tsx tests/page-layout.test.tsx tests/file-workspace.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/workspace-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 82ms
+ ✓ tests/page-layout.test.tsx (6 tests) 415ms
+ ✓ tests/ConversationWorkspace.test.tsx (3 tests) 439ms
+ ✓ tests/workspace-continuity.test.tsx (15 tests) 647ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 994ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 354ms
+
+ Test Files  5 passed (5)
+      Tests  57 passed (57)
+   Start at  02:05:25
+   Duration  3.17s (environment 45%, import 27%, tests 22%, transform 5%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/workspace-targeted.json

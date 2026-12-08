@@ -1,0 +1,135 @@
+{
+  "recordedAt": "2026-11-18T07:34:12.895748+00:00",
+  "tool": "ego-browser dynamic guide v2.2.1; root was sole browser operator",
+  "preview": "http://127.0.0.1:5181",
+  "backend": "http://127.0.0.1:9120",
+  "versionEvidence": "verification-summary.json",
+  "taskSpace": 13,
+  "taskSpaceFinal": "finish({keep:[]}) completed in separate final script; agent-owned tabs/space closed",
+  "BROWSER": {
+    "status": "Bounded sequential task-continuity journeys PASS; overlapping wheel/resize condition remains open as MR-02",
+    "evidence": [
+      "chat-continuity.json",
+      "file-continuity.json",
+      "source-continuity.json",
+      "editor-continuity.json",
+      "explicit-targets.json",
+      "immersive-controls-continuity.json",
+      "immersive-file-settled.json",
+      "project-continuity.json",
+      "initial-layouts.json",
+      "browser-cleanup.json"
+    ],
+    "failureEvidence": [
+      "immersive-file-continuity.json",
+      "immersive-file-390.png",
+      "immersive-wheel-probe.json",
+      "immersive-wheel-diagnosis.md"
+    ],
+    "viewports": [
+      [
+        1440,
+        900
+      ],
+      [
+        1280,
+        800
+      ],
+      [
+        1024,
+        640
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        800,
+        700
+      ],
+      [
+        1920,
+        974
+      ]
+    ],
+    "initialReloadSamples": [
+      [
+        1280,
+        800
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "limits": [
+      "Physical Mac, actual browser zoom, touchpad inertia and on-screen keyboard not tested",
+      "150ms event quiet period isolates completed gesture ordering in diagnostics; not a user instruction or product fix",
+      "Logical block vicinity within mounted workspace, not word/pixel-perfect or cross-refresh/mount position guarantee",
+      "Real streaming/older-page concurrent arrival, dirty cancellation, and native identity late-response combinations rely on AUTO this round",
+      "Project browser case is existing default/p_ef62a678 with read-only AGENTS.md and unsent new-session draft; not all projects/owners",
+      "Initial 1024/1440 variants and every keyboard/assistive-technology path not exhaustively covered"
+    ]
+  },
+  "LIVE": {
+    "status": "Native QA reads and prepared-reference action verified; no new native message or app save",
+    "profile": "default",
+    "session": "local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "nativeRowsBeforeAndAfter": [
+      22829,
+      22830,
+      22833,
+      22834,
+      22835,
+      22836
+    ],
+    "fileSourceHashMatchesPreparedFixture": true,
+    "fileHashEvidence": "disk-after.json",
+    "actions": [
+      "Read existing native QA history",
+      "Read dedicated file through native-backed UI",
+      "Added dedicated file reference to existing QA draft, then cleared without sending",
+      "Edited dedicated file in memory, then cancelled; disk hash unchanged",
+      "Read existing project AGENTS.md without editing"
+    ]
+  },
+  "AT": {
+    "status": "Limited keyboard/focus observations; not full AT certification",
+    "executed": [
+      "Keyboard continuation in existing draft at 390",
+      "Native keyboard moved textarea caret near end; selection6370 remained through resize; 9-character insertion at exact original point verified",
+      "Active editor caret and appended text visible in390 and1280x720 screenshots",
+      "When chat became hidden after file task, focus moved to visible file region"
+    ],
+    "notExecuted": [
+      "Screen reader",
+      "Soft keyboard",
+      "All Tab sequences",
+      "Real touch device"
+    ]
+  },
+  "dataDisposition": {
+    "ordinaryImmersiveAndProjectDrafts": "UI sample drafts cleared, browser-cleanup.json",
+    "fileEdit": "cancelled, no save; prepared fixture retained for reproducible inspection",
+    "fixtureCreation": "Dedicated /private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md was created via exclusive shell write before browser; not application-save evidence",
+    "nativeRows": "same six IDs before/after; no send action",
+    "processes": "Existing dev5180/preview5181/native9120 retained; no new service started"
+  },
+  "operatorCorrections": [
+    "An editor journey final subtree snapshot used CSS root rather than required snapshot ref; actions/data/screenshot completed and cancellation confirmed by fresh snapshot, no repeated edit",
+    "Initial immersive deep link used unsupported /files/default; invalid-page feedback observed, corrected to documented /files?profile=default; no data operation on invalid route",
+    "One attempted800 screenshot had a relative placeholder path and was rejected; no800 screenshot claimed, measured JSON remains",
+    "Project subtree ref became stale after list update; fresh full snapshot used",
+    "First immersive wheel result was incorrectly summarized by root before JSON review; product reviewer caught chat-only narrow result, original evidence preserved and diagnostic sequence separated"
+  ],
+  "remaining": [
+    "MR-02 wheel gesture tail after resize can select chat; device behavior needs validation and product treatment",
+    "CW-01B trusted question/material semantic split remains open",
+    "Top controls consume substantial short-window height; next product hierarchy candidate",
+    "Existing production chunk warning >500kB"
+  ]
+}

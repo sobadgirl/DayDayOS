@@ -1,0 +1,51 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --reporter=default --reporter=json --outputFile=docs/qa/evidence/round-02-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 629ms
+ ✓ tests/ChatView.test.tsx (5 tests) 478ms
+ ✓ tests/HomeView.test.tsx (2 tests) 392ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 301ms
+ ✓ tests/useHashRoute.test.tsx (13 tests) 750ms
+ ✓ tests/SessionsView.test.tsx (12 tests) 1476ms
+   ✓ SessionsView (12)
+     ✓ opens with a persistent filter/list panel and a selection prompt 341ms
+     ✓ honors the parent clearing selection when the BOT filter changes 326ms
+ ✓ tests/conversation-drafts.test.tsx (16 tests) 1724ms
+   ✓ session in-memory drafts (5)
+     ✓ restores a draft after leaving and keeps other conversations and profiles separate 337ms
+     ✓ does not erase a newer edit when an earlier submission succeeds late 373ms
+ ✓ tests/LoginView.test.tsx (5 tests) 339ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 457ms
+ ✓ tests/App.navigation.test.tsx (10 tests) 3227ms
+   ✓ App navigation with backend responses (5)
+     ✓ opens a BOT profile, then its filtered session list without opening or creating a conversation 1039ms
+     ✓ opens history beside the persistent list, clears selection from the global Sessions action, and restores with Back 423ms
+     ✓ restores a selected conversation and filters from the URL on remount 372ms
+   ✓ authentication and first-send recovery (2)
+     ✓ uses the chosen BOT workspace and preserves the first failed message in the created session 354ms
+ ✓ tests/domain-api.test.ts (22 tests) 160ms
+ ✓ tests/file-workspace.test.tsx (11 tests) 919ms
+ ✓ tests/Sidebar.test.tsx (1 test) 633ms
+   ✓ exposes a named navigation toggle, closes it after selection, and supports Escape focus return 632ms
+ ✓ tests/auth.test.ts (4 tests) 76ms
+ ✓ tests/gateway-client.test.ts (10 tests) 90ms
+ ✓ tests/PendingRequestsPanel.test.tsx (3 tests) 352ms
+ ✓ tests/routes.test.ts (36 tests) 32ms
+ ✓ tests/BotsView.test.tsx (1 test) 269ms
+ ✓ tests/conversations.test.ts (20 tests) 53ms
+ ✓ tests/pending-requests.test.ts (15 tests) 29ms
+ ✓ tests/project-members.test.ts (4 tests) 12ms
+
+ Test Files  20 passed (20)
+      Tests  198 passed (198)
+   Start at  13:30:13
+   Duration  7.22s (environment 43%, tests 29%, import 23%, transform 4%)
+
+    Isolate  20 workers spawned · ~1.11s startup each (spawn + environment, per file)
+             at least ~2.06s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/round-02-vitest.json

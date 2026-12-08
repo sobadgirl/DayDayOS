@@ -1,0 +1,15 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx --maxWorkers=1 --reporter=default --reporter=json --outputFile=docs/qa/evidence/message-reading-20261118/navigation-diagnosis-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.navigation.test.tsx (48 tests) 3697ms
+
+ Test Files  1 passed (1)
+      Tests  48 passed (48)
+   Start at  01:38:34
+   Duration  4.75s (tests 80%, import 9%, environment 8%, transform 4%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/message-reading-20261118/navigation-diagnosis-first.json

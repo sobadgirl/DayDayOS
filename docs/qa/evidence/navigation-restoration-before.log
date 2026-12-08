@@ -1,0 +1,65 @@
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/App.navigation.test.tsx (29 tests | 3 failed | 26 skipped) 741ms
+   ❯ section navigation restores the last accepted working location (3)
+     × returns from a BOT-owned project to the same BOT detail instead of the BOT index 275ms
+     × restores the exact BOT tab after switching to a project and does not reset an already selected section 139ms
+     × returns to the project file and selected native chat after visiting its owner BOT 326ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.navigation.test.tsx > section navigation restores the last accepted working location > returns from a BOT-owned project to the same BOT detail instead of the BOT index
+AssertionError: expected '#/bots' to be '#/bots/default' // Object.is equality
+
+Expected: "#/bots/default"
+Received: "#/bots"
+
+ ❯ tests/App.navigation.test.tsx:468:34
+    466|     expect(window.location.hash).toBe('#/projects/default/project')
+    467|     fireEvent.click(within(screen.getByRole('navigation', { name: '主导航…
+    468|     expect(window.location.hash).toBe('#/bots/default')
+       |                                  ^
+    469|     expect(screen.getByRole('heading', { name: '开发 BOT', exact: true }…
+    470|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/App.navigation.test.tsx > section navigation restores the last accepted working location > restores the exact BOT tab after switching to a project and does not reset an already selected section
+AssertionError: expected '#/bots' to be '#/bots/default?tab=workspace' // Object.is equality
+
+Expected: "#/bots/default?tab=workspace"
+Received: "#/bots"
+
+ ❯ tests/App.navigation.test.tsx:482:34
+    480|     fireEvent.click(await screen.findByRole('button', { name: /原生项目.*w…
+    481|     fireEvent.click(nav.getByRole('button', { name: 'BOT', exact: true…
+    482|     expect(window.location.hash).toBe('#/bots/default?tab=workspace')
+       |                                  ^
+    483|     expect(screen.getByRole('tab', { name: '工作空间' }).getAttribute('ari…
+    484|     const length = window.history.length
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/App.navigation.test.tsx > section navigation restores the last accepted working location > returns to the project file and selected native chat after visiting its owner BOT
+AssertionError: expected '#/projects' to be '#/projects/default/project?chatProfil…' // Object.is equality
+
+Expected: "#/projects/default/project?chatProfile=default&chatSession=outside&path=%2Fworkspace&file=%2Fworkspace%2Fa.md"
+Received: "#/projects"
+
+ ❯ tests/App.navigation.test.tsx:500:34
+    498|     expect(window.location.hash).toBe('#/bots/default')
+    499|     fireEvent.click(within(screen.getByRole('navigation', { name: '主导航…
+    500|     expect(window.location.hash).toBe(hash)
+       |                                  ^
+    501|     await screen.findByText('磁盘原文')
+    502|     await screen.findByText('default 的历史消息')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 26 skipped (29)
+   Start at  23:05:43
+   Duration  2.60s (environment 33%, tests 31%, import 22%, transform 14%)
+

@@ -1,0 +1,4 @@
+.session-command-status { margin: 7px 0; padding: 9px 11px; border: 1px solid var(--border, var(--line-2)); border-radius: 9px; background: var(--surface-solid, var(--panel)); font-size: 13px; line-height: 1.5; }
+.session-command-status p { margin: 0 0 7px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.session-command-status button { margin-right: 8px; border: 1px solid var(--border, var(--line-2)); border-radius: 7px; padding: 5px 9px; color: inherit; background: var(--surface-solid, var(--panel)); cursor: pointer; }
+.session-command-status button:disabled { opacity: .5; cursor: default; }

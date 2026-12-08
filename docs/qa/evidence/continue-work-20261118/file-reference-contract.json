@@ -1,0 +1,79 @@
+{
+  "recordedAt": "2026-11-18T06:09:37.000835+00:00",
+  "nativeRoot": "/Users/bin.chen/.hermes/hermes-agent",
+  "sourceHashes": {
+    "agent/context_references.py": "c8131b655be3f8acb784d35ac1a2758395d792ba9355edc0db15e6cde1d1d811",
+    "gateway/session_context_refs.py": "f1a811f2e4bdbcd48ef091d0c31092eb2fd9d65b3bc62251652f992e33a4d0f4",
+    "gateway/session_complete_path.py": "790d52fd2420920bf08f36c2485d184a971da25451bdc8d35f11126fa8718b02",
+    "tui_gateway/methods_complete.py": "e9125c95ec3bc37b85744b599c63e58072361b99907349c9c229ec7579473990"
+  },
+  "CONTRACT": {
+    "method": "AST extraction of unchanged native parser and its direct constants/helpers; stdlib execution, plugins=False",
+    "cases": [
+      {
+        "token": "@file:`/work/资料/设计 稿.md`",
+        "target": "/work/资料/设计 稿.md",
+        "line_start": null,
+        "result": "PASS"
+      },
+      {
+        "token": "@file:`/work/name:12`",
+        "target": "/work/name:12",
+        "line_start": null,
+        "result": "PASS"
+      },
+      {
+        "token": "@file:`/work/name.`",
+        "target": "/work/name.",
+        "line_start": null,
+        "result": "PASS"
+      },
+      {
+        "token": "@file:`/work/name,`",
+        "target": "/work/name,",
+        "line_start": null,
+        "result": "PASS"
+      },
+      {
+        "token": "@file:\"/work/a`b.md\"",
+        "target": "/work/a`b.md",
+        "line_start": null,
+        "result": "PASS"
+      },
+      {
+        "token": "@file:'/work/a`b\"c.md'",
+        "target": "/work/a`b\"c.md",
+        "line_start": null,
+        "result": "PASS"
+      }
+    ],
+    "result": "6/6 PASS",
+    "limits": [
+      "No full native module import: system Python lacks ruamel dependency.",
+      "No gateway session, network call, file expansion, permissions or actual model turn tested.",
+      "Parser success does not attest runtime availability, symlink containment or saved file content."
+    ]
+  },
+  "STATIC": {
+    "findings": [
+      {
+        "source": "gateway/session_complete_path.py:15-35",
+        "finding": "complete.path requires an existing authorized runtime; empty without session_id or for non-host-cwd terminal. Frozen native policy cwd is used."
+      },
+      {
+        "source": "tui_gateway/methods_complete.py:184-228",
+        "finding": "Path listing returns raw relative @file: text with at most 30 prefix matches; a display label or prefix is not exact identity."
+      },
+      {
+        "source": "gateway/session_context_refs.py:18-80",
+        "finding": "Inbound turns expand references in policy cwd with allowed_root=cwd; no first-turn exclusion found. This is static support for preparing a new fixed-cwd draft, not LIVE expansion proof."
+      },
+      {
+        "source": "agent/context_references.py:154-180,511-523",
+        "finding": "Quoted references preserve spaces, Unicode and :line-looking filenames; actual send resolves filesystem symlinks and enforces allowed root separately."
+      }
+    ],
+    "design": "Existing runtimes require exact native file listing; new fixed-cwd same-owner drafts prepare quoted syntax without creation. Binary/truncated/dirty/outside-cwd and unsupported identity combinations refuse. Sending remains explicit."
+  },
+  "LIVE": "NOT RUN"
+}

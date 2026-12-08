@@ -1,0 +1,118 @@
+{
+  "options": [
+    {
+      "index": 0,
+      "text": "none",
+      "value": "none"
+    },
+    {
+      "index": 1,
+      "text": "minimal",
+      "value": "minimal"
+    },
+    {
+      "index": 2,
+      "text": "low",
+      "value": "low"
+    },
+    {
+      "index": 3,
+      "text": "medium",
+      "value": "medium"
+    },
+    {
+      "index": 4,
+      "text": "high",
+      "value": "high"
+    },
+    {
+      "index": 5,
+      "text": "xhigh",
+      "value": "xhigh"
+    },
+    {
+      "index": 6,
+      "text": "max",
+      "value": "max"
+    },
+    {
+      "index": 7,
+      "text": "ultra",
+      "value": "ultra"
+    }
+  ],
+  "inserted": {
+    "value": "/reasoning ultra ",
+    "mutationCount": 1,
+    "dialogs": 0
+  },
+  "reasoning": {
+    "value": "",
+    "dialogs": 0,
+    "status": [
+      "当前会话推理强度：ultra（按模型支持生效）。"
+    ],
+    "errors": [],
+    "trace": [
+      {
+        "direction": "request",
+        "method": "session.resume"
+      },
+      {
+        "direction": "response",
+        "method": "session.resume",
+        "error": false
+      },
+      {
+        "direction": "request",
+        "method": "session.resume"
+      },
+      {
+        "direction": "request",
+        "method": "session.mutate",
+        "operation": "model",
+        "payload": {
+          "model": "workbuddy/deepseek-v4.1-flash",
+          "provider": "magpie-local"
+        }
+      },
+      {
+        "direction": "response",
+        "method": "session.resume",
+        "error": false
+      },
+      {
+        "direction": "response",
+        "method": "session.mutate",
+        "error": false,
+        "operation": "model",
+        "model": "workbuddy/deepseek-v4.1-flash",
+        "provider": "magpie-local"
+      },
+      {
+        "direction": "request",
+        "method": "session.resume"
+      },
+      {
+        "direction": "request",
+        "method": "session.mutate",
+        "operation": "reasoning",
+        "payload": {
+          "effort": "ultra"
+        }
+      },
+      {
+        "direction": "response",
+        "method": "session.resume",
+        "error": false
+      },
+      {
+        "direction": "response",
+        "method": "session.mutate",
+        "error": false,
+        "operation": "reasoning",
+        "effort": "ultra"
+      }
+    ]
+  }
+}

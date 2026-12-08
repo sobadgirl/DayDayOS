@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-18T06:23:07.998396+00:00",
+  "scope": "current core documentation and layered tool guides; local target existence only, no external URL/anchor validation",
+  "files": 22,
+  "linksChecked": 676,
+  "missing": [],
+  "finalReportIncremental": {
+    "recordedAt": "2026-11-18T06:23:44.178819+00:00",
+    "linksChecked": 48,
+    "missing": []
+  }
+}

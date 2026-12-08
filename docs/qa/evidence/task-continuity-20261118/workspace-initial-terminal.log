@@ -1,0 +1,11 @@
+Archived terminal result, not an original redirected log. No rerun performed only for archival.
+Command: npm test -- tests/workspace-continuity.test.tsx tests/WorkspacePanels.test.tsx tests/ConversationWorkspace.test.tsx tests/page-layout.test.tsx
+Working directory: /Users/bin.chen/GitHub/hermes-team/hermes-lite
+Vitest: 5.1.0
+Test Files: 4 passed (4)
+Tests: 28 passed (28)
+Start at: 02:01:23
+Duration: 2.06s (environment 40%, import 31%, tests 18%, transform 10%)
+Exit code: 0
+
+The initial run preceded the temporary automatic-directory expansion cases and the FileEditor ResizeObserver integration. A following broader 56/57 run is preserved separately as workspace-first.log/json; its test mock delivered a workspace resize to the last registered observer instead of the observer for that element.

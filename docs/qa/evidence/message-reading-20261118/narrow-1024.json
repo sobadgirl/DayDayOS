@@ -1,0 +1,44 @@
+{
+  "first": {
+    "viewport": [
+      1024,
+      640
+    ],
+    "workspaceWidth": 804,
+    "expanded": "expanded",
+    "draft": "继续讨论草稿：先核对当时的材料，再比较修改。",
+    "chatVisible": true
+  },
+  "after": {
+    "viewport": [
+      1024,
+      640
+    ],
+    "horizontalOverflow": false,
+    "expanded": "preview",
+    "draft": "继续讨论草稿：先核对当时的材料，再比较修改。",
+    "focusOnTop": true,
+    "composer": {
+      "x": 273,
+      "y": 532.90625,
+      "width": 658,
+      "height": 49.09375,
+      "top": 532.90625,
+      "right": 931,
+      "bottom": 582,
+      "left": 273
+    },
+    "send": {
+      "x": 940,
+      "y": 551,
+      "width": 31,
+      "height": 31,
+      "top": 551,
+      "right": 971,
+      "bottom": 582,
+      "left": 940
+    }
+  },
+  "draftPreserved": true,
+  "paneSwitch": "chat → file → chat, expanded state remained until explicit collapse"
+}

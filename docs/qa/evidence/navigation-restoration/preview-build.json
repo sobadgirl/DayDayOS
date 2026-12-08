@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/index.html",
+    "sha256": "326b3401a0b069edfb2e339a138c184aa9130ee64e037910e228cfbe85f5ff76",
+    "matches": true
+  },
+  {
+    "path": "/assets/index-r3T5kmpJ.js",
+    "sha256": "9d3f1edbbb9215474ea72ccab0dbffc1cebccbe93f842e17f113b2b25bea698c",
+    "matches": true
+  },
+  {
+    "path": "/assets/index--kfn4Gup.css",
+    "sha256": "fe2fe804bf6c469704c565a777fe86d2340326060b48dc8865087c0b172d4580",
+    "matches": true
+  }
+]

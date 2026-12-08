@@ -1,0 +1,56 @@
+/* DayDayOS 设计 token：亮色为主。全站颜色、字体、圆角只经由这里取值。深色模式后期再做，此处不含。 */
+:root {
+  color-scheme: light;
+  --bg: oklch(94% .009 78);
+  --panel: oklch(99.2% .004 80);
+  --raise: oklch(97% .006 80);
+  --hover: oklch(95.6% .008 80);
+  --ink: oklch(21% .02 50);
+  --ink-2: oklch(36% .02 55);
+  --mute: oklch(50% .02 60);
+  --faint: oklch(62% .015 65);
+  --line: oklch(20% .02 50 / .09);
+  --line-2: oklch(20% .02 50 / .16);
+  --hi: oklch(100% 0 0 / .9);
+  --accent: oklch(64% .19 46);
+  --accent-ink: oklch(99% .004 80);
+  --accent-soft: oklch(64% .19 46 / .1);
+  --accent-line: oklch(64% .19 46 / .4);
+  --bad: oklch(54% .2 25);
+  --bad-soft: oklch(54% .2 25 / .09);
+  --ok: oklch(55% .13 152);
+  --ok-soft: oklch(55% .13 152 / .1);
+  --warn: oklch(50% .12 70);
+  --warn-soft: oklch(66% .14 75 / .12);
+  --sheet-shadow: 0 0 0 1px oklch(20% .02 50 / .07), 0 18px 40px -22px oklch(30% .03 50 / .35);
+  --scrim: oklch(20% .02 50 / .32);
+  --font: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* 代码编辑器语法色 */
+  --code-keyword: oklch(47% .17 305);
+  --code-string: oklch(48% .12 150);
+  --code-number: oklch(52% .15 45);
+  --code-comment: oklch(60% .015 65);
+  --code-type: oklch(47% .13 245);
+  --code-property: oklch(45% .09 215);
+  --code-function: oklch(46% .14 270);
+  --code-meta: oklch(50% .02 60);
+  /* 上下文分类色：变量名由 Hermes 返回，取值对齐官方 Desktop 亮色 */
+  --context-usage-system: color-mix(in srgb, var(--ink) 55%, transparent);
+  --context-usage-tools: #9e94d5;
+  --context-usage-rules: #1f8a65;
+  --context-usage-skills: #c08532;
+  --context-usage-mcp: color-mix(in srgb, #cf2d56 72%, #9e94d5);
+  --context-usage-subagents: color-mix(in srgb, #0053fd 70%, #4c7f8c);
+  --context-usage-memory: color-mix(in srgb, #db704b 80%, #c08532);
+  --context-usage-conversation: #4c7f8c;
+  --r: 8px;
+  /* 旧名别名，随各样式文件迁移后可删 */
+  --muted: var(--mute);
+  --muted-2: var(--mute);
+  --surface: var(--panel);
+  --surface-solid: var(--panel);
+  --sidebar: var(--bg);
+  --purple: var(--accent);
+  --shadow: 0 12px 32px -18px oklch(30% .03 50 / .35);
+}

@@ -1,0 +1,1105 @@
+{
+  "recordedAt": "2026-11-18T08:27:42.621186+00:00",
+  "phase": "Previous 219-file source baseline revalidated before this round; all hashes matched",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git; SHA256 snapshot, not a commit",
+  "fileCount": 219,
+  "files": [
+    {
+      "path": "index.html",
+      "bytes": 351,
+      "sha256": "708ee92f5b3637d552b88f57f3465e5a82f6e66453f0981a8c98ee8357002b78"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 130216,
+      "sha256": "b84876216b7857dc3c08e0122b2bdbf32c31bd8f7c24befc91e9ec11bc3750f5"
+    },
+    {
+      "path": "package.json",
+      "bytes": 775,
+      "sha256": "1954ab213203fd3156f6faf6d613ebf86ff7ca3590da5f6ff1692fd56423a149"
+    },
+    {
+      "path": "src/app/App.tsx",
+      "bytes": 68219,
+      "sha256": "b34e5e5c431ba76c989340613cdb53fa8bcf061f51b22a2e4f7e2567b0c87a8e"
+    },
+    {
+      "path": "src/app/hooks/useConversationDraft.ts",
+      "bytes": 5453,
+      "sha256": "ba1b83a3f927ad3289866d093b1916ea68a3e0b0d1543c355bef22f09a93fda9"
+    },
+    {
+      "path": "src/app/hooks/useConversations.ts",
+      "bytes": 33789,
+      "sha256": "609ed115f141383ae51a06447013cba541ce98b60a43bc1d2bb936e5798c982d"
+    },
+    {
+      "path": "src/app/hooks/useFileWorkspace.ts",
+      "bytes": 6029,
+      "sha256": "3f639763e929b3e0f9a993bd344e189a5325dc73a7aa3cb6031e060bcb6bf4f7"
+    },
+    {
+      "path": "src/app/hooks/useMessageReadingScroll.ts",
+      "bytes": 6635,
+      "sha256": "79358279fa23036bae74b48a802e73c1172c6b45cac86035269d874182d52255"
+    },
+    {
+      "path": "src/app/hooks/usePendingRequests.ts",
+      "bytes": 11506,
+      "sha256": "171a7a205bb3d75cb3e9f654fef7686f8e31df1b909d5bbf0ae2e7ce1442d961"
+    },
+    {
+      "path": "src/app/hooks/useProjectSessions.ts",
+      "bytes": 3504,
+      "sha256": "30f43cf4b9cf5c8b8cbb1149f9fa9d3cb670ee420228c5b63792b5d27b8df987"
+    },
+    {
+      "path": "src/app/hooks/useRecentConversations.ts",
+      "bytes": 9211,
+      "sha256": "ae3a96cceff46bf6e06aaf23a60f5355c459d927337b2047957bfeae8ffb8242"
+    },
+    {
+      "path": "src/app/hooks/useSessionContext.ts",
+      "bytes": 5340,
+      "sha256": "91cf60b36f4cf1754f41fdddf36de1db3282c54a86f966a2f80c8eb2b281f13d"
+    },
+    {
+      "path": "src/app/hooks/useSessionIndex.ts",
+      "bytes": 9216,
+      "sha256": "9c642c643b733d03e57d600f8776217672d1ed5ca5fe48108fb7c74d09508db6"
+    },
+    {
+      "path": "src/app/routing/routes.ts",
+      "bytes": 6274,
+      "sha256": "d15901fbc18d32c8d4d9436ccb69093010055a5a6f35c72fcecaf0e51400512c"
+    },
+    {
+      "path": "src/app/routing/sectionHistory.ts",
+      "bytes": 2273,
+      "sha256": "0ce531d1e0af1cb5583aec66c19a3d977a45948771dfacfcdb12baf6e7acace8"
+    },
+    {
+      "path": "src/app/routing/useHashRoute.ts",
+      "bytes": 7217,
+      "sha256": "d7f007b0028c62f2a90c31d4f4725be2d89d70296a9b75fa3531f51e50eb63aa"
+    },
+    {
+      "path": "src/app/styles.css",
+      "bytes": 51459,
+      "sha256": "c7039ff7e1301276e26314329f93ed53d8b86222ac03cb0336c74f78c3c60c32"
+    },
+    {
+      "path": "src/components/BoardsView.tsx",
+      "bytes": 4541,
+      "sha256": "dea2f6ce70537c1bddc1092891f93d6284be83b108e7c0218a6ffdf121ed0919"
+    },
+    {
+      "path": "src/components/BotCard.tsx",
+      "bytes": 3506,
+      "sha256": "ce73070e99c7e0fc836045f4e6ab5f09b067c9e38990868b3f2e85c286d9b229"
+    },
+    {
+      "path": "src/components/BotProfileView.tsx",
+      "bytes": 8229,
+      "sha256": "80232a6dac1247f19a7d26dbb69b92e8d6e54c1f60c57599cb3eb84b24f7cab7"
+    },
+    {
+      "path": "src/components/BotsView.tsx",
+      "bytes": 6720,
+      "sha256": "872da9993783454bf5aeb513aec8b851b2837755913977d64f6d36c7588f1744"
+    },
+    {
+      "path": "src/components/BrandMark.tsx",
+      "bytes": 292,
+      "sha256": "142a7be30cdeba05b6aa76218bf75b0991271e51084db85d9a2cb422b9d8563b"
+    },
+    {
+      "path": "src/components/ChatView.tsx",
+      "bytes": 22769,
+      "sha256": "47495331ed7497ca38607bba1038ffba6ba3600085cbe0f9cc63a4e060ce9ea6"
+    },
+    {
+      "path": "src/components/ConversationDetail.tsx",
+      "bytes": 638,
+      "sha256": "d42401b51a2680ff34ead0abf2f52f06d15dcbea9b2b9aac4eec3609712dd69f"
+    },
+    {
+      "path": "src/components/ConversationHome.tsx",
+      "bytes": 3222,
+      "sha256": "280a93ab9215772da237fccafe8e7dc29c99af338968751782b2dec33b67cd9f"
+    },
+    {
+      "path": "src/components/ConversationWorkspace.tsx",
+      "bytes": 5061,
+      "sha256": "60770823e0dab80d4f213bb00e411fc0d1ddf5c51f72c31937a5e387cb822395"
+    },
+    {
+      "path": "src/components/DiscussionHeader.tsx",
+      "bytes": 3214,
+      "sha256": "ee00384f23f0cfce9dcbb98254ef8523c433f7c3548799a1754dc389860338dd"
+    },
+    {
+      "path": "src/components/FileEditor.tsx",
+      "bytes": 12598,
+      "sha256": "f6ae8ff10ae94119bcb56334e0139dc5d32228b8cafdb75e8a78e67f39e728fc"
+    },
+    {
+      "path": "src/components/FileMarkdown.tsx",
+      "bytes": 1642,
+      "sha256": "e3a1675093570032cd77c6d89da4c80740db17b1a798acebaa7c71d9b7804611"
+    },
+    {
+      "path": "src/components/FileReferenceButton.tsx",
+      "bytes": 3151,
+      "sha256": "6e2841e8b62d7915e9f07cfec73d6c465d766e327e7f31eacf10f012815a0cf9"
+    },
+    {
+      "path": "src/components/FileTree.tsx",
+      "bytes": 4503,
+      "sha256": "182a1d778a76de9d1ffd7360833d82e374446ac1bcaddced1eb9ea43778ec219"
+    },
+    {
+      "path": "src/components/FilesView.tsx",
+      "bytes": 4923,
+      "sha256": "d41c9ccb083ea474317c988583a85a20cbb171471c394441bbfdb4f34e5254cb"
+    },
+    {
+      "path": "src/components/GroupChatView.tsx",
+      "bytes": 7048,
+      "sha256": "e02336064ac4e15934ca610415caa2c4e6e29496b09ddc6b6af9d7e3c89ac8c7"
+    },
+    {
+      "path": "src/components/HomeView.tsx",
+      "bytes": 11958,
+      "sha256": "27b1db9cea6a7e7ffdaad26e31338dde44bde604eb043fd74dfd7d69305d3a5a"
+    },
+    {
+      "path": "src/components/ImmersiveWorkspaceView.tsx",
+      "bytes": 8496,
+      "sha256": "66be2606abd1b3c2e9c8d74ab7992909772034a1564acae05e93d6a816be807d"
+    },
+    {
+      "path": "src/components/LoginView.tsx",
+      "bytes": 4953,
+      "sha256": "975ee2f5ca86efdea472a75621fedaf3c0e35370493179ab1ac872f370baef1c"
+    },
+    {
+      "path": "src/components/PendingRequestsPanel.tsx",
+      "bytes": 5089,
+      "sha256": "e820e5dffa4914a63647d56a32eeb39129bbb63eedaa0f2912df580e4bacec4d"
+    },
+    {
+      "path": "src/components/ProjectWorkspaceView.tsx",
+      "bytes": 14256,
+      "sha256": "6050e9e19ac6edbc6138887d40455c49bbcf0fa3bb4e8281429c348e878977db"
+    },
+    {
+      "path": "src/components/ProjectsView.tsx",
+      "bytes": 1134,
+      "sha256": "3c0489b371d3081066b4e85e163104b9990dc8edaf51d12d60cad1820cf36ff5"
+    },
+    {
+      "path": "src/components/SessionsView.tsx",
+      "bytes": 13538,
+      "sha256": "fa857789efbf2c96b31b6aa4d0143963528870e6784f904009760506f5abe4b4"
+    },
+    {
+      "path": "src/components/Sidebar.tsx",
+      "bytes": 8196,
+      "sha256": "03d9ab6d60ee91d584d4def082660bf883fe6bc116a37f4706014bc3c3c40f8a"
+    },
+    {
+      "path": "src/components/WorkspacePanels.tsx",
+      "bytes": 11831,
+      "sha256": "36e332f695c10945e45de5c59ca5502bd821769b22885b58a50d5a9e3afd60c6"
+    },
+    {
+      "path": "src/components/adaptive-workspace.css",
+      "bytes": 1731,
+      "sha256": "0b4639bcf539938a475653c40bf987ba877739b196f5b759e265f5b3f3fd858d"
+    },
+    {
+      "path": "src/components/board-project-context.ts",
+      "bytes": 2014,
+      "sha256": "bb17349f4085471c3c6323d20d2e3021cc03b1c00bc532023234a85b4bbcfa62"
+    },
+    {
+      "path": "src/components/conversation-detail.css",
+      "bytes": 1065,
+      "sha256": "01d2e5634eee2304a11fa5f27887108d477d51b7f960e73a437d9c08cfcd28ca"
+    },
+    {
+      "path": "src/components/conversation-workspace.css",
+      "bytes": 10916,
+      "sha256": "f95b66e80db3e396668972535a1b25863445484f060931bdebbbd17dbd8c7668"
+    },
+    {
+      "path": "src/components/discussion-header.css",
+      "bytes": 7254,
+      "sha256": "2e64bee85a5403dfed72619ad753d41077fd946819d9b99a646b6f1bf7a6bb37"
+    },
+    {
+      "path": "src/components/file-editor-state.ts",
+      "bytes": 1275,
+      "sha256": "581a04a605dc63c7072d40dd6106c71ee1a4b921b5122fd257cbf5a9bb6d2c39"
+    },
+    {
+      "path": "src/components/file-reading.css",
+      "bytes": 4882,
+      "sha256": "14a4e5afbd0e5d4022bdd52c721cbc2223439d4f7a884b7e5f180209c578e013"
+    },
+    {
+      "path": "src/components/file-reference-button.css",
+      "bytes": 331,
+      "sha256": "d9986438828d1f6466079835151a4f48b9c35fb7f012eb22f173c15ddd573c9f"
+    },
+    {
+      "path": "src/components/file-tree.css",
+      "bytes": 1661,
+      "sha256": "6ef910a9609687f084d15902c86535812188bc1df4ff8a336ddda802e1852fcc"
+    },
+    {
+      "path": "src/components/home-launcher.css",
+      "bytes": 2534,
+      "sha256": "a2480673517033bf05a243417509cbc04d5734a69e00d3820f0eeff6bdfd9bc8"
+    },
+    {
+      "path": "src/components/page-layout.css",
+      "bytes": 8897,
+      "sha256": "f6a90bbc60f6993906418ccbe4b2ccb591383bce566ecc4f17ac63132c0de172"
+    },
+    {
+      "path": "src/components/pending-requests.css",
+      "bytes": 1398,
+      "sha256": "8a3ade5d4dd04899a46ed50a0be492e64b7425cee3edce8ec864432ef9ffc24d"
+    },
+    {
+      "path": "src/components/project-sidebar.css",
+      "bytes": 5448,
+      "sha256": "2892f4d9f7b04169f5232496c5f04ac3a694f99aa41b16c0d6b3352472a07c5e"
+    },
+    {
+      "path": "src/components/project-workspace.css",
+      "bytes": 8287,
+      "sha256": "9bba0aeebb479381cc0f2635b65686e89a099fb8d8829f856775ac775edcfda7"
+    },
+    {
+      "path": "src/components/reading-layout-anchor.ts",
+      "bytes": 4467,
+      "sha256": "6a1e822c06af165994703e2ac0240879d7d856722aa384d0426b81a1c1a85fc5"
+    },
+    {
+      "path": "src/components/sessions-layout.css",
+      "bytes": 2851,
+      "sha256": "f40f2ac46faf33c493c57c401562e6ac5a42960fa2345f0e0fddb2a1a070f956"
+    },
+    {
+      "path": "src/components/ui/Select.tsx",
+      "bytes": 9878,
+      "sha256": "0e3a8793a075b6c5ebd62c3228eb650fa942e01612065d47e81eec25438fe7e2"
+    },
+    {
+      "path": "src/components/ui/select.css",
+      "bytes": 3225,
+      "sha256": "3b7e8943ac31a6ff7d865e2bfff71c3ad12dab6487a108d6245f595e4b18875b"
+    },
+    {
+      "path": "src/components/workspace-layout.css",
+      "bytes": 9184,
+      "sha256": "d257cc6e238fb0213b4415edef61c38388066a060b6661144ba08f79f495c375"
+    },
+    {
+      "path": "src/components/workspace.css",
+      "bytes": 13975,
+      "sha256": "65a7f02e7d01aa7f9b4656350002aa8414c3f2c951e843fd72e9bbd20c3b5890"
+    },
+    {
+      "path": "src/domain/types.ts",
+      "bytes": 6144,
+      "sha256": "1b896d3a69e4ac33d7b53227bcb16c32a62824e65b0b632279d98572a7714c00"
+    },
+    {
+      "path": "src/features/bot-automation/BotAutomationPanel.tsx",
+      "bytes": 14971,
+      "sha256": "fb10b0b5894c24896ac328cac635491ffcb784b8d87a2b8c4805977fb600ee84"
+    },
+    {
+      "path": "src/features/bot-automation/CronRunDetails.tsx",
+      "bytes": 5575,
+      "sha256": "f79fb19884157b11306c901bf8c11755ade917a65fb42eb0a5934a4d6061d12b"
+    },
+    {
+      "path": "src/features/bot-automation/automation.css",
+      "bytes": 3869,
+      "sha256": "f87aad236bd200ba28faa3ba590de766395fa1a02e160cd6d8e9374617294ae1"
+    },
+    {
+      "path": "src/features/bot-automation/run-records.ts",
+      "bytes": 6085,
+      "sha256": "438cb06984b0e225ffdbae22725ee5573e7cd995b7bfc6f5e1748543157cade6"
+    },
+    {
+      "path": "src/features/bot-automation/service.ts",
+      "bytes": 2242,
+      "sha256": "439f521f7adb5f31b004151fe93eb97c891f2adbc8dde606edfbf796c51e3f08"
+    },
+    {
+      "path": "src/features/bot-automation/types.ts",
+      "bytes": 1254,
+      "sha256": "b9ce85f90b1d5fd5708d9452cbf5816e3e0e987c07dbc0d12bc32a1de83e2db4"
+    },
+    {
+      "path": "src/features/bot-directory/BotGroupPicker.tsx",
+      "bytes": 7017,
+      "sha256": "4399fa7b83319eebec663fde5ef3e6c8955201685de54c43e84161c83ff69c75"
+    },
+    {
+      "path": "src/features/bot-directory/BotSettingsPanel.tsx",
+      "bytes": 10214,
+      "sha256": "59306b2683c17b6dfaeecd04e108c8ba183e135c3b68f3ab180c7bc0758fb1e0"
+    },
+    {
+      "path": "src/features/bot-directory/CreateBotDialog.tsx",
+      "bytes": 11950,
+      "sha256": "38f3392211324b58506e9c6d65f363568bbb245aa24bdab10039b302862ead88"
+    },
+    {
+      "path": "src/features/bot-directory/bot-directory.css",
+      "bytes": 7469,
+      "sha256": "c7a69dfbe80f9d34ab8d51005f7f09eacf473306f4282b0c57c0604e4e4b16c6"
+    },
+    {
+      "path": "src/features/bot-directory/bot-settings.css",
+      "bytes": 1737,
+      "sha256": "b1f6a5e6774b6455573559ab4b1800968df27dabe54140f94a4dc47b9df1a0af"
+    },
+    {
+      "path": "src/features/bot-directory/create-bot-service.ts",
+      "bytes": 8773,
+      "sha256": "3a2876749be96f9e094cf22ba383ea60aa3de55ef2963febc6a0fd8a563e7c02"
+    },
+    {
+      "path": "src/features/bot-directory/create-bot.css",
+      "bytes": 2122,
+      "sha256": "935f68c3f2672ab6e5ed535b868799c5943e50cb522fdf564a46f5b26f9a52ff"
+    },
+    {
+      "path": "src/features/bot-directory/department-service.ts",
+      "bytes": 13524,
+      "sha256": "816904d5865a1fd195994a415441718c114590718af4aa2c8eb08885956a6bd8"
+    },
+    {
+      "path": "src/features/bot-directory/metrics-service.ts",
+      "bytes": 1587,
+      "sha256": "23d3256ea8012a8f0295963bde63f14cc396ac8e84b69586336fb1ec9cdce5a5"
+    },
+    {
+      "path": "src/features/bot-directory/metrics-types.ts",
+      "bytes": 221,
+      "sha256": "01b6a1ef6e3b82679847ac8f4dab56484379fb2f1c34be180fd77ea52c27fbca"
+    },
+    {
+      "path": "src/features/bot-directory/presentation.ts",
+      "bytes": 1257,
+      "sha256": "417b469c5312fd514c3c48a7176a44928245e8a7d806fa171655f194ed7b7ae2"
+    },
+    {
+      "path": "src/features/bot-directory/settings-service.ts",
+      "bytes": 12679,
+      "sha256": "0ba478063cc1205a8537b2a9c1fa80f8527bb7cb585e0c36021b9efcd4ff0506"
+    },
+    {
+      "path": "src/features/bot-directory/types.ts",
+      "bytes": 1079,
+      "sha256": "03a0f90379594d122efec55af62192cbd253a83baedfc268955f95e9c715a9cb"
+    },
+    {
+      "path": "src/features/bot-directory/useBotDirectoryMetrics.ts",
+      "bytes": 5888,
+      "sha256": "07558e40a95c7f95e698bfa5c0d2f89cde1f7f24ff03aff9115d72edf1a59637"
+    },
+    {
+      "path": "src/features/bot-directory/useGroupEditing.ts",
+      "bytes": 8590,
+      "sha256": "bcad5a7d7e6899ba2ad1540dba66fb95d7bda69e5ebd8d92a37e855ead0cb153"
+    },
+    {
+      "path": "src/features/bot-profile/BotDocumentEditor.tsx",
+      "bytes": 865,
+      "sha256": "ed554a53b379ffab5d4e5b7a058848e5dd3c4ff4f56ee8dc990b6318c9981c21"
+    },
+    {
+      "path": "src/features/bot-profile/BotFilesPanel.tsx",
+      "bytes": 2045,
+      "sha256": "13df15cba94b0825d96cacd56352171d799ed177208f0b2b5dee8ba12984c5f6"
+    },
+    {
+      "path": "src/features/bot-profile/BotSkillsPanel.tsx",
+      "bytes": 5915,
+      "sha256": "a54a34936ff4374590418e7cc2c901178bf2ee5978971e01b3ea2bdd3a00ae02"
+    },
+    {
+      "path": "src/features/bot-profile/BotWorkspacePanel.tsx",
+      "bytes": 3677,
+      "sha256": "57c6b4f372ab80d7ac5c63ae98c8e1353ae972e2329dda28c652629185173352"
+    },
+    {
+      "path": "src/features/bot-profile/bot-profile.css",
+      "bytes": 4016,
+      "sha256": "a48bf7bb4f472f676d562351cecba694c050ecfd8e2ef1427c879292869787d6"
+    },
+    {
+      "path": "src/features/bot-profile/types.ts",
+      "bytes": 1310,
+      "sha256": "7a1083431ece25930a10a86978399344a25e1b289add1aea0f0a383319451d8f"
+    },
+    {
+      "path": "src/features/bot-profile/useResource.ts",
+      "bytes": 1171,
+      "sha256": "f3b76b2cbbc9d7f9107ee0a86055e263ba95c3640a2ea66256473d8ee0253f9c"
+    },
+    {
+      "path": "src/features/chat-composer/ChatComposer.tsx",
+      "bytes": 19102,
+      "sha256": "9849f4125304346c3fcb7934f90a8cf2f8534e8c20fa445e1f5953b97f11439f"
+    },
+    {
+      "path": "src/features/chat-composer/SessionCommandStatus.tsx",
+      "bytes": 1008,
+      "sha256": "b8601791108df5a66efb63c75fd52abca35cb5a38288c949fb85567622bee226"
+    },
+    {
+      "path": "src/features/chat-composer/chat-composer.css",
+      "bytes": 3776,
+      "sha256": "78ee1bec50a35d26c90c7a5cdae17c7f7b031d2fd021cbc0097a2abad105dc3c"
+    },
+    {
+      "path": "src/features/chat-composer/completion.ts",
+      "bytes": 6091,
+      "sha256": "5a9ae2056e227d10fbf29e0211653f4dd6db5b7b05b24453037ddd29b56dffd1"
+    },
+    {
+      "path": "src/features/chat-composer/index.ts",
+      "bytes": 301,
+      "sha256": "5c0747362856ca17ce3b9f47878360c794e288ba6cb76035bd9e6cd862c221d1"
+    },
+    {
+      "path": "src/features/chat-composer/model-service.ts",
+      "bytes": 11561,
+      "sha256": "ea6a391762ff254bc8070fbd16f897159f8b1eba7f65627bb80217e7ec0fc8e0"
+    },
+    {
+      "path": "src/features/chat-composer/service.ts",
+      "bytes": 4148,
+      "sha256": "77ee09ef4e1ebdea2f1c7f31457ecbb5b04d773f26fb8301c2dbdddfde5be051"
+    },
+    {
+      "path": "src/features/chat-composer/session-command.css",
+      "bytes": 575,
+      "sha256": "1ef402bbd8b0c3d881f35c18e5e15ded15828ef0e561655e76cdebb256394273"
+    },
+    {
+      "path": "src/features/chat-composer/types.ts",
+      "bytes": 2113,
+      "sha256": "d5733c420241e6191bd6c4c2bdcd640ea99fda009918d6568f935e125db38a69"
+    },
+    {
+      "path": "src/features/chat-composer/useSessionCommand.ts",
+      "bytes": 6725,
+      "sha256": "448142fcc53846b99ade14d42eab2bd56d8c68f9468a983bd83a377f0c64b4c1"
+    },
+    {
+      "path": "src/features/chat-messages/MarkdownContent.tsx",
+      "bytes": 692,
+      "sha256": "ea8f302e62d053dc2c6b81b3f6858b8f1f120a1705ac73ee94b012e5c236895b"
+    },
+    {
+      "path": "src/features/chat-messages/MessageList.tsx",
+      "bytes": 3991,
+      "sha256": "9fae4f0def937fa8849c5f258205921c8bc3fd310c7cfdd89a3e61e9055262d2"
+    },
+    {
+      "path": "src/features/chat-messages/UserMessageContent.tsx",
+      "bytes": 5544,
+      "sha256": "9f36d55be41cc4f9d9e692ef2bb8e044577a2cd2ceb4a4b1dafd19c407131287"
+    },
+    {
+      "path": "src/features/chat-messages/messages.css",
+      "bytes": 5083,
+      "sha256": "7d2a53a4bc77c8e9018679645b5c2e40ea7fc7b88fb88c2ca1ea741b2d0bb1fa"
+    },
+    {
+      "path": "src/features/chat-messages/native-transcript.ts",
+      "bytes": 6737,
+      "sha256": "3a796370e01957433dafb81d38c8eee1a6a677fae8f9381233b1e3bb502063b2"
+    },
+    {
+      "path": "src/features/connections/HostedConnectorsPanel.tsx",
+      "bytes": 13692,
+      "sha256": "a9ceb9fd1f366b427695f26f248209142ffd189acf91b7614de51265d49fe650"
+    },
+    {
+      "path": "src/features/connections/McpCatalogPanel.tsx",
+      "bytes": 13405,
+      "sha256": "e4cb593bb271bad92c5ca587136ebb2f5de6acd5273a953ea3945620a6976094"
+    },
+    {
+      "path": "src/features/connections/McpPanel.tsx",
+      "bytes": 23936,
+      "sha256": "3e41559481943c4138708f2019d8302522a7b00030b4f458ea5171af92c3b64d"
+    },
+    {
+      "path": "src/features/connections/catalog-service.ts",
+      "bytes": 7588,
+      "sha256": "12e9b99b9874e4207cb0c93ef2ed3bc2bd14f61ecf5cba6cd3424f0dab96592c"
+    },
+    {
+      "path": "src/features/connections/hosted-service.ts",
+      "bytes": 4781,
+      "sha256": "7f17850696b18cad8eb9f9ad2fa57b15ac4f9903430af4be703ea8251bee0a75"
+    },
+    {
+      "path": "src/features/connections/mcp-catalog.css",
+      "bytes": 4294,
+      "sha256": "81274350b9b256756e2726c390f1e2834e80bd6f2b176c9bed40868d7b6a33f6"
+    },
+    {
+      "path": "src/features/connections/mcp-service.ts",
+      "bytes": 3059,
+      "sha256": "3b841115e6b514d466cb6117bac8d6183c3737bdc2c582c85627253e36f6f0dd"
+    },
+    {
+      "path": "src/features/connections/types.ts",
+      "bytes": 1739,
+      "sha256": "7ffea4791d3b8edbf8bfbd9365d27548619b40ac92b0fe1b530d9ce1f1b814bb"
+    },
+    {
+      "path": "src/features/file-reference/index.ts",
+      "bytes": 6524,
+      "sha256": "2c20c3bf5ceba0c8b387c15ca9e79df6cd1cd3fc3e018d2c1a7659457c2ed79d"
+    },
+    {
+      "path": "src/features/groups/GroupCreatePanel.tsx",
+      "bytes": 7734,
+      "sha256": "6bd1402b03f4c86760261d6c58c620d62d6168c205bb92e836b2afa9265655f3"
+    },
+    {
+      "path": "src/features/groups/groups.css",
+      "bytes": 2604,
+      "sha256": "f50906bb267d98a6ef5ee1267e266c31db2fa6dd4e464f647db82d09126f6a62"
+    },
+    {
+      "path": "src/features/groups/index.ts",
+      "bytes": 247,
+      "sha256": "533405b22d4ea957b794620b3a324e10a20277d0924ab950fbb181986d5ccdd9"
+    },
+    {
+      "path": "src/features/groups/service.ts",
+      "bytes": 7003,
+      "sha256": "30c0158fce7008241c8ce3c7efda74a0061cbb53c711c75c5fc4cad8af889120"
+    },
+    {
+      "path": "src/features/session-context/presentation.ts",
+      "bytes": 8996,
+      "sha256": "c54ec7475b3081c4a75a0a1d3f87b7e737cec6bdd5614b48e3a3fe18608157f6"
+    },
+    {
+      "path": "src/features/session-management/SessionActions.tsx",
+      "bytes": 13239,
+      "sha256": "78107a9c9be06d42df5cf0664761dd20dc7f5f357c2c01d98e363d237be10e78"
+    },
+    {
+      "path": "src/features/session-management/service.ts",
+      "bytes": 9188,
+      "sha256": "2dba5c51d25f625735b27d428750454869d123313c388b780d3fe923757cfa01"
+    },
+    {
+      "path": "src/features/session-management/session-management.css",
+      "bytes": 1997,
+      "sha256": "d790924f64433e3911847e96c3e29b3557647cf2c53f46a2e12c3c497797434a"
+    },
+    {
+      "path": "src/features/session-title/SessionTitleAction.tsx",
+      "bytes": 5403,
+      "sha256": "5b22c3d20f918f33045763233f3b8dc19fb86151c8d81cf9cbf913eba89a118b"
+    },
+    {
+      "path": "src/features/session-title/service.ts",
+      "bytes": 10066,
+      "sha256": "27553a0f8d133cef1aeb2c590b4be89c1736032a51d860f8128f0bb81c04ccaf"
+    },
+    {
+      "path": "src/features/session-title/session-title.css",
+      "bytes": 2077,
+      "sha256": "34f1eed72a854b40d1e2e9cb56878315e8a8b43e709004cfb144d0282a7704a8"
+    },
+    {
+      "path": "src/main.tsx",
+      "bytes": 213,
+      "sha256": "546c1ebff128bbc060118180d08c8d15b9cddf4ab04f1b293f3eb9bab4dbfafb"
+    },
+    {
+      "path": "src/services/auth.ts",
+      "bytes": 2424,
+      "sha256": "0f5cb5b93ab952cc2141005277eeb4104294aa5912546ec6839663431197600f"
+    },
+    {
+      "path": "src/services/bot-profile-api.ts",
+      "bytes": 9702,
+      "sha256": "2d6fb6f612455b562c5929051deb3b39607a62dc1e9bf14e4067fc79b164b232"
+    },
+    {
+      "path": "src/services/gateway/client.ts",
+      "bytes": 3846,
+      "sha256": "73e73f3ee94df688eac0f6f905d5b114c2f9562b68fbf83e9f86191eb3839e11"
+    },
+    {
+      "path": "src/services/gateway/domain-api.ts",
+      "bytes": 37484,
+      "sha256": "baaba5ae87aa07936d086aac304ce6373967c1b99ee1fb92132118e5fb49b672"
+    },
+    {
+      "path": "src/services/native-http.ts",
+      "bytes": 2022,
+      "sha256": "ea3763869f6444ab25d4b297310077ec31225e5208dd23ae6002e4430fe879ea"
+    },
+    {
+      "path": "src/services/state/project-members.ts",
+      "bytes": 3212,
+      "sha256": "2b45fb5f41950e5360217cdf3a6ee22d20ecdaebaa8326d81f3fdbe2acb6bbd1"
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "bytes": 39,
+      "sha256": "bf144e3cdae616e27b064c8c2b94b14525e220fb3facc4cb4884d21b65eb5aa5"
+    },
+    {
+      "path": "tests/App.bot-management.test.tsx",
+      "bytes": 17759,
+      "sha256": "a2254f64bbd33b9386e39a3fa097eb27e25d7937fbcddc6efa3a994b3c6373a2"
+    },
+    {
+      "path": "tests/App.composer.test.tsx",
+      "bytes": 13902,
+      "sha256": "e891808556cf3066a537a4e31a6f72e275993b20ca5135b114a2b5d590059904"
+    },
+    {
+      "path": "tests/App.file-reference.test.tsx",
+      "bytes": 16672,
+      "sha256": "f5434763d2be9f00376cbd722d3bcff4719749b9c73e6d2cdb544aec2a3f698d"
+    },
+    {
+      "path": "tests/App.lifecycle.test.tsx",
+      "bytes": 11715,
+      "sha256": "f75f583d7dacbde6023d2d716992b2b093f64c195ab48225cdf2cf008dddf7df"
+    },
+    {
+      "path": "tests/App.navigation.test.tsx",
+      "bytes": 80948,
+      "sha256": "ad3d3e26532f577263ac93766678f4cf0631d1f213e768009f78827f50a212f0"
+    },
+    {
+      "path": "tests/App.session-management.test.tsx",
+      "bytes": 22220,
+      "sha256": "3bb2a94dffff0bfcb0f83764d77f517cb6b4e41a74a99ed0e6fc954f72ebb835"
+    },
+    {
+      "path": "tests/BotCard.test.tsx",
+      "bytes": 4270,
+      "sha256": "02ed9371af2cf71c631d396ab0ebffb46df806fd092ac2e2b517fc7012305dbb"
+    },
+    {
+      "path": "tests/BotProfileManagement.test.tsx",
+      "bytes": 13156,
+      "sha256": "dd49ea14e63945bafcbef4c908710fea8de7317dcad347c93149edab4ce1f294"
+    },
+    {
+      "path": "tests/BotSettingsPanel.test.tsx",
+      "bytes": 11968,
+      "sha256": "ce2907a9b8a727f02734067679e238726606e01406b3640a0fe138c6cda00c74"
+    },
+    {
+      "path": "tests/BotsView.test.tsx",
+      "bytes": 1697,
+      "sha256": "ed70045497f30c45b62c1f76d7a508f30228beb714a51930dab0289e9311c722"
+    },
+    {
+      "path": "tests/ChatComposer.test.tsx",
+      "bytes": 24089,
+      "sha256": "b8b2eeeada376d264d185d54ddf43805d6ac03fa1a4e678ad21cf19765e759fb"
+    },
+    {
+      "path": "tests/ChatView.commands.test.tsx",
+      "bytes": 4141,
+      "sha256": "a787bb37674554fb7f6952f41b6619cb7bcd4cd3d3b372599da95a4563b24449"
+    },
+    {
+      "path": "tests/ChatView.test.tsx",
+      "bytes": 9858,
+      "sha256": "67ac3317084eabc8898e0a5e1462109112b873de7c6b1b7f2219103a8a8f57db"
+    },
+    {
+      "path": "tests/ConversationWorkspace.test.tsx",
+      "bytes": 5868,
+      "sha256": "0362c2e4cb30aaf64878724cc1bb907c91d6dc9c5752c6b7b9c1037d54abc474"
+    },
+    {
+      "path": "tests/CreateBotDialog.test.tsx",
+      "bytes": 7943,
+      "sha256": "bdd0ccc7acf97ea7bbf3dfe93837027e04573b693c761550ff0bd4169650ed0f"
+    },
+    {
+      "path": "tests/CronRunDetails.test.tsx",
+      "bytes": 4430,
+      "sha256": "0f9c024c9e825bef4d7795631cfaea84fcaa4cd812aec41969c30ffeb5d77f3c"
+    },
+    {
+      "path": "tests/DepartmentManager.test.tsx",
+      "bytes": 17343,
+      "sha256": "40ad8c0adccfee9322d7a4766c14a224e57575e302ae4ed64429230bb12480a8"
+    },
+    {
+      "path": "tests/FileTree.test.tsx",
+      "bytes": 8053,
+      "sha256": "6d800c835df3592057a78ee0c6882afc5ae0d1634737d37f7f98d8557e089258"
+    },
+    {
+      "path": "tests/GroupChatView.test.tsx",
+      "bytes": 3643,
+      "sha256": "969748cdc61a11a5a5183ee1a1757ef51e062a91d3d28b5c73f7c9873314d15b"
+    },
+    {
+      "path": "tests/GroupCreatePanel.test.tsx",
+      "bytes": 7499,
+      "sha256": "0eafc35ca71b080e8e6f7a946b27bce94ec125127fc72ebf9986d4eee3522707"
+    },
+    {
+      "path": "tests/HomeView.test.tsx",
+      "bytes": 15124,
+      "sha256": "d49c4a0964257400dfccca57abb77bdd513ee99df873534c61e0d21674872505"
+    },
+    {
+      "path": "tests/LoginView.test.tsx",
+      "bytes": 4505,
+      "sha256": "4665758fc7277cf57ff5065c4ee08b145d8834c34fa0cd468c41d3d9dab78182"
+    },
+    {
+      "path": "tests/PendingRequestsPanel.test.tsx",
+      "bytes": 3737,
+      "sha256": "039859b83c6fc5405ad0c5d0a70760536acf31c80f23614457d9e84d2670e775"
+    },
+    {
+      "path": "tests/Select.test.tsx",
+      "bytes": 8429,
+      "sha256": "415c6521b1aa3a9e2b58a28b8a42c9c82375a44dd1ac491538467d5c93edc487"
+    },
+    {
+      "path": "tests/SessionActions.test.tsx",
+      "bytes": 12234,
+      "sha256": "6c5975d7dc2feacb99f6ec1dc822e4b04390c37c01d5f91228bd89a6d27d0b1c"
+    },
+    {
+      "path": "tests/SessionsView.test.tsx",
+      "bytes": 18653,
+      "sha256": "139bf80d79b1dfbbfab960f744e095daa0bda0a9cc9ccd4833a0f72f9c39f033"
+    },
+    {
+      "path": "tests/Sidebar.test.tsx",
+      "bytes": 6668,
+      "sha256": "b299bac6d6f7e6434054d4bc4957183894ef47ac591dd010f14a671326ca099d"
+    },
+    {
+      "path": "tests/WorkspacePanels.test.tsx",
+      "bytes": 5940,
+      "sha256": "fe3f8e7f30dd70ba59d08a358b3fcbf708e0c73481f4de96c513caa9156aa138"
+    },
+    {
+      "path": "tests/auth.test.ts",
+      "bytes": 1613,
+      "sha256": "aa5a2e5ecdd94e0826f30ae80a7f67334943e24a9f93fe7c018c74bb72ce16e6"
+    },
+    {
+      "path": "tests/board-project-context.test.ts",
+      "bytes": 2706,
+      "sha256": "f729999e6cc1cb2a52f5950f3aaad7ea8caeab280e124b7ae20e669e594c17b9"
+    },
+    {
+      "path": "tests/bot-automation-service.test.ts",
+      "bytes": 4267,
+      "sha256": "c663a513bcca32dba5f4b2ade152f950eef42f2f26f40b0446ea015b78903884"
+    },
+    {
+      "path": "tests/bot-automation-ui.test.tsx",
+      "bytes": 10260,
+      "sha256": "4b069d09748883ad6599035ac0276eacac3baba2f18e6260aa356604413a2156"
+    },
+    {
+      "path": "tests/bot-departments.test.ts",
+      "bytes": 19240,
+      "sha256": "edc8c91030d75dff29e7ef15cf8c8e8a9e696b7faf086573f9f3e254d3344313"
+    },
+    {
+      "path": "tests/bot-directory-metrics.test.tsx",
+      "bytes": 14501,
+      "sha256": "fc5f91639cdd0a53bb507d0cf1d16dc8b7cff73e547fb9befe2c1ed18d42861c"
+    },
+    {
+      "path": "tests/bot-profile-api.test.ts",
+      "bytes": 12712,
+      "sha256": "d6bf878d8f6279503a76de7846d60dc06ae4b69be49c38b35c67a27fd09ea86a"
+    },
+    {
+      "path": "tests/bot-settings-service.test.ts",
+      "bytes": 14559,
+      "sha256": "35ecb48c9c282b87149d96d2ee61142fcfbc89319c930c2a162681893b44175f"
+    },
+    {
+      "path": "tests/chat-composer-model-service.test.ts",
+      "bytes": 10161,
+      "sha256": "4b9ebb7919699ab24ffbeb3a4075dd5526ca3859ee2ec32ec921d35c5aabd5d4"
+    },
+    {
+      "path": "tests/chat-composer-service.test.ts",
+      "bytes": 7597,
+      "sha256": "6d477cc6d310cf4ecb8784e58db34513d70b0e7afc1a00a1188c3d45e05ec569"
+    },
+    {
+      "path": "tests/chat-history-pages.test.ts",
+      "bytes": 3285,
+      "sha256": "2cacde2c903dac43a3e671b9bb6a66bf2d3761d2774f096dcfb9198746987a0c"
+    },
+    {
+      "path": "tests/chat-history-scroll.test.tsx",
+      "bytes": 3079,
+      "sha256": "e2221b39e6d4c3fee59759a580a6ca00235d9485329d5b85d643ae41d4b53fe5"
+    },
+    {
+      "path": "tests/chat-message-projection.test.ts",
+      "bytes": 4570,
+      "sha256": "eb5af6dac65b77efcfa50c783daa2d9c0de9ecda255eeebf3efd1dc6217fd95f"
+    },
+    {
+      "path": "tests/chat-message-renderer.test.tsx",
+      "bytes": 3254,
+      "sha256": "dbff79d14e08d48d04dc4308fce27fe66dbdaf0abe7bfd4a26e49d090997a617"
+    },
+    {
+      "path": "tests/connections-catalog-service.test.ts",
+      "bytes": 10152,
+      "sha256": "0841031f1ff08b9d5be26275e111d3c79f04a529696e9cdc53bca5e2c8ae800f"
+    },
+    {
+      "path": "tests/connections-catalog-ui.test.tsx",
+      "bytes": 19902,
+      "sha256": "af71753a81828dcfa14b0d186a119ca52e2af1c7a7b013b7dc36b60338a91797"
+    },
+    {
+      "path": "tests/connections-hosted.test.tsx",
+      "bytes": 13408,
+      "sha256": "9b98c04bbc30dabcabdbe9bed85d44cceac6f6d8a7459441c5197029afcc2445"
+    },
+    {
+      "path": "tests/connections-mcp-service.test.ts",
+      "bytes": 3936,
+      "sha256": "b77daad6d5927158a65e1b4a707e1001fff088c070fb7e81ae9c83f99807e9cc"
+    },
+    {
+      "path": "tests/connections-mcp-ui.test.tsx",
+      "bytes": 11026,
+      "sha256": "2ef38882894aa965dbff3ffb140a6d9e11f8a88d834e4d0851cb66ba989a29a9"
+    },
+    {
+      "path": "tests/conversation-draft-deletion.test.tsx",
+      "bytes": 3332,
+      "sha256": "5e4ab1c696a3492012ff7ca5de24101a69c3c516c24fc227bae88c69cdd92f9d"
+    },
+    {
+      "path": "tests/conversation-drafts.test.tsx",
+      "bytes": 10371,
+      "sha256": "82acfcee359a07049776e96fb5d206f222242bf178dfb8d3cb82678b01b0d9a4"
+    },
+    {
+      "path": "tests/conversations.test.ts",
+      "bytes": 30048,
+      "sha256": "52b0ebe3f6884adfca2caf230f39bfa544fa55023bd3d4dab9064d7b5a17a300"
+    },
+    {
+      "path": "tests/create-bot-service.test.ts",
+      "bytes": 8492,
+      "sha256": "a45277cbe3d350303afd66d10f24e0a2267158e22604e021e205feb038e590ce"
+    },
+    {
+      "path": "tests/cron-run-records.test.ts",
+      "bytes": 7117,
+      "sha256": "b4911d009d90573ededdd372aec6b6cee78bfd5bde9966586facf05565faeb36"
+    },
+    {
+      "path": "tests/discussion-header.test.tsx",
+      "bytes": 12738,
+      "sha256": "4fd48fb176f87673ed22bdfa30480142fd784b2fe54a0d822784ce20d1e888f8"
+    },
+    {
+      "path": "tests/domain-api.test.ts",
+      "bytes": 20194,
+      "sha256": "d2c33bcb1d4cd5d80a737590705b54e991b0dbbed30031a788759d91706eded8"
+    },
+    {
+      "path": "tests/file-reading.test.tsx",
+      "bytes": 7089,
+      "sha256": "3c2edd3fc1ca3f644c855e7b65f677cd834de7a2e983ab1a2e14f4ca5413a237"
+    },
+    {
+      "path": "tests/file-reference-button.test.tsx",
+      "bytes": 4877,
+      "sha256": "a65e063c992838a10c46213e71708b5b776d48d15421b2719d7d64fc21897a1d"
+    },
+    {
+      "path": "tests/file-reference.test.ts",
+      "bytes": 7436,
+      "sha256": "e3ef6f53ea9105249f917b08227ef94bed5ca3b40e0dba6fc872d8f77a4232b9"
+    },
+    {
+      "path": "tests/file-workspace-state.test.tsx",
+      "bytes": 11431,
+      "sha256": "ac79aafba54be921f851ded49a9e79c852e07eed79c041a28ff3ecdf46cb5006"
+    },
+    {
+      "path": "tests/file-workspace.test.tsx",
+      "bytes": 31479,
+      "sha256": "8469aea37072fd8db8e09e702096d8f0a116aeee54153cb2c4e8814878a697e7"
+    },
+    {
+      "path": "tests/gateway-client.test.ts",
+      "bytes": 3261,
+      "sha256": "83f02b11b55cd2eecc340eae38c02f7be1adc6070dc537a13ef36f2924e69e16"
+    },
+    {
+      "path": "tests/group-creation-service.test.ts",
+      "bytes": 5850,
+      "sha256": "ae556f2ce099b3ca019108bb533cfdd08612025381b7ff38d8cb3980dd931ed8"
+    },
+    {
+      "path": "tests/group-roster-fixture.ts",
+      "bytes": 2035,
+      "sha256": "82d22e26a75a992fd7fc1583e9401b4a836a1236e27187e3c9bae2af7bc67401"
+    },
+    {
+      "path": "tests/message-reading-scroll.test.tsx",
+      "bytes": 15168,
+      "sha256": "ee315483a47470c5a1590017fbc5bacffcd97f7cc7f63cded51fd54723e5567c"
+    },
+    {
+      "path": "tests/page-layout.test.tsx",
+      "bytes": 8181,
+      "sha256": "b0ecb0b7c5d0a5d8a1191b463ac66b802c90eeb9f8408be3847585d296d8e95f"
+    },
+    {
+      "path": "tests/pending-requests.test.ts",
+      "bytes": 8966,
+      "sha256": "e55f7d13cff8dee8c95f30c85fcda93e354865c9da3472f4717162153b61c5f3"
+    },
+    {
+      "path": "tests/project-members.test.ts",
+      "bytes": 2014,
+      "sha256": "eea6c3115b6d49eeb6687e8cf831e9aa04cca039f7be1168ff903db3f48f7191"
+    },
+    {
+      "path": "tests/recent-conversations.test.tsx",
+      "bytes": 7619,
+      "sha256": "331ea77c4403c25605cc11ef5f47e65a9917aaf516274bd02ff992f24002267f"
+    },
+    {
+      "path": "tests/routes.test.ts",
+      "bytes": 10638,
+      "sha256": "cbef730f56de7ed30845c487de639dca06a11a9b33710a7b050ea4cb5a34e23f"
+    },
+    {
+      "path": "tests/session-command.test.tsx",
+      "bytes": 10959,
+      "sha256": "eab86ce4d769f4cdcdc9ae73accdd270068c12fb7976348f120bdbb47a6b0c1c"
+    },
+    {
+      "path": "tests/session-context-header.test.tsx",
+      "bytes": 8476,
+      "sha256": "2a3c345d2e97184297d325767588088010fd7b2aa0ebb52ceee54a2e39cd3c9d"
+    },
+    {
+      "path": "tests/session-context-presentation.test.ts",
+      "bytes": 9106,
+      "sha256": "d556b737f4f1d897221daf5ed5cefb2ee1add555c8381bfc85283cf1b51e01d9"
+    },
+    {
+      "path": "tests/session-context-service.test.ts",
+      "bytes": 4196,
+      "sha256": "83c161de0f7faf122735509ec3857a2779112c707be2f16cb0845871e69db028"
+    },
+    {
+      "path": "tests/session-context.test.tsx",
+      "bytes": 15208,
+      "sha256": "f2be5299f1427902febe961f3afb117346802997d54d9313a6b8e76091e21ddb"
+    },
+    {
+      "path": "tests/session-management-service.test.ts",
+      "bytes": 8605,
+      "sha256": "12d3fd5b57a7f4e8a92b877d6611df285e93a10e43943ba490a63427a93da2b0"
+    },
+    {
+      "path": "tests/session-pagination.test.ts",
+      "bytes": 7425,
+      "sha256": "18a59eb88ada8aef395d0c1e303b24f4b7984d9c2d1c6d5250a8f2540d937582"
+    },
+    {
+      "path": "tests/session-title-service.test.ts",
+      "bytes": 14471,
+      "sha256": "294b496db22900a82f829b190e563cfa29de5d3308581748dada2b9a9488ad6b"
+    },
+    {
+      "path": "tests/session-title-ui.test.tsx",
+      "bytes": 12498,
+      "sha256": "d0b27dd092b7b98545d98d90f5497db7bc723e075191e9138dcde9e0e752dfcc"
+    },
+    {
+      "path": "tests/task-continuity-scroll.test.tsx",
+      "bytes": 17532,
+      "sha256": "a31e024ea01bf340726b75a248070fb8a6144198597bb563bc9d4acdd4e70c2e"
+    },
+    {
+      "path": "tests/useHashRoute.test.tsx",
+      "bytes": 21246,
+      "sha256": "65cb0e6a6a8f901a02c628496d0fcba291aa20e02a0da1a4946f56059d9e18f2"
+    },
+    {
+      "path": "tests/useSessionIndex.test.tsx",
+      "bytes": 14752,
+      "sha256": "feabe8178ff06721c60a87694c8a313e6d86fcda33059ad1bf9b4666ed4ad967"
+    },
+    {
+      "path": "tests/user-message-reading.test.tsx",
+      "bytes": 11947,
+      "sha256": "fbbd52fa9b36f332922031f22fe94834403fcaaaf1adf926c77b187a24524653"
+    },
+    {
+      "path": "tests/workspace-continuity.test.tsx",
+      "bytes": 23389,
+      "sha256": "5dab108c5c9eded2a6f8931a1c0241646d6acdf237d87d207f59a8570f2b4d49"
+    },
+    {
+      "path": "tests/workspace-wheel-transition.test.tsx",
+      "bytes": 6640,
+      "sha256": "025aed4a93008ea9212d46c7cb21538817838559ffe37ef1e67030607a1aa910"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 527,
+      "sha256": "83efc1798334967d5a907f26b8cba31fa213f16b5ac0ed5c02fd38e7cf0ceb66"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 2083,
+      "sha256": "3e7ee37f1ef8c63bef93138a9da91fc87e8885781910bef7e0ef64f18bcf7d9b"
+    }
+  ],
+  "revalidatedAt": "2026-11-18T08:48:31.885920+00:00"
+}

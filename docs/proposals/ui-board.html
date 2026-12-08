@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes Lite 视觉稿</title>
+<style>
+/* Hallmark · v2.0.0 · direction: custom, polished product (floating sheet, hairline light, one ember accent), both modes · scope: app proposal */
+/* critique: premium comes from structure and light, not from decoration; accent is spent on brand, primary action, focus and live presence only; data copied from the running app */
+:root[data-theme="dark"] {
+  --bg: oklch(13.5% .014 258); --panel: oklch(17.5% .014 258); --raise: oklch(21.5% .015 258); --hover: oklch(23% .015 258);
+  --ink: oklch(96% .005 258); --ink-2: oklch(82% .01 258); --mute: oklch(66% .014 258); --faint: oklch(50% .014 258);
+  --line: oklch(100% 0 0 / .075); --line-2: oklch(100% 0 0 / .13); --hi: oklch(100% 0 0 / .07);
+  --accent: oklch(73% .175 50); --accent-ink: oklch(16% .02 50); --accent-soft: oklch(73% .175 50 / .13); --accent-line: oklch(73% .175 50 / .38);
+  --bad: oklch(70% .18 25); --bad-soft: oklch(70% .18 25 / .13); --ok: oklch(76% .15 152);
+  --sheet-shadow: 0 0 0 1px oklch(100% 0 0 / .06), 0 24px 48px -24px oklch(0% 0 0 / .6);
+  --stage: oklch(9% .01 258); --stage-ink: oklch(86% .01 258);
+}
+:root[data-theme="light"] {
+  --bg: oklch(94% .009 78); --panel: oklch(99.2% .004 80); --raise: oklch(97% .006 80); --hover: oklch(95.6% .008 80);
+  --ink: oklch(21% .02 50); --ink-2: oklch(36% .02 55); --mute: oklch(52% .02 60); --faint: oklch(66% .015 65);
+  --line: oklch(20% .02 50 / .09); --line-2: oklch(20% .02 50 / .16); --hi: oklch(100% 0 0 / .9);
+  --accent: oklch(64% .19 46); --accent-ink: oklch(99% .004 80); --accent-soft: oklch(64% .19 46 / .1); --accent-line: oklch(64% .19 46 / .4);
+  --bad: oklch(56% .2 25); --bad-soft: oklch(56% .2 25 / .09); --ok: oklch(55% .13 152);
+  --sheet-shadow: 0 0 0 1px oklch(20% .02 50 / .07), 0 18px 40px -22px oklch(30% .03 50 / .35);
+  --stage: oklch(88% .008 78); --stage-ink: oklch(28% .02 50);
+}
+:root {
+  --font: "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 8px;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--stage); color: var(--stage-ink); font: 14px/1.55 var(--font); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum", "cv11"; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1260px; margin: 0 auto; padding: 36px 24px 96px; display: grid; gap: 44px; }
+.lead { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; }
+.lead h1 { font-size: 22px; font-weight: 600; }
+.lead p { margin-top: 8px; max-width: 760px; opacity: .8; }
+.switch { display: inline-flex; padding: 3px; border-radius: 9px; background: oklch(50% 0 0 / .18); flex: 0 0 auto; }
+.switch button { border: 0; background: transparent; padding: 6px 14px; border-radius: 7px; cursor: pointer; font-size: 13px; opacity: .75; }
+.switch button[aria-pressed="true"] { background: var(--panel); color: var(--ink); opacity: 1; }
+.cap h2 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.cap p { opacity: .75; max-width: 900px; margin-bottom: 12px; }
+.scroll { overflow-x: auto; padding-bottom: 6px; }
+
+/* frame: app chrome = bg, with sidebar on it and the main area as a floating sheet */
+.frame { width: 1200px; height: 760px; background: var(--bg); color: var(--ink); border-radius: 14px; display: grid; grid-template-columns: 220px minmax(0, 1fr); padding: 8px 8px 8px 0; box-shadow: var(--sheet-shadow); overflow: hidden; }
+.side { padding: 10px 10px 8px 12px; display: flex; flex-direction: column; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 9px; padding: 4px 6px 16px; font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
+.mark { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(160deg, color-mix(in oklch, var(--accent) 82%, white), var(--accent)); box-shadow: inset 0 1px 0 oklch(100% 0 0 / .45), 0 4px 10px -4px var(--accent); display: grid; place-items: center; }
+.mark svg { width: 14px; height: 14px; }
+.nav { display: grid; gap: 1px; }
+.nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 7px; color: var(--mute); font-size: 13.5px; }
+.nav a svg { width: 16px; height: 16px; flex: 0 0 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nav a:hover { background: var(--hover); color: var(--ink-2); }
+.nav a.on { background: var(--raise); color: var(--ink); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line); font-weight: 500; }
+.nav a i { margin-left: auto; font-style: normal; font-size: 12px; color: var(--faint); }
+.nav a i.bad { color: var(--bad); background: var(--bad-soft); border-radius: 999px; padding: 0 7px; line-height: 18px; font-weight: 600; }
+.glab { margin: 20px 8px 6px; font-size: 12px; color: var(--faint); }
+.live a { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 7px; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.live a:hover { background: var(--hover); }
+.live a small { display: block; font-size: 12px; color: var(--faint); }
+.pulse { flex: 0 0 8px; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); animation: pulse 2.4s ease-in-out infinite; }
+.pulse.bad { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); animation: none; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px transparent; } }
+.side .foot { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 8px; font-size: 12px; color: var(--faint); }
+.side .foot b { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.sheet { background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 1px var(--line), inset 0 1px 0 var(--hi); min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.top { height: 46px; flex: 0 0 46px; display: flex; align-items: center; gap: 8px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--mute); font-size: 13px; }
+.top b { color: var(--ink); font-weight: 500; }
+.top .sp { margin-left: auto; display: flex; gap: 8px; }
+
+/* controls */
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 7px; background: var(--raise); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line-2); color: var(--ink-2); font-size: 13px; border: 0; }
+.btn:hover { background: var(--hover); }
+.btn.pri { background: linear-gradient(180deg, color-mix(in oklch, var(--accent) 88%, white), var(--accent)); color: var(--accent-ink); font-weight: 600; box-shadow: inset 0 1px 0 oklch(100% 0 0 / .4), 0 0 0 1px var(--accent-line), 0 6px 14px -6px var(--accent); }
+kbd { font: 11.5px var(--mono); color: var(--faint); border-radius: 4px; padding: 0 5px; box-shadow: 0 0 0 1px var(--line-2); line-height: 17px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 7px; color: var(--ink-2); font-size: 13px; box-shadow: 0 0 0 1px var(--line-2); }
+.pill svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+.av { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 600; color: var(--ink); background: linear-gradient(160deg, var(--raise), var(--hover)); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line-2); }
+.av.on::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--panel); }
+.av.l { width: 30px; height: 30px; font-size: 13px; }
+.mute { color: var(--mute); } .m12 { font-size: 12.5px; color: var(--mute); }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 6px; font-size: 12px; color: var(--mute); box-shadow: 0 0 0 1px var(--line-2); }
+.tag.bad { color: var(--bad); background: var(--bad-soft); box-shadow: none; font-weight: 500; }
+.sh { display: flex; align-items: baseline; gap: 8px; margin: 26px 0 8px; font-size: 13px; font-weight: 600; }
+.sh span { font-weight: 400; color: var(--faint); }
+.sh a { margin-left: auto; font-weight: 400; color: var(--mute); font-size: 13px; }
+.row { display: grid; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; margin: 0 -12px; border-radius: 9px; }
+.row:hover { background: var(--hover); }
+.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+
+/* today */
+.col { width: 740px; margin: 0 auto; padding: 30px 0 0; }
+.cmd { border-radius: 14px; background: var(--raise); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line-2), 0 12px 28px -18px oklch(0% 0 0 / .5); padding: 14px 16px 10px; }
+.cmd:focus-within, .cmd.f { box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--accent-line), 0 0 0 4px var(--accent-soft); }
+.cmd .ta { min-height: 52px; color: var(--faint); font-size: 16px; }
+.cmd .bar { display: flex; align-items: center; gap: 6px; }
+.cmd .bar .sp { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.alert { margin-top: 18px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; background: linear-gradient(90deg, var(--bad-soft), transparent 70%); box-shadow: 0 0 0 1px color-mix(in oklch, var(--bad) 30%, transparent); }
+.alert .ic { width: 30px; height: 30px; border-radius: 9px; background: var(--bad-soft); color: var(--bad); display: grid; place-items: center; }
+.alert .ic svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.alert b { display: block; font-weight: 600; line-height: 1.4; }
+.alert span { font-size: 13px; color: var(--mute); }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+.strip div { padding: 12px 16px; }
+.strip div + div { border-left: 1px solid var(--line); }
+.strip b { display: block; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; }
+.strip span { font-size: 12.5px; color: var(--mute); }
+.strip div.hot b { color: var(--bad); }
+.r-conv { grid-template-columns: 30px minmax(0, 1fr) auto auto 44px; }
+.r-proj { grid-template-columns: minmax(0, 1fr) auto auto; }
+.chev { color: var(--faint); opacity: 0; transition: opacity .12s; }
+.row:hover .chev { opacity: 1; }
+
+/* conversation */
+.cv { display: grid; grid-template-columns: 308px minmax(0, 1fr); flex: 1; min-height: 0; }
+.cl { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-bottom: 8px; }
+.cl .hd { padding: 14px 14px 10px; display: grid; gap: 10px; }
+.cl .hd .t1 { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 15px; }
+.srch { height: 32px; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: var(--raise); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line); color: var(--faint); font-size: 13px; }
+.chips { display: flex; gap: 6px; }
+.chip { height: 26px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 12.5px; color: var(--mute); box-shadow: 0 0 0 1px var(--line); }
+.chip.on { color: var(--ink); background: var(--raise); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line-2); }
+.cl .g { padding: 12px 18px 4px; font-size: 12px; color: var(--faint); }
+.ci { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 12px; margin: 1px 8px; border-radius: 10px; }
+.ci:hover { background: var(--hover); }
+.ci.on { background: var(--raise); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line-2); }
+.ci b { display: block; font-weight: 500; font-size: 14px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci p { font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci .mt { display: flex; gap: 8px; margin-top: 3px; font-size: 12px; color: var(--faint); }
+.ci .mt span:last-child { margin-left: auto; }
+.th { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.th .hd { padding: 16px 28px 14px; border-bottom: 1px solid var(--line); }
+.th h2 { font-size: 18px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+.th .mt { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 13px; color: var(--mute); }
+.th .mt .sp { margin-left: auto; display: flex; gap: 8px; }
+.th .body { flex: 1; overflow: hidden; }
+.read { width: min(680px, calc(100% - 56px)); margin: 0 auto; padding: 28px 0; display: grid; gap: 24px; }
+.um { justify-self: end; max-width: 560px; border-radius: 14px 14px 4px 14px; padding: 12px 14px; background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-line); }
+.um .mat { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--accent-line); font-size: 13px; color: var(--mute); }
+.am { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+.th .cmd { width: min(680px, calc(100% - 56px)); margin: 0 auto 18px; }
+
+/* team */
+.tm { padding: 24px 32px 0; overflow: hidden; }
+.tm .ph { display: flex; align-items: center; gap: 12px; }
+.tm .ph h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.tm .ph .sp { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.r-team { grid-template-columns: 30px 200px minmax(0, 1fr) 180px 50px 50px; }
+.hdr { display: grid; grid-template-columns: 30px 200px minmax(0, 1fr) 180px 50px 50px; gap: 12px; padding: 0 12px; margin: 16px -12px 0; height: 30px; align-items: center; font-size: 12px; color: var(--faint); border-bottom: 1px solid var(--line); }
+.num { text-align: right; color: var(--ink-2); }
+.act { text-align: right; color: var(--accent); font-size: 13px; opacity: 0; }
+.row:hover .act { opacity: 1; }
+/* project hub */
+.ph2 { padding: 20px 28px 0; border-bottom: 1px solid var(--line); }
+.ph2 .ttl { display: flex; align-items: center; gap: 14px; }
+.pic { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--accent-line); }
+.pic svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ph2 h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.ph2 .who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mute); margin-top: 2px; }
+.ph2 .who .sp { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.ph2 .ttl .sp2 { margin-left: auto; display: flex; gap: 8px; }
+.tabs { display: flex; gap: 22px; margin-top: 14px; }
+.tabs a { position: relative; padding: 8px 0 11px; font-size: 13.5px; color: var(--mute); }
+.tabs a.on { color: var(--ink); font-weight: 500; }
+.tabs a.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.tabs a i { font-style: normal; margin-left: 5px; font-size: 12px; color: var(--faint); }
+.tabs a i.bad { color: var(--bad); font-weight: 600; }
+.hub { display: grid; grid-template-columns: minmax(0, 1fr) 340px; flex: 1; min-height: 0; }
+.hub .main { padding: 4px 28px 0; overflow: hidden; }
+.hub .main .alert { margin-top: 18px; }
+.prog { margin-top: 10px; }
+.bar2 { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); }
+.bar2 i { display: block; }
+.bar2 .b { background: var(--bad); }
+.bar2 .o { background: var(--line-2); flex: 1; }
+.leg { display: flex; gap: 18px; margin-top: 8px; font-size: 12.5px; color: var(--mute); }
+.leg b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.leg .bad b { color: var(--bad); }
+.r-file { grid-template-columns: 22px minmax(0, 1fr) auto; min-height: 40px; }
+.r-file svg { width: 16px; height: 16px; stroke: var(--faint); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dock { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+.dock .hd { padding: 14px 16px 10px; display: grid; gap: 8px; }
+.dock .hd .t1 { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px; }
+.dock .empty { flex: 1; padding: 6px 16px; color: var(--mute); font-size: 13px; }
+.dock .cmd { margin: 0 12px 12px; padding: 12px 12px 8px; border-radius: 12px; }
+.dock .cmd .ta { min-height: 40px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="wing" viewBox="0 0 16 16"><path d="M2 11.5c3 .3 6-1 8-4.5M2 8c2.4.1 4.4-.8 6-3M2 4.6c1.6.2 3-.3 4.2-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="wrap">
+<header class="lead">
+  <div><h1>Hermes Lite 视觉稿：精致的产品</h1>
+  <p>上一版只剩灰阶，没有态度。这版的“高级感”靠结构和光：主面板悬浮在应用底色之上，1px 内高光，一个有辨识度的橙色（取自 Hermes 的信使与橙，只用在品牌、主操作、焦点和在线状态上），受阻用独立的红。数字和名称取自你应用里正在显示的内容。当前以亮色为主；深色 token 保留在样式里，后期再考虑。</p></div>
+</header>
+
+<!-- 今天 -->
+<section>
+  <div class="cap"><h2>今天</h2><p>输入框是首屏的主角：大、有光感、焦点时橙色光晕。受阻任务是一条整行的红色提醒，不藏在列表里。四个读数一条线排开。</p></div>
+  <div class="scroll"><div class="frame">
+    <aside class="side">
+      <div class="brand"><span class="mark"><svg style="color:var(--accent-ink)"><use href="#wing"/></svg></span>Hermes Lite</div>
+      <nav class="nav">
+        <a class="on" href="#"><svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/></svg>首页<i class="bad">1</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.2c.6-2.4 2.6-3.6 5-3.6s4.4 1.2 5 3.6"/></svg>BOT<i>16</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.2c0-.7.6-1.2 1.2-1.2h8.6c.7 0 1.2.5 1.2 1.2v5.2c0 .7-.5 1.2-1.2 1.2H7l-3 2.4v-2.4h-.3c-.6 0-1.2-.5-1.2-1.2z"/></svg>对话</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg>项目<i>2</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="3.2" height="10" rx="1"/><rect x="6.4" y="3" width="3.2" height="6.5" rx="1"/><rect x="10.3" y="3" width="3.2" height="8.2" rx="1"/></svg>看板</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8a.9.9 0 0 1-.9.9H4a.9.9 0 0 1-.9-.9v-10.1A.9.9 0 0 1 4 2.5z"/><path d="M9 2.5v3h3"/></svg>文件</a>
+      </nav>
+      <div class="glab">进行中</div>
+      <div class="live">
+        <a href="#"><span class="pulse bad"></span><span>dev 环境创建真实种子数据<small>旅居花溪小程序</small></span></a>
+        <a href="#"><span class="pulse"></span><span>Hermes Lite 第8轮界面验收连接<small>陈斌.mini</small></span></a>
+      </div>
+      <div class="foot"><b></b>已连接 Hermes</div>
+    </aside>
+    <div class="sheet">
+      <div class="top"><b>首页</b><span class="sp"><kbd>⌘K</kbd></span></div>
+      <div class="col">
+        <div class="cmd f"><div class="ta">让搭档做点什么…</div>
+          <div class="bar"><span class="pill"><span class="av on" style="width:18px;height:18px;font-size:10px">陈</span>陈斌.mini</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg>旅居花溪小程序</span><span class="pill"><svg viewBox="0 0 16 16"><path d="m5.5 3 4 10"/></svg>命令</span><span class="sp"><kbd>↵</kbd><span class="btn pri">发送</span></span></div></div>
+        <div class="alert"><span class="ic"><svg viewBox="0 0 16 16"><path d="M8 2.6 14 13H2z"/><path d="M8 6.8v3M8 11.6h.01"/></svg></span><div><b>dev 环境创建真实种子数据，前端去除 mock 改为纯数据</b><span>旅居花溪小程序，dev-engineer 受阻</span></div><span class="btn">查看</span></div>
+        <div class="strip"><div class="hot"><b>1</b><span>受阻</span></div><div><b>2</b><span>个项目</span></div><div><b>16</b><span>位搭档</span></div><div><b>266</b><span>段对话</span></div></div>
+        <div class="sh">最近对话<a href="#">全部</a></div>
+        <div class="row r-conv"><span class="av l on">陈</span><span class="t">Hermes Lite 第8轮界面验收连接</span><span class="m12">陈斌.mini</span><span class="m12">11/18</span><span class="chev" style="text-align:right">›</span></div>
+        <div class="row r-conv"><span class="av l">P</span><span class="t">Good morning greeting</span><span class="m12">PartnerMM</span><span class="m12">11/18</span><span class="chev" style="text-align:right">›</span></div>
+        <div class="row r-conv"><span class="av l">P</span><span class="t">了解项目内容</span><span class="m12">PartnerMM</span><span class="m12">11/16</span><span class="chev" style="text-align:right">›</span></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 项目 -->
+<section>
+  <div class="cap"><h2>项目中枢</h2><p>“旅居花溪小程序”原来散在项目、看板、文件、侧栏四处，这里收成一页五个页签。概览先放受阻任务，再放看板进展和最近文件；项目对话常驻右栏，用该项目目录发起。负责人与成员在标题下一行，空成员只占一个入口，不单占一块。</p></div>
+  <div class="scroll"><div class="frame">
+    <aside class="side">
+      <div class="brand"><span class="mark"><svg style="color:var(--accent-ink)"><use href="#wing"/></svg></span>Hermes Lite</div>
+      <nav class="nav">
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/></svg>首页<i class="bad">1</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.2c.6-2.4 2.6-3.6 5-3.6s4.4 1.2 5 3.6"/></svg>BOT<i>16</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.2c0-.7.6-1.2 1.2-1.2h8.6c.7 0 1.2.5 1.2 1.2v5.2c0 .7-.5 1.2-1.2 1.2H7l-3 2.4v-2.4h-.3c-.6 0-1.2-.5-1.2-1.2z"/></svg>对话</a>
+        <a class="on" href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg>项目<i>2</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="3.2" height="10" rx="1"/><rect x="6.4" y="3" width="3.2" height="6.5" rx="1"/><rect x="10.3" y="3" width="3.2" height="8.2" rx="1"/></svg>看板</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8a.9.9 0 0 1-.9.9H4a.9.9 0 0 1-.9-.9v-10.1A.9.9 0 0 1 4 2.5z"/><path d="M9 2.5v3h3"/></svg>文件</a>
+      </nav>
+      <div class="glab">进行中</div>
+      <div class="live">
+        <a href="#"><span class="pulse bad"></span><span>dev 环境创建真实种子数据<small>旅居花溪小程序</small></span></a>
+      </div>
+      <div class="foot"><b></b>已连接 Hermes</div>
+    </aside>
+    <div class="sheet">
+      <div class="top"><span>项目</span><span class="faint">/</span><b>旅居花溪小程序</b><span class="sp"><span class="btn">详情</span><span class="btn">沉浸工作</span></span></div>
+      <div class="ph2">
+        <div class="ttl"><span class="pic"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg></span>
+          <div><h1>旅居花溪小程序</h1><div class="who"><span class="sp"><span class="av on" style="width:18px;height:18px;font-size:10px">陈</span>陈斌.mini</span><span>负责人</span><span>0 位成员</span><a href="#" style="color:var(--accent)">添加成员</a></div></div>
+        </div>
+        <div class="tabs"><a class="on" href="#">概览</a><a href="#">对话</a><a href="#">看板<i class="bad">1 受阻</i></a><a href="#">文件</a><a href="#">成员</a></div>
+      </div>
+      <div class="hub">
+        <div class="main">
+          <div class="alert"><span class="ic"><svg viewBox="0 0 16 16"><path d="M8 2.6 14 13H2z"/><path d="M8 6.8v3M8 11.6h.01"/></svg></span><div><b>dev 环境创建真实种子数据，前端去除 mock 改为纯数据</b><span>dev-engineer 受阻</span></div><span class="btn">查看</span></div>
+          <div class="sh">看板进展<span>13 个任务</span><a href="#">打开看板</a></div>
+          <div class="prog"><div class="bar2"><i class="b" style="width:7.7%"></i><i class="o"></i></div>
+            <div class="leg"><span class="bad"><b>1</b>受阻</span><span><b>12</b>其余任务</span></div></div>
+          <div class="sh">最近文件<span>lvjuhuaxi-miniprogram</span><a href="#">全部文件</a></div>
+          <div class="row r-file"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg><span class="t">miniprogram</span><span class="m12">文件夹</span></div>
+          <div class="row r-file"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg><span class="t">cloudfunctions</span><span class="m12">文件夹</span></div>
+          <div class="row r-file"><svg viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8a.9.9 0 0 1-.9.9H4a.9.9 0 0 1-.9-.9v-10.1A.9.9 0 0 1 4 2.5z"/><path d="M9 2.5v3h3"/></svg><span class="t">AGENTS.md</span><span class="m12">Markdown</span></div>
+          <div class="row r-file"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg><span class="t">docs</span><span class="m12">文件夹</span></div>
+        </div>
+        <aside class="dock">
+          <div class="hd"><div class="t1">项目对话<span class="btn">新对话</span></div><div class="m12">使用项目工作目录与此 BOT 开始对话。</div></div>
+          <div class="empty"></div>
+          <div class="cmd"><div class="ta">给 陈斌.mini 发消息…</div><div class="bar"><span class="pill"><span class="av on" style="width:18px;height:18px;font-size:10px">陈</span>陈斌.mini</span><span class="sp"><kbd>↵</kbd><span class="btn pri">发送</span></span></div></div>
+        </aside>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 对话 -->
+<section>
+  <div class="cap"><h2>对话</h2><p>选中项是一块浮起的面；用户消息带一点品牌色，助手回复直接铺在面板上；输入框和首页是同一个“指令条”。</p></div>
+  <div class="scroll"><div class="frame">
+    <aside class="side">
+      <div class="brand"><span class="mark"><svg style="color:var(--accent-ink)"><use href="#wing"/></svg></span>Hermes Lite</div>
+      <nav class="nav">
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/></svg>首页<i class="bad">1</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.2c.6-2.4 2.6-3.6 5-3.6s4.4 1.2 5 3.6"/></svg>BOT<i>16</i></a>
+        <a class="on" href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.2c0-.7.6-1.2 1.2-1.2h8.6c.7 0 1.2.5 1.2 1.2v5.2c0 .7-.5 1.2-1.2 1.2H7l-3 2.4v-2.4h-.3c-.6 0-1.2-.5-1.2-1.2z"/></svg>对话</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg>项目<i>2</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="3.2" height="10" rx="1"/><rect x="6.4" y="3" width="3.2" height="6.5" rx="1"/><rect x="10.3" y="3" width="3.2" height="8.2" rx="1"/></svg>看板</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8a.9.9 0 0 1-.9.9H4a.9.9 0 0 1-.9-.9v-10.1A.9.9 0 0 1 4 2.5z"/><path d="M9 2.5v3h3"/></svg>文件</a>
+      </nav>
+      <div class="foot"><b></b>已连接 Hermes</div>
+    </aside>
+    <div class="sheet"><div class="cv">
+      <div class="cl">
+        <div class="hd"><div class="t1">对话<span class="btn">新建</span></div><div class="srch">搜索 266 个已加载会话<kbd>/</kbd></div><div class="chips"><span class="chip on">单聊</span><span class="chip">群聊</span><span class="chip">全部 BOT</span><span class="chip">全部项目</span></div></div>
+        <div class="g">11 月 18 日</div>
+        <div class="ci on"><span class="av l on">陈</span><div><b>Hermes Lite 第8轮界面验收连接</b><p>这是 Hermes Lite 第8轮界面验收专用会话…</p><div class="mt"><span>陈斌.mini</span><span>已结束</span></div></div></div>
+        <div class="ci"><span class="av l">P</span><div><b>Good morning greeting</b><p>good morning。</p><div class="mt"><span>PartnerMM</span><span>已结束</span></div></div></div>
+        <div class="g">11 月 16 日</div>
+        <div class="ci"><span class="av l">P</span><div><b>了解项目内容</b><p>这个项目是关于什么的？</p><div class="mt"><span>PartnerMM</span><span>已结束</span></div></div></div>
+        <div class="ci"><span class="av l on">陈</span><div><b>“ping”后的寒暄与在线确认</b><p>ping</p><div class="mt"><span>陈斌.mini</span><span>已结束</span></div></div></div>
+      </div>
+      <div class="th">
+        <div class="hd"><h2>请只核对发送时材料，不要调用任何工具。问题：证明码是什么？</h2><div class="mt"><span style="display:flex;align-items:center;gap:8px;color:var(--ink-2)"><span class="av on" style="width:20px;height:20px;font-size:10px">陈</span>陈斌.mini</span><span class="tag">已结束</span><span>工作目录 bin.chen</span><span class="sp"><span class="btn">查看文件</span><span class="btn">⋯</span></span></div></div>
+        <div class="body"><div class="read">
+          <div class="um"><div>请只核对发送时材料，不要调用任何工具。问题：证明码是什么？</div><div class="mat">发送时材料 1 项，已附加</div></div>
+          <div class="am"><span class="av l on">陈</span><div style="padding-top:4px">Your request was not processed. Send it again if you still want me to carry it out.</div></div>
+        </div></div>
+        <div class="cmd"><div class="ta" style="min-height:34px;font-size:15px">给 陈斌.mini 发消息…</div><div class="bar"><span class="pill"><svg viewBox="0 0 16 16"><path d="m5.5 3 4 10"/></svg>命令</span><span class="pill">技能</span><span class="pill">@ 引用文件</span><span class="sp"><kbd>↵</kbd><span class="btn pri">发送</span></span></div></div>
+      </div>
+    </div></div>
+  </div></div>
+</section>
+
+<!-- BOT -->
+<section>
+  <div class="cap"><h2>BOT</h2><p>名册式表格，在线状态用头像右下角的绿点表示（原生“在线”），聊天入口悬停出现，橙色。</p></div>
+  <div class="scroll"><div class="frame">
+    <aside class="side">
+      <div class="brand"><span class="mark"><svg style="color:var(--accent-ink)"><use href="#wing"/></svg></span>Hermes Lite</div>
+      <nav class="nav">
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/></svg>首页<i class="bad">1</i></a>
+        <a class="on" href="#"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.2c.6-2.4 2.6-3.6 5-3.6s4.4 1.2 5 3.6"/></svg>BOT<i>16</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.2c0-.7.6-1.2 1.2-1.2h8.6c.7 0 1.2.5 1.2 1.2v5.2c0 .7-.5 1.2-1.2 1.2H7l-3 2.4v-2.4h-.3c-.6 0-1.2-.5-1.2-1.2z"/></svg>对话</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M2.5 4.6c0-.6.5-1.1 1.1-1.1h2.6l1.4 1.6h4.8c.6 0 1.1.5 1.1 1.1v5.6c0 .6-.5 1.1-1.1 1.1H3.6c-.6 0-1.1-.5-1.1-1.1z"/></svg>项目<i>2</i></a>
+        <a href="#"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="3.2" height="10" rx="1"/><rect x="6.4" y="3" width="3.2" height="6.5" rx="1"/><rect x="10.3" y="3" width="3.2" height="8.2" rx="1"/></svg>看板</a>
+        <a href="#"><svg viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8a.9.9 0 0 1-.9.9H4a.9.9 0 0 1-.9-.9v-10.1A.9.9 0 0 1 4 2.5z"/><path d="M9 2.5v3h3"/></svg>文件</a>
+      </nav>
+      <div class="foot"><b></b>已连接 Hermes</div>
+    </aside>
+    <div class="sheet">
+      <div class="top"><b>BOT</b><span class="sp"><span class="btn">新建分组</span><span class="btn pri">新建 BOT</span></span></div>
+      <div class="tm">
+        <div class="srch" style="width:340px">搜索 BOT、分组或描述<kbd>/</kbd></div>
+        <div class="hdr"><span></span><span>名字</span><span>职责</span><span>负责的项目</span><span class="num">会话</span><span></span></div>
+        <div class="sh" style="margin-top:16px">测试分组 <span>2</span></div>
+        <div class="row r-team"><span class="av l on">陈</span><span class="t">陈斌.mini</span><span class="t mute">数字分身。</span><span class="t mute">旅居花溪小程序</span><span class="num">213</span><span class="act">聊天</span></div>
+        <div class="row r-team"><span class="av l">贴</span><span class="t">贴身助理</span><span class="t mute">贴身助理。</span><span class="t mute">—</span><span class="num">6</span><span class="act">聊天</span></div>
+        <div class="sh">未分组 <span>14</span></div>
+        <div class="row r-team"><span class="av l">设</span><span class="t">Dev. 设计师</span><span class="t mute">UX+视觉：用户旅程、交互、可访问性、品牌与视觉系统</span><span class="t mute">—</span><span class="num">7</span><span class="act">聊天</span></div>
+        <div class="row r-team"><span class="av l">全</span><span class="t">Dev. 全栈开发工程师</span><span class="t mute">架构+前端+后端+测试：从系统设计到实现到质量验证</span><span class="t mute">—</span><span class="num">20</span><span class="act">聊天</span></div>
+        <div class="row r-team"><span class="av l">产</span><span class="t">Dev. 产品经理</span><span class="t mute">产品与项目管理：把需求变成有优先级、可拆解的规格</span><span class="t mute">—</span><span class="num">23</span><span class="act">聊天</span></div>
+        <div class="row r-team"><span class="av l">P</span><span class="t">PartnerMM（Partner 妈妈）</span><span class="t mute">为用户的 AI 搭档团队明确资源与调度、设计分工</span><span class="t mute">如何写好一个 Partner</span><span class="num">45</span><span class="act">聊天</span></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+</div>
+<script>
+</script>
+</body>
+</html>

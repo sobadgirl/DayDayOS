@@ -1,0 +1,15 @@
+{
+  "url": "http://127.0.0.1:5180/#/bots/diet-supervisor?tab=automation",
+  "detailHeading": "运行对话 · 只读",
+  "messageCount": 15,
+  "textCharacters": 88943,
+  "errors": [],
+  "composerCount": 0,
+  "pagination": [
+    "已读取全部 15 条记录。"
+  ],
+  "reads": [
+    "http://127.0.0.1:5180/api/sessions/local-d22cea1509b734d503a81e02146d64443a0fdc7665d355c63f15d557c8bf48f9/messages?limit=100&offset=0&order=oldest&include_compacted=true&profile=diet-supervisor",
+    "http://127.0.0.1:5180/api/sessions/local-d22cea1509b734d503a81e02146d64443a0fdc7665d355c63f15d557c8bf48f9/messages?limit=100&offset=0&order=oldest&include_compacted=true&profile=diet-supervisor"
+  ]
+}

@@ -1,0 +1,137 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --reporter=default --reporter=json --outputFile=docs/qa/evidence/command-flow-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/SessionsView.test.tsx (15 tests) 1901ms
+   ✓ SessionsView (15)
+     ✓ opens with a persistent filter/list panel and a selection prompt 665ms
+ ✓ tests/BotProfileManagement.test.tsx (9 tests) 1833ms
+   ✓ BOT profile management (9)
+     ✓ retains the overview and chat entry, then loads only the selected native management tab 612ms
+     ✓ protects a file draft when changing files or standalone tabs 307ms
+     ✓ loads full skill detail and separately toggles enablement and Agent-edit protection 337ms
+ ✓ tests/file-workspace.test.tsx (17 tests) 2459ms
+   ✓ safe real-file editing (7)
+     ✓ saves a captured file snapshot once and reports clean after success 327ms
+   ✓ compares saves against the original editing baseline even after a background read 369ms
+   ✓ project conversations and immersive directory entry (6)
+     ✓ renders the real chat beside files and retains the editor while chat selection changes 383ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 2360ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 1534ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 804ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 2938ms
+   ✓ session in-memory drafts (5)
+     ✓ restores a draft after leaving and keeps other conversations and profiles separate 675ms
+ ✓ tests/App.bot-management.test.tsx (4 tests) 3391ms
+   ✓ App BOT management route and dirty integration (4)
+     ✓ opens a scheduler run as owner-scoped read-only history within the BOT automation route 1233ms
+     ✓ retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 705ms
+     ✓ retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 805ms
+     ✓ retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 628ms
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 1576ms
+   ✓ BOT automation flows (10)
+     ✓ creates a real profile-scoped paused task and does not require a local task store 451ms
+     ✓ scopes pause/resume and preserves native run identities for opening history 322ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 1599ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 441ms
+ ✓ tests/FileTree.test.tsx (8 tests) 788ms
+   ✓ native lazy directory tree (8)
+     ✓ expands native directories in place without changing the edited file 485ms
+ ✓ tests/useHashRoute.test.tsx (13 tests) 770ms
+ ✓ tests/App.navigation.test.tsx (17 tests) 7856ms
+   ✓ App navigation with backend responses (5)
+     ✓ opens a BOT profile, then its filtered session list without opening or creating a conversation 1190ms
+     ✓ opens history beside the persistent list, clears selection from the global Sessions action, and restores with Back 773ms
+     ✓ restores a selected conversation and filters from the URL on remount 819ms
+     ✓ keeps a late session history response scoped to its own profile 586ms
+   ✓ integrated native workspaces (3)
+     ✓ uses native project sessions and exposes the owner and bound board routes 435ms
+     ✓ protects dirty file edits from closing, folder changes and global navigation 324ms
+   ✓ authentication and first-send recovery (2)
+     ✓ uses the chosen BOT workspace and preserves the first failed message in the created session 411ms
+   ✓ native group send state across navigation (2)
+     ✓ does not allow a second send after leaving and reopening a group whose first send is pending 464ms
+     ✓ marks the exact group list row as failed after its send is rejected 322ms
+   ✓ original project and directory workspace requirements (4)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 563ms
+     ✓ creates a project chat using the project cwd and retains the chat through immersive entry and exit 413ms
+ ✓ tests/useSessionIndex.test.tsx (9 tests) 556ms
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 628ms
+ ✓ tests/ChatComposer.test.tsx (29 tests) 3215ms
+   ✓ native chat composer (29)
+     ✓ loads live inventory, inserts a native skill while retaining draft, and submits a skill intent 472ms
+ ✓ tests/connections-hosted.test.tsx (8 tests) 840ms
+   ✓ generic Hermes hosted connectors (8)
+     ✓ renders real catalog entries and confirms account removal 337ms
+ ✓ tests/App.composer.test.tsx (8 tests) 3734ms
+   ✓ App native composer integration (8)
+     ✓ /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 797ms
+     ✓ expands a skill against the actual runtime owner and shows the original invocation while sending native content 511ms
+     ✓ retains the typed skill on native expansion refusal and never sends it as an ordinary prompt 454ms
+     ✓ chooses a model for a new draft without writing config and includes model/provider only when creating its conversation 498ms
+     ✓ keeps new-conversation reasoning local until the first real message creates its native session 311ms
+     ✓ keeps a first skill draft in the created session if native expansion fails, then retries the same runtime 503ms
+     ✓ cancels an in-flight skill expansion after reconnect identity changes without sending the late result 434ms
+ ✓ tests/LoginView.test.tsx (5 tests) 718ms
+   ✓ Hermes login view (5)
+     ✓ shows password and external providers together without changing the external return route 331ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 684ms
+   ✓ read-only run details (4)
+     ✓ keeps loaded text on paging failure and retries the same offset without a composer 492ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 519ms
+   ✓ native clarification answers (4)
+     ✓ does not reuse an unsent answer when a canonical prompt advances to a new execution generation 309ms
+ ✓ tests/HomeView.test.tsx (9 tests) 2590ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 520ms
+   ✓ forwards selected profile/project/cwd and a real skill intent without expanding in the draft runtime 333ms
+   ✓ fills model text on selection, executes on send, and passes the draft override only on the next real message 677ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 725ms
+   ✓ native group conversation UI (2)
+     ✓ does not scroll for an unchanged poll or drag a reader down when a message arrives 500ms
+ ✓ tests/Sidebar.test.tsx (1 test) 502ms
+   ✓ exposes a named navigation toggle, closes it after selection, and supports Escape focus return 500ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 460ms
+   ✓ latest-first history reading position (2)
+     ✓ loads older on reaching the top and retains the visible message anchor after prepend 391ms
+ ✓ tests/conversations.test.ts (27 tests) 294ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 153ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 96ms
+ ✓ tests/session-pagination.test.ts (11 tests) 229ms
+ ✓ tests/BotsView.test.tsx (1 test) 491ms
+   ✓ groups by native section identity rather than merging departments with the same label 484ms
+ ✓ tests/routes.test.ts (52 tests) 38ms
+ ✓ tests/auth.test.ts (4 tests) 93ms
+ ✓ tests/gateway-client.test.ts (10 tests) 314ms
+ ✓ tests/domain-api.test.ts (29 tests) 322ms
+ ✓ tests/pending-requests.test.ts (15 tests) 114ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 715ms
+   ✓ shared message renderer (3)
+     ✓ renders Markdown and closed native details without empty assistant bubbles or executable HTML 480ms
+ ✓ tests/ChatView.commands.test.tsx (2 tests) 1647ms
+   ✓ selects inline, executes only on send, and shows compact confirmation instead of a second picker 1336ms
+ ✓ tests/chat-composer-model-service.test.ts (12 tests) 81ms
+ ✓ tests/chat-composer-service.test.ts (15 tests) 38ms
+ ✓ tests/ChatView.test.tsx (5 tests) 905ms
+   ✓ chat composer (5)
+     ✓ does not send the Enter used to confirm Chinese input 491ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 43ms
+ ✓ tests/session-command.test.tsx (12 tests) 156ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 13ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 27ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 38ms
+ ✓ tests/project-members.test.ts (4 tests) 19ms
+
+ Test Files  44 passed (44)
+      Tests  460 passed (460)
+   Start at  20:32:05
+   Duration  23.06s (environment 42%, tests 34%, import 20%, transform 3%, worker 1%)
+
+    Isolate  44 workers spawned · ~1.71s startup each (spawn + environment, per file)
+             at least ~9.03s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/command-flow-vitest.json

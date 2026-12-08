@@ -1,0 +1,194 @@
+{
+  "label": "1280 fixed files draft, separate file owner",
+  "viewport": [
+    1280,
+    800
+  ],
+  "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=assistant",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "tree",
+      "visible": true,
+      "collapsed": "true",
+      "rect": {
+        "x": 0,
+        "y": 42,
+        "width": 40,
+        "height": 758
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 40,
+        "y": 42,
+        "width": 830.40625,
+        "height": 758
+      }
+    },
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 870.40625,
+        "y": 42,
+        "width": 409.59375,
+        "height": 758
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 870.40625,
+      "y": 453.0703125,
+      "width": 409.59375,
+      "height": 208.8359375
+    },
+    "top": 0,
+    "all": 209,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "发送第一条消息开始对话。",
+        "offset": 16
+      }
+    ]
+  },
+  "file": {
+    "rect": {
+      "x": 40,
+      "y": 156.5,
+      "width": 829.40625,
+      "height": 643.5
+    },
+    "top": 0,
+    "all": 8718,
+    "first": [
+      {
+        "tag": "H1",
+        "line": null,
+        "text": "窗口变化后继续当前任务",
+        "offset": 38.3984375
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+        "offset": 102.515625
+      },
+      {
+        "tag": "H2",
+        "line": null,
+        "text": "段落 TC-01：把当前工作接下去",
+        "offset": 167.234375
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+        "offset": 223.6875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+        "offset": 296.4375
+      }
+    ]
+  },
+  "expanded": [],
+  "draft": "QA目录核对：使用固定目录，文件owner保持陈斌.mini。",
+  "editor": null,
+  "focus": {
+    "tag": "BUTTON",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 870.40625,
+      "y": 87,
+      "width": 409.59375,
+      "height": 131.796875
+    },
+    "title": "新对话",
+    "identity": "✦贴身助理",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "expanded": "true",
+    "controls": [
+      {
+        "text": "✦贴身助理",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 886.40625,
+          "y": 128.796875,
+          "width": 72,
+          "height": 25
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 886.40625,
+          "y": 159.796875,
+          "width": 310.59375,
+          "height": 30
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 1204,
+          "y": 159.796875,
+          "width": 60,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": true,
+      "rect": {
+        "x": 870.40625,
+        "y": 218.796875,
+        "width": 409.59375,
+        "height": 234.2734375
+      },
+      "text": "对话 BOT贴身助理 · assistant文件所属 BOT陈斌.mini（default）项目未关联项目Hermes 已核对此目录，未返回关联项目。工作目录/private/tmp/hermes-lite-round08-qa新对话已指定这个工作目录；发送第一条消息后才创建会话。收起详情"
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "会话详情工作目录 · hermes-lite-round08-qa"
+  },
+  "context": {
+    "status": null,
+    "owner": "文件所属 BOT：陈斌.mini（default）",
+    "detailsPath": "/private/tmp/hermes-lite-round08-qa",
+    "activeLabel": "会话详情工作目录 · hermes-lite-round08-qa",
+    "assets": [
+      "/assets/index-MJ5JtDNN.js",
+      "/assets/index-BUC7Yqdh.css"
+    ]
+  }
+}

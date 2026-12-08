@@ -1,0 +1,145 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/directory-session-api.test.ts tests/project-directory-conversations.test.tsx --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/project-bot-continuation-20261118/directory-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/directory-session-api.test.ts (18 tests | 18 failed) 17ms
+   ❯ native directory conversation pages (18)
+     × sends an exact profile/root filter and preserves stored identity and native metadata without runtime requests 7ms
+     × advances by the requested 100 despite pinned backfill, preserving native archived pins 1ms
+     × exposes HTTP 401 without an unfiltered RPC fallback 1ms
+     × exposes HTTP 403 without an unfiltered RPC fallback 1ms
+     × exposes HTTP 404 without an unfiltered RPC fallback 1ms
+     × exposes HTTP 405 without an unfiltered RPC fallback 0ms
+     × exposes HTTP 503 without an unfiltered RPC fallback 0ms
+     × rejects foreign profile instead of reporting an empty or misowned success 0ms
+     × rejects missing profile instead of reporting an empty or misowned success 1ms
+     × rejects runtime-only identity instead of reporting an empty or misowned success 0ms
+     × rejects corrupt store instead of reporting an empty or misowned success 0ms
+     × rejects missing sessions instead of reporting an empty or misowned success 0ms
+     × rejects missing total instead of reporting an empty or misowned success 0ms
+     × rejects invalid total instead of reporting an empty or misowned success 0ms
+     × rejects wrong page offset instead of reporting an empty or misowned success 0ms
+     × rejects malformed title instead of reporting an empty or misowned success 0ms
+     × cancels before the request and after a delayed response without publishing that page 0ms
+     × rejects unknown locations and invalid offsets before any request 0ms
+ ❯ tests/project-directory-conversations.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/project-directory-conversations.test.tsx [ tests/project-directory-conversations.test.tsx ]
+Error: Failed to resolve import "../src/app/hooks/useProjectDirectoryConversations" from "tests/project-directory-conversations.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /Users/bin.chen/GitHub/hermes-team/hermes-lite/tests/project-directory-conversations.test.tsx:4:49
+  2  |  import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+  3  |  import { afterEach, describe, expect, it, vi } from "vitest";
+  4  |  import { useProjectDirectoryConversations } from "../src/app/hooks/useProjectDirectoryConversations";
+     |                                                    ^
+  5  |  afterEach(cleanup);
+  6  |  const deferred = () => {
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8865:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8862:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26552:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26651:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26624:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8636:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20112:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > sends an exact profile/root filter and preserves stored identity and native metadata without runtime requests
+TypeError: api.listDirectorySessionsPage is not a function
+ ❯ tests/directory-session-api.test.ts:22:30
+     20|     }], 1))
+     21|     const abort = new AbortController()
+     22|     const result = await api.listDirectorySessionsPage('assistant', '/…
+       |                              ^
+     23|     const [url, options] = fetcher.mock.calls[0] as unknown as [string…
+     24|     expect(new URL(url, 'http://localhost').pathname).toBe('/api/sessi…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > advances by the requested 100 despite pinned backfill, preserving native archived pins
+TypeError: api.listDirectorySessionsPage is not a function
+ ❯ tests/directory-session-api.test.ts:40:29
+     38|     const rows = Array.from({ length: 100 }, (_, i) => ({ id: `s-${i}`…
+     39|     const { api } = setup(page([...rows, { id: 'old-pin', profile: 'as…
+     40|     const first = await api.listDirectorySessionsPage('assistant', '/w…
+       |                             ^
+     41|     expect(first.nextOffset).toBe(100)
+     42|     expect(first.sessions).toHaveLength(101)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 401 without an unfiltered RPC fallback
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 403 without an unfiltered RPC fallback
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 404 without an unfiltered RPC fallback
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 405 without an unfiltered RPC fallback
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 503 without an unfiltered RPC fallback
+TypeError: api.listDirectorySessionsPage is not a function
+ ❯ tests/directory-session-api.test.ts:48:22
+     46|   it.each([401, 403, 404, 405, 503])('exposes HTTP %i without an unfil…
+     47|     const { api, request } = setup({ detail: '原生目录查询不可用' }, status)
+     48|     await expect(api.listDirectorySessionsPage('assistant', '/work')).…
+       |                      ^
+     49|     expect(request).not.toHaveBeenCalled()
+     50|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects foreign profile instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects missing profile instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects runtime-only identity instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects corrupt store instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects missing sessions instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects missing total instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects invalid total instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects wrong page offset instead of reporting an empty or misowned success
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects malformed title instead of reporting an empty or misowned success
+TypeError: api.listDirectorySessionsPage is not a function
+ ❯ tests/directory-session-api.test.ts:64:22
+     62|   ])('rejects $why instead of reporting an empty or misowned success',…
+     63|     const { api, request } = setup(body)
+     64|     await expect(api.listDirectorySessionsPage('assistant', '/work')).…
+       |                      ^
+     65|     expect(request).not.toHaveBeenCalled()
+     66|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > cancels before the request and after a delayed response without publishing that page
+TypeError: api.listDirectorySessionsPage is not a function
+ ❯ tests/directory-session-api.test.ts:71:22
+     69|     const { api, fetcher } = setup(page())
+     70|     const canceled = new AbortController(); canceled.abort()
+     71|     await expect(api.listDirectorySessionsPage('assistant', '/work', 0…
+       |                      ^
+     72|     expect(fetcher).not.toHaveBeenCalled()
+     73|     const abort = new AbortController()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  tests/directory-session-api.test.ts > native directory conversation pages > rejects unknown locations and invalid offsets before any request
+TypeError: api.listDirectorySessionsPage is not a function
+ ❯ tests/directory-session-api.test.ts:80:59
+     78|   it('rejects unknown locations and invalid offsets before any request…
+     79|     const { api, fetcher } = setup(page())
+     80|     for (const root of ['', '   ', '/']) await expect(api.listDirector…
+       |                                                           ^
+     81|     await expect(api.listDirectorySessionsPage('', '/work')).rejects.t…
+     82|     await expect(api.listDirectorySessionsPage('assistant', '/work', -…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  18 failed (18)
+   Start at  03:51:09
+   Duration  1.40s (environment 75%, transform 14%, import 8%, tests 2%, worker 1%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/directory-first.json

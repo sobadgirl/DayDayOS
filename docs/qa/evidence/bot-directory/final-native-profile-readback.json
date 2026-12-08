@@ -1,0 +1,92 @@
+{
+  "at": "2026-11-17T15:12:22.510Z",
+  "profiles": [
+    {
+      "name": "default",
+      "display_name": "陈斌.mini",
+      "meta": null
+    },
+    {
+      "name": "assistant",
+      "display_name": "贴身助理",
+      "meta": null
+    },
+    {
+      "name": "content-ops",
+      "display_name": "内容运营专员",
+      "meta": null
+    },
+    {
+      "name": "content-research",
+      "display_name": "内容研究专员",
+      "meta": null
+    },
+    {
+      "name": "dev-designer",
+      "display_name": "Dev. 设计师",
+      "meta": null
+    },
+    {
+      "name": "dev-engineer",
+      "display_name": "Dev. 全栈开发工程师",
+      "meta": null
+    },
+    {
+      "name": "dev-product-manager",
+      "display_name": "Dev. 产品经理",
+      "meta": null
+    },
+    {
+      "name": "diet-supervisor",
+      "display_name": "饮食监督员",
+      "meta": null
+    },
+    {
+      "name": "fitness",
+      "display_name": "健身专员",
+      "meta": null
+    },
+    {
+      "name": "goals",
+      "display_name": "目标与绩效负责人",
+      "meta": null
+    },
+    {
+      "name": "knowledge",
+      "display_name": "知识总监",
+      "meta": null
+    },
+    {
+      "name": "lite-qa-20261117-final",
+      "display_name": "",
+      "meta": null
+    },
+    {
+      "name": "partnermm",
+      "display_name": "PartnerMM（Partner 妈妈）",
+      "meta": null
+    },
+    {
+      "name": "people",
+      "display_name": "人事与组织总监",
+      "meta": null
+    },
+    {
+      "name": "project",
+      "display_name": "项目总监",
+      "meta": null
+    },
+    {
+      "name": "strategy",
+      "display_name": "战略总监",
+      "meta": null
+    },
+    {
+      "name": "thinking",
+      "display_name": "思考与决策顾问",
+      "meta": null
+    }
+  ],
+  "heading": "",
+  "feedback": "BOT 资料已保存。新的默认模型用于之后创建的会话。"
+}

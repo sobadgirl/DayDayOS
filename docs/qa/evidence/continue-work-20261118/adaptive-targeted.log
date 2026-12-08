@@ -1,0 +1,18 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/WorkspacePanels.test.tsx tests/file-reading.test.tsx tests/file-workspace.test.tsx tests/page-layout.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/adaptive-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 54ms
+ ✓ tests/file-reading.test.tsx (8 tests) 414ms
+ ✓ tests/page-layout.test.tsx (6 tests) 384ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 870ms
+
+ Test Files  4 passed (4)
+      Tests  47 passed (47)
+   Start at  01:09:26
+   Duration  2.15s (environment 34%, import 30%, tests 30%, transform 6%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/adaptive-targeted.json

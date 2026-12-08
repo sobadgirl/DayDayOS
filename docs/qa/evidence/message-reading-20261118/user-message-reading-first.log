@@ -1,0 +1,11 @@
+Archived terminal result, not a redirected raw log. No rerun performed solely for this archive.
+Command: npm test -- tests/user-message-reading.test.tsx tests/chat-message-renderer.test.tsx tests/chat-message-projection.test.ts
+Working directory: /Users/bin.chen/GitHub/hermes-team/hermes-lite
+Vitest: 5.1.0
+Test Files: 3 passed (3)
+Tests: 18 passed (18)
+Start at: 01:33:17
+Duration: 1.49s (environment 44%, import 31%, tests 14%, transform 11%)
+Exit code: 0
+
+This first run predates the two added unavailable-clipboard/unmounted-scope cases.

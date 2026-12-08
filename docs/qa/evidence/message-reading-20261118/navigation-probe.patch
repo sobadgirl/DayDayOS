@@ -1,0 +1,53 @@
+--- tests/App.navigation.test.tsx before temporary probe
++++ tests/App.navigation.test.tsx diagnostic only
+@@ -3,6 +3,24 @@
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+ import type { GroupMessage, SessionResumeState } from '../src/domain/types'
++const editorProbe = vi.hoisted(() => ({ events: [] as Record<string, unknown>[], next: 0 }))
++vi.mock('../src/components/file-editor-state', async importOriginal => {
++  const original = await importOriginal<typeof import('../src/components/file-editor-state')>()
++  return { ...original, createFileEditorState: (text: string) => {
++    const store = original.createFileEditorState(text), id = ++editorProbe.next
++    const tracked = text.includes('/native/default/session-work/default.md')
++    let count = 0
++    const note = (event: string) => { if (tracked) editorProbe.events.push({ event, id, count, editing: store.getSnapshot().editing }) }
++    note('create')
++    return { ...store,
++      subscribe: (callback: () => void) => {
++        count++; note('subscribe'); const stop = store.subscribe(callback)
++        return () => { count--; note('unsubscribe'); stop() }
++      },
++      update: (changes: Parameters<typeof store.update>[0]) => { note('before-update'); store.update(changes); note('after-update') },
++    }
++  } }
++})
+ 
+ // Fake transport is test-only. App, route hook and conversation hook are real.
+ const backend = vi.hoisted(() => {
+@@ -288,12 +306,23 @@
+     expect(backend.api.writeFile).not.toHaveBeenCalled()
+   })
+ 
+-  it('preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd', async () => {
++  it.each(Array.from({ length: 24 }, (_, index) => index))('probe %i preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd', async () => {
++    editorProbe.events = []
+     const cwd = nativeContextFixtures(), pendingMetadata = deferred<ReturnType<typeof resume> | Record<string, unknown>>()
+     const file = `${cwd('default')}/default.md`
+     window.history.replaceState(null, '', `#/sessions/default/shared?file=${encodeURIComponent(file)}`)
+     render(<App />)
+-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
++    const edit = await screen.findByRole('button', { name: '编辑文件', exact: true })
++    editorProbe.events.push({ event: 'before-click', connected: edit.isConnected, current: edit === screen.queryByRole('button', { name: '编辑文件', exact: true }) })
++    fireEvent.click(edit)
++    const immediate = screen.queryByRole('textbox', { name: `编辑文件 ${file}` })
++    editorProbe.events.push({ event: 'after-click', connected: edit.isConnected, input: Boolean(immediate) })
++    if (!immediate) {
++      const eventual = await screen.findByRole('textbox', { name: `编辑文件 ${file}` }).catch(() => null)
++      editorProbe.events.push({ event: 'eventual-input', input: Boolean(eventual) })
++    }
++    console.log('EDITOR_PROBE', JSON.stringify(editorProbe.events))
++    expect(immediate).not.toBeNull()
+     fireEvent.change(screen.getByRole('textbox', { name: `编辑文件 ${file}` }), { target: { value: '重连期间也不能丢失的草稿' } })
+     backend.api.getSessionSummary.mockReturnValue(pendingMetadata.promise)
+     act(() => { for (const callback of backend.stateHandlers) callback('error') })

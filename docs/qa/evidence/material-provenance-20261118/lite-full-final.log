@@ -1,0 +1,1164 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/HomeView.test.tsx > does not carry the previous BOT default directory into a new BOT conversation 316ms
+ ✓ tests/HomeView.test.tsx > keeps an explicitly selected project directory when switching BOT 66ms
+ ✓ tests/HomeView.test.tsx > uses one native composer send entry and preserves the ordinary four-argument call 60ms
+ ✓ tests/file-workspace.test.tsx > restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 316ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > does not expose edit or save for a truncated preview 17ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > does not expose edit or save for a binary preview 3ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > saves a captured file snapshot once and reports clean after success 29ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > preserves the draft after a failed write and retries the same file 43ms
+ ✓ tests/HomeView.test.tsx > forwards selected profile/project/cwd and a real skill intent without expanding in the draft runtime 174ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > never applies a late save result to a subsequently selected file 24ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > keeps unsaved edits through a same-file refresh or read failure 28ms
+ ✓ tests/file-workspace.test.tsx > safe real-file editing > uses the same editing protections in ordinary and immersive project workspaces 60ms
+ ✓ tests/HomeView.test.tsx > fills model text on selection, executes on send, and passes the draft override only on the next real message 130ms
+ ✓ tests/HomeView.test.tsx > stages reasoning only after sending the command and passes it with the next new task 100ms
+ ✓ tests/HomeView.test.tsx > handles /new locally and keeps project context without creating a backend session 86ms
+ ✓ tests/file-workspace.test.tsx > workspace navigation and relationship entrances > navigates up inside a project and switches between native project roots 35ms
+ ✓ tests/file-workspace.test.tsx > workspace navigation and relationship entrances > opens actual folders from Files and distinguishes loading, failure, and empty directories 18ms
+ ✓ tests/file-workspace.test.tsx > workspace navigation and relationship entrances > opens owner and member profiles and the single native linked board 55ms
+ ✓ tests/file-workspace.test.tsx > compares saves against the original editing baseline even after a background read 18ms
+ ✓ tests/file-workspace.test.tsx > project conversations and immersive directory entry > renders the real chat beside files and retains the editor while chat selection changes 184ms
+ ✓ tests/file-workspace.test.tsx > project conversations and immersive directory entry > keeps directory loading and failure local while project chat and relationship entrances remain available 61ms
+ ✓ tests/HomeView.test.tsx > retries a failed skill with its skill option and never retries changed slash text as ordinary prose 178ms
+ ✓ tests/HomeView.test.tsx > keeps shortcut suggestions as editable text in the shared composer 39ms
+ ✓ tests/App.navigation.test.tsx > native group creation entry and connection fencing > creates a native group from the group plus, with owner separate from its members, without creating a single chat 535ms
+ ✓ tests/file-workspace.test.tsx > project conversations and immersive directory entry > exposes the files immersive action without resetting an open editor on view updates 68ms
+ ✓ tests/file-workspace.test.tsx > project conversations and immersive directory entry > connects immersive tree expansion without discarding an edited file 75ms
+ ✓ tests/HomeView.test.tsx > switches between project and custom directory without mixing their launch context or losing the task 165ms
+ ✓ tests/HomeView.test.tsx > returns to the native BOT default after leaving a project context 79ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 658ms
+ ✓ tests/file-workspace.test.tsx > project conversations and immersive directory entry > shows immersive connection recovery without unmounting the edited document 92ms
+ ✓ tests/file-workspace.test.tsx > full-height workspace pane lifecycle > keeps an expanded native tree and dirty editor when the directory pane is collapsed 53ms
+ ✓ tests/HomeView.test.tsx > does not reuse the previous project directory for a project without a primary directory 79ms
+ ✓ tests/HomeView.test.tsx > keeps typing available and blocks native creation until a chosen custom directory is provided 95ms
+ ✓ tests/HomeView.test.tsx > appends a suggestion to existing work and focuses the composer without sending 42ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 793ms
+ ✓ tests/App.navigation.test.tsx > native group creation entry and connection fencing > retains a pending group intent on disconnect and requires explicit reopening of a late successful result 305ms
+ ✓ tests/file-workspace.test.tsx > full-height workspace pane lifecycle > keeps the same edited document through project details and native membership actions 104ms
+ ✓ tests/file-workspace.test.tsx > full-height workspace pane lifecycle > switches compact files panels and viewport size without unmounting an edited file 67ms
+ ✓ tests/file-workspace.test.tsx > full-height workspace pane lifecycle > switches compact immersive panels and viewport size without unmounting an edited file 109ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > expands a skill against the actual runtime owner and shows the original invocation while sending native content 483ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > refuses an unconfirmed cross-owner file instead of trusting the owner file read 310ms
+ ✓ tests/file-workspace.test.tsx > full-height workspace pane lifecycle > keeps the immersive conversation draft when changing compact panels and switches native sessions from its local controls 111ms
+ ✓ tests/file-workspace.test.tsx > opens the initially routed file in the compact files workspace after its asynchronous read finishes 27ms
+ ✓ tests/App.navigation.test.tsx > native group creation entry and connection fencing > keeps an unknown group creation across a same-identity reconnect and retries the identical native frame 354ms
+ ✓ tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains a group draft when leaving is declined, creates it from the directory, and reads it back after a reload 1129ms
+ ✓ tests/file-workspace.test.tsx > shows a routed project file while it is loading and preserves its editor across mobile chat and resize 238ms
+ ✓ tests/App.bot-management.test.tsx > App BOT management route and dirty integration > restores the BOT connector-market subtab through section navigation and reload 318ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > retains the typed skill on native expansion refusal and never sends it as an ordinary prompt 404ms
+ ✓ tests/file-workspace.test.tsx > browses actual directory items and restores the focused file and search on returning from its preview 156ms
+ ✓ tests/file-workspace.test.tsx > moves focus out of a directory hidden by a compact resize, even when the editor was already visible 27ms
+ ✓ tests/file-workspace.test.tsx > shows the actual file owner separately from the conversation BOT and only one immersive session action set 106ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > uses the current stored conversation file panel without changing its cwd 470ms
+ ✓ tests/App.session-management.test.tsx > App persisted session management integration > renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 1694ms
+ ✓ tests/App.bot-management.test.tsx > App BOT management route and dirty integration > opens a scheduler run as owner-scoped read-only history within the BOT automation route 536ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > keeps an unknown cold-link directory distinct, then retains the actual runtime path while metadata is verified 672ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > chooses a model for a new draft without writing config and includes model/provider only when creating its conversation 713ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > ends the cold-link title loading state after metadata failure and recovers without replacing its draft 550ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > applies a reasoning command only on send against the actual runtime without sending a chat prompt 386ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > prepares a new project draft without native creation and sends its token only on explicit send 909ms
+ ✓ tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 574ms
+ ✓ tests/App.session-management.test.tsx > App persisted session management integration > keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups 796ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > keeps the known working directory available when only project attribution fails 431ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > keeps unsaved file edits and the chat draft while explaining that saving is required 539ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > keeps new-conversation reasoning local until the first real message creates its native session 515ms
+ ✓ tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 755ms
+ ✓ tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 877ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > keeps a first skill draft in the created session if native expansion fails, then retries the same runtime 1026ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > discards a late native result after switching to another BOT with the same stored session id 1168ms
+ ✓ tests/App.session-management.test.tsx > App persisted session management integration > does not clear an edited file when title changes, preserves it while archiving, and blocks deleting its conversation 1871ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > shows full metadata, opens cwd files in place, and restores the selected file from the deep link 1487ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > keeps the initial surface without treating hover, focus, resize or programmatic scrolling as a task 397ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > appends to text edited while native verification was pending 685ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > keeps a clicked or typed conversation, including the same draft DOM, while narrowing and widening 103ms
+ ✓ tests/App.session-management.test.tsx > App persisted session management integration > guards an unsaved title when only the project chat changes while preserving the original file context 496ms
+ ✓ tests/App.composer.test.tsx > App native composer integration > cancels an in-flight skill expansion after reconnect identity changes without sending the late result 1016ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > gives a later file wheel gesture priority over the previously focused conversation 108ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > records Tab arriving in a pane but does not record an ordinary programmatic focus 50ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > lets an explicit file destination win over the source pane pointer capture 85ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > lets an explicit file destination win over the source pane keyboard capture 37ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > keeps interaction temporary and lets a new routed file with the same active value replace it 87ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > switches owner and cwd without retaining the previous file or directory in the URL 846ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > honors an explicit collapse across resizing and cannot reopen it via focus or events in the hidden body 116ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > records touch reading without requiring a focused input 24ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > keeps a used automatic directory open through a laptop breakpoint without route writes or repeated layout changes 83ms
+ ✓ tests/workspace-continuity.test.tsx > last explicit workspace task across available widths > keeps untouched automatic defaults and moves any programmatic hidden focus to the visible rail 40ms
+ ✓ tests/App.session-management.test.tsx > App persisted session management integration > does not revive a deleted transcript from the conversation cache when its old deep link is revisited 732ms
+ ✓ tests/workspace-continuity.test.tsx > keeps outer conversation and inner file selection independent in nested workspaces 79ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > isolates new directory drafts from another directory and ordinary new chat, restoring each on return 948ms
+ ✓ tests/workspace-continuity.test.tsx > does not replace wide project details or update its controlled route when the chat is used 174ms
+ ✓ tests/workspace-continuity.test.tsx > moves focus out of a hidden custom project chat without scrolling the file reader 269ms
+ ✓ tests/App.session-management.test.tsx > App persisted session management integration > does not pull the user back after a successful delete finishes refreshing in the background 706ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > requires explicit discard before changing a session with an edited native file 764ms
+ ✓ tests/workspace-continuity.test.tsx > treats a routed file close as directory intent even while old file content is still present 180ms
+ ✓ tests/workspace-continuity.test.tsx > keeps a committed immersive directory destination after file removal and later native directory loading 155ms
+ ✓ tests/workspace-continuity.test.tsx > keeps initial immersive defaults when only a native directory result arrives 76ms
+ ✓ tests/workspace-continuity.test.tsx > distinguishes committed same-directory navigation from a later explicit close (accepted=true) 68ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > pins a legacy directory deep link root so navigating folders keeps its draft and eventual create cwd 796ms
+ ✓ tests/App.lifecycle.test.tsx > App authentication lifecycle and unsaved work > retains a dirty file through auth expiry until the user explicitly cancels editing 1252ms
+ ✓ tests/App.session-management.test.tsx > App BOT create/settings entry integration > creates through the native form then opens its new profile after directory refresh without a false unsaved-draft prompt 434ms
+ ✓ tests/workspace-continuity.test.tsx > distinguishes committed same-directory navigation from a later explicit close (accepted=false) 106ms
+ ✓ tests/App.session-management.test.tsx > App BOT create/settings entry integration > persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions 403ms
+ ✓ tests/workspace-continuity.test.tsx > keeps a successfully requested chat through late summary hydration and first durable session identity 421ms
+ ✓ tests/workspace-continuity.test.tsx > does not force a chat destination from a rejected navigation callback without a recorded interaction 90ms
+ ✓ tests/workspace-continuity.test.tsx > keeps a real header interaction with the current conversation even when its route does not change 365ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd 1107ms
+ ✓ tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send 1112ms
+ ✓ tests/App.lifecycle.test.tsx > App authentication lifecycle and unsaved work > cancels a first send whose workspace lookup resolves after logout and a new login 1590ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > does not count a expand height change twice while an older page is pending 839ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > keeps an ordinary conversation file draft on auth expiry until explicit discard 1733ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > does not count a collapse height change twice while an older page is pending 337ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > keeps both the reading choice and prepend anchor when a streamed suffix arrives between them 191ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > compensates once when expansion and an older-page prepend commit in the same React batch 180ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > does not let layout-generated scroll trigger older history or restore following, until explicitly requested 434ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > keeps manual older-page loading available after the reading control moved the viewport 201ms
+ ✓ tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > waits for a slow reconnect before native project lookup while retaining known context 1233ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > returns the stable top control into view when collapsing from the bottom of a long message 167ms
+ ✓ tests/conversation-drafts.test.tsx > session in-memory drafts > restores a draft after leaving and keeps other conversations and profiles separate 855ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > resets local reading and following when profile changes without an outer remount 116ms
+ ✓ tests/conversation-drafts.test.tsx > session in-memory drafts > retains a submitted draft until success, including success after the view unmounts 183ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > resets local reading and following when session changes without an outer remount 190ms
+ ✓ tests/conversation-drafts.test.tsx > session in-memory drafts > retains a failed submission after leaving and returning 191ms
+ ✓ tests/App.navigation.test.tsx > App navigation with backend responses > opens a BOT profile, then its filtered session list without opening or creating a conversation 518ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > resets local reading and following when draftScope changes without an outer remount 146ms
+ ✓ tests/conversation-drafts.test.tsx > session in-memory drafts > does not erase a newer edit when an earlier submission succeeds late 189ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > keeps an expanded message and draft mounted while a narrow workspace hides and restores its chat pane 587ms
+ ✓ tests/conversation-drafts.test.tsx > session in-memory drafts > clears mounted and saved drafts on sign-out and ignores success from the previous identity 707ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > fences an old page rejection after switching conversation while the new page is still pending 294ms
+ ✓ tests/conversation-drafts.test.tsx > group in-memory drafts > restores a draft after leaving and keeps other conversations and profiles separate 139ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > leaves following active when the user jumps to latest before an older request settles 222ms
+ ✓ tests/conversation-drafts.test.tsx > group in-memory drafts > retains a submitted draft until success, including success after the view unmounts 188ms
+ ✓ tests/conversation-drafts.test.tsx > group in-memory drafts > retains a failed submission after leaving and returning 64ms
+ ✓ tests/conversation-drafts.test.tsx > group in-memory drafts > does not erase a newer edit when an earlier submission succeeds late 157ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > synchronizes the pending page baseline when clipboard failure adds a manual-copy surface 208ms
+ ✓ tests/message-reading-scroll.test.tsx > complete message reading in the conversation viewport > pauses group updates while reading and resets same-ID message state for another native owner 203ms
+ ✓ tests/conversation-drafts.test.tsx > group in-memory drafts > clears mounted and saved drafts on sign-out and ignores success from the previous identity 149ms
+ ✓ tests/App.navigation.test.tsx > App navigation with backend responses > keeps history on the active Sessions action, uses explicit filters to clear selection, and restores with Back 1473ms
+ ✓ tests/conversation-drafts.test.tsx > separates new-conversation drafts, stored IDs and native groups without delimiter collisions 465ms
+ ✓ tests/conversation-drafts.test.tsx > moves a new conversation draft to the stored session before navigation and clears only on success 152ms
+ ✓ tests/App.navigation.test.tsx > App navigation with backend responses > restores a selected conversation and filters from the URL on remount 910ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > loads live inventory, inserts a native skill while retaining draft, and submits a skill intent 717ms
+ ✓ tests/conversation-drafts.test.tsx > keeps a migrated draft retryable on first-send failure and preserves edits against late success 309ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > routes /new and /model to local actions without normal prompt submission 185ms
+ ✓ tests/conversation-drafts.test.tsx > never overwrites a pre-existing target draft when moving a new conversation 164ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > creates groups from both group-mode entries without ever invoking single-chat creation 876ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > rejects unsupported or unknown slash commands and retains text 114ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > sends filesystem paths and inline slash content as ordinary prose 65ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > uses a masked credential input and sends the chosen profile once 958ms
+ ✓ tests/conversation-drafts.test.tsx > stages the Home submission in its stored session until the original send succeeds 116ms
+ ✓ tests/conversation-drafts.test.tsx > does not clear staged text from a later login when the original Home submission completes 43ms
+ ✓ tests/conversation-drafts.test.tsx > stages the originally submitted A after creation without moving or clearing a later new-conversation draft B 134ms
+ ✓ tests/conversation-drafts.test.tsx > does not stage an old new-conversation submission when creation completes after sign-out 75ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > retains mounted conversation content when collapsing the list or switching mobile panes 637ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > does not claim empty groups during read failure and offers a group-specific retry 49ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > preserves hidden credentials when editing only a URL 191ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > uses arrow and Tab selection, and Escape only dismisses the menu 360ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > returns to the compact list when an external route clears selection, and opens a new-session deep link 228ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > requires confirmation before native delete and prevents editing plugin-provided servers 238ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > keeps Enter inside the suggestion menu while catalog are loading 153ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > keeps Enter inside the suggestion menu while references are loading 58ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > does not show an old profile result after switching BOT 257ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > opens with a persistent filter/list panel and a selection prompt 269ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > requires closing empty suggestions before Enter can send 226ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > updates credentials through the exact owner RPC and hides raw errors 358ms
+ ✓ tests/App.navigation.test.tsx > App navigation with backend responses > keeps a late session history response scoped to its own profile 1279ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > requires closing failed suggestions before Enter can send 478ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > keeps the list visible while switching between sessions with the same ID in different profiles 349ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > starts a profile-owned OAuth flow, offers its safe link, and cancels it on profile change 430ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > requires closing catalog-failed suggestions before Enter can send 131ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > allows an explicit send click while suggestions are empty without silently executing on Enter 147ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > honors the parent clearing selection when the BOT filter changes 618ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > lets Shift+Tab leave the input without selecting or changing the draft 122ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > rejects an unsafe OAuth link without rendering it 276ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > reports a failed test without claiming a connection or exposing backend credential text 84ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > consumes Enter in an empty manual search without touching the message draft 137ms
+ ✓ tests/App.navigation.test.tsx > App navigation with backend responses > does not let a late group log overwrite a newly selected group with the same room ID 855ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > creates a group with visible BOT cards, renames it at its heading, then dissolves it without deleting a BOT 2094ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > keeps controlled search and profile filters when opening a matching session 278ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > never selects or sends on IME composition Enter and preserves Shift+Enter 93ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > filters native groups by owner or member and keeps the list beside group content 188ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > scopes running, sending and error badges to the corresponding profile/session key 90ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > inserts a native file reference with spaces quoted and leaves normal sending to the caller 118ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > ignores a late completion from another profile 111ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > retains draft on failed submit and deduplicates submission while its acknowledgment is pending 80ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > does not present recently active sessions as currently running 56ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > shows a native group runtime badge only on its own room 53ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > does not expose existing URL credentials or args and preserves them when left untouched 391ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > hides URL userinfo, path and query tokens and does not offer OAuth for header auth 32ms
+ ✓ tests/connections-mcp-ui.test.tsx > MCP native management UI > keeps an OAuth flow when native cancellation returns ok false 139ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > keeps the exact draft and shows a submission error for retry 31ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > uses native keyword matching and exposes the active manual-search option to assistive technology 57ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > distinguishes groups with the same room ID owned by different profiles 56ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > shows native running, unread, pinned and ended states without inferring them from recent activity 63ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > prevents model changes during generation and keeps stop available 44ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > explicitly rejects unsupported model arguments: /model reset 78ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > renders an explicit empty filter result and forwards the new-session action 74ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > explicitly rejects unsupported model arguments: /model --global gpt 28ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > explicitly rejects unsupported model arguments: /model --refresh 51ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > passes the exact selected bot and session to its parent 116ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > labels a partial index and limits search claims to loaded rows, with explicit load-more 36ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > distinguishes equally named destinations by members, moves the chosen BOT only after confirm, and can move it back to ungrouped 661ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > keeps loaded rows visible during paging and failures and exposes retry without false empty states 70ms
+ ✓ tests/SessionsView.test.tsx > SessionsView > does not mix single-chat pagination controls into native group lists 37ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > reads model.options inline, retains same model under each provider, and only executes after sending 75ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > repairs inconsistent native names (Motion) at the displayed heading under a filtered view 154ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > repairs inconsistent native names (null) at the displayed heading under a filtered view 91ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > starts the first group on its BOT card and keeps the card in place on cancel 46ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > can create another group directly under a grouped BOT without selecting its card twice 68ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > continues from root /model selection to native models without executing, and caches only within that menu 243ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > keeps reasoning selection separate from execution and exposes only native effort options 135ms
+ ✓ tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > hands navigation focus to the new same-kind entry after an accepted project choice (immersive=false) 1065ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > re-reads a destination removed by another client before confirm and keeps the BOT in its original group 137ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > ignores late model inventory from another BOT and reports a failed inventory without making up models 77ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > rejects unsupported reasoning parameters instead of sending prose: /reasoning show 49ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > rejects unsupported reasoning parameters instead of sending prose: /reasoning --global high 37ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > rejects unsupported reasoning parameters instead of sending prose: /reasoning high extra 37ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > preserves a member’s external move after its card was selected for a new group 90ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > retries catalogue failure without presenting a made-up command inventory 129ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > keeps an unsaved group rename cancellable when a route query changes the visible directory 220ms
+ ✓ tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > hands navigation focus to the new same-kind entry after an accepted project choice (immersive=true) 499ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > retries failed model inventory and refreshes its current marker after a successful command 170ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > does not invent reasoning support for a BOT whose native catalog omits the command 60ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > can edit another BOT after an external directory reload removes the card with the open draft 189ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > retains an unsaved group name and selected cards when the initial roster read fails, and can retry explicitly 277ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > keeps command and skill groups on one keyboard index after adding argument layers 365ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > normalizes native reasoning aliases only when the command is sent: ULTRA 62ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > disables repeat submission during a write and ignores the old result after an identity change 131ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > normalizes native reasoning aliases only when the command is sent: false 90ms
+ ✓ tests/ChatComposer.test.tsx > native chat composer > normalizes native reasoning aliases only when the command is sent: disabled 70ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > reports a partial rename with an unknown receipt and only re-reads after an explicit refresh 141ms
+ ✓ tests/DepartmentManager.test.tsx > editing groups directly in the BOT directory > keeps the displayed group if a confirmed write cannot be read back and rechecks without repeating writes 371ms
+ ✓ tests/ChatView.test.tsx > project chat > keeps the recipient and working directory available without a second session switcher 1036ms
+ ✓ tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > moves a new draft to the chosen BOT without leaving its file, changing ownership or creating a session 1256ms
+ ✓ tests/ChatView.test.tsx > project chat > switches an immersive project to the selected BOT when two sessions share a stored ID and title 234ms
+ ✓ tests/ChatView.test.tsx > project chat > opens an empty project draft without sending or creating history 27ms
+ ✓ tests/ChatView.test.tsx > project chat > preserves the finder, selected identity and draft when the immersive wrapper refuses project navigation 224ms
+ ✓ tests/ChatView.test.tsx > project chat > offers a BOT choice only for the draft and preserves input when the host refuses a switch 173ms
+ ✓ tests/ChatView.test.tsx > project chat > never offers a recipient switch for an existing native conversation 34ms
+ ✓ tests/ChatView.test.tsx > project chat > disables draft recipient selection while creating and retains the chosen BOT label 48ms
+ ✓ tests/ChatView.test.tsx > explicit workspace navigation focus handoff > focuses the new entry once with preventScroll while retaining draft selection and subsequent user focus 402ms
+ ✓ tests/ChatView.test.tsx > explicit workspace navigation focus handoff > does not move focus when the source control still exists 195ms
+ ✓ tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > cancels an existing-draft conflict without changing either draft, then restores rather than overwrites 1166ms
+ ✓ tests/ChatView.test.tsx > explicit workspace navigation focus handoff > does not steal a newer external focus after an accepted choice 177ms
+ ✓ tests/ChatView.test.tsx > explicit workspace navigation focus handoff > consumes the handoff without focusing an unavailable hidden target 118ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > retains the overview and chat entry, then loads only the selected native management tab 1111ms
+ ✓ tests/ChatView.test.tsx > explicit workspace navigation focus handoff > consumes the handoff without focusing an unavailable disabled target 287ms
+ ✓ tests/ChatView.test.tsx > explicit workspace navigation focus handoff > cancels a superseded request and never autofocuses an initial or external destination 126ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > preserves an inline group draft when a profile tab change is canceled 652ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > resolves the selected profile workspace and verifies content before saving 178ms
+ ✓ tests/ChatView.test.tsx > chat composer > does not send the Enter used to confirm Chinese input 138ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > rejects external changes, incomplete previews and mismatched targets without writing 86ms
+ ✓ tests/ChatView.test.tsx > chat composer > retains the message on rejected submission and retries the same text 225ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > protects a file draft when changing files or standalone tabs 352ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > delegates controlled tab changes to the route guard without confirming or clearing dirty itself 75ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > keeps same-file preview available when a retry fails 126ms
+ ✓ tests/ChatView.test.tsx > chat composer > blocks submission while restoring history and forwards stop without clearing content 70ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > keeps failed saves editable and retries the same captured BOT document 121ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > does not show an old profile read in a new profile, or apply its late save 185ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > fences late profile reads instead of painting another BOT content 69ms
+ ✓ tests/ChatView.test.tsx > chat composer > preserves the reading position during streaming and resumes following only when requested 130ms
+ ✓ tests/ChatView.test.tsx > chat composer > follows incoming text when the user scrolls back near the bottom 36ms
+ ✓ tests/ChatView.test.tsx > focused conversation > shows the selected history with a working composer and project link without list or file controls 145ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > cancels preflight writes after a change of account, even if the same file opens again 59ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > cancels preflight writes after a change of file, even if the same file opens again 57ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > saves a workspace once with its captured owner and retains the draft on failure 129ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > does not apply a late workspace save to the next BOT 45ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > cancels preflight writes after a change of disabled, even if the same file opens again 58ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > ignores a write receipt from another login at the same profile and path 178ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > loads full skill detail and separately toggles enablement and Agent-edit protection 242ms
+ ✓ tests/BotProfileManagement.test.tsx > BOT profile management > supports separately owned automation and MCP tabs without coupling their protocols 7ms
+ ✓ tests/BotProfileManagement.test.tsx > moves keyboard focus among BOT tabs without discarding dirty content until activation is confirmed 139ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > rereads disk when an earlier write finishes after reopening the same target 192ms
+ ✓ tests/file-workspace-state.test.tsx > file workspace state and native writes > does not silently open the default workspace for a project without folders 55ms
+ ✓ tests/file-workspace-state.test.tsx > native project session projection > uses native lanes, preserves profile identity and keeps externally attributed sessions 65ms
+ ✓ tests/file-workspace-state.test.tsx > native project session projection > retains same-identity rows offline, stops polling and refreshes immediately on reconnect 63ms
+ ✓ tests/file-workspace-state.test.tsx > native project session projection > clears selected group rows on identity change, even for identical native IDs, and ignores late reads 108ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > keeps the title, identity and file action direct; reveals full native context without changing the draft or requesting work 662ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > closes with Escape back to its trigger and does not resume following a reader during subsequent streaming 182ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > does not read on mount, focus, or before explicit start and refuses absent roots/profiles 162ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > caps active reads at three while covering each distinct profile/root only once 44ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > keeps a native management owner mounted and its unknown receipt visible while details are closed 150ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > deduplicates overlapping roots by profile and stored ID, then advances each cursor separately 132ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > keeps details open when runtime hydration arrives, but resets for another stored conversation 177ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > retains successful sources and retries only the failed page, not successful roots 188ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > isolates disclosure state for different unsent workspace drafts under the same BOT 171ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > keeps unavailable context visible and does not invent a known directory or file action 74ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > does not refresh before start and preserves rows on a failed first-page refresh 189ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > shows exact group ownership and members, never falling back to default when ownership is missing 57ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > distinguishes project owner B from chat BOT A before opening details without navigating or changing the draft 71ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > ignores late results after A to B to A, resets intent, and isolates authentication changes 62ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > keeps equivalent sets stable but cancels the old queue when the project roots or available BOTs change 4ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > distinguishes files owner B from chat BOT A before opening details without navigating or changing the draft 79ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > compares native profile identity rather than display labels and avoids a redundant same-owner notice 60ms
+ ✓ tests/discussion-header.test.tsx > discussion-first information hierarchy > exposes explicitly unknown material ownership and does not substitute a cached label or the chat BOT 52ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > cancels connected changes, keeps same-scope values and resumes only explicitly 119ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > supports manual rename and clears dirty before the host navigates/refreshes 401ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > cancels enabled changes, keeps same-scope values and resumes only explicitly 129ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > never deletes before explicit confirmation; cancel keeps the original conversation 125ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > preserves acknowledged titles against late responses but permits a later fresh native read 113ms
+ ✓ tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > discovers a first-send conversation after a fresh mount without its old route or recent-list shortcut 3342ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > does not resurrect a confirmed deletion through late pages or refresh while keeping another profile with the same ID 125ms
+ ✓ tests/project-directory-conversations.test.tsx > explicit project directory conversation discovery > rejects foreign rows and nonadvancing cursors from a failed source without losing other sources 56ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > offers archive or restore according to the native archived state and publishes the result 115ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > keeps a failed rename draft and requires a state refresh before a new confirmed attempt 138ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > retains an unknown intent across dialog close and explicitly reconciles the same attempt 172ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > retries only the list callback after an acknowledged mutation 61ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > ignores an old profile receipt after identity/session switch and aborts further work 80ms
+ ✓ tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > keeps an available directory result selectable when another root fails, with exact profile identity 543ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > keeps the dirty dialog when discard is rejected, then returns to the visible action entry after accepted cancellation 145ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > does not restore old controls after a successful operation navigates to another object 145ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > does not steal the new identity focus when the old management dialog unmounts 68ms
+ ✓ tests/SessionActions.test.tsx > ordinary session action journeys > does not move focus into a hidden management surface after the host changes panels 48ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > returns from a BOT-owned project to the same BOT detail instead of the BOT index 427ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > reads a direct session deep link on the first render 65ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > uses home when the browser has no hash 7ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > updates both the URL and mounted consumers when navigating 29ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > does not create duplicate history entries for the same URL 7ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > replaces the current entry when updating a search query 5ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > restores navigation from the URL after unmounting and mounting again 7ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > responds to a browser hash change made outside navigate 61ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > responds to popstate even when no hashchange event is emitted 4ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > restores the exact BOT tab after switching to a project and does not reset an already selected section 273ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > edits real display fields without exposing an editable profile ID, cancels without a native save and reports dirty accurately 340ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > restores the BOT profile, filtered list, and selected conversation through back and forward 246ms
+ ✓ tests/useHashRoute.test.tsx > useHashRoute > replaces a newly created session route so Back does not reopen the blank composer 67ms
+ ✓ tests/useHashRoute.test.tsx > unsaved file route guard > keeps the current URL and editor when a navigation is declined 3ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > keeps both identical model names distinguished by provider and selection alone does not save 91ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > prevents duplicate saves, reads back the returned snapshot and invokes the parent refresh once 60ms
+ ✓ tests/useHashRoute.test.tsx > unsaved file route guard > restores the current history entry when browser Back is declined 113ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > releases the leave guard on the confirmed write while a slow directory refresh is pending 129ms
+ ✓ tests/useHashRoute.test.tsx > unsaved file route guard > rejects direct hash navigation without discarding an unsaved editor 76ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > restores complete section routes and keeps an active section click out of browser history 7ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > remembers a replaced session search and an explicit section index as the next sidebar destination 24ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > leaves the draft and permits an explicit retry after a definite no-write failure 116ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > locks unknown saves until explicit successful re-read and a cancelled re-read preserves the draft 146ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > returns to the project file and selected native chat after visiting its owner BOT 611ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > presents the native model warning, cancellation preserves edits, and only explicit confirmation applies again 138ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > updates section positions after Back and Forward without rolling other sections back to stale history-state maps 263ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > does not remember an explicitly rejected destination as the last location 6ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > does not remember a browser-history destination when the dirty guard restores the current entry 92ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > retains visited route locations through remount without persisting form contents 29ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > clears all remembered destinations at an authentication boundary without reseeding the departed section 24ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > keeps cleared section memory empty across a remount at the old URL 6ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > ignores saved section destinations from an older authentication epoch when mounting an old history entry 35ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > prevents a second mounted route consumer from resurrecting section memory cleared for authentication 6ms
+ ✓ tests/useHashRoute.test.tsx > last accepted location per navigation section > explicitly remembers only the authenticated current deep link after clearing old section history 46ms
+ ✓ tests/useHashRoute.test.tsx > focused conversations and browse memory > restores the exact previous browse filters and selected chat after detail remount 21ms
+ ✓ tests/useHashRoute.test.tsx > focused conversations and browse memory > takes a fresh group detail deep link to its group list 10ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > aborts an old BOT save on profile switch and ignores its late success callback and content 124ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > clears a draft on identity change and rejects a late read after unmount 61ms
+ ✓ tests/BotSettingsPanel.test.tsx > BOT settings form lifecycle > shows a retryable read failure without stale or made-up values and distinguishes parent refresh failure after a successful save 203ms
+ ✓ tests/useHashRoute.test.tsx > focused conversations and browse memory > keeps focused layout through browser back and forward without replacing browse memory 174ms
+ ✓ tests/useHashRoute.test.tsx > focused conversations and browse memory > guards returning to browse without losing its saved destination 6ms
+ ✓ tests/useHashRoute.test.tsx > focused conversations and browse memory > clears browse history across identities while staying on a detail deep link 28ms
+ ✓ tests/ConversationWorkspace.test.tsx > conversation materials on laptop space > shows the directory until a file is open, then gives that space to the document by default 576ms
+ ✓ tests/ConversationWorkspace.test.tsx > conversation materials on laptop space > honors an explicit directory expansion across screen changes and reopening a file 386ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > does not replace the remembered BOT with a rejected shortcut while a project file is dirty 874ms
+ ✓ tests/ConversationWorkspace.test.tsx > conversation materials on laptop space > switches by actual available width without unmounting either the edited document or conversation draft 180ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > counts the exact profile skill catalog with credentials and an abort signal, including a real zero 17ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > rejects an invalid skill catalog instead of reporting a fake count: {"skills":[]} 13ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > rejects an invalid skill catalog instead of reporting a fake count: null 1ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > rejects an invalid skill catalog instead of reporting a fake count: null 1ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > rejects an invalid skill catalog instead of reporting a fake count: {"name":3} 1ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > rejects an invalid skill catalog instead of reporting a fake count: {"name":""} 1ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > keeps HTTP failures as failures rather than a zero skill count 1ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > reads the current profile default model without resuming or changing a session and does not choose the first option as a fallback 7ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > does not return a model response after its caller was cancelled 3ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory native metric sources > uses only a valid native total, separates loading/error/unknown, and does not misread loading another page as a missing total 3ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > keeps independent profile and metric outcomes when one skill request fails 91ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > cancels an untouched form without a native write or dirty warning 334ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > deduplicates profiles, bounds initial profile reads, and progresses after one profile finishes 77ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > explains unavailable model setup and does not permit creating an unusable BOT 92ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > refreshes only the requested profile and updates totals without refetching model or skill data 114ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > uses explicit all-BOT and all-project actions to return to their indexes and remembers those choices 427ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > submits the selected real model and opens only the created profile 104ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > keeps a failed draft editable and does not expose transport details 84ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > restores the BOT index search after leaving its section and after reloading 167ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > unknown outcome only offers read reconciliation and an explicit existing-profile review 125ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > retains a previously confirmed value with an explicit failure and recovers after retry 198ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > keeps an acknowledged partial BOT and lets the user open its settings without another create 86ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > retries only the host refresh when creation succeeded but opening failed 57ms
+ ✓ tests/CreateBotDialog.test.tsx > BOT create dialog user flow > aborts an old identity and does not navigate from a late creation receipt 60ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > ignores late results from the same profile name under an old login identity 138ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > drops a removed profile and ignores its pending result 62ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > does not issue requests while disabled and begins loading when enabled 56ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > refreshes the saved default model when returning from a disabled settings tab 110ms
+ ✓ tests/bot-directory-metrics.test.tsx > BOT directory metric loading and isolation > keeps the same-identity native model request ceiling during repeated refreshes 84ms
+ ✓ tests/App.navigation.test.tsx > section navigation restores the last accepted working location > restores project directory search and collapsed panes after visiting another section 739ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > disables without a runtime, during restoration, or without final public prose, and never creates a session 547ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > deduplicates clicks, passes exact owner/runtime and commits the title only after confirmation 53ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > keeps the original header title on failure and retries the same native attempt 312ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > reads stored metadata independently of history/index pages, then asks native attribution for its cwd 147ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > isolates the same stored ID across owners, including an aborted response that ignores cancellation 86ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > aborts the old owner scope and ignores a late result after switching BOT/session 22ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > retries only cache refresh after a confirmed rename 60ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > aborts an outstanding generation when unmounted and never updates its title afterward 21ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > invalidates old reads across a connection identity change and hides metadata while disabled 115ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > uses the supplied actual session cwd and ignores a late project response for the previous cwd 64ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > requires a refreshed title after a native conflict and starts a fresh attempt only then 98ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > cancels a generation if an external title update arrives and does not lock the refreshed header 31ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > keeps unassociated, failed and still-loading project results distinct and supports explicit retry 112ms
+ ✓ tests/App.navigation.test.tsx > integrated native workspaces > uses native project sessions and exposes the owner and bound board routes 1254ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > preserves last metadata through a failed refresh and refreshes after the running state changes 143ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > prevents an older source revision response from overwriting freshly refreshed title/count metadata 62ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > keeps pending and failed title feedback visible after closing details, and reopening retries only on an explicit click 297ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > does not let an in-flight metadata refresh revert a newly committed title 156ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > does not read for a disabled route or missing identity, but can resolve a new draft cwd without a stored session 11ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > exposes first reads and same-row refreshes without clearing usable metadata or projects 11ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > clears external title status for a changed profile identity and ignores its late failure 203ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > clears external title status for a changed stored identity and ignores its late failure 143ms
+ ✓ tests/session-title-ui.test.tsx > session title regeneration UI > clears external title status for a changed runtime identity and ignores its late failure 47ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > keeps a confirmed no-project result distinct from a first lookup failure 221ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > ends pending reads on disconnect and disable while retaining only same-identity cached data 63ms
+ ✓ tests/App.navigation.test.tsx > integrated native workspaces > protects dirty file edits from closing, folder changes and global navigation 586ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > settles an aborted title refresh without claiming it newly verified the cwd 65ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > settles an aborted archive refresh without claiming it newly verified the cwd 63ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > settles cancellation before a first summary exists, without fabricating a summary 2ms
+ ✓ tests/session-context.test.tsx > selected session native context lifecycle > does not let an aborted identity response end the newer pending read 8ms
+ ✓ tests/App.navigation.test.tsx > integrated native workspaces > preserves edited content on an external modification conflict without issuing a write 217ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps the visible message paragraph and draft when earlier paragraphs reflow 457ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps a relative place inside one long paragraph instead of its old pixel offset 259ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps following the latest only when it was already following before the resize 86ms
+ ✓ tests/Select.test.tsx > shared Select > portals outside clipping containers, marks the current value, and commits without submitting its form 536ms
+ ✓ tests/App.navigation.test.tsx > authentication and first-send recovery > can retry a transient authentication check without reloading the app 123ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not replace a reading anchor with a hidden zero-size scroll or streamed suffix 187ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > handles a layout scroll arriving before ResizeObserver without loading older history 71ms
+ ✓ tests/Select.test.tsx > shared Select > navigates enabled options, selects with Enter, and cancels with Escape without committing 199ms
+ ✓ tests/Select.test.tsx > shared Select > automatically searches long lists by label or description and preserves IME input 59ms
+ ✓ tests/App.navigation.test.tsx > authentication and first-send recovery > uses the chosen BOT workspace and preserves the first failed message in the created session 938ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > lets a real wheel after reflow establish the new reading position before the observer runs 242ms
+ ✓ tests/Select.test.tsx > shared Select > shows an empty search state and cannot submit a stale highlighted result 247ms
+ ✓ tests/Select.test.tsx > shared Select > dismisses on outside pointer/focus without stealing focus, while Tab restores the local tab sequence 172ms
+ ✓ tests/Select.test.tsx > shared Select > does not open a disabled control or select a disabled row and closes if disabled while open 88ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not double compensate when a prepend and a resize share a render 173ms
+ ✓ tests/Select.test.tsx > shared Select > discards removed options before keyboard selection and reflects controlled changes 22ms
+ ✓ tests/Select.test.tsx > shared Select > positions above a low trigger and clamps long content within a narrow viewport 44ms
+ ✓ tests/Select.test.tsx > shared Select > scrolls keyboard-highlighted entries into view and supports typeahead without committing 43ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > clears the old message anchor when the native identity changes 166ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not apply an old long-block ratio to replacement content 58ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > expands native directories in place without changing the edited file 633ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > renders nested lists and retains the loaded cache through collapse and reopen 83ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > deduplicates an in-flight read when a directory is collapsed and reopened 55ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not resume following when resize makes a manual reading position near the new bottom 130ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps a file paragraph nearby after resize even when keyboard focus remains in a chat input 182ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > anchors source by original lines without altering the source text or edit draft 66ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > shows a failed native read and retries only the affected folder 59ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > resets expansion/cache on owner change and ignores the previous owner late response 35ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > creates a real profile-scoped paused task and does not require a local task store 507ms
+ ✓ tests/App.navigation.test.tsx > native group send state across navigation > does not allow a second send after leaving and reopening a group whose first send is pending 933ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps the file anchor through hidden zero sizes and a layout scroll before observation 33ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not restore another file owner or path into the new file 34ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > discards a completed directory cache when the root context changes 101ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > retains folder navigation for callers without a lazy loader 20ms
+ ✓ tests/FileTree.test.tsx > native lazy directory tree > shows an empty native folder and prevents recursive parent links from recursing forever 137ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps the active editing caret reachable after resize without changing draft or selection 109ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not focus or scroll to the caret of an inactive editor while another task is active 45ms
+ ✓ tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > restores an existing shared edit selection on first reveal, then respects newer selection on resize 44ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > requires delete confirmation and keeps a failed deletion visible 103ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > scopes pause/resume and preserves native run identities for opening history 75ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > ignores a late old BOT response when two profiles contain the same task id 53ms
+ ✓ tests/App.navigation.test.tsx > native group send state across navigation > marks the exact group list row as failed after its send is rejected 281ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > labels the native recent-history window and distinguishes output from dialogue without duplicating previews 93ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > retains editor values after a rejected save and blocks double submission 142ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > reports an open task editor as dirty and clears it after explicit cancellation 43ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > discloses native re-enablement before triggering a paused job ({"enabled":false,"state":"paused"}) 71ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > discloses native re-enablement before triggering a paused job ({"enabled":true,"state":"paused"}) 75ms
+ ✓ tests/bot-automation-ui.test.tsx > BOT automation flows > retains native script/skill execution fields and schedule when only renaming a task 82ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > invalidates every cached page for only the changed profile and restarts its native cursor 127ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > does not resurrect deleted rows or unlock a replacement request when invalidate races pagination: stale-first 80ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > does not resurrect deleted rows or unlock a replacement request when invalidate races pagination: fresh-first 60ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > publishes each BOT first page independently and never scans its remaining archive on mount 70ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > loads only the requested next page and merges pinned overlap without losing prior history 66ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > polls only the recent page and keeps loaded older pages plus their next cursor 7ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > deduplicates load-more and refresh while a page request is in flight 72ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > switches project chat in place without losing the selected file or its unsaved draft 789ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > aborts old identity reads and cannot mix same-named BOT sessions into a new login 63ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > isolates profile failures and retains a failed older-page cursor for explicit retry 82ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > clears and cancels reads when disabled; explicit reset cannot be undone by a late response 6ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > retains compatibility notices and does not offer fictitious pagination 62ms
+ ✓ tests/GroupCreatePanel.test.tsx > GroupCreatePanel > offers native seatable members only and creates under the chosen owner, not a selected member 393ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > keeps identical stored IDs in separate profiles and discards a removed profile late response 62ms
+ ✓ tests/useSessionIndex.test.tsx > progressive native session index > publishes an acknowledged title only for its owner and rejects stale in-flight page titles 81ms
+ ✓ tests/GroupCreatePanel.test.tsx > GroupCreatePanel > fences late capabilities after changing owner and clears old selected seats 124ms
+ ✓ tests/GroupCreatePanel.test.tsx > GroupCreatePanel > keeps uncertain creation locked and restores the same intent after leaving and returning 105ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > opens a recent conversation globally and carries its exact identity into its project in place of a previously selected chat 745ms
+ ✓ tests/GroupCreatePanel.test.tsx > GroupCreatePanel > does not publish an old account receipt to the new identity or duplicate a pending submission 169ms
+ ✓ tests/GroupCreatePanel.test.tsx > GroupCreatePanel > shows capability failure and retry, and never treats unsupported creation as an empty successful group 206ms
+ ✓ tests/GroupCreatePanel.test.tsx > GroupCreatePanel > does not navigate on a late receipt after disconnection, even if the connection has already returned 119ms
+ ✓ tests/Sidebar.test.tsx > keeps the primary navigation accessible and returns focus on Escape 407ms
+ ✓ tests/Sidebar.test.tsx > opens recent conversations directly while project headings only disclose existing conversations 167ms
+ ✓ tests/Sidebar.test.tsx > distinguishes same-named projects and resumes a session by profile and id 46ms
+ ✓ tests/Sidebar.test.tsx > keeps native groups and single chats distinct when their raw ids coincide 36ms
+ ✓ tests/Sidebar.test.tsx > keeps the mobile drawer open for a disclosure or cancelled navigation and closes after a successful selection 165ms
+ ✓ tests/Sidebar.test.tsx > distinguishes loading, empty, and partial failure and retains available recent rows 67ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > isolates unsent project chats under the same owner and restores the file when choosing its project again 618ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > creates a project chat using the project cwd and retains the chat through immersive entry and exit 703ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > opens 计划.md as readable Markdown with an exact source editing path 723ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > opens without starting directory discovery and returns focus on Escape 647ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > opens README.MD as readable Markdown with an exact source editing path 193ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > deduplicates exact identities with native precedence and keeps the same ID from another BOT selectable 108ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > labels a linked current conversation separately instead of claiming either discovery source 81ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > opens 方案.markdown as readable Markdown with an exact source editing path 115ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > searches the loaded title, BOT and real path while keeping the load-more boundary visible 145ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > switches source and reading without writing and returns to source after cancelling an edit 192ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > keeps successful rows visible beside partial failures and exposes retry and refresh separately 116ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > distinguishes loading, confirmed empty and unavailable directory sources 77ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > keeps the current BOT for a new project draft while preserving the project owner and prior conversation draft 1054ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > keeps the current identity and finder open when navigation is refused 88ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > lets keyboard users choose an exact loaded row without treating search or IME confirmation as selection 133ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > clears popup and search across project scopes, including A → B → A 68ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > renders the saved Markdown only after success and keeps conflicted source available to revise 306ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > never fetches images or makes local, hash, and unsafe links navigable 57ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > keeps plain text and code in exact source view without Markdown controls 9ms
+ ✓ tests/file-reading.test.tsx > file reading and verification > preserves separate reading positions and mode when the same project file moves between layouts 177ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > labels native archived rows and keeps earlier results available offline while disabling new queries 130ms
+ ✓ tests/ProjectConversationPicker.test.tsx > project conversation discovery > keeps keyboard recovery inside the same finder when a completed query removes its focused action 80ms
+ ✓ tests/ChatView.commands.test.tsx > selects inline, executes only on send, and shows compact confirmation instead of a second picker 1422ms
+ ✓ tests/ChatView.commands.test.tsx > preserves an existing session command if the runtime is missing after disconnect 186ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > opens an ordinary directory in immersive mode and creates its real-profile session there 790ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > uses native account owner and explicit profile for every operation without Notion special cases 7ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > reconnects an unnamed account by native connection id 37ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > renders real catalog entries and confirms account removal 448ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > starts native authorization, carries its safe link across snapshots, and stops waiting explicitly 85ms
+ ✓ tests/App.navigation.test.tsx > original project and directory workspace requirements > restores a directory immersive deep link and exposes reconnect without leaving it 617ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > replaces first-read uncertainty with the actual directory without remounting discussion or changing the existing draft 639ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > reports alias edits as dirty, clears on cancel, and retains dirty after failed save 197ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > keeps a known path and existing file action during refresh and puts verification feedback outside the truncated summary 132ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > shows native unavailable or auth failures instead of a fake empty account 99ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > uses fresh native member revision and respects organization locks 67ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > rejects unsafe URLs and maps sensitive errors to fixed messages 1ms
+ ✓ tests/App.navigation.test.tsx > waits for the file owner directory without promising the different chat BOT default 384ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > does not hide the verified directory when only project lookup fails, and exposes only the existing retry callback 153ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > keeps an independently loaded directory browsable when connection inventory fails, without unsafe writes 78ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > shows catalog failures as failures rather than an empty available service list 56ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > keeps prior directory text visible offline without calling it newly verified or altering the native action path 121ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > shows confirmed directory information as "此会话未记录工作目录" without fabricating a file entry 41ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > shows the public directory with no connected apps without requesting account-only policy 38ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > does not publish an old hosted authorization after the profile-keyed host switches BOT 39ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > separates connected account management from the browseable directory without remounting or refetching 20ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > shows confirmed directory information as "原生未提供工作目录信息" without fabricating a file entry 70ms
+ ✓ tests/session-context-header.test.tsx > session context confidence in the conversation header > shows a failed first read as unavailable rather than empty and retains the current input through retry feedback 69ms
+ ✓ tests/connections-hosted.test.tsx > generic Hermes hosted connectors > preserves the hosted native authorization operation across mode changes 105ms
+ ✓ tests/App.navigation.test.tsx > identifies a project without a working directory and preserves its draft when starting is refused 435ms
+ ✓ tests/App.navigation.test.tsx > uses the file owner directory when an immersive deep link chooses a different chat profile 450ms
+ ✓ tests/page-layout.test.tsx > secondary-page layout behavior > keeps global navigation and logout available in the collapsed desktop rail 375ms
+ ✓ tests/page-layout.test.tsx > secondary-page layout behavior > keeps selected BOT tab unchanged during arrow navigation, and only requests route navigation on activation 195ms
+ ✓ tests/page-layout.test.tsx > secondary-page layout behavior > shows the selected native board relationship and real task states without implying task mutations 191ms
+ ✓ tests/page-layout.test.tsx > secondary-page layout behavior > uses one compact board pane and keeps native errors retriable 87ms
+ ✓ tests/page-layout.test.tsx > keeps workspace action identities stable for effects that react to routed selections 3ms
+ ✓ tests/page-layout.test.tsx > uses the native project boardSlug in both the board list and selected heading when reverse metadata is absent 40ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the same single detail from #/home without a second list or session creation 449ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the same single detail from #/bots/designer without a second list or session creation 476ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > keeps the file task when a tail wheel hits the old chat column before resize delivery 342ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > keeps the last file wheel in one React batch: wheel-before-observer 63ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the same single detail from #/sessions/default/shared without a second list or session creation 357ms
+ ✓ tests/LoginView.test.tsx > Hermes login view > shows password and external providers together without changing the external return route 316ms
+ ✓ tests/LoginView.test.tsx > Hermes login view > updates parent errors and keeps external-only login reachable 43ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > keeps the last file wheel in one React batch: observer-before-wheel 39ms
+ ✓ tests/LoginView.test.tsx > Hermes login view > retries provider loading once while busy and makes failure retryable 161ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > ignores events in a hidden column after the compact layout has committed 127ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > accepts a new wheel in the other visible column after widening, without a timer or click 44ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > gives a real pointer action priority even before the compact commit 83ms
+ ✓ tests/LoginView.test.tsx > Hermes login view > prevents duplicate password submissions and retains input after a rejected login 154ms
+ ✓ tests/LoginView.test.tsx > Hermes login view > uses the remaining password provider after a provider refresh 162ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > gives a real keyboard action priority even before the compact commit 138ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > gives a real touch action priority even before the compact commit 69ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > lets explicit show clear passive task memory before a later wheel in the old column 40ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > does not revive old task memory after A to B to A, or a collapsed file from a tail event 34ms
+ ✓ tests/workspace-wheel-transition.test.tsx > wheel input while the measured workspace becomes compact > does not record an unavailable pane and revive it when availability returns 13ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the same single detail from #/projects/default/project without a second list or session creation 741ms
+ ✓ tests/GroupChatView.test.tsx > native group conversation UI > does not scroll for an unchanged poll or drag a reader down when a message arrives 556ms
+ ✓ tests/GroupChatView.test.tsx > native group conversation UI > protects Chinese composition and retains failed messages for explicit retry 221ms
+ ✓ tests/GroupChatView.test.tsx > opens the native group history in focused mode and sends into that group 136ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the exact owner group detail from #/home 468ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > does nothing while typing and stages a new draft model only after explicit execution 63ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > keeps a guarded command until explicit confirmation, with only a compact status state 140ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > withdraws an unconfirmed model command when the user starts typing reasoning 8ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > reuses the exact mutation on uncertain retry and does not clear a failed draft 20ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > dismisses a definite old failure when input changes but retains an uncertain receipt and retry identity 68ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > does not clear an edited-and-restored command on late success 12ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > cancels an old-profile catalog before it can mutate the new profile with the same session ID 10ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > ignores an old-owner mutation receipt and resets old notices when identity changes 9ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > stages ultra for a new draft without creating or changing any session 6ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > changes reasoning with canonical fences and reports deferred rather than immediate effect 3ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > never treats an existing session missing its runtime as a new draft 3ms
+ ✓ tests/session-command.test.tsx > submit-time session command lifecycle > deduplicates execute calls while awaiting the catalog and never writes unavailable models 3ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the exact owner group detail from #/bots/designer 336ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > reads the profile-scoped HTTP directory without an account-hosted availability gate 42ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > submits only an explicit native install after fresh catalog and server checks 2ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > refuses a concurrently configured catalog entry without writing 2ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > refuses a concurrently configured config entry without writing 1ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > refuses a concurrently configured plugin entry without writing 1ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > rejects invalid environment fields before any install 1ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > rejects invalid environment fields before any install 0ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > checks the freshly read declaration instead of trusting the earlier displayed form 1ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > does not resolve a background install until the same native action exits successfully 69ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > rejects a failed background action without exposing its raw log or automatically reinstalling 3ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > rejects an unsuccessful or incomplete native install receipt 2ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > rejects an unsuccessful or incomplete native install receipt 1ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > never posts an install after its requesting view has already been cancelled 2ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > stops observing on cancellation without issuing a new install or native action cancellation 6ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > does not silently treat a malformed directory as an empty successful result 3ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > requires configuration in the exact profile even after a successful native receipt (background=false) 2ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > requires configuration in the exact profile even after a successful native receipt (background=true) 1ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > classifies a missing native exit status as unknown rather than a confirmed failure 1ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the exact owner group detail from #/groups 510ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > offers unconfigured native services even when hosted application connections are unavailable 514ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > searches native descriptions and slugs while keeping installed entries non-installable 59ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > opens the setup form without writing and masks native credential fields 120ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > writes only on submit, refreshes native state after completion, and clears secrets 110ms
+ ✓ tests/connections-catalog-service.test.ts > official MCP catalog HTTP contract > times out observation as an unknown result and never automatically resubmits 588ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > keeps a failed background installation visibly failed and never publishes completion 98ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > distinguishes an empty successful native directory from an unreadable directory 73ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > does not publish a late directory from a previously selected BOT 49ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > clears a profile-owned secret and ignores old completion after switching BOT 72ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > opens the exact owner group detail from #/projects/default/project 386ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > aborts observation on unmount and never calls a late installation callback 115ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > takes an OAuth directory entry to native management only after configuration, without claiming authorization 135ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > keeps a partially available directory usable while reporting diagnostics without raw details 43ms
+ ✓ tests/connections-catalog-ui.test.tsx > MCP directory user journeys > blocks repeat submission of an unknown install even after a refresh still reports unconfigured 169ms
+ ✓ tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > defaults to current connections and exposes the 66-entry market through keyboard-accessible tabs 177ms
+ ✓ tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > preserves a market draft across tabs but clears it when changing BOT 234ms
+ ✓ tests/CronRunDetails.test.tsx > read-only run details > keeps loaded text on paging failure and retries the same offset without a composer 309ms
+ ✓ tests/CronRunDetails.test.tsx > read-only run details > aborts and ignores a late same-ID transcript after changing profile 84ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > returns from detail via primary navigation to the previous filtered browse and restores each chat draft 1013ms
+ ✓ tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > returns from a completed market install to the current native configuration without stealing later focus 198ms
+ ✓ tests/CronRunDetails.test.tsx > read-only run details > shows script output with a truncation notice and never reads it as a session 33ms
+ ✓ tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > keeps the same native OAuth flow alive while switching market tabs 201ms
+ ✓ tests/CronRunDetails.test.tsx > read-only run details > does not display repeated pages as new complete history 163ms
+ ✓ tests/recent-conversations.test.tsx > recent conversations grouped by native project > recovers chats beyond empty rows and old pin backfills through a bounded native filter 225ms
+ ✓ tests/recent-conversations.test.tsx > recent conversations grouped by native project > uses all claimed IDs in the bounded profile tree, with synthetic nodes treated as unregistered 3ms
+ ✓ tests/recent-conversations.test.tsx > recent conversations grouped by native project > takes eight distinct conversations before grouping across bots, sessions and rooms 75ms
+ ✓ tests/recent-conversations.test.tsx > recent conversations grouped by native project > never guesses from the cwd or an unavailable catalog; retry recovers the project 208ms
+ ✓ tests/recent-conversations.test.tsx > recent conversations grouped by native project > discards a late native reply after switching identity, and skips lookups for title-only edits 81ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > protects an unsaved project file when a recent entry leaves the same project for detail 775ms
+ ✓ tests/App.navigation.test.tsx > recent conversations open focused native details > restores a focused file deep link and keeps its file editor reachable 592ms
+ ✓ tests/PendingRequestsPanel.test.tsx > native clarification answers > does not reuse an unsent answer when a canonical prompt advances to a new execution generation 389ms
+ ✓ tests/PendingRequestsPanel.test.tsx > native clarification answers > encodes multi-select as the native JSON array string and keeps typed answers distinct 64ms
+ ✓ tests/PendingRequestsPanel.test.tsx > native clarification answers > keeps submit disabled after all multi-select choices have been removed 32ms
+ ✓ tests/file-reference-button.test.tsx > adds a quoted reference to the current project draft without creating or sending anything 486ms
+ ✓ tests/file-reference-button.test.tsx > preserves text edited during native verification and only inserts into the actual persisted identity 44ms
+ ✓ tests/file-reference-button.test.tsx > does not turn a prepared slash command into a file prompt 26ms
+ ✓ tests/file-reference-button.test.tsx > explains unsaved content and keeps the file and existing draft untouched 17ms
+ ✓ tests/PendingRequestsPanel.test.tsx > native clarification answers > restores immutable answers locked on another native client without discarding an unsent answer 90ms
+ ✓ tests/conversations.test.ts > native conversation state > forgets only the deleted owner and every known stored/runtime alias, preserving another profile with identical IDs 26ms
+ ✓ tests/conversations.test.ts > native conversation state > prevents a pending resume from resurrecting a deleted row without invalidating another owner pending resume 5ms
+ ✓ tests/conversations.test.ts > native conversation state > retires a pending listed row when its late resume first reveals a deleted runtime alias 1ms
+ ✓ tests/conversations.test.ts > native conversation state > does not adopt a late create receipt whose native runtime was already deleted 1ms
+ ✓ tests/conversations.test.ts > native conversation state > does not republish a deleted thread from a late submit success 1ms
+ ✓ tests/conversations.test.ts > native conversation state > does not republish a deleted thread from a late submit failure 1ms
+ ✓ tests/conversations.test.ts > native conversation state > cannot resurrect a deleted thread through latest-history reconciliation or older-page finally handlers 9ms
+ ✓ tests/conversations.test.ts > native conversation state > deduplicates resume and prevents sending before runtime identity is available 2ms
+ ✓ tests/conversations.test.ts > native conversation state > binds the submitted prompt to its native user row after stream events advance the turn 3ms
+ ✓ tests/file-reference-button.test.tsx > ignores a late result after changing file or conversation 25ms
+ ✓ tests/file-reference-button.test.tsx > never revives a draft after logout while native verification was pending 10ms
+ ✓ tests/file-reference-button.test.tsx > never revives a draft after delete while native verification was pending 49ms
+ ✓ tests/conversations.test.ts > native conversation state > reconciles an acknowledged prompt without duplicating the same durable user row 66ms
+ ✓ tests/conversations.test.ts > native conversation state > reconciles persisted material provenance after an execution error without losing the error state 57ms
+ ✓ tests/conversations.test.ts > native conversation state > isolates simultaneous streams for two profiles even with the same stored ID 1ms
+ ✓ tests/conversations.test.ts > native conversation state > buffers an unknown runtime while resume is pending and preserves its streamed suffix 2ms
+ ✓ tests/conversations.test.ts > native conversation state > deduplicates chunks already represented by an in-flight resume snapshot 1ms
+ ✓ tests/conversations.test.ts > native conversation state > preserves streamed text for empty completion and does not let stale history replace a new turn 1ms
+ ✓ tests/conversations.test.ts > native conversation state > seals interim segments without ending the turn and handles response_reused without duplicate output 1ms
+ ✓ tests/conversations.test.ts > native conversation state > interrupts the runtime with its native generation and waits for the terminal event 0ms
+ ✓ tests/conversations.test.ts > native conversation state > rejects a failed submit while preserving an error on the affected session only 1ms
+ ✓ tests/conversations.test.ts > native conversation state > invalidates runtime IDs on disconnect and ignores a pre-disconnect resume response 0ms
+ ✓ tests/conversations.test.ts > native conversation state > does not resurrect conversations after reset while a create request is pending 0ms
+ ✓ tests/conversations.test.ts > native conversation state > does not replay a completed turn already present in the resume snapshot 0ms
+ ✓ tests/conversations.test.ts > native conversation state > rolls back unaccepted optimistic messages so retry does not duplicate the prompt 1ms
+ ✓ tests/conversations.test.ts > native conversation state > keeps null-delimited legacy reply segments separate without duplicating a later interim seal 1ms
+ ✓ tests/conversations.test.ts > native conversation state > adopts a queued admission generation and clears queued when its turn starts 0ms
+ ✓ tests/conversations.test.ts > native conversation state > settles a native voice stop without error or a retryable phantom message 1ms
+ ✓ tests/conversations.test.ts > native conversation state > does not let a late terminal receipt stop a newer resumed generation 1ms
+ ✓ tests/conversations.test.ts > native conversation state > does not restore old optimistic history when a submit rejects after a forced resume 1ms
+ ✓ tests/conversations.test.ts > native conversation state > stops waiting for a completion the owner will never emit for an unknown admission 1ms
+ ✓ tests/conversations.test.ts > native conversation state > keeps unknown native admissions visible after resume without resubmitting them 1ms
+ ✓ tests/conversations.test.ts > native conversation state > does not let an old terminal receipt override a newer session-info execution stamp 1ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > renders reasoning and tool lifecycle, ignores spinner text, and fences duplicate events 1ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > uses displayText only for optimistic rendering and retains the expanded native submission 0ms
+ ✓ tests/App.navigation.test.tsx > guards switching from a focused file back to the same conversation and file in browse layout 759ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > loads older only on demand, deduplicates shifted pages, and preserves loaded history after latest reconciliation 52ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > does not let an invalidated older request set an error or unlock a newer load 1ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > restarts a latest cursor when a whole page arrived without overlap, retaining previously loaded rows 59ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > preserves native compaction display order instead of numerically sorting representative row IDs 57ms
+ ✓ tests/conversations.test.ts > native rich streams and bounded transcript history > settles a buffered terminal event when REST already committed it after a running resume snapshot 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > keeps identity, names in disagreement, and unnamed native membership visible without inventing stored departments 34ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > moves only the selected profile using its revision and preserves every unrelated namespace field 5ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > refuses a removed destination selected from an earlier roster 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > refuses a renamed destination selected from an earlier roster 2ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > refuses a inconsistent destination selected from an earlier roster 2ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > leaves an externally moved source untouched when a card submitted its original assignment 3ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > keeps an existing unnamed group distinct without persisting its interface label 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > re-reads after a CAS conflict and preserves a concurrent unrelated change 2ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > refuses to overwrite an external move discovered after losing CAS 8ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > revalidates the destination after an unrelated source CAS conflict 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > bounds repeated CAS conflicts without treating them as a successful move 2ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > does not write when the native revision is unusable: undefined 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > does not write when the native revision is unusable: {"hermes-bots":null} 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > does not write when the native revision is unusable: {"hermes-bots":-1} 7ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > accepts an empty revision map as native revision zero 2ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > does not rewrite a verified existing destination even on a legacy gateway without CAS 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > preserves malformed namespace content by rejecting the write 0ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > requires a real member, validates names before writes, and creates once per selected profile 5ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > reports a lost rename receipt as partial even if the fresh native roster already shows the change 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > requires the user to reselect a BOT whose original group changed before creating a group 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > blocks a pending rename if the group gained a member or changed a name 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > blocks a pending remove if the group gained a member or changed a name 3ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > repairs members missing a section name while preserving an existing name and stable group ID 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > removes only original members and leaves an externally moved member untouched 6ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > does not invent a successful native receipt: unknown 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > does not invent a successful native receipt: unavailable 0ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > stops before the next profile when cancelled during an already submitted native write 57ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > keeps an acknowledged mutation separate from a failed final refresh 1ms
+ ✓ tests/bot-departments.test.ts > native BOT departments > serializes same-profile writes so a second local move reads the first committed revision 58ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > matches native profile ID rules and canonicalizes uppercase before using the returned identity 7ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > creates only on explicit run, uses default native cloning, and preserves metadata through exact-profile CAS 9ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > refuses an existing name before writing and never treats that profile as this creation 1ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > revalidates model availability at submit time without attempting a backend creation 6ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > does not repeat an unknown create and reconciles by reading without configuring a coincidentally present name 3ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > treats wrong create receipt identity as unknown and never writes display metadata to it 1ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > retains acknowledged creation when title save fails and never retries the unknown metadata write 1ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > re-bases harmless metadata conflicts but does not override a concurrent title change 1ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > reports partial native model or SOUL saving instead of declaring the BOT ready 2ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > blocks all later metadata writes after identity cancellation during create 62ms
+ ✓ tests/create-bot-service.test.ts > native BOT creation > does not double submit while the first create is pending 62ms
+ ✓ tests/chat-history-scroll.test.tsx > latest-first history reading position > loads older on reaching the top and retains the visible message anchor after prepend 393ms
+ ✓ tests/chat-history-scroll.test.tsx > latest-first history reading position > does not consume the prepend anchor when a live suffix arrives before the older page 126ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > borrows the runtime model but renames the exact stored row with its original native fences 25ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > keeps generated text and exact rename identity on unknown transport retry, then returns a cached receipt 4ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > uses the Desktop sidebar title write for a stored-history mount that refuses the live rename verb 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > does not misclassify a definite read-only refusal as an unknown saved title 14ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > refuses an already changed title before spending a title generation 4ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > detects a manual rename during generation and never refreshes the fence to overwrite it 9ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > uses native CAS rejection for a rename that races the final read and stops old-intent retries 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > refuses wrong or absent stored owner identity: {"id":"another","profile":"designer","title":"原标题","runtime_revision":12,"runtime_generation":4} 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > refuses wrong or absent stored owner identity: {"id":"stored-tip","profile":"other-profile","title":"原标题","runtime_revision":12,"runtime_generation":4} 2ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > refuses wrong or absent stored owner identity: {"id":"stored-tip","profile":"designer","title":"原标题","runtime_revision":12,"runtime_generation":4} 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > refuses wrong or absent stored owner identity: {"id":"stored-tip","profile":"designer","title":"原标题","runtime_revision":12,"runtime_generation":4} 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > requires detail and mutation snapshot to describe the same stored version 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > preserves native null generation semantics and the unnamed title display placeholder 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > rejects invalid generated output without trimming it into a different title: "" 0ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > rejects invalid generated output without trimming it into a different title: "第一行\n第二行" 0ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > rejects invalid generated output without trimming it into a different title: "```\n标题\n```" 0ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > rejects invalid generated output without trimming it into a different title: "很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很很" 0ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > rejects invalid generated output without trimming it into a different title: "{\"title\":\"标题\"}" 12ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > rejects invalid generated output without trimming it into a different title: null 0ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > reads one 100-row page of a large native archive, deduplicates pins and advances by native limit 85ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > uses the requested offset and ends at a known total even with backfilled pins 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > cancels after an in-flight model result without starting a rename or accepting a late reply 62ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > does not do any reads after cancellation and deduplicates concurrent clicks 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > treats mismatched rename receipts as unknown and retries the exact frame 4ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > keeps an unclassified native post-commit error uncertain and replays the same receipt 1ms
+ ✓ tests/session-title-service.test.ts > native session title regeneration > does not reveal native failure bodies or write after an HTTP access failure 0ms
+ ✓ tests/session-title-service.test.ts > bounded public title source > only sends loaded public user/assistant text, never tool or reasoning carriers 1ms
+ ✓ tests/session-title-service.test.ts > bounded public title source > bounds input to the latest 50 rows and at most 12000 characters 29ms
+ ✓ tests/session-title-service.test.ts > bounded public title source > captures the clicked message context and rejects empty source without native calls 1ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > excludes cron on the server before paging and counting so a burst of runs cannot starve ordinary chats 20ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > keeps the original RPC capacity boundary when all 200 returned rows are cron runs 2ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > filters fallback RPC by the exact cron source, without treating titles, IDs or automation as aliases 1ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > shows the legacy capacity boundary without discarding its useful first page or claiming a total 1ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > keeps HTTP 401 failures visible instead of returning an empty compatibility page 2ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > keeps HTTP 403 failures visible instead of returning an empty compatibility page 1ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > keeps HTTP 500 failures visible instead of returning an empty compatibility page 4ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > does not replay the legacy first page at a later offset 7ms
+ ✓ tests/session-pagination.test.ts > bounded native session pages > passes cancellation to native HTTP and ignores a late live-state enrichment after abort 65ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > sends the explicit profile/runtime and only accepts cwd on path completion 6ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > reads real model inventory for the explicit BOT/runtime without issuing a mutation 1ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > freshly verifies skills before expansion and preserves multiline arguments and display text 2ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > accepts canonical send expansion and uses typed invocation as display fallback 12ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > rejects unexpected native dispatch rather than submitting literal text: {"type":"plugin","output":"ran command"} 6ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > rejects unexpected native dispatch rather than submitting literal text: {"type":"skill","name":"review"} 1ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > rejects unexpected native dispatch rather than submitting literal text: {"type":"send","message":""} 0ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > rejects unexpected native dispatch rather than submitting literal text: {"message":"missing type"} 0ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > never dispatches a removed skill, a plugin/quick-command collision, or a draft without runtime 3ms
+ ✓ tests/chat-composer-service.test.ts > native composer discovery and skill protocol > sanitizes discovery warnings and malformed completion entries 1ms
+ ✓ tests/chat-composer-service.test.ts > native completion insertion > does not treat file paths, inline slashes or emails as command/reference triggers 1ms
+ ✓ tests/chat-composer-service.test.ts > native completion insertion > applies native argument replace_from without losing command or trailing draft 0ms
+ ✓ tests/chat-composer-service.test.ts > native completion insertion > quotes paths with spaces exactly as native context parser expects 1ms
+ ✓ tests/chat-composer-service.test.ts > native completion insertion > keeps a real reference type prefix open for native directory completion 0ms
+ ✓ tests/chat-composer-service.test.ts > native completion insertion > round-trips exact model/provider names and refuses unsupported command syntax 1ms
+ ✓ tests/BotsView.test.tsx > groups by native section identity rather than merging groups with the same label 318ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > waits for an explicit choice and replies using the original request transport 6ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > routes canonical responses with exact profile, session, prompt and generation 2ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > keeps failed canonical answers visible and does not silently approve again 2ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > keeps concurrent profiles with equal session IDs separate 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > withdraws native cards cancelled on another client and rejects stale responses after reset 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > does not duplicate a canonical event when its owner becomes known on resume 3ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > answers a native batch clarify using question IDs and preserves skipped answers 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > does not unlock an in-flight answer when a repeated snapshot or event arrives 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > remembers settlement arriving before a stale resume response 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > remembers unscoped settlement before the single owning route is known 0ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > does not remove a live prompt absent from an earlier snapshot 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > does not let ambiguous unscoped settlement clear two different owners 0ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > ignores an older generation settlement and request 3ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > does not let a late failed answer overwrite a newer generation card 1ms
+ ✓ tests/pending-requests.test.ts > pending native prompts > keeps the answer in flight while an unscoped card acquires its owner 5ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > shows the shared Bot Mode title for a newly created profile with an empty display name 7ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > reflects a saved title on the next roster read while preserving identity and department metadata 1ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > uses only nonempty string names before the profile ID (原生显示名) 0ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > uses only nonempty string names before the profile ID (designer) 1ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > uses only nonempty string names before the profile ID (designer) 0ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > uses only nonempty string names before the profile ID (designer) 0ms
+ ✓ tests/domain-api.test.ts > native BOT directory names > distinguishes unnamed native groups from ungrouped profiles 0ms
+ ✓ tests/domain-api.test.ts > native session projections > pages only native archived rows using the exact owner and server source filter/count 54ms
+ ✓ tests/domain-api.test.ts > native session projections > rejects unavailable archived REST HTTP 404 instead of substituting ordinary stored RPC rows 5ms
+ ✓ tests/domain-api.test.ts > native session projections > rejects unavailable archived REST HTTP 405 instead of substituting ordinary stored RPC rows 1ms
+ ✓ tests/domain-api.test.ts > native session projections > starts a canonical group discussion with an event and matching thread identity 2ms
+ ✓ tests/domain-api.test.ts > native session projections > gives each new chat a distinct native request identity without resolving a shared title 3ms
+ ✓ tests/domain-api.test.ts > native session projections > identifies every explicit prompt intent for canonical native admission 1ms
+ ✓ tests/domain-api.test.ts > native session projections > passes per-conversation model and reasoning overrides to canonical creation without global config writes 0ms
+ ✓ tests/domain-api.test.ts > native session projections > uses the native project candidate window instead of clipping it to forty recent sessions 0ms
+ ✓ tests/domain-api.test.ts > native session projections > reads every page using the requested limit, deduplicating native pinned backfills 4ms
+ ✓ tests/domain-api.test.ts > native session projections > does not disguise REST HTTP 401 as a successful RPC fallback 2ms
+ ✓ tests/domain-api.test.ts > native session projections > does not disguise REST HTTP 403 as a successful RPC fallback 1ms
+ ✓ tests/domain-api.test.ts > native session projections > does not disguise REST HTTP 500 as a successful RPC fallback 2ms
+ ✓ tests/domain-api.test.ts > native session projections > detects repeated pages when a noncanonical response omits total 2ms
+ ✓ tests/domain-api.test.ts > native session projections > uses the native stored compatibility window when the REST route is unavailable 4ms
+ ✓ tests/domain-api.test.ts > native session projections > excludes cron from the aggregated server query while preserving other sources and owner-specific live states 14ms
+ ✓ tests/domain-api.test.ts > native session projections > also source-scopes each profile when the aggregated route is missing 2ms
+ ✓ tests/domain-api.test.ts > native session projections > filters cron from a complete RPC fallback and still rejects a full cron-only compatibility window 1ms
+ ✓ tests/domain-api.test.ts > native session projections > reports the canonical fallback ceiling instead of sending an invalid limit or hiding old sessions 1ms
+ ✓ tests/domain-api.test.ts > native session projections > retains canonical prompts from the actual top-level prompts field 1ms
+ ✓ tests/domain-api.test.ts > native session projections > keeps the supplied generation fence when stopping instead of targeting a later turn 0ms
+ ✓ tests/domain-api.test.ts > native session projections > resolves the runtime and generation from a native snapshot when no fence is available 0ms
+ ✓ tests/domain-api.test.ts > native session projections > returns canonical admission status and generation without equating acknowledgement with completion 0ms
+ ✓ tests/domain-api.test.ts > native session projections > preserves legacy voice-stop and persisted user-row receipts 0ms
+ ✓ tests/domain-api.test.ts > native group pagination > reads group inventory using next_offset and deduplicates overlap 1ms
+ ✓ tests/domain-api.test.ts > native group pagination > rejects nonadvancing native group-list cursors 0ms
+ ✓ tests/domain-api.test.ts > native group pagination > replays all messages beyond the original 200-event page 10ms
+ ✓ tests/domain-api.test.ts > native group pagination > uses has_more for short byte-bounded pages including non-message events 1ms
+ ✓ tests/domain-api.test.ts > native group pagination > stops at the first snapshot boundary even while a room receives more events 0ms
+ ✓ tests/domain-api.test.ts > native group pagination > rejects nonadvancing replay cursor undefined without looping forever 0ms
+ ✓ tests/domain-api.test.ts > native group pagination > rejects nonadvancing replay cursor 0 without looping forever 0ms
+ ✓ tests/domain-api.test.ts > native group pagination > rejects nonadvancing replay cursor -1 without looping forever 0ms
+ ✓ tests/domain-api.test.ts > native group pagination > rejects nonadvancing replay cursor NaN without looping forever 0ms
+ ✓ tests/chat-message-renderer.test.tsx > shared message renderer > renders Markdown and closed native details without empty assistant bubbles or executable HTML 229ms
+ ✓ tests/chat-message-renderer.test.tsx > shared message renderer > keeps group authors and a single waiting status without a blank bubble 17ms
+ ✓ tests/chat-message-renderer.test.tsx > shared message renderer > does not parse or mount folded reasoning and tool results until the native disclosure opens 57ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > classifies HTTP 401 as expired authentication without disclosing the response body 45ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > classifies HTTP 403 as expired authentication without disclosing the response body 11ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > keeps HTTP 404 service failures distinct from logout 2ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > keeps HTTP 429 service failures distinct from logout 1ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > keeps HTTP 503 service failures distinct from logout 1ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > does not mistake a network outage for invalid authentication or echo network diagnostics 15ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > rejects a malformed success payload without reporting authentication expiry 3ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > rejects a malformed success payload without reporting authentication expiry 1ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > rejects a malformed success payload without reporting authentication expiry 4ms
+ ✓ tests/gateway-client.test.ts > native gateway connection tickets > uses an authenticated ticket only to construct the native websocket connection 5ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > uses the exact roster owner home and exposes Markdown only, never raw credentials/config 58ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > never falls back to the default home if the requested BOT is absent 3ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > rejects native HTTP 200 filesystem errors before changing terminal.cwd 7ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > updates only terminal.cwd for the selected BOT after checking its filesystem 2ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > checks the baseline again and saves the captured file under the same owner 35ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > refuses changed, binary, truncated or mismatched documents without a write 37ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > allows a canonicalized file path while rejecting a changed symlink target 2ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > uses the native atomic SOUL endpoint with an encoded owner 5ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > keeps skill enablement, protection and content writes distinct and scoped 9ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > classifies auth failure without displaying server payload 4ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > reads and edits a linked categorized skill through its exact owner file when native skill lookup is missing 4ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > does not guess skill basenames, allow traversal or bypass non-404 native failures 4ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > keeps linked skill truncation and changed resolved targets protected from writes 2ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > preserves the complete load name for linked-skill toggle and reports native lock limitations without inventing state 1ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > does not treat native filesystem 403 permissions as an expired login 1ms
+ ✓ tests/bot-profile-api.test.ts > native BOT profile management adapter > does not display backend config values in server error messages 1ms
+ ✓ tests/auth.test.ts > native Hermes authentication > surfaces unsuccessful logout instead of pretending the cookie was cleared 129ms
+ ✓ tests/auth.test.ts > native Hermes authentication > accepts an empty successful logout response 5ms
+ ✓ tests/auth.test.ts > native Hermes authentication > distinguishes an unauthenticated session from a failed auth service 4ms
+ ✓ tests/auth.test.ts > native Hermes authentication > requires native login success before declaring the user signed in 4ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > reads the encoded stored ID and owner with credentials and cancellation, preserving native metadata 105ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > rejects a response with a different or missing identity: {"id":"other","profile":"owner"} 9ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > rejects a response with a different or missing identity: {"id":"stored","profile":"other"} 2ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > rejects a response with a different or missing identity: {"id":"stored"} 2ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > keeps HTTP 401 failures visible instead of returning an empty session 12ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > keeps HTTP 404 failures visible instead of returning an empty session 4ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > keeps HTTP 503 failures visible instead of returning an empty session 2ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > projects the native project lookup even if the cwd does not share its primary-path prefix 1ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > does not invent a project for a native null result and does not resolve an empty cwd against a default 3ms
+ ✓ tests/session-context-service.test.ts > native selected session metadata and project attribution > distinguishes lookup failure from a valid unassociated cwd 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > sends an exact profile/root filter and preserves stored identity and native metadata without runtime requests 140ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > advances by the requested 100 despite pinned backfill, preserving native archived pins 19ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 401 without an unfiltered RPC fallback 6ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 403 without an unfiltered RPC fallback 4ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 404 without an unfiltered RPC fallback 2ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 405 without an unfiltered RPC fallback 5ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > exposes HTTP 503 without an unfiltered RPC fallback 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects foreign profile instead of reporting an empty or misowned success 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects missing profile instead of reporting an empty or misowned success 11ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects runtime-only identity instead of reporting an empty or misowned success 6ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects corrupt store instead of reporting an empty or misowned success 2ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects missing sessions instead of reporting an empty or misowned success 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects missing total instead of reporting an empty or misowned success 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects invalid total instead of reporting an empty or misowned success 0ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects wrong page offset instead of reporting an empty or misowned success 5ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects wrong page limit instead of reporting an empty or misowned success 3ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects empty page contradicting count instead of reporting an empty or misowned success 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects malformed title instead of reporting an empty or misowned success 3ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > cancels before the request and after a delayed response without publishing that page 1ms
+ ✓ tests/directory-session-api.test.ts > native directory conversation pages > rejects unknown locations and invalid offsets before any request 1ms
+ ✓ tests/BotCard.test.tsx > retains the useful role while removing the real configuration-location boilerplate from the card only 215ms
+ ✓ tests/BotCard.test.tsx > does not invent zero counts or an unconfigured model while data is unknown or loading 71ms
+ ✓ tests/BotCard.test.tsx > renders a confirmed zero, the native session total, and the resolved model independently of stale roster fields 222ms
+ ✓ tests/BotCard.test.tsx > keeps failures explicit and separates retry and move from opening the profile 74ms
+ ✓ tests/routes.test.ts > hash routes > opens home for the default entry "" 3ms
+ ✓ tests/routes.test.ts > hash routes > opens home for the default entry "#" 1ms
+ ✓ tests/routes.test.ts > hash routes > opens home for the default entry "#/home" 0ms
+ ✓ tests/routes.test.ts > hash routes > restores BOT directory from its shareable URL 2ms
+ ✓ tests/routes.test.ts > hash routes > restores filtered BOT directory from its shareable URL 3ms
+ ✓ tests/routes.test.ts > hash routes > restores BOT profile from its shareable URL 1ms
+ ✓ tests/routes.test.ts > hash routes > restores BOT skills from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores BOT scheduled tasks from its shareable URL 1ms
+ ✓ tests/routes.test.ts > hash routes > restores BOT connector market from its shareable URL 1ms
+ ✓ tests/routes.test.ts > hash routes > restores session list from its shareable URL 1ms
+ ✓ tests/routes.test.ts > hash routes > restores filtered session list from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores archived session list from its shareable URL 3ms
+ ✓ tests/routes.test.ts > hash routes > restores archived session file deep link from its shareable URL 1ms
+ ✓ tests/routes.test.ts > hash routes > restores selected session from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores focused single chat from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores focused group chat from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores focused new single chat from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores new session with cwd from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores group list from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores selected native group from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores project list from its shareable URL 42ms
+ ✓ tests/routes.test.ts > hash routes > restores project files from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores project workspace presentation from its shareable URL 2ms
+ ✓ tests/routes.test.ts > hash routes > restores immersive project chat from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores board list from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores selected board from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores files from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores immersive workspace from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores immersive default workspace without a selected chat from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > restores workspace with retained chat selection outside immersion from its shareable URL 0ms
+ ✓ tests/routes.test.ts > hash routes > encodes profile, session ID and query without treating their characters as route delimiters 1ms
+ ✓ tests/routes.test.ts > hash routes > preserves encoded project paths and nested chat selection 0ms
+ ✓ tests/routes.test.ts > hash routes > preserves a workspace owner independently of the immersive chat owner and special path characters 0ms
+ ✓ tests/routes.test.ts > hash routes > keeps immersive cwd fixed when browsing another directory and preserves it on refresh 24ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "0" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "false" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "true" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "01" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "yes" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "-1" 0ms
+ ✓ tests/routes.test.ts > hash routes > does not open workspace immersion for noncanonical flag "1 " 0ms
+ ✓ tests/routes.test.ts > hash routes > preserves the ordinary files URL and opens immersion only for the exact native flag 0ms
+ ✓ tests/routes.test.ts > hash routes > normalizes the all-BOT filter "" without selecting a session 0ms
+ ✓ tests/routes.test.ts > hash routes > normalizes the all-BOT filter "all" without selecting a session 0ms
+ ✓ tests/routes.test.ts > hash routes > keeps a BOT filter separate from the owner of the selected session 0ms
+ ✓ tests/routes.test.ts > hash routes > does not infer a selected conversation from the single list filter 0ms
+ ✓ tests/routes.test.ts > hash routes > does not infer a selected conversation from the group list filter 0ms
+ ✓ tests/routes.test.ts > hash routes > distinguishes a new single chat from a native group whose ID is new 0ms
+ ✓ tests/routes.test.ts > hash routes > only enables the archived list for the canonical archived=1 flag 1ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > keeps ordinary requests and long assistant/system content fully rendered 369ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > bounds a many-line user message even when it contains fewer than 600 characters 62ms
+ ✓ tests/routes.test.ts > hash routes > clears archive mode when opening a new conversation in both parsing and serialization 1ms
+ ✓ tests/routes.test.ts > hash routes > never carries single-session archive filtering into native group routing 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/unknown 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/home/extra 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/bots/designer/extra 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/sessions/designer 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/sessions/designer/session-1/extra 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/groups/default 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/projects/default 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/projects/default/project-1/extra 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/boards/board/extra 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/files/extra 0ms
+ ✓ tests/routes.test.ts > hash routes > returns an explicit not-found route for invalid input #/bots/%E0%A4%A 0ms
+ ✓ tests/routes.test.ts > keeps legacy selected URLs in browse layout and ignores detail without a concrete chat 0ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > uses a literal opening preview and preserves fences, typed markers, warnings and tables in the full message 161ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > uses the same top anchor before and after expansion and restores focus when collapsing from the end 57ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > copies the exact complete public source while the opening preview remains folded 43ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > offers selectable complete source on clipboard failure, then closes it with focus and paired layout notifications 97ms
+ ✓ tests/group-creation-service.test.ts > native group creation > reads exact owner capabilities and never guesses a seatable roster from all BOTs 5ms
+ ✓ tests/group-creation-service.test.ts > native group creation > reports unsupported, stopped driver, and fewer than two seats without trying create 1ms
+ ✓ tests/group-creation-service.test.ts > native group creation > creates exactly one native owner-scoped room and projects the real receipt 7ms
+ ✓ tests/group-creation-service.test.ts > native group creation > deduplicates in-flight calls and retries an uncertain outcome with the identical room and roster 2ms
+ ✓ tests/group-creation-service.test.ts > native group creation > keeps malformed receipts and storage errors uncertain, but rejects explicit pre-write denials 2ms
+ ✓ tests/group-creation-service.test.ts > native group creation > validates member limits, duplicates, name length, and allowed seats before any write 2ms
+ ✓ tests/group-creation-service.test.ts > native group creation > assigns valid unique mention handles for profiles using reserved names 15ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > reads exact listed row + owner profile and uses its CAS fences, never session.resume 65ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > archives and unpins atomically, while restoring does not silently re-pin 25ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > returns native lineage deletion IDs and never guesses a different target 2ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > never writes after a changed revision, changed title, or mismatched profile/row read 7ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > does not modify cron history from the ordinary-session action surface 1ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > allows retrying a failed copy and notifies the timeline when recovery source disappears 61ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > keeps manual source recovery available when the browser has no clipboard API 52ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > requires a real execution generation for deletion 1ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > retains exactly the original deletion frame after an unknown receipt, even if the row is gone 1ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > stops on native busy/unknown execution rather than cancelling tasks or blind retrying delete 10ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > treats stored-history refusal session_has_children as definitely unwritten, not endless unknown replay 2ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > treats stored-history refusal session_read_only as definitely unwritten, not endless unknown replay 2ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > treats storage failures and malformed receipts as unknown and keeps exact replay identity 1ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > does not accept a delete receipt that omits the requested row 1ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > cancels during reads without sending a mutation 1ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > rejects ambiguous title input without truncating it into a different title 23ms
+ ✓ tests/session-management-service.test.ts > canonical ordinary session management > does not leak HTTP error bodies or accept a missing session as an editable row 4ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > ignores a late clipboard success after the public source changes 35ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > ignores a late clipboard failure after the public source changes 15ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > does not open a late copy recovery in another native scope with the same row ID 21ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > preserves an expanded row when older messages are prepended, but remounts at another native scope 29ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > never exposes a hidden or explicitly suppressed native payload through preview or copy 20ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > puts the verified question first and keeps large snapshot material disclosed behind a labeled material region 66ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > shows warnings even when nothing could be attached and exposes the complete source only on request 59ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > reads only the requested identity and exposes no raw namespace/config/credential payload 10ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > edits default display name without renaming its profile and preserves the entire native namespace 5ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > rebases a namespace CAS conflict only when the title is unchanged and keeps concurrent department metadata 3ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > stops after an external title edit rather than rebase-overwriting it 2ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > detects an external description edit before any save field is written 1ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > detects an external model edit before any save field is written 1ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > saves a cleared description with a narrow native patch and leaves all other fields out of the request 32ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > does not silently normalize an untouched description while saving a display name 2ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > keeps the exact provider/model pair and asks for native confirmation before any other field write 20ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > rechecks external edits between model warning and explicit confirmation 2ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > rejects an unavailable or invented model rather than pass it through to configure 2ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > locks a lost save receipt, hides raw error text, and never repeats that mutation 1ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > reports partial success without rollback or an automatic resubmit of completed fields 43ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > allows an explicit retry after a definite rejection with no preceding successful field 2ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > requires re-reading if a native success receipt does not match the actual saved field 8ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > fails closed on a missing exact profile, malformed namespace, or unavailable native CAS revision 1ms
+ ✓ tests/bot-settings-service.test.ts > BOT settings native save contract > cancels subsequent writes after navigation while an acknowledged first mutation is settling 13ms
+ ✓ tests/user-message-reading.test.tsx > long user message reading > keeps copy recovery usable in structured mode and returns focus to the complete-copy action 133ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > resolves exact native model/provider and rejects ambiguous, unavailable and partial search matches 18ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > uses the owning profile/runtime catalog, deduplicates models and marks native unavailable options 4ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > uses a canonical generation/revision-fenced model mutation, never global config.set 6ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > matches native custom-provider aliases for the current indicator without rewriting the selected wire slug 9ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > does not write without complete fences or to a different runtime identity 2ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > asks before presenting the owner confirmation token and keeps a lost confirmed reply as the same request 2ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > does not silently retry a fence refusal and reads fresh fences only after explicit retry 2ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > does not start a mutation if navigation cancels the fence read 10ms
+ ✓ tests/chat-composer-model-service.test.ts > native model selection > refuses malformed confirmation or mismatched receipts instead of claiming success 2ms
+ ✓ tests/chat-composer-model-service.test.ts > native reasoning selection > accepts official ultra and disabled aliases but refuses display/global controls 1ms
+ ✓ tests/chat-composer-model-service.test.ts > native reasoning selection > uses fenced native reasoning mutation and reports the requested effort without claiming a model wire level 2ms
+ ✓ tests/chat-composer-model-service.test.ts > native reasoning selection > retains an uncertain reasoning request for exact retry and fences owner-mismatched replies 1ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not describe a cold deep link as a confirmed empty directory or unassociated project 25ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps a listed path readable during pending 3ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps a listed path readable during error 6ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps a listed path readable during offline 2ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps a listed path readable during idle 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps a ready runtime path while independent summary metadata is still loading 1ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > distinguishes explicit null, omitted cwd, and metadata failure 3ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not infer an empty directory from runtime readiness without a reported cwd 1ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps the actual file entry when fresh metadata disagrees: /fresh 1ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps the actual file entry when fresh metadata disagrees: null 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not silently select a newly read path if the operational cwd is not available 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not turn a confirmed null into an empty-directory message when a runtime path is still active 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not imply that an available runtime path failed when only metadata refresh failed 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not mistake a stale list for a fresh conflict after summary and runtime agree 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps a known path when only project lookup fails 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > separates fixed draft directories from the ordinary send-time default policy 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not fabricate a ready file entry from a fixed draft declaration alone 1ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not turn an unresolved fixed project workspace into a default-directory draft 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not turn an unresolved fixed directory workspace into a default-directory draft 0ms
+ ✓ tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > keeps an already supplied fixed workspace path even if its metadata is still pending 0ms
+ ✓ tests/session-context-presentation.test.ts > project display and directory attribution have distinct responsibilities > retains a selected cross-owner workspace project during lookup pending 1ms
+ ✓ tests/session-context-presentation.test.ts > project display and directory attribution have distinct responsibilities > retains a selected cross-owner workspace project during lookup error 0ms
+ ✓ tests/session-context-presentation.test.ts > project display and directory attribution have distinct responsibilities > retains a selected cross-owner workspace project during lookup ready 0ms
+ ✓ tests/session-context-presentation.test.ts > project display and directory attribution have distinct responsibilities > keeps an index project and explains a different directory result without selecting it 0ms
+ ✓ tests/session-context-presentation.test.ts > project display and directory attribution have distinct responsibilities > keeps an already known lookup project through refresh failure 0ms
+ ✓ tests/session-context-presentation.test.ts > project display and directory attribution have distinct responsibilities > only describes the directory as unassociated after a successful null result 0ms
+ ✓ tests/project-draft-recipient.test.tsx > changing a project draft recipient > stages nothing before accepted navigation, then moves text only into an empty destination 59ms
+ ✓ tests/project-draft-recipient.test.tsx > changing a project draft recipient > signals an existing destination and keeps both drafts when restoring it 7ms
+ ✓ tests/project-draft-recipient.test.tsx > changing a project draft recipient > rejects a stale move after either source or destination has changed 14ms
+ ✓ tests/project-draft-recipient.test.tsx > changing a project draft recipient > cannot migrate text from a prior authenticated identity 7ms
+ ✓ tests/WorkspacePanels.test.tsx > workspace space and explicit preferences > uses measured usable space instead of viewport width and keeps the current pane when resizing 55ms
+ ✓ tests/WorkspacePanels.test.tsx > workspace space and explicit preferences > uses the caller media fallback until the container has a real measurement 22ms
+ ✓ tests/WorkspacePanels.test.tsx > workspace space and explicit preferences > collapses the tree automatically on a laptop, but honors an explicit expansion across width changes 54ms
+ ✓ tests/WorkspacePanels.test.tsx > workspace space and explicit preferences > treats opening an automatically collapsed pane as an explicit choice, even when already active 10ms
+ ✓ tests/WorkspacePanels.test.tsx > workspace space and explicit preferences > keeps untouched defaults adaptive without writing automatic choices into controlled state 16ms
+ ✓ tests/WorkspacePanels.test.tsx > workspace space and explicit preferences > releases measurement and media listeners when leaving the workspace 6ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > uses the target runtime/profile, matches its raw native path and appends without changing existing text 6ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > lets a same-owner new draft prepare its first-turn syntax without a runtime request or creating anything 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not turn a pending slash action into file-reference arguments: /model large 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not turn a pending slash action into file-reference arguments:   /stop 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not turn a pending slash action into file-reference arguments: /skill review this 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > keeps an unverified new draft unchanged: cwd 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > keeps an unverified new draft unchanged: draft-owner 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not treat an existing session that is still resuming as a new draft 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not reference an unsaved or incomplete document: dirty 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not reference an unsaved or incomplete document: binary 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > does not reference an unsaved or incomplete document: truncated 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > refuses files outside the exact cwd boundary before discovery: /workspace/file.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > refuses files outside the exact cwd boundary before discovery: /other/file.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > refuses files outside the exact cwd boundary before discovery: /work 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > rejects ambiguous path syntax: relative.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > rejects ambiguous path syntax: /work/../secret.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > rejects ambiguous path syntax: /work/link/./name.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > rejects ambiguous path syntax: /work/new
+line.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > rejects ambiguous path syntax: //host/share/file.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > rejects ambiguous path syntax: /work/three`"'quotes.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > quotes special filenames so native parsing preserves the actual file: /work/name:12 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > quotes special filenames so native parsing preserves the actual file: /work/name. 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > quotes special filenames so native parsing preserves the actual file: /work/name, 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > quotes special filenames so native parsing preserves the actual file: /work/中文.md 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > selects a native quote delimiter without backslash escaping the path 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > requires an exact native file candidate, not a display or prefix match 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > requires an exact native file candidate, not a display or prefix match 26ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > requires an exact native file candidate, not a display or prefix match 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > requires an exact native file candidate, not a display or prefix match 0ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > requires an exact native file candidate, not a display or prefix match 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > reports discovery failure without exposing transport error details 1ms
+ ✓ tests/file-reference.test.ts > native file references from an opened file > returns the captured identity so the host can discard a late result after changing file or chat 1ms
+ ✓ tests/board-project-context.test.ts > native project/board display context > recovers a one-way native project binding when board metadata has no reverse project fields 3ms
+ ✓ tests/board-project-context.test.ts > native project/board display context > matches exact native slug, never a similar slug, display name or folder path 1ms
+ ✓ tests/board-project-context.test.ts > native project/board display context > does not select the first owner when multiple profile stores reference the same board 2ms
+ ✓ tests/board-project-context.test.ts > native project/board display context > does not turn duplicate rows of the same profile/project identity into multiple associations 6ms
+ ✓ tests/board-project-context.test.ts > native project/board display context > retains explicit board metadata ahead of a conflicting reverse reference 7ms
+ ✓ tests/board-project-context.test.ts > native project/board display context > resolves a missing native project name by exact project ID without conflating duplicate IDs under distinct owners 1ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > reads chronological pages with compacted history and explicit owner, never resumes or writes 23ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > supports a complete legacy response without treating a preview as a page 2ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > rejects wrong-owner or misrouted pages instead of displaying mixed history 3ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > rejects wrong-owner or misrouted pages instead of displaying mixed history 2ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > rejects wrong-owner or misrouted pages instead of displaying mixed history 1ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > reads script output using the verified native job home and exposes a full native download when truncated 5ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > does not guess an output filename for ledger-only entries or fetch a synthetic session 1ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > fails closed for a different job or owner and never substitutes default home 7ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > uses public display content and native text blocks without recovering hidden scaffolding 2ms
+ ✓ tests/cron-run-records.test.ts > native read-only cron records > parses native sidecar JSON but never recovers analysis or unprojected commentary as public text 1ms
+ ✓ tests/chat-history-pages.test.ts > native latest-first transcript pages > attaches without full history and requests only 50 latest raw rows in native chronological order 128ms
+ ✓ tests/chat-history-pages.test.ts > native latest-first transcript pages > uses raw rows for older offsets, rejects mismatched owners and never falls back to an unbounded RPC 23ms
+ ✓ tests/chat-history-pages.test.ts > native latest-first transcript pages > restores a persisted skill invocation without displaying its expanded agent-facing body 6ms
+ ✓ tests/chat-history-pages.test.ts > native latest-first transcript pages > carries a validated native material manifest through the latest REST page without changing row identity or pagination 12ms
+ ✓ tests/chat-message-projection.test.ts > native public transcript projection > keeps only public display text and final sidecars, never hidden or provider analysis 5ms
+ ✓ tests/chat-message-projection.test.ts > native public transcript projection > pairs complete tool results with calls even when a page starts with an orphan result 2ms
+ ✓ tests/chat-message-projection.test.ts > native public transcript projection > extracts readable reasoning details without signatures, encrypted values or carrier answer text 0ms
+ ✓ tests/chat-message-projection.test.ts > native public transcript projection > uses the official shared skill projection for persisted user scaffolds, preserving canonical display boundaries 2ms
+ ✓ tests/chat-message-projection.test.ts > native public transcript projection > projects only the versioned, in-bounds native material manifest and never parses handwritten markers 1ms
+ ✓ tests/chat-message-projection.test.ts > native public transcript projection > drops unknown, malformed, out-of-bounds, or attached-without-span metadata instead of degrading to string guesses 1ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > uses explicit profile for list/create/toggle/test/remove and escapes names 21ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > hides backend rejected input for credential-bearing requests 2ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > rereads current config, preserves other servers and hidden credentials, and scopes the replacement 8ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > refuses to overwrite a changed or deleted target 11ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > refuses an absent saved entry instead of constructing a new one 2ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > compares object key order independently and preserves string distinctions 0ms
+ ✓ tests/connections-mcp-service.test.ts > native MCP adapter > parses env without splitting equals in values and rejects malformed keys without exposing values 4ms
+ ✓ tests/conversation-draft-deletion.test.tsx > deleted session draft retirement > clears only the deleted profile sessions, preserving other profiles, groups and new-chat drafts 53ms
+ ✓ tests/conversation-draft-deletion.test.tsx > deleted session draft retirement > does not transfer a pending first-message draft into a deleted session or erase its source draft 6ms
+ ✓ tests/conversation-draft-deletion.test.tsx > deleted session draft retirement > does not invalidate another profile submission callback and resets deletion markers for a new login 13ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > names the owner for every read, mutation and history request and escapes opaque job IDs 25ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > does not downgrade authentication errors or manufacture an empty list 3ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > preserves a native validation error for non-secret task fields 3ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > refuses an empty profile instead of falling back to default 2ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > reports malformed JSON and network failures without claiming success 2ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > distinguishes persisted scheduler failure from a rejected create 1ms
+ ✓ tests/bot-automation-service.test.ts > native profile cron protocol > marks a lost create response as unknown rather than inviting an automatic retry 1ms
+ ✓ tests/project-members.test.ts > project member extension > survives reload and keeps owners with equal project IDs separate 6ms
+ ✓ tests/project-members.test.ts > project member extension > ignores corrupt records without breaking native project loading 3ms
+ ✓ tests/project-members.test.ts > project member extension > never reports a failed persistence write as successful 5ms
+ ✓ tests/project-members.test.ts > project member extension > does not retain deleted external state or return mutable internal objects 1ms
+
+ Test Files  86 passed (86)
+      Tests  1147 passed (1147)
+   Start at  12:51:23
+   Duration  53.10s (tests 47%, environment 34%, import 17%, transform 2%)
+
+    Isolate  86 workers spawned · ~1.64s startup each (spawn + environment, per file)
+             at least ~18.53s faster with isolate: false — reuses workers across files instead of one per file
+

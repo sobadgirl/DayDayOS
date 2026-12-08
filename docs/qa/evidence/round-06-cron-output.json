@@ -1,0 +1,13 @@
+{
+  "url": "http://127.0.0.1:5180/#/bots/diet-supervisor?tab=automation",
+  "heading": "脚本运行结果 · 只读",
+  "outputCharacters": 3100,
+  "outputPath": "/Users/bin.chen/.hermes/profiles/diet-supervisor/cron/output/55690af8c468/2026-11-16_10-32-34.md",
+  "errors": [],
+  "composerCount": 0,
+  "reads": [
+    "http://127.0.0.1:5180/api/cron/jobs/55690af8c468?profile=diet-supervisor",
+    "http://127.0.0.1:5180/api/cron/jobs/55690af8c468?profile=diet-supervisor",
+    "http://127.0.0.1:5180/api/fs/read-text?path=%2FUsers%2Fbin.chen%2F.hermes%2Fprofiles%2Fdiet-supervisor%2Fcron%2Foutput%2F55690af8c468%2F2026-11-16_10-32-34.md&profile=diet-supervisor"
+  ]
+}

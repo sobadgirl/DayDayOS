@@ -1,0 +1,11 @@
+{
+  "expanded": "expanded",
+  "focused": "收起完整消息",
+  "draft": "继续讨论草稿：先核对当时的材料，再比较修改。",
+  "scroll": {
+    "top": 106,
+    "height": 385,
+    "all": 1723
+  },
+  "containsHistoricalInitial": true
+}

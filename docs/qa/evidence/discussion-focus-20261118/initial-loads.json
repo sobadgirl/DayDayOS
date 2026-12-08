@@ -1,0 +1,385 @@
+{
+  "initial390": {
+    "label": "fresh-load-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 275.796875,
+        "width": 390,
+        "height": 423.609375
+      },
+      "top": 249.5,
+      "all": 673,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 24.875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 84.96875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 143.0625
+        },
+        {
+          "tag": "DIV",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md`\n\n--- Attached Context ---\n\n📄 @file:`/private/tmp/herme",
+          "offset": 192.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "CONTINUE_WORK_20261118",
+          "offset": 362.625
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "false"
+    ],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 148,
+        "width": 390,
+        "height": 127.796875
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa · 正在读取项目…",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 185.796875,
+            "width": 74.9375,
+            "height": 40
+          }
+        },
+        {
+          "text": "新建会话",
+          "label": "新建会话",
+          "disabled": false,
+          "rect": {
+            "x": 204,
+            "y": 189.796875,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 290,
+            "y": 185.796875,
+            "width": 88,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa · 正在读取项目…",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 229.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 234.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮体验验收Hermes Lite 验收专用 2"
+    }
+  },
+  "initial1280": {
+    "label": "fresh-load-1280",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 1036.8046875,
+          "height": 755
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 826.8046875,
+          "height": 755
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 1070,
+          "y": 45,
+          "width": 210,
+          "height": 755
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 243.1953125,
+        "y": 133,
+        "width": 825.8046875,
+        "height": 514.40625
+      },
+      "top": 150.5,
+      "all": 665,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+          "offset": -22.5
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 59.6875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 119.78125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 179.875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 237.96875
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "false"
+    ],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 243.1953125,
+        "y": 45,
+        "width": 825.8046875,
+        "height": 88
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa · 正在读取项目…",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 259.1953125,
+            "y": 97.5,
+            "width": 74.9375,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建会话",
+          "label": "新建会话",
+          "disabled": false,
+          "rect": {
+            "x": 877,
+            "y": 57,
+            "width": 82,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 965,
+            "y": 57,
+            "width": 88,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa · 正在读取项目…",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 624.4140625,
+            "y": 95,
+            "width": 361.5859375,
+            "height": 30
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 993,
+            "y": 95,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话归属待确认Hermes Lite 第8轮界面验收连接“ping”后的寒暄与在线确认"
+    }
+  },
+  "scope": "Fresh reload at each measured viewport, independent of in-place resize"
+}

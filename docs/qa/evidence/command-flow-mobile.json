@@ -1,0 +1,19 @@
+{
+  "model": {
+    "width": 390,
+    "viewport": 390,
+    "dialogs": 0,
+    "notice": "",
+    "menuTitle": "选择模型",
+    "options": 2
+  },
+  "reasoning": {
+    "width": 390,
+    "viewport": 390,
+    "dialogs": 0,
+    "menuTop": 366.40625,
+    "menuTitle": "选择思考强度",
+    "options": 8,
+    "errors": []
+  }
+}

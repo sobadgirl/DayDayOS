@@ -1,0 +1,43 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/workspace-continuity.test.tsx tests/WorkspacePanels.test.tsx tests/ConversationWorkspace.test.tsx tests/page-layout.test.tsx tests/file-workspace.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/workspace-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 111ms
+ ❯ tests/ConversationWorkspace.test.tsx (3 tests | 1 failed) 451ms
+   ❯ conversation materials on laptop space (3)
+     ✓ shows the directory until a file is open, then gives that space to the document by default 239ms
+     ✓ honors an explicit directory expansion across screen changes and reopening a file 141ms
+     × switches by actual available width without unmounting either the edited document or conversation draft 69ms
+ ✓ tests/page-layout.test.tsx (6 tests) 442ms
+ ✓ tests/workspace-continuity.test.tsx (15 tests) 704ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1082ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 389ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/ConversationWorkspace.test.tsx > conversation materials on laptop space > switches by actual available width without unmounting either the edited document or conversation draft
+AssertionError: expected 'false' to be 'true' // Object.is equality
+
+Expected: "true"
+Received: "false"
+
+ ❯ tests/ConversationWorkspace.test.tsx:80:52
+     78|     const workspace = subject.container.querySelector('.conversation-w…
+     79|     resize(workspace, 780)
+     80|     expect(workspace.getAttribute('data-compact')).toBe('true')
+       |                                                    ^
+     81|     expect(screen.getByRole('textbox', { name: '编辑文件 /work/a.md' })).t…
+     82|     expect(screen.queryByRole('textbox', { name: '聊天草稿' })).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 56 passed (57)
+   Start at  02:03:14
+   Duration  3.30s (environment 44%, import 26%, tests 23%, transform 7%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/workspace-targeted.json

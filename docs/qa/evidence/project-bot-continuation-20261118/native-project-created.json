@@ -1,0 +1,25 @@
+{
+  "profile": "default",
+  "project": {
+    "id": "p_bbc65722",
+    "slug": "hermes-lite-project-bot-20261118",
+    "name": "Hermes Lite 跨BOT验收 20261118",
+    "description": null,
+    "icon": null,
+    "color": null,
+    "board_slug": null,
+    "primary_path": "/private/tmp/hermes-lite-round08-qa",
+    "archived": false,
+    "created_at": 1794992727,
+    "folders": [
+      {
+        "path": "/private/tmp/hermes-lite-round08-qa",
+        "label": null,
+        "is_primary": true,
+        "added_at": 1794992727
+      }
+    ]
+  },
+  "active_id": "p_ef62a678",
+  "at": "2026-11-18T09:05:50.746787+00:00"
+}

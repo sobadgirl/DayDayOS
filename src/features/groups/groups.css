@@ -1,0 +1,23 @@
+.group-create-panel { flex: 1; min-width: 0; min-height: 0; padding: 28px clamp(16px, 4vw, 42px); overflow: auto; background: var(--panel); }
+.group-create-panel > header { display: flex; align-items: flex-start; gap: 12px; max-width: 600px; margin: 0 auto 22px; color: var(--accent); }
+.group-create-panel h2 { margin: 0 0 8px; font-size: 20px; color: var(--ink); }
+.group-create-panel p { margin: 8px 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.group-create-panel header p, .group-create-note { color: var(--mute); }
+.group-create-panel form { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 600px; margin: auto; }
+.group-create-panel form > label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600; }
+.group-create-panel input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); font: inherit; }
+.group-create-panel fieldset { min-width: 0; padding: 14px; border: 1px solid var(--hover); border-radius: 10px; }
+.group-create-panel legend { padding: 0 6px; color: var(--ink-2); font-size: 13px; }
+.group-create-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; max-height: 280px; overflow: auto; }
+.group-create-members label { display: flex; gap: 10px; align-items: center; min-width: 0; padding: 9px; border-radius: 7px; background: var(--raise); cursor: pointer; }
+.group-create-members label span { display: grid; min-width: 0; gap: 3px; }
+.group-create-members strong { font-size: 14px; overflow-wrap: anywhere; }
+.group-create-members small { color: var(--mute); overflow-wrap: anywhere; }
+.group-create-members input { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--accent); }
+.group-create-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
+.group-create-panel button:not([role="combobox"]) { padding: 9px 13px; border: 1px solid var(--line-2); border-radius: 8px; color: var(--ink-2); background: var(--panel); font: inherit; font-size: 14px; }
+.group-create-actions button[type="submit"] { border-color: var(--accent); color: var(--panel); background: var(--accent); }
+.group-create-panel button:disabled { cursor: not-allowed; opacity: .5; }
+.group-create-panel [role="alert"] { padding: 10px 12px; border-radius: 8px; color: var(--bad); background: var(--bad-soft); }
+.group-create-panel :is(button, input[type="checkbox"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .group-create-panel { padding: 18px 14px; } .group-create-actions button { min-height: 44px; flex: 1; } }

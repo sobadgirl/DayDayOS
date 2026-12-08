@@ -1,0 +1,67 @@
+{
+  "captured_at": "2026-11-17T03:07:00.495058+00:00",
+  "source_manifest": "round-08-source-manifest.json",
+  "source_digest": "6608f814fa8d5d39597ef61b02d40900f96924e5be011f4aeae38405d32070a6",
+  "source_file_count": 147,
+  "tests": {
+    "file_count": 53,
+    "assertion_count": 571,
+    "all_files_passed": true,
+    "all_assertions_passed": true,
+    "start_time_utc": "2026-11-17T03:02:06.325000+00:00",
+    "source_files_modified_after_test_start": [],
+    "evidence_sha256": "7770b2a31548f6646483100833bf82e92dd7f95dfb81e387b15e7c2396ac5164"
+  },
+  "build": {
+    "log": "round-08/build.log",
+    "log_sha256": "9d1fce72fa14d676b6a5657094af6580eaf06115ebcede53272a19977d4d6587",
+    "log_contains_success": true,
+    "referenced_assets": [
+      "assets/index-D-O_wsJL.js",
+      "assets/index-DMwurXHT.css"
+    ],
+    "source_files_modified_after_dist_entry": [],
+    "artifacts": {
+      "assets/index-D-O_wsJL.js": {
+        "dist_sha256": "6c9832577c069e458f7eb8b0681f567c1e72e2767c8743fed9b7ca9aeb4638fe",
+        "preview_sha256": "6c9832577c069e458f7eb8b0681f567c1e72e2767c8743fed9b7ca9aeb4638fe",
+        "matches": true
+      },
+      "assets/index-DMwurXHT.css": {
+        "dist_sha256": "1e99424074bae6e31609f9910c1a1753567af5ba8f305ab48ff095eb1c156c6a",
+        "preview_sha256": "1e99424074bae6e31609f9910c1a1753567af5ba8f305ab48ff095eb1c156c6a",
+        "matches": true
+      },
+      "index.html": {
+        "dist_sha256": "02a7eca88e53479d707e9d64e5c813e60bde624dbc0eac1fc59bfa3a8ab505d6",
+        "preview_sha256": "02a7eca88e53479d707e9d64e5c813e60bde624dbc0eac1fc59bfa3a8ab505d6",
+        "matches": true
+      }
+    }
+  },
+  "preview": {
+    "path": "/private/tmp/hermes-lite-qa-build-task2",
+    "all_current_dist_files_match": true,
+    "entry_references_only_current_dist_assets": true,
+    "extra_unreferenced_files": [
+      "assets/index-6HTVpuiz.css",
+      "assets/index-B8xMfZ1L.js",
+      "assets/index-B_G3KXVd.js",
+      "assets/index-BnxH-bLd.js",
+      "assets/index-C0kXEPyb.css",
+      "assets/index-C6I-6kJF.css",
+      "assets/index-CAgXMPqU.css",
+      "assets/index-CXYxO-lF.js",
+      "assets/index-D1W60tMe.css",
+      "assets/index-DCGA15RC.js",
+      "assets/index-DEvlsHAH.css",
+      "assets/index-DqHpoAKE.js",
+      "assets/index-GhdQVyBt.js"
+    ]
+  },
+  "limitations": [
+    "Source manifest captured after the run; modification times and the agreed source freeze align with test/build chronology, not a pre-run cryptographic snapshot.",
+    "Preview directory contains earlier unreferenced assets; the current entry and every current dist artifact are compared byte-for-byte.",
+    "Local linked Hermes shared source is represented in the produced bundle; its full external checkout is not part of this application source manifest."
+  ]
+}

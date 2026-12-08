@@ -1,0 +1,47 @@
+{
+  "dialog": "_r_a_",
+  "buttons": [
+    {
+      "text": "关闭",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6.1-solChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6.1-sol-900kChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6.1-terraChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6-solChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6-sol-900kChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6-lunaChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-6-luna-900kChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-5.6-solChatGPT or Codex Subscription",
+      "disabled": false
+    },
+    {
+      "text": "gpt-5.6-sol-900kChatGPT or Codex Subscription",
+      "disabled": false
+    }
+  ],
+  "errors": [],
+  "count": 188
+}

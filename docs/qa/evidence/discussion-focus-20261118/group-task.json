@@ -1,0 +1,332 @@
+{
+  "wide": {
+    "label": "group-1280",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/groups/default/acbe3c6f-2324-426b-a31f-6b68b4fd0fc5?layout=detail",
+    "overflow": false,
+    "workspaces": [],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 331.6015625,
+        "y": 124.796875,
+        "width": 860,
+        "height": 575.65625
+      },
+      "top": 0,
+      "all": 576,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@default 这是 Hermes Lite 第8轮群聊验收。请勿使用工具、读写文件或发送外部消息，仅回复：R8 原生群聊连接成功。",
+          "offset": 147
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 原生群聊连接成功。",
+          "offset": 249.1875
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": null,
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送群聊消息",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 331.6015625,
+        "y": 45,
+        "width": 860,
+        "height": 79.796875
+      },
+      "title": "Hermes Lite 第8轮体验验收",
+      "identity": "2 个 BOT所属 BOT：陈斌.mini",
+      "summary": "成员与归属",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "群聊详情成员与归属",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 1042.6015625,
+            "y": 86.796875,
+            "width": 133,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": "群聊归属核对后继续讨论，不发送。",
+      "focus": "发送群聊消息"
+    }
+  },
+  "narrow": {
+    "label": "group-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/groups/default/acbe3c6f-2324-426b-a31f-6b68b4fd0fc5?layout=detail",
+    "overflow": false,
+    "workspaces": [],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 197.296875,
+        "width": 390,
+        "height": 555.15625
+      },
+      "top": 0,
+      "all": 555,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@default 这是 Hermes Lite 第8轮群聊验收。请勿使用工具、读写文件或发送外部消息，仅回复：R8 原生群聊连接成功。",
+          "offset": 129
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 原生群聊连接成功。",
+          "offset": 253.28125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": null,
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送群聊消息",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 93,
+        "width": 390,
+        "height": 104.296875
+      },
+      "title": "Hermes Lite 第8轮体验验收",
+      "identity": "2 个 BOT所属 BOT：陈斌.mini",
+      "summary": "成员与归属",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "群聊详情成员与归属",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 151.296875,
+            "width": 366,
+            "height": 40
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": "群聊归属核对后继续讨论，不发送。",
+      "focus": "发送群聊消息"
+    }
+  },
+  "details": {
+    "label": "group-details-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/groups/default/acbe3c6f-2324-426b-a31f-6b68b4fd0fc5?layout=detail",
+    "overflow": false,
+    "workspaces": [],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 369.484375,
+        "width": 390,
+        "height": 382.96875
+      },
+      "top": 0,
+      "all": 383,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@default 这是 Hermes Lite 第8轮群聊验收。请勿使用工具、读写文件或发送外部消息，仅回复：R8 原生群聊连接成功。",
+          "offset": 129
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 原生群聊连接成功。",
+          "offset": 253.28125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": null,
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 93,
+        "width": 390,
+        "height": 104.296875
+      },
+      "title": "Hermes Lite 第8轮体验验收",
+      "identity": "2 个 BOT所属 BOT：陈斌.mini",
+      "summary": "成员与归属",
+      "expanded": "true",
+      "controls": [
+        {
+          "text": "群聊详情成员与归属",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 151.296875,
+            "width": 366,
+            "height": 40
+          }
+        }
+      ],
+      "details": {
+        "visible": true,
+        "rect": {
+          "x": 0,
+          "y": 197.296875,
+          "width": 390,
+          "height": 172.1875
+        },
+        "text": "所属 BOT陈斌.mini · default成员陈斌.mini · default贴身助理 · assistant最近更新2026/11/16 21:54:59收起详情"
+      },
+      "notices": [],
+      "draft": "群聊归属核对后继续讨论，不发送。",
+      "focus": "群聊详情成员与归属"
+    }
+  },
+  "continued": {
+    "label": "group-continued",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/groups/default/acbe3c6f-2324-426b-a31f-6b68b4fd0fc5?layout=detail",
+    "overflow": false,
+    "workspaces": [],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 197.296875,
+        "width": 390,
+        "height": 555.15625
+      },
+      "top": 0,
+      "all": 555,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@default 这是 Hermes Lite 第8轮群聊验收。请勿使用工具、读写文件或发送外部消息，仅回复：R8 原生群聊连接成功。",
+          "offset": 129
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 原生群聊连接成功。",
+          "offset": 253.28125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": null,
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送群聊消息",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 93,
+        "width": 390,
+        "height": 104.296875
+      },
+      "title": "Hermes Lite 第8轮体验验收",
+      "identity": "2 个 BOT所属 BOT：陈斌.mini",
+      "summary": "成员与归属",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "群聊详情成员与归属",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 151.296875,
+            "width": 366,
+            "height": 40
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": "群聊归属核对后继续讨论，不发送。继续。",
+      "focus": "发送群聊消息"
+    }
+  },
+  "cleared": true,
+  "sent": false
+}

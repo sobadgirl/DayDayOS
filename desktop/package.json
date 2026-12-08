@@ -1,0 +1,54 @@
+{
+  "name": "daydayos-desktop",
+  "productName": "DayDayOS",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Electron shell for the DayDayOS web client",
+  "author": "DayDayOS",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "pack": "electron-builder --dir --publish never"
+  },
+  "build": {
+    "appId": "local.daydayos",
+    "productName": "DayDayOS",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.mjs",
+      "server.mjs",
+      "hermes.mjs",
+      "preload.cjs",
+      "connect.html",
+      "connect.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "web"
+      }
+    ],
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": "dir"
+    },
+    "linux": {
+      "target": "dir",
+      "executableName": "hermes-lite"
+    }
+  },
+  "dependencies": {
+    "http-proxy-3": "2.0.2",
+    "sirv": "3.0.2"
+  },
+  "devDependencies": {
+    "electron": "44.9.3",
+    "electron-builder": "27.0.0-alpha.6"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "before": "#/sessions?q=%E7%AC%AC8%E8%BD%AE",
+  "detail": {
+    "url": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail",
+    "detail": true,
+    "hasList": false
+  },
+  "after": {
+    "url": "#/sessions?q=%E7%AC%AC8%E8%BD%AE",
+    "search": "第8轮"
+  },
+  "group": {
+    "url": "#/groups/default/acbe3c6f-2324-426b-a31f-6b68b4fd0fc5?layout=detail",
+    "detail": true,
+    "hasList": false
+  },
+  "searchCleaned": true
+}

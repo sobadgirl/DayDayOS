@@ -1,0 +1,10 @@
+{
+  "binary": {
+    "text": "/private/tmp/hermes-lite-qa-20261116-task2/binary.bin\n文件内容\n这是二进制文件，不能直接编辑为文本。",
+    "editable": false
+  },
+  "large": {
+    "notice": "/private/tmp/hermes-lite-qa-20261116-task2/large.txt\n文件内容\n\n预览已截断，不能直接编辑。请用支持完整文件的编辑器打开。\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "editable": false
+  }
+}

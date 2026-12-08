@@ -1,0 +1,226 @@
+# 客户验收场景矩阵与基线快照
+
+**当前界面增量：2026-11-21 BOT文档分栏、唯一共享文件工作区、技能文件工作区与项目文件/文件夹混排。** BOT文档新增B11 / R-BOT-10，技能对应B09 / R-BOT-08，侧栏沿用N04 / R-NAV-03，项目目录沿用F09 / R-FILE-06。按用户要求，测试源码已同步但最终统一测试尚未执行，旧测试数字及结果不继承。
+
+**上一交付增量：可信发送时材料、原问题与回复分层。** S14 / R-SES-08的CW-01B限定结论保留，见[对应报告](material-provenance-20261118.md)。
+
+## 2026-11-21 BOT文档、共享文件工作区、技能与项目文件混排
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 当前口径 |
+| --- | --- | --- |
+| F09 / R-FILE-06 | 普通项目当前层文件和文件夹同列表；默认名称自然排序，同名文件在前、路径兜底；切按类型后同类型内按名称；搜索与排序不改变路径/owner；当前层无结果可清筛选；1280×800与窄屏控件换行且可达 | 代码与文档已写到[本轮记录](quick-access-and-project-files-20261121.md)，统一AUTO/BROWSER待后续执行；不把组件存在或临时页面观察写成通过 |
+| B09 / R-BOT-08 | 默认卡片网格→分类筛选/启停/保护→“查看详情”进入竖排清单与详情→README存在时默认概述、否则只显示Skill/文件→概述与Skill均无文件树/编辑器→切到文件Tab才显示真实目录→点击文件才读取正文；`SKILL.md`走skills content，普通文件走profile filesystem且写前重读；技能、BOT文档、项目、会话、沉浸和全局文件均由唯一`FileWorkspacePanel`高层组合承载，业务页不直接装配`FileTree`/`FileEditor`；切回文档/技能/tab、外部链接技能、窄屏目录/文件面板与取消切稿 | [技能文件工作区记录](skill-file-workspace-20261121.md)与[BOT文档栏目](bot-document-tabs-20261121.md)；测试源码已同步，统一测试未执行 |
+| B10 / R-BOT-09 | 点击BOT卡片→打开浅色模态名片且地址仍在目录→名片显示身份/职责/真实模型/技能/会话/BOT ID→保留“开始聊天”和唯一“查看详情”→Escape/遮罩/关闭及焦点回卡片→详情默认SOUL→Tab按SOUL/记忆/日记/文件/工作空间/技能/项目/设置/任务/连接切换→“全部 BOT”节点和坐标不随Tab或滚动变化→无概述路由、长页滚动或吸顶→1280/1024/390可读可达 | [BOT名片与工作台记录](bot-preview-dialog-20261121.md)记录最终结构与待测边界；按用户要求最终统一AUTO/TYPE/BUILD/BROWSER尚未执行 |
+| B11 / R-BOT-10 | 新BOT地址/刷新默认SOUL；SOUL单文件自动选中并区分`exists:false`；记忆包含`MEMORY.md`、`USER.md`与最多三层profile-local Markdown，按MEMORY→USER→相对路径排序并选择首个；日记只收`journal/`直接层合法日期文件且最新优先；其它root Markdown归文件；隐藏/锁/备份/非Markdown排除，原生列表明确标记的符号链接也排除，响应未提供链接标记时不承诺通用识别；同名nested文件身份稳定；切文件/栏目/身份时不串稿并执行dirty保护 | API、资料管理与App测试源码已同步但未运行；见[BOT文档栏目](bot-document-tabs-20261121.md)。统一AUTO/TYPE/BUILD/LIVE/BROWSER/AT待后续执行 |
+
+## 项目跨BOT讨论追加场景
+
+| 场景 / 需求 | 必须验证的动作与结果 | 状态与范围 |
+| --- | --- | --- |
+| J07 / R-PRJ-04 | 项目新草稿选BOT/root不变；空目标迁稿、有目标稿恢复/取消、dirty不动两稿；真实首发profile/cwd/消息回读；换聊离开清内存后从原项目查询发现同stored ID；多根/分页/pin含归档回填/同ID跨profile/部分失败/路径边界/纯根不可查；普通沉浸及小屏可达 | [J07.1–6](../../proposals/project-bot-continuation.md)及[本轮报告](project-bot-continuation-20261118.md)，AUTO及一次原生首发/刷新主动再发现、指定焦点与1280/1024×640/390限定通过；多页/复杂失败主要AUTO，DF-06 Escape开放，不将目录命中称原生绑定或用linked selected项证明可发现性 |
+
+## 可信上下文与讨论层级追加场景
+
+| 场景 / 需求 | 必须验证的动作与结果 | 状态与范围 |
+| --- | --- | --- |
+| X09 / R-UX-06 | 冷深链未知/失败/明确null/缺字段；已有路径与项目刷新保值；来源冲突不改actual cwd/root；普通新草稿默认与固定工作区分别处理、legacy文件深链待owner目录/项目无根不假称默认、跨owner已知容器；身份/abort/迟到终态与请求预算；指定触控动作及管理取消焦点后续稿 | [X09.1–6](../../proposals/session-context-confidence.md)与[本轮报告](session-context-confidence-20261118.md)，冷开、受控只读GET阻断恢复、跨owner核对、指定40px与管理取消DOM回焦已验；null/缺字段/迟到等主要AUTO。传输故障非后端业务错误，DF-04/05和完整AT保留 |
+| X08 / R-UX-05 | 从最近回单聊读请求/回复线索并续写；一次展开核对完整cwd/项目/真实时间计数后回原处；管理/unknown常驻、标题生成busy/error收起后可恢复；项目chooser/新建原位、群owner/成员真实；键盘开合焦点可见，长标题路径不挤出正文 | [X08.1–6](../../proposals/discussion-focus.md)及[本轮结果](discussion-focus-20261118.md)，已加载后单聊/群聊/跨owner项目和文件核对续写、全量及局部键盘限定通过；异步失败/unknown限AUTO，当轮管理取消focus BODY与DF-01/02保留原事实，后由X09限定处理；当轮CW-01B仍开放，后由S14限定关闭。净高只是辅助指标 |
+
+## 跨尺寸任务连续性追加场景
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 当前口径 |
+| --- | --- | --- |
+| X07 / R-UX-04 | 最后明确点击/键盘/滚轮所在面板宽窄双向保留；文件→聊天、聊天→文件两条旅程；主动导航优先于来源捕获和旧候选；hover/程序focus/scroll/轮询/新字不抢；手动收放、关闭/不可用面板、无历史初载合法；跨身份隔离、dirty取消不改路由/草稿；同材料/消息附近继续，不一律滚最新 | [X07.1–7与阻断标准](task-continuity-20261118.md)，最终AUTO与代表LIVE读取/BROWSER、局部AT限定通过；MR-02重叠滚轮原失败保留，本轮compact窗口原重叠复验见[当前报告](discussion-focus-20261118.md)。目标尺寸初载与中途resize分别记录，不能以主动切回图证明自动连续 |
+
+## 回到讨论追加场景
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 证据入口 / 当前口径 |
+| --- | --- | --- |
+| S13 / R-SES-07 | 短消息直接阅读；长消息开头明确未完整、展开核验、复制完整公开文本、从末尾收起回原消息并找回复、保原稿继续；问题在材料末尾/手写标记/警告/代码表格完整保留；复制失败有可选源文；hidden/空display_content不泄漏；跨profile同row ID、分页/刷新/更新不串展开反馈；小屏键盘锚点与焦点可用 | [七个子场景及分层结果](message-reading-20261118.md)分别记录AUTO/LIVE读取/BROWSER/AT；无可信材料结构时继续作为S14回退，不以一项测试关闭整行 |
+| S14 / R-SES-08 | 发送时材料有可信原生结构：刷新后原问题、材料摘要、警告、逐项状态和回复分层；展开查看发送时正文；损坏/旧结构回退全文；错误回复时持久化来源仍可恢复；1280/1024短窗口与Enter开合焦点可达 | [本轮分层结果](material-provenance-20261118.md)：CONTRACT/AUTO、真实用户行持久化/刷新、错误终态与限定BROWSER/AT通过；成功模型回答CW-01C开放，完整AT/真人效果未验 |
+| S15 / R-SES-09（FEATURE:CHAT-23） | 打开已有会话看到输入框下方上下文占比；展开显示原生分类、剩余空间与总量；明细读取失败或无常驻agent时保留总量；回复中不读估算；切换会话不串数字。 | AUTO 见 `tests/context-usage.test.tsx`；BROWSER/LIVE 未执行 |
+
+## 2026-11-18 追加场景
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 证据入口 / 当前口径 |
+| --- | --- | --- |
+| N04 / R-NAV-03 | 从「快速访问」的任意单聊/群聊→独立详情，无完整列表且文件可达；组头只折叠；归档、cron、kanban、oneshot、空会话和无效身份不入列，未知归属不猜测；全部对话/主导航一次回原路由级浏览上下文；旧深链、刷新、前进后退身份一致；dirty取消不改URL/内容 | 入口、命名和既有分组逻辑已接线；2026-11-21最终统一回归待执行。导航定向3文件141/141与后续集成属于历史结果，不推定当前源码全部通过 |
+| F07 / R-FILE-04 | Markdown结构阅读→源码→编辑原文→取消/保存；两阅读态分别保位置，普通/沉浸同文件状态共享；外链显式、本地链接不跳错、图片不自动加载、HTML不执行；长代码/表格局部滚动 | `file-reading.test.tsx`、文件状态及布局；AUTO、真实保存和BROWSER分别见本轮报告 |
+| F08 / R-FILE-05 | 已有文字→当前文件加入对话→仅追加并聚焦→明确发送才读；旧runtime精确候选、新草稿同owner固定cwd；中文空格引号路径；拒dirty/二进制/截断/越界/缺cwd/命令草稿；核对中切身份/文件、草稿清理不污染；目录A/B/普通新聊草稿隔离 | `file-reference`、按钮、App接线及草稿测试；原生parser CONTRACT6/6与LIVE读取分开；新草稿实际首发单列 |
+| X06 / R-UX-03 | 1280×800、1440×900、有效1024×640；实际工作区<900切材料/对话；沉浸≤1440及有文件会话默认收目录，手动收放优先；短窗动作/长标题/代码/错误可达；隐藏不丢稿、不缩字号；键盘焦点核对 | `WorkspacePanels`、`ConversationWorkspace`、布局测试；AUTO不是浏览器证明，各尺寸/状态见本轮报告 |
+
+上述F08需串联既有F03/F04/F05/F06：专用文件真实保存回读、取消不写、冲突/失败保稿、离开返回同处。完整旅程按本轮报告逐子场景记录，不因一项通过关闭整行。
+
+后续 U9 已改为在 BOT 卡片和分组标题就地编辑。本页下方保留当时的界面、问题与证据，当前 D01–D10 对应的操作见[分组编辑验收](inline-groups.md)。
+
+2026-11-17 晚间追加的[小功能闭环复核](scenario-closure-review.md)逐项核对部门 D01–D10，并把默认目录、文件编辑、定时任务及连接等场景与实际入口、测试断言和结果对照。下方保留验收开始时的基线。
+
+更新：2026-11-17，按[需求基线](requirements.md)建立。本文保留80项场景及验收开始时的状态快照，供追踪需求和历史证据。下方场景表的“基线状态”及证据登记中的“待验/待实现”均属于建立时记录，不代表当前实现或关闭结论；原始状态不改写为统一PASS。当前结果以[交付结果](completion.md)和[需求组与最终证据对应](final-gates.md)为准，**没有全站所有状态均已真实操作的结论**。
+
+## 2026-11-17 历史最终验收摘要
+
+本次 BOT 目录/部门、创建/基本设置、会话管理和导航/连接 Tab 增量已完成代码、集成与集中界面验收。最终自动化为67个文件、797项通过，TypeScript与生产构建通过；详见[最终检查与证据](completion.md#最终检查)。
+
+- [F1](final-gates.md#f1f4最终结果)：专用BOT创建、显示名/简介保存与原生回读；部门历史实测及最终AUTO保留，本轮临时部门和归属已恢复。
+- [F2](final-gates.md#f1f4最终结果)：真实回复后完成手动改名、归档、恢复及删除，并原生回读；因此S10–S12的“待实现”仅为原始基线。
+- [F3/F4](final-gates.md#f1f4最终结果)：项目文件草稿取消离开、模块位置恢复、沉浸进出、连接Tab保稿与管理定位、测试MCP删除已取得当前证据；代表性1440/390截图通过独立审查。
+
+最终关闭继承适用的历史证据，没有重新执行全部80项场景的每个子状态。外部OAuth/托管连接、全辅助技术和其它未覆盖组合仍按[保留边界](final-gates.md#保留边界与非阻断项)记录，不能由上述摘要推定LIVE通过。
+
+## 场景执行规则（基线）
+
+- 需求建立时用户指定顺序：先完成源码、协议/单元测试与 App 集成回归，代码及集成确认后再集中做最终浏览器 UX 验收。本次已按该顺序完成；以下保留当时制定的场景和证据规则，后续增量同样应区分AUTO、LIVE和BROWSER。
+- 每行的分号分隔项是独立子场景；执行记录用 `用例ID.1/.2…` 对应，不允许完成第一项就整行PASS。
+- 适用状态覆盖：正常完成、空/无效输入、取消、明确失败、结果不明、人工重试、防连点、刷新/返回、跨profile/身份、删除/解除、窄屏与键盘。无需制造所有笛卡尔积；必须覆盖会改变身份、造成写入或丢稿的组合。
+- `PARTIAL` 表示已有源码/历史限定证据但本次仍有缺项；`NOT RUN` 表示当前场景未执行；`FAIL` 只用于已确认不满足动作；`BLOCKED` 必须写具体外部条件；`DECISION` 不是测试PASS，表示需求口径待明确。
+- AUTO引用测试文件只表示存在对应断言；执行通过须绑定日志/JSON、时间、源版本。LIVE必须原生回读；BROWSER截图只证明可见布局，不证明写入。用户口头确认独立标为USER。
+- 当前新目录与部门代码仍在集成；旧634项基线不包含这些新源。服务/组件终端回报和新18项metrics日志不能合称最终全量通过。
+
+每次执行记录：`ID/子场景、来源需求、冻结版本、时间/环境、输入对象(owner+ID)、步骤、预期、实际、AUTO/LIVE/BROWSER/AT状态、证据、缺陷、重试、清理/恢复结果`。只使用可识别QA对象，保留测试前关系/文件哈希；不保存凭据、cookie、私聊全文。
+
+## 建立时的证据登记
+
+| 证据号 | 权威范围与现有资料 | 使用限制 |
+| --- | --- | --- |
+| E-NATIVE | 本机 `/Users/bin.chen/.hermes/hermes-agent`；适配器见`src/services`及各feature service。部门`department-service.ts`、metrics`metrics-service.ts`；具体原生协议见各专题报告 | 原生源码说明协议，不证明本次操作成功；记录实际接口/owner/结果。 |
+| E-AUTO-NAV | [导航最终JSON](../evidence/navigation-restoration/vitest-final.json)、[日志](../evidence/navigation-restoration/tests-final.log)：独立解析55文件634passed、0failed、success=true | 早于本次BOT目录/部门代码；不是新增模块AUTO通过。 |
+| E-NAV | [导航恢复报告](../navigation-restoration.md)、[定向](../evidence/navigation-restoration-final-targeted.log) | 此增量明确未做浏览器，不能把深链组件测试叫真实导航。 |
+| E-R8 | [第8轮浏览器报告](../round-08/browser-verification.md)、[31条限定LIVE状态](../round-08/requirements-and-journeys.md)、[571项JSON](../evidence/round-08-vitest.json) | 独立解析53文件571passed；每项只引用报告中的真实样本，不转成所有维度通过。 |
+| E-R5 | [第5轮实际用例](../round-05/system-test-cases-and-results.md)及对应`round-05-*.json` | 登录/授权等未执行项仍未执行；部分是旧UI路径。 |
+| E-HISTORY | [消息/历史协议](../round-07/message-rendering-and-history.md)、[浏览器记录](../round-07/browser-verification.md)、`round-07-history-live.json`/`round-07-chat-disclosure.json` | 指定原生会话、公开投影与滚动样本，群日志不是session REST分页。 |
+| E-CMD | [命令报告](../command-input-flow.md)、[460项JSON](../evidence/command-flow-vitest.json)、`command-flow-model-insert.json`/`model-send.json`/`reasoning.json` | 已解析44文件460passed；真实同模型切换不等于费用确认或所有模型已验。 |
+| E-TITLE | [标题报告](../session-title.md)、[服务/UI测试日志](../evidence/session-title-tests.log) | 有用户确认，未冒称代理浏览器复测；深链未知标题保护冲突仍有边界。 |
+| E-CRON | [第6轮运行审核](../round-06/section-and-cron-review.md)、`round-05-cron-lifecycle.json`/`round-05-cron-execution.json`/`round-06-cron-transcript.json`/`round-06-cron-output-final.json` | 真实无外投脚本运行不等于模型任务、停止运行或外部投递已验证。 |
+| E-MCP | [目录审核](../mcp-catalog-review.md)、[真实增量](../mcp-catalog-verification.md)、[612项JSON](../evidence/mcp-catalog/vitest-final.json)、[67项Tab定向](../evidence/connections-catalog-tabs-targeted.log) | 已解析55文件612passed；最终Tab未LIVE；微软添加/探测后清理未确认。 |
+| E-DEPT-AUTO | `tests/bot-departments.test.ts`19、`DepartmentManager.test.tsx`8、`BotCard.test.tsx`4、既有`BotsView`1，QA终端回报32定向通过 | 截至本登记未获得这些用例的最终归档日志/冻结manifest；连续部门全流程用例仍在补，不标整模块PASS。 |
+| E-METRICS | [18项metrics定向](../evidence/bot-directory/metrics-targeted.log)、[首次失败](../evidence/bot-directory/metrics-first.log) | QA回报00:19:01通过；修复空技能名和重刷并发，仍只AUTO，不代表卡片真实数字已对账。 |
+| E-BOT-SETTINGS | [原生设置依据及限制](bot-settings-review.md)、[26项定向](../evidence/bot-directory/settings-final-preflight.log)、[typecheck](../evidence/bot-directory/settings-typecheck-final.log) | 17协议+9组件，00:51:39通过；仅AUTO，不代表App标签/真实保存/浏览器已经验收。description/model没有原生原子CAS。 |
+| E-DIR-VISUAL | [BOT修改前](../evidence/bot-directory/bots-before.png)、[首页审查](../evidence/bot-directory/home-review.png) | 产品已view_image：配置路径噪音/大卡片/管理入口缺失；都是before，不可用于新版视觉PASS。 |
+| E-FILE | `round-08/file-disk-verification.json`、`round-08/dirty-guard.json`、`round-05-file-conflict-disk.json` | 磁盘/原生回读是保存依据；未覆盖每个profile、链接和失败组合。 |
+| E-MEMBER | `round-08/project-member-roundtrip.json`、`round-08/board-final.png` | 历史添加→参与项目→移除已完成；本地member来源与原生owner分开。 |
+
+证据路径均相对 `docs/qa/evidence/`，未直接链接的文件名可在该目录找到。新增执行者应附精确文件链接及源版本，不只回报测试总数。
+
+## 登录、导航与首页
+
+| 用例/需求 | 完整场景与预期 | 权威核对 / 基线证据 | 基线状态 |
+| --- | --- | --- | --- |
+| A01 / R-AUTH-01 | 未登录深链→可用登录方式→成功回原BOT/session；错误密码保留目标/不泄密→重试；读取方式失败与没有可用方式区分 | 原生current-user/cookie/WS ticket；auth/LoginView/App.lifecycle tests，E-R8 J01未运行 | NOT RUN LIVE；AUTO历史部分 |
+| A02 / R-AUTH-01 | 外部登录开始→回跳→恢复目标；用户取消/provider错误不假成功；已登录时不重复授权 | 原生provider接口与真实重定向，不伪造OAuth完成 | BLOCKED于可用测试身份/真实流程；AUTO部分 |
+| A03 / R-AUTH-01,R-FILE-02 | 断线→重连同身份保session/dirty稿；401时保稿提示→取消编辑→再登录；403/500不当空数据 | gateway/auth原生状态；E-R8重连回归，仅局部LIVE | PARTIAL；真实故障组合未验 |
+| A04 / R-AUTH-01,R-NAV-02 | 登出取消保护无变化；确认登出→Cookie失效→刷新受保护页；失败不得假报登出；新账号不恢复旧位置/草稿/请求 | 原生logout/current-user；E-NAV身份/多订阅者隔离AUTO | NOT RUN LIVE |
+| N01 / R-NAV-01 | 各模块深链/特殊字符刷新；Back/Forward保持owner和对象；未知/已删除目标清楚说明并可返回清单 | routes/useHashRoute/App；E-NAV/E-R8限定路径 | PARTIAL |
+| N02 / R-NAV-02 | BOT市场→项目详情/文件/聊天→主导航BOT仍市场→项目仍同上下文；再点当前模块不重置；显式全部按钮回清单 | history.state只记接受的路由；query/panel replace不塞满历史；E-NAV | NOT RUN本增量LIVE |
+| N03 / R-NAV-01/02 | 文件/技能/cron/MCP/部门表单dirty→主导航/Back/刷新/全部按钮；取消后URL、表单和模块记忆都不变；确认放弃才离开 | App guard、beforeunload、各dirty callback；部门App新增组合待补 | PARTIAL；部门集成未验 |
+| H01 / R-HOME-01 | 默认BOT/换BOT；选项目或手填cwd→发送→创建真实会话→回复→刷新历史；cwd分别对账，不暗换BOT | session.create/submit与REST详情；E-R8 J03指定cwd成功 | PARTIAL；项目/跨BOT组合待验 |
+| H02 / R-HOME-01,R-SES-02 | 空内容不发；IME确认不发/Shift换行；连点只create一次；create后submit失败留在已建session重试；A请求期间编辑B不被清掉 | HomeView/App/conversation-drafts tests；真实写入只用QA会话 | PARTIAL AUTO；完整LIVE未验 |
+
+## BOT 目录、部门与资料
+
+| 用例/需求 | 完整场景与预期 | 权威核对 / 基线证据 | 基线状态 |
+| --- | --- | --- | --- |
+| B01 / R-BOT-01 | 名称/部门/角色可识别；ROLE/SOUL路径去掉但职能保留；技能数/普通会话总数/默认模型分别与原生一致 | skills原生可索引列表；sessions total不取100页长；resolved model来源不得猜；E-METRICS/E-DIR-VISUAL | PARTIAL；真实数值/after待验 |
+| B02 / R-BOT-01,R-DEPT-01 | 加载→真零、接口失败→重试、未知模型；换身份晚到不串；刷新并发有界；按名称/部门搜索保持route；清空恢复 | BotCard/BotsView/metrics tests；同名不同section ID不合并 | PARTIAL AUTO；LIVE未验 |
+| B03 / R-BOT-02 | 明确创建BOT入口→合法名称/资料→原生profile出现→资料可读→聊天→刷新；重复名/无效名/取消/失败/未知结果不得创建替代对象 | 原生profiles.create；BotsView/CreateBotDialog/App.onBotCreated已接 | PARTIAL实现；最终AUTO/LIVE待验，见I-02 |
+| B04 / R-BOT-03 | 点卡片进入资料；去聊天只筛BOT、右侧未选历史；查看owner/member项目再往返；移动部门/重试统计不误开资料 | App实际路由+原生profile；E-R5/E-NAV，BotCard独立动作AUTO | PARTIAL；新卡片整链待验 |
+| B05 / R-BOT-04 | 选BOT人格/Markdown→读→编辑→保存→原生重读；取消无写；读失败重试/外部冲突/链接目标变化/二进制截断拒写；换BOT不串稿 | bot-profile-api/`FileWorkspacePanel`；E-R5专用文件保存；原生文件hash | PARTIAL；共享重构后的完整边界未验 |
+| B06 / R-BOT-05 | 默认cwd有效修改→新会话cwd采用→已有会话仍原cwd→恢复原设置；无效路径保存失败留稿→取消；离开取消保稿 | terminal.cwd与filesystem校验；E-R5仅无效路径已验 | PARTIAL；有效修改还原LIVE缺 |
+| B07 / R-BOT-06 | 搜索技能→详情→编辑保存/取消→启停→保护/解除；原生回读；链接技能不支持保护明确失败；共享技能影响说明 | 原生skills/file接口，完整name/owner；E-R8只读84技能，E-R5编辑取消 | PARTIAL；真实写/启停/保护闭环缺 |
+| B08 / R-BOT-07 | 新建后编辑显示名/简介/默认模型→保存→原生读取→目录/资料更新→新session采用默认模型；既有session不改；取消/空名/无效模型/冲突/失联/跨BOT迟到不误写 | profiles原生配置与provider/model目录；E-BOT-SETTINGS；不能用session级/model替代 | PARTIAL AUTO；App集成与最终LIVE待验 |
+| D01 / R-DEPT-01 | BOT页首屏可发现管理/新建；读到所有真实有成员部门/未分组；空数据、无权限、失败可重试；长名/同名不同ID不合并 | profiles.list ui_meta；DepartmentManager.snapshot；E-DEPT-AUTO | PARTIAL AUTO；LIVE/after未验 |
+| D02 / R-DEPT-02 | 新建名称+至少1 BOT→提交前无写→原生section ID/名称/成员一致；空名/零成员拒绝；取消不写；选已有部门成员时明确迁移 | department-service.create逐成员CAS；无本地影子目录 | PARTIAL AUTO；LIVE未验 |
+| D03 / R-DEPT-03 | 未分组BOT选择已有部门→确认→卡片/管理/资料一致→刷新；只改目标BOT；点击目标选项未提交不写 | profiles.configure精确profile/expected_revision；最终profiles.list | PARTIAL；连续App/LIVE待验 |
+| D04 / R-DEPT-03 | A部门→B部门→刷新/Back→再移回；A成员数减少B增加；无两个并存归属；同名部门按ID选对 | 原生section字段非字符串名称推断 | PARTIAL；连续App/LIVE待验 |
+| D05 / R-DEPT-03 | 从部门移到未分组→确认→归属字段清空→刷新仍未分组；移动取消/失败保持原归属，不删除BOT | 原生null清归属；Manager测试有单步移出 | PARTIAL AUTO；LIVE未验 |
+| D06 / R-DEPT-04 | 部门改名→所有成员同ID新名；空名/取消不写；期间成员被他端移动不覆盖；名称不一致可见并有明确修复入口 | namespace CAS、逐成员回执/新snapshot；E-DEPT-AUTO | PARTIAL AUTO；多成员LIVE未验 |
+| D07 / R-DEPT-05 | 解散先取消验证零写→再确认→所有成员未分组；BOT/技能/会话数量和内容不被删除；刷新/官方端核对归属 | remove只写sectionId/sectionName null；需要测试前后清单/原生回读 | PARTIAL AUTO；LIVE未验 |
+| D08 / R-DEPT-02/04/05 | CAS冲突/一成员失败/回执未知→展示真实成功数及失败姓名；不得整体成功或自动重试；显式刷新实际结果后才能继续 | native applied.ui_meta/revisions；E-DEPT-AUTO，故障用隔离AUTO | PARTIAL AUTO；归档/完整场景待验 |
+| D09 / R-DEPT-01/03 | 保存防连点；保存中离开/身份失效→旧回调不影响新页/后续成员不继续误写；dirty离开取消保输入；关闭管理确认放弃 | AbortSignal边界不承诺撤销已执行native写；App保护须实际集成 | PARTIAL组件AUTO；App待验 |
+| D10 / 全R-DEPT | 同一QA旅程：新建A并分配→新建B→成员A到B→移出→移入→改名→解散A/B→刷新/双端核对→恢复所有原始归属；390px和键盘可完成 | 原生前后snapshot+实际页面操作；不把6个独立service用例当此连续旅程 | NOT RUN；必需闭环 |
+
+## 会话、输入与原生交互
+
+| 用例/需求 | 完整场景与预期 | 权威核对 / 基线证据 | 基线状态 |
+| --- | --- | --- | --- |
+| S01 / R-SES-01 | 全BOT排序/筛BOT/搜索/清搜索/单群切换；筛选与列表常驻，状态真实；无结果与读失败区分 | session source/live状态与filter；E-R5分页/E-R8实际列表 | PARTIAL |
+| S02 / R-SES-01 | 大列表首屏仅最近页→更多→轮询不吞旧页；pins去重原offset；未知total/兼容200上限不冒充全部；cron在分页计数前排除 | `/api/sessions`与useSessionIndex；E-R5 100/11884样本 | PARTIAL；最新目录计数联动待验 |
+| S03 / R-SES-02 | 选历史恢复→发消息逐步输出→完成→刷新原生正文一致；新建精确profile/cwd；空内容/IME/重复点击处理 | stored/runtime分离、submit receipt；E-R5/E-R7/E-R8指定成功 | PARTIAL |
+| S04 / R-SES-02 | 运行时停止→等待原生确认→保留已生成内容→继续；停止失败可明确重试，不把本地按钮解除当原生停掉 | native stop/runtime状态；E-R5 stop样本，AUTO | PARTIAL；停止失败LIVE缺 |
+| S05 / R-SES-02,R-NAV-01 | A/B并行、切会话/跨BOT/重连、迟到终态/事件重放不串；submit失败留稿；未知accepted不自动重发 | controller generation/seq/admission；conversations/drafts tests | PARTIAL AUTO；真实未知待条件 |
+| S06 / R-SES-03 | Markdown/代码/表格/链接；空assistant不成气泡；公开思考/工具输入结果默认折叠、展开加载；hidden/analysis不可见 | Native display字段、shared投影；E-HISTORY before/after/disclosure | PARTIAL；新整体回归待验 |
+| S07 / R-SES-03 | 最新50raw首屏→顶部older→阅读锚点不跳；同时delta/终态刷新不吞历史；跨页工具匹配、压缩row非递增仍原生顺序 | REST latest/pagination/row ID；chat-history-pages/scroll tests，E-HISTORY | PARTIAL；慢网组合AUTO |
+| S08 / R-SES-04 | 标题/BOT/原生时间/总消息数/cwd/project可辨；无project≠无cwd；换session文件跟随真实owner，浏览子路径不改cwd | session.info/REST details/projects.for_cwd；E-R8 J10–12 | PARTIAL |
+| S09 / R-SES-05 | 重新生成标题→原生保存→列表及项目索引同步；无正文/恢复中禁用；失败原标题不变/可重试；切页取消、并发人工改名不覆盖、未知rename复用请求 | title oneshot + CAS rename；E-TITLE USER/AUTO | PARTIAL；全边界非USER确认覆盖 |
+| S10 / R-SES-06 | 手工改名：明确owner+ID→输入→取消不写→保存原生回读→列表/标题/项目更新；空名、CAS冲突、未知结果、换BOT迟到不覆盖其它session | P0明确纳入；当前无手动入口，自动标题不能替代 | NOT RUN；待实现 |
+| S11 / R-SES-06 | 归档→普通列表移除→归档入口找到→恢复→原列表可见；取消/失败/重复点击不误报；刷新与跨profile一致、消息保留 | 原生归档字段/查询；精确owner+stored ID | NOT RUN；待实现 |
+| S12 / R-SES-06 | 删除仅QA会话→确认说明不可恢复→取消无写→确认原生删除→列表与深链明确空态；正在运行按原生约束、失联核对不盲重写、其它profile/会话不动 | 原生删除与存在性重读；不伪造撤销 | NOT RUN；待实现 |
+| C01 / R-CMD-01 | 输入/model→真实目录/搜索/同名不同provider→选择只填完整命令→发送才一次mutation；Esc/键盘/手输歧义/unsupported flags/失败保稿 | model.options/session.mutate；E-CMD真实0mutation→1mutation | PARTIAL；费用/未知仅AUTO |
+| C02 / R-CMD-01 | /reasoning原生候选→选择无写→第二次Enter发送生效；大小写/none别名；新会话暂存到create；global/show参数不当effort | complete.slash与reasoning mutate/create；E-CMD ultra真实步骤 | PARTIAL |
+| C03 / R-CMD-02 | 技能目录→关键词/跨组键盘→实际runtime核验→展开提交→历史刷新短调用；技能不存在/命令碰撞/调用失败不转普通文本 | native catalog/dispatch/shared skillInvocationText；E-R7 skill-refresh | PARTIAL |
+| C04 / R-CMD-02 | @file/@folder按cwd补全；空格/中文/引号路径可引用；迟到跨BOT丢弃；选候选不提前发送；裸@BOT不假称调度 | complete.path/原生引用语法；composer tests | PARTIAL AUTO；真实文件引用组合待验 |
+| C05 / R-CMD-01 | /new、/help、/stop已支持动作准确；未知/不支持flag明确说明；IME不选错/发出；菜单开时提示补全、关闭后Enter发送 | command catalogs及ChatComposer/useSessionCommand | PARTIAL；全宿主回归待验 |
+| P01 / R-PROMPT-01 | 审批允许/拒绝/取消；澄清单多选/自由文本/锁定答案；同id新generation清旧答；另一端解决撤卡；失败留卡重试不重复 | pending原生request/prompt协议；controller/Panel tests | NOT RUN完整LIVE；AUTO部分 |
+| P02 / R-PROMPT-01 | unknown admission/结果不明显示正确会话与可执行下一步；恢复/明确丢弃入口核对，不能无限忙或自动重发 | 当前引导官方端处理，缺原生resolve_unknown的Lite动作 | PARTIAL能力；见I-08 |
+
+## 群聊、项目、文件与看板
+
+| 用例/需求 | 完整场景与预期 | 权威核对 / 基线证据 | 基线状态 |
+| --- | --- | --- | --- |
+| G01 / R-GROUP-01 | 群模式加号只建群；owner/参与BOT筛选符合文字；同room ID跨owner不串；空/失败可重试 | groups.list/capabilities；E-R8 assistant样本 | PARTIAL |
+| G02 / R-GROUP-01 | 创建名称/owner/2–6可用成员→确认原生room→刷新可见；无效/不可用/取消不写；双击只建一个；未知重试复用room ID | native capabilities/create；GroupCreatePanel/service与E-R8创建 | PARTIAL；未知/身份故障AUTO |
+| G03 / R-GROUP-02 | Lite发→官方见；官方发→Lite见；作者/room/顺序一致；切走后回来发态保留，失败草稿可重试 | E-R5双向历史；E-R8仅Lite持久往返；需当前双端原生记录 | PARTIAL；最终新版双端未验 |
+| G04 / R-GROUP-02 | 长日志多页/短页/游标停滞；轮询不跳阅读位置；同owner/room并发锁；无历史/房间已删/权限错误区分 | groups.log与GroupChatView/App；AUTO、E-R5限定历史 | PARTIAL |
+| G05 / D-GROUP | 群编辑成员/解散若未来纳入，须另补完整生命周期和官方同步 | P0明确本轮不纳；当前不宣称支持 | 本轮明确不提供，非PASS |
+| J01 / R-PRJ-01 | 项目owner+ID隔离、同名跨owner可区分；owner/成员数无需展开可见；选项目文件/聊天原地呈现；不存在可回全部项目 | projects.list/get/project_sessions；E-R8指定项目 | PARTIAL |
+| J02 / R-PRJ-02 | 添加member→BOT参与项目→返回→移除→刷新归零；owner不可重复添加/移除；取消选择无写；不同owner同ID隔离 | local member store与原生owner；E-MEMBER完整历史往返 | PARTIAL；新导航后回归待验 |
+| J03 / R-PRJ-02 | 跨tab同步、损坏/空间满/禁用存储失败可知，不假成功；成员BOT被删不跳错人；不同来源/设备限制说明 | ProjectMemberStore；project-members AUTO，不是原生关系同步 | NOT RUN完整BROWSER；AUTO部分 |
+| J04 / R-PRJ-03 | 项目历史下拉→聊天；新建→真实回复→刷新→仍项目/文件；dirty文件切聊天不清稿；成员profile聊天与fileOwner分开 | projects.project_sessions/session.create + owner/cwd；App AUTO、E-R8草稿/布局 | PARTIAL；新建真实闭环缺 |
+| J05 / R-BOARD-01 | 项目关联→正确board；独立板正常；原生project字段缺时精确boardSlug回退；多owner冲突不随意first；切板/失败不留旧任务 | 原生共享board根/项目关系；board-project-context，E-MEMBER修后图 | PARTIAL；失败/歧义LIVE未验 |
+| J06 / D-PRJ,D-BOARD | 项目/看板CRUD若未来纳入须另补完整生命周期，不引入本地多对多；当前验真实关系展示/项目文件与会话 | P0不补owner转移/任务编辑，优先已明确项目任务；当前未提供CRUD入口 | 本轮边界明确，非PASS |
+| F01 / R-FILE-01 | 全局/会话/项目目录→根/父/多根→中文空格子路径；搜当前层/清搜索；空/失败/权限/不存在有区别，重试正确owner | native filesystem与useFileWorkspace；E-R8 files-owner | PARTIAL |
+| F02 / R-FILE-01 | 懒树展开/收起、失败分支重试、并发去重；不变cwd/当前文件/dirty；跨owner根后旧缓存不污染 | FileTree/loadFolder；AUTO及E-R5普通cwd展开 | PARTIAL |
+| F03 / R-FILE-02 | 完整文本/空文件编辑→保存→原生重读hash；取消不写；保存失败留稿重试；二进制/截断禁写 | E-FILE/原生磁盘；FileEditor/useFileWorkspace | PARTIAL；当前组合待验 |
+| F04 / R-FILE-02 | 外部Agent改内容→本页保存拒覆；更换链接目标拒写；保存中切页/换profile晚回执不报新页成功；未知写入需重读 | baseline前读不是CAS；E-R5冲突LIVE，AUTO更多边界 | PARTIAL |
+| F05 / R-FILE-02/03 | dirty→切文件/项目/会话/Back/刷新/退出沉浸：取消保原输入/URL；确认放弃丢旧稿不恢复；仅折叠/宽窄切换不弹离开且不丢稿 | App guard + hidden mounted；E-R8 dirty/响应式 | PARTIAL；新部门/导航组合待验 |
+| F06 / R-FILE-03 | 项目/普通cwd进入沉浸→选文件/历史/新建→退出还原；普通cwd固定，浏览不改变create cwd；断线提示不挡操作 | route cwd/chatProfile/fileOwner分离；E-R8项目与E-R5普通cwd | PARTIAL |
+
+## 定时任务、连接与交付
+
+| 用例/需求 | 完整场景与预期 | 权威核对 / 基线证据 | 基线状态 |
+| --- | --- | --- | --- |
+| T01 / R-CRON-01 | 每BOT列表→创建默认暂停→修改名称/指令/时间/cwd→刷新→删除；无效时区/目录/脚本限制清楚；取消不写，未改高级字段保留 | cron原生接口；E-CRON生命周期历史 | PARTIAL；当前完整回归待验 |
+| T02 / R-CRON-01 | 暂停/启用计划与立即运行分开；暂停任务按钮明确启用并运行；运行中停止→原生状态终止；失败不虚报停止/暂停 | native trigger语义；E-CRON本地脚本执行，停止LIVE缺 | PARTIAL |
+| T03 / R-CRON-01 | 保存/创建回执未知不自动再建；快速切BOT/同job ID不串；删除取消与确认；dirty取消离开保稿 | cron service/UI/App tests；未知故障用AUTO | PARTIAL AUTO |
+| T04 / R-CRON-02 | 运行记录对话分页/脚本文件只读；精确profile归属，旧读取消/失败可重试；不resume/submit；普通会话排cron | E-CRON第6轮、E-R8只读输出；sidecar只公开final | PARTIAL |
+| M01 / R-CONN-01 | 手动HTTP/stdio新增→编辑→启停→刷新→测试→删除；取消不写，插件项只读；无原始token/urlsecret回显，未改配置保留 | mcp-service/native API；E-R5管理及MCP AUTO | PARTIAL |
+| M02 / R-CONN-01 | 测试成功显示工具/失败说明；已配置≠已连接；凭据显式更换后原生核对，既有secret不打印/持久化；冲突拒覆 | probe/set_api_key/config原生；E-MCP微软3工具成功 | PARTIAL；凭据更换LIVE未验 |
+| M03 / R-CONN-01 | 允许OAuth条目开始→真实授权→poll确认→取消/拒绝/过期/取消失败；API-key项不误提供OAuth；切BOT旧回调隔离 | mcp.servers.oauth原生；UI/service AUTO | BLOCKED真实测试账号/授权条件；无LIVE PASS |
+| M04 / R-CONN-02 | 市场目录可浏览所有原生条目/搜索/查看更多；已配置不可覆盖；打开表单不写，required_env仅显式提交；取消清输入 | catalog与servers前读；E-MCP真实66目录，AUTO秘密字段 | PARTIAL；新Tab后LIVE未验 |
+| M05 / R-CONN-02 | 安装同步/后台action→等待结束→同profile catalog+servers确认→管理定位→授权/测试→删除恢复基线 | E-MCP微软添加探测；依赖型安装、删除清理仍缺 | PARTIAL；完整安装删除闭环未结 |
+| M06 / R-CONN-02 | 目录声明变化/已配置/同名插件阻止POST；非零exit失败；超时/丢回执未知锁，不因刷新暂未配置重POST；取消观察不撤销原生安装 | catalog-service/action契约，E-MCP67定向；跨窗口不承诺全局幂等 | PARTIAL AUTO |
+| M07 / R-CONN-03 | 默认已连接→市场→填写→切回/返回保输入；授权不取消重启；管理切回+聚焦，后刷新不抢焦；主导航恢复Tab；切profile清secret | 单Hosted实例/hidden子面板；E-MCP/E-NAV AUTO | NOT RUN最终Tab LIVE/390px |
+| M08 / R-CONN-04 | 托管应用catalog/list独立；可用账号授权/权限/别名/重授权/断开前确认与取消；共享账号影响清楚、connection_id精确 | native connect/connection/policy；connections-hosted AUTO；环境gate不可用 | BLOCKED原生能力；不由MCP成功替代 |
+| X01 / R-UX-01 | 1440/1280/900/390及短窗：全高纵栏、辅助收放、输入/保存可达；长名/错误/空态不溢出；看板仅列区可横滚；新卡片/部门全流程390可用 | E-R8代表尺寸历史；E-DIR-VISUAL仅before，CSS不算浏览器证据 | PARTIAL；新目录after未验 |
+| X02 / R-UX-02 | 仅键盘Tab/Shift/方向/Home/End/Enter/Esc走主任务；菜单焦点归还、hidden无焦点陷阱；错误有名称；200%缩放可用 | Select/Workspace/tabs AUTO、E-R8指定键盘；读屏单列 | PARTIAL；完整AT未验 |
+| X03 / R-DATA-01 | 生产无mock连接/假统计/假目录；除project member外不复制业务关系/历史/密钥；同账号刷新/换身份缓存边界正确 | 源扫描+native调用观察+storage审查；测试fixtures不计生产mock | PARTIAL；最终冻结审查待做 |
+| X04 / R-DELIVERY-01 | 冻结版本完整AUTO/typecheck/build→预览实际JS/CSS一致→当前需求与状态无陈旧已完成声明；失败日志不删 | 新版最终日志/manifest/preview-hash；E-AUTO-NAV仅旧基线 | NOT RUN最终新源 |
+| X05 / R-DELIVERY-01 | 列QA profile/部门/member/cron/MCP/session/group/file；需要临时清理的恢复基线，获准保留的明确交接；既有用户数据无变化 | 写前后原生快照/哈希；微软MCP清理待核对，R8QA会话/群/文件明示保留 | PARTIAL；当前台账未闭合 |
+
+## 连续客户旅程与发布复核
+
+至少完成以下连续旅程，不以孤立控件点击替代：
+
+1. **组织BOT**：B01→D01→D02→D03→D04→D05→D06→D07→刷新/官方核对→X05。包含一次取消、一次隔离AUTO部分失败和390px操作。
+2. **开始并继续工作**：A01→H01→S03→S04→S08→F03→N02→刷新→S03继续；用户明确终止操作不被后台迟到响应恢复。
+3. **项目协作**：J01→J02→BOT参与项目→N02恢复项目→J04真实新会话→F06→J05→移除member恢复基线。
+4. **原生群聊**：G01→G02→G03双端→刷新/长日志→X05；若群解散纳入D-GROUP，再验证清理而非自行删已有群。
+5. **BOT能力维护**：B05/B06/B07使用专用对象→各保存/取消/恢复；T01→T02→T04→删除；M04→M05→M07→删除；原生能力不可用须形成可解释BLOCKED记录。
+
+发布复核必须回到[issues](issues.md)：明确必需项未实现、核心路径未验、数据恢复未完成时不得写“客户全功能验收通过”。若外部条件阻断，报告具体功能/条件/已完成部分；不能用历史轮数、全量测试个数或截图数量代替闭环。
+
+## 2026-11-27 沉浸工作区实时编辑
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 当前口径 |
+| --- | --- | --- |
+| F10 / R-FILE-07 | 沉浸工作区打开文本文件→直接输入→停止后状态变“已自动保存”，重新读取磁盘为新内容；⌘S、失焦、切文件、退出沉浸立即写；Agent 在对话中改同一文件→编辑器自动载入；本地与外部改不同处→自动合并并写回；改同一处→冲突提示、自动保存暂停、逐块“保留我的/用外部的”或全部保留/放弃（放弃需确认）；外部删除→提示并可按原路径重建；断网→自动重试，恢复后写入且不重复；403/413→提示并手动重试；CRLF/BOM 文件写回逐字节一致；非 UTF-8、>512KB、二进制只读；输入法组字中不保存、不载入 | AUTO：同步引擎 20 项、App 集成 1 项通过（2026-11-27）；BROWSER、LIVE（真实 Hermes 写盘、Agent 改文件、冲突界面）、Windows/Electron 未执行，见[本轮记录](live-file-editing-20261127.md) |
+| F11 / R-FILE-08 | 沉浸工作区打开 Markdown→默认“实时预览”按下：标题放大且不显示 `#`、粗体/链接不显示标记、表格画成表格、任务显示复选框；点进某行→该行露出原始标记，离开恢复；点复选框→`[ ]` 变 `[x]` 并显示“已自动保存”，磁盘只改这一个字符；⌘/Ctrl 点网页链接开新窗口、点文件链接在工作区打开，普通点击只放光标；切“源码”显示全部标记和行号，切“阅读”只读；含 front matter 的文件开头不被当成标题；CRLF/BOM 文件在实时预览中编辑后写回逐字节一致；外部同处修改→自动切源码处理冲突，处理完回到实时预览 | STATIC 通过；AUTO：App 集成在默认实时预览下输入并自动写回通过，预览渲染/复选框/链接临时核对通过（未留为常驻测试）；BROWSER、LIVE 未执行，见[本轮记录](markdown-live-preview-20261127.md) |

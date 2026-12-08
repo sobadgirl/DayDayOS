@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-11-18",
+  "scope": "Explicit navigation focus change files only; not a complete source manifest",
+  "files": [
+    {
+      "path": "src/app/App.tsx",
+      "sha256": "8593c5663925e8ceff45ff4b76d24b9404f1edbfa2bbb61a2bf21fa4890eba2f"
+    },
+    {
+      "path": "src/components/ChatView.tsx",
+      "sha256": "0a9ded119797a6191b47e257100dd429c32de01e86fa4e27cddde9f1bfb53b14"
+    },
+    {
+      "path": "src/components/ImmersiveWorkspaceView.tsx",
+      "sha256": "77c0430b3234b3254286f50470181fd08b39a6c551bce4b2953b14034881d4cb"
+    },
+    {
+      "path": "src/components/ProjectConversationPicker.tsx",
+      "sha256": "885d9ef590ae3e7ca70e9593274694de846775443519980a30bc7a1f4352fc89"
+    },
+    {
+      "path": "tests/App.navigation.test.tsx",
+      "sha256": "f6fd1a72ecd7339ecc9155069d2472040657870c1372af4155eace5974e768d9"
+    },
+    {
+      "path": "tests/ChatView.test.tsx",
+      "sha256": "cd612798450a88e030b1b7399b9946070c3b475a2cb2b96dc22c04d378a41896"
+    }
+  ]
+}

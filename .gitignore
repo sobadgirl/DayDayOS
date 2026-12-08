@@ -1,0 +1,19 @@
+node_modules/
+dist/
+plugin-dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+.vite/
+.vitest/
+.vitest-cache/
+coverage/
+__pycache__/
+*.py[cod]
+.hallmark/
+desktop/release/
+# 构建时从依赖复制的字体
+public/excalidraw-assets/
+public/pdfjs-assets/

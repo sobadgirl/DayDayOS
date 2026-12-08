@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-11-18T08:07:21.236712+00:00",
+  "browser": "ego-browser 2.2.1",
+  "taskSpaceId": 14,
+  "page": "p1",
+  "finished": true,
+  "keep": [],
+  "sourceManifest": "source-manifest.json",
+  "sourceFiles": 216,
+  "sourceMismatchesAfterBrowser": [],
+  "qaNativeIdsUnchanged": true,
+  "qaNativeIds": [
+    22829,
+    22830,
+    22833,
+    22834,
+    22835,
+    22836
+  ],
+  "fixturesUnchanged": true,
+  "qaDraftCleanup": "browser-final-state.json",
+  "noAppWrites": "No send, model title generation, save, rename submit, create session, archive, delete or membership change. Opened rename, entered QA-only draft, cancelled and accepted discard confirm.",
+  "services": "Existing user dev5180, preview5181 and native9120 left running; no new server launched.",
+  "retainedQAFixtures": "Existing QA session, group and files from prior rounds preserved."
+}

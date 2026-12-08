@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-18T07:59:06.496Z",
+  "status": 200,
+  "session_id": "local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+  "profile": "default",
+  "ids": [
+    22829,
+    22830,
+    22833,
+    22834,
+    22835,
+    22836
+  ],
+  "pagination": {
+    "limit": 50,
+    "offset": 0,
+    "order": "latest",
+    "returned": 6
+  }
+}

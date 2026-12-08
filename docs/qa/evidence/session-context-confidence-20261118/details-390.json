@@ -1,0 +1,183 @@
+{
+  "label": "390 verified context",
+  "viewport": [
+    390,
+    844
+  ],
+  "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace conversation-workspace",
+      "compact": "true",
+      "rect": {
+        "x": 0,
+        "y": 93,
+        "width": 390,
+        "height": 751
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 148,
+        "width": 390,
+        "height": 696
+      }
+    },
+    {
+      "pane": "files",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 0,
+      "y": 564.671875,
+      "width": 390,
+      "height": 90.234375
+    },
+    "top": 250.5,
+    "all": 1512,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "ping",
+        "offset": 23.875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "pong",
+        "offset": 83.96875
+      }
+    ]
+  },
+  "file": null,
+  "expanded": [
+    "true"
+  ],
+  "draft": "QA失败恢复：已有目录仍可核对，继续原稿。",
+  "editor": null,
+  "focus": {
+    "tag": "BUTTON",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 0,
+      "y": 148,
+      "width": 390,
+      "height": 127.796875
+    },
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "expanded": "true",
+    "controls": [
+      {
+        "text": "✦陈斌.mini",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 12,
+          "y": 185.796875,
+          "width": 74.9375,
+          "height": 40
+        }
+      },
+      {
+        "text": "新建会话",
+        "label": "新建会话",
+        "disabled": false,
+        "rect": {
+          "x": 204,
+          "y": 185.796875,
+          "width": 80,
+          "height": 40
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 290,
+          "y": 185.796875,
+          "width": 88,
+          "height": 40
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 12,
+          "y": 229.796875,
+          "width": 299,
+          "height": 40
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 318,
+          "y": 229.796875,
+          "width": 60,
+          "height": 40
+        }
+      }
+    ],
+    "details": {
+      "visible": true,
+      "rect": {
+        "x": 0,
+        "y": 275.796875,
+        "width": 390,
+        "height": 288.875
+      },
+      "text": "对话 BOT陈斌.mini · default项目未关联项目Hermes 已核对此目录，未返回关联项目。工作目录/private/tmp/hermes-lite-round08-qa这是当前会话可用的工作目录。开始时间2026/11/16 21:44:03原生消息数6 条消息重新生成标题收起详情"
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "会话详情工作目录 · hermes-lite-round08-qa"
+  },
+  "context": {
+    "status": null,
+    "owner": null,
+    "detailsPath": "/private/tmp/hermes-lite-round08-qa",
+    "activeLabel": "会话详情工作目录 · hermes-lite-round08-qa",
+    "assets": [
+      "/assets/index-MJ5JtDNN.js",
+      "/assets/index-BUC7Yqdh.css"
+    ]
+  }
+}

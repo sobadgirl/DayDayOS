@@ -1,0 +1,48 @@
+{
+  "url": "http://127.0.0.1:5180/#/projects/default/p_ef62a678?immersive=1&chatProfile=default&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2F.gitignore",
+  "file": "/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram/.gitignore\n文件内容\n编辑文件\n# 依赖\nnode_modules/\n\n# 构建产物\nminiprogram_npm/\nunpackage/\ndist/\n\n# 云函数本地依赖（部署时云端安装）\ncloudfunctions/**/node_modules/\n\n# 微信开发者工具 / 编辑器\nproject.private.config.json\n.DS_Store\n*.log\n.idea/\n.vscode/\n!.vscode/extensions.json\n\n# 环境变量（env id 等机密不入库）\n.env\n.env.*\n!.env.example\n",
+  "chatDraft": "R8 未发送的布局验收草稿",
+  "selects": 0,
+  "overflow": false,
+  "rects": [
+    {
+      "id": "tree",
+      "rect": {
+        "x": 0,
+        "y": 42,
+        "width": 230,
+        "height": 858,
+        "top": 42,
+        "right": 230,
+        "bottom": 900,
+        "left": 0
+      }
+    },
+    {
+      "id": "editor",
+      "rect": {
+        "x": 230,
+        "y": 42,
+        "width": 790,
+        "height": 858,
+        "top": 42,
+        "right": 1020,
+        "bottom": 900,
+        "left": 230
+      }
+    },
+    {
+      "id": "chat",
+      "rect": {
+        "x": 1020,
+        "y": 42,
+        "width": 420,
+        "height": 858,
+        "top": 42,
+        "right": 1440,
+        "bottom": 900,
+        "left": 1020
+      }
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "recordedAt": "2026-11-18T06:48:12.230508+00:00",
+  "tool": "ego-browser; installed dynamic guide v2.2.1",
+  "taskSpace": 12,
+  "taskSpaceFinal": "finish({keep:[]}) completed; agent-owned space/tabs closed",
+  "preview": "http://127.0.0.1:5181",
+  "backend": "http://127.0.0.1:9120",
+  "versionEvidence": "verification-summary.json",
+  "BROWSER": {
+    "status": "PASS for bounded reading journey and recorded viewport samples",
+    "evidence": [
+      "laptop-start.json",
+      "expanded-keyboard.json",
+      "native-copy.json",
+      "bottom-return.json",
+      "laptop-1440.json",
+      "narrow-1024.json",
+      "mobile-390.json",
+      "browser-cleanup.json"
+    ],
+    "viewports": [
+      [
+        1280,
+        800
+      ],
+      [
+        1440,
+        900
+      ],
+      [
+        1024,
+        640
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "limits": [
+      "Physical Mac / actual browser zoom not tested",
+      "390px is viewport emulation without soft keyboard or touch device certification",
+      "Clipboard-denied/unavailable recovery tested in AUTO only, not fault-injected in browser",
+      "Live streaming and older-page interleaving covered by AUTO, not generated against native service this round",
+      "Responsive transition can show remembered file pane, then explicit chat tab restores expanded row and draft; MR-01 remains",
+      "laptop-initial-1280.png was 1920 initial load then resize and did not prove initial latest positioning; final laptop-preview-1280.png follows reload at target viewport",
+      "mobile-390.png retained earlier reading position; mobile-returned-390.png shows completed return journey, not automatic latest after resize"
+    ]
+  },
+  "LIVE": {
+    "status": "PASS for read/copy exact public QA source only",
+    "evidence": "native-copy.json",
+    "profile": "default",
+    "session": "local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "userRow": 22835,
+    "replyRow": 22836,
+    "copiedCharacters": 648,
+    "copyExact": true,
+    "nativeRowsAfter": [
+      22829,
+      22830,
+      22833,
+      22834,
+      22835,
+      22836
+    ],
+    "nativeWritesThisRound": false,
+    "fileWritesThisRound": false,
+    "newModelSend": false,
+    "historyInitialStatePreserved": true
+  },
+  "AT": {
+    "status": "Limited keyboard checks PASS",
+    "executed": [
+      "Enter expands at top control",
+      "Enter copies full source; visible success, native paste matches",
+      "Enter on bottom collapse returns focus to top toggle at 390; visible keyboard focus outline",
+      "Explicit latest action clears reading pause"
+    ],
+    "notExecuted": [
+      "Screen reader",
+      "All keyboard and zoom paths",
+      "On-screen keyboard",
+      "Real denied clipboard recovery"
+    ]
+  },
+  "dataDisposition": {
+    "qaDraft": "cleared via UI",
+    "paste": "copied QA text only, never sent; restored sample draft then cleared",
+    "clipboard": "UI copy wrote known QA public text; original unrelated clipboard never read",
+    "retainedFile": "/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+    "retainedFileSha256": "ed1fafdf40edba1bee1380ff64b1c08534f908bca2723f479ce62c4b59869ec6",
+    "fileUnchangedSincePreviousRound": true,
+    "serverRecords": "existing six-row QA session unchanged",
+    "processes": "Existing dev5180 and root preview5181 retained; no new service started this round"
+  },
+  "toolRecoveryNotes": [
+    "One final subtree snapshot reused stale @80 after CDP invalidation; copy comparison and draft restoration had completed and were archived. Took fresh full-page snapshot; no repeat copy or send.",
+    "Waited for adaptive panel measurement before final geometry/screenshots; requested viewport dimensions alone were not treated as evidence."
+  ],
+  "remaining": [
+    "CW-01B: no trusted semantic question/material split",
+    "MR-01: narrower layout may choose earlier file pane rather than current chat attention",
+    "Production build chunk >500kB warning retained",
+    "First full failure 960/961 preserved, production cause not established; final test synchronization adjustment and 961/961 recorded separately"
+  ]
+}

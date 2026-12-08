@@ -1,0 +1,39 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.file-reference.test.tsx tests/App.navigation.test.tsx tests/conversation-drafts.test.tsx tests/conversation-draft-deletion.test.tsx tests/file-reference.test.ts tests/file-reference-button.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/directory-draft-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-reference-button.test.tsx (7 tests) 348ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1982ms
+ ✓ tests/conversation-draft-deletion.test.tsx (3 tests) 71ms
+ ✓ tests/file-reference.test.ts (32 tests) 32ms
+ ✓ tests/App.file-reference.test.tsx (10 tests) 4297ms
+   ✓ App opened file to native conversation draft (10)
+     ✓ checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 1128ms
+     ✓ refuses an unconfirmed cross-owner file instead of trusting the owner file read 522ms
+     ✓ uses the current stored conversation file panel without changing its cwd 447ms
+     ✓ prepares a new project draft without native creation and sends its token only on explicit send 485ms
+     ✓ keeps unsaved file edits and the chat draft while explaining that saving is required 344ms
+     ✓ discards a late native result after switching to another BOT with the same stored session id 524ms
+ ✓ tests/App.navigation.test.tsx (48 tests) 8343ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 1057ms
+     ✓ retains a pending group intent on disconnect and requires explicit reopening of a late successful result 507ms
+     ✓ keeps an unknown group creation across a same-identity reconnect and retries the identical native frame 463ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 803ms
+     ✓ switches owner and cwd without retaining the previous file or directory in the URL 528ms
+     ✓ requires explicit discard before changing a session with an edited native file 407ms
+     ✓ keeps an ordinary conversation file draft on auth expiry until explicit discard 435ms
+     ✓ waits for a slow reconnect before native project lookup while retaining known context 645ms
+   ✓ App navigation with backend responses (5)
+     ✓ keeps history on the active Sessions action, uses explicit filters to clear selection, and restores with Back 309ms
+
+ Test Files  6 passed (6)
+      Tests  118 passed (118)
+   Start at  01:15:02
+   Duration  10.57s (tests 60%, environment 19%, import 14%, transform 6%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/directory-draft-targeted.json

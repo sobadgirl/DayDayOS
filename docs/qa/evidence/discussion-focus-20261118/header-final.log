@@ -1,0 +1,35 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/ChatView.test.tsx tests/GroupChatView.test.tsx tests/discussion-header.test.tsx tests/session-title-ui.test.tsx tests/session-title-service.test.ts tests/App.navigation.test.tsx tests/App.session-management.test.tsx tests/page-layout.test.tsx tests/task-continuity-scroll.test.tsx --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/discussion-focus-20261118/header-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/page-layout.test.tsx (6 tests) 527ms
+ ✓ tests/session-title-ui.test.tsx (12 tests) 819ms
+ ✓ tests/ChatView.test.tsx (9 tests) 889ms
+ ✓ tests/task-continuity-scroll.test.tsx (17 tests) 1027ms
+ ✓ tests/discussion-header.test.tsx (11 tests) 1149ms
+   ✓ discussion-first information hierarchy (11)
+     ✓ keeps the title, identity and file action direct; reveals full native context without changing the draft or requesting work 335ms
+ ✓ tests/session-title-service.test.ts (27 tests) 95ms
+ ✓ tests/GroupChatView.test.tsx (3 tests) 293ms
+ ✓ tests/App.session-management.test.tsx (8 tests) 2621ms
+   ✓ App persisted session management integration (6)
+     ✓ renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 1256ms
+     ✓ does not clear an edited file when title changes, preserves it while archiving, and blocks deleting its conversation 383ms
+ ✓ tests/App.navigation.test.tsx (48 tests) 5336ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 662ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 479ms
+
+ Test Files  9 passed (9)
+      Tests  141 passed (141)
+   Start at  02:56:25
+   Duration  9.30s (tests 36%, environment 33%, import 19%, transform 12%)
+
+    Isolate  9 workers spawned · ~1.67s startup each (spawn + environment, per file)
+             at least ~478ms faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/discussion-focus-20261118/header-final.json

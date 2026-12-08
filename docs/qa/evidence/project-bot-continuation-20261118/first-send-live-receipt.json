@@ -1,0 +1,215 @@
+{
+  "state": {
+    "label": "native-first-reply",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/projects/default/p_bbc65722?chatProfile=assistant&chatSession=local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765&panel=chat",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 72,
+          "y": 0,
+          "width": 1208,
+          "height": 800
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 922.6015625,
+        "y": 248.390625,
+        "width": 357.3984375,
+        "height": 411.515625
+      },
+      "top": 0,
+      "all": 412,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "只回复 PROJECT_BOT_CONTINUATION_20261118。不要调用工具，不读取或写入文件。",
+          "offset": 33
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "PROJECT_BOT_CONTINUATION_20261118",
+          "offset": 132.1953125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 922.6015625,
+        "y": 56,
+        "width": 357.3984375,
+        "height": 192.390625
+      },
+      "title": "只回复 PROJECT_BOT_CONTINUATION_20261118。不要调用工具，不读取…",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "只回复 PROJECT_BOT_CONTINUATION_20261118。不要调用工具，不读取…",
+          "label": "切换项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 68,
+            "width": 325.3984375,
+            "height": 77.390625
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 154.890625,
+            "width": 72,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 1090,
+            "y": 151.390625,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 1176,
+            "y": 151.390625,
+            "width": 88,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 189.390625,
+            "width": 325.3984375,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话只回复 PROJECT_BOT_CONTINUATION_20261118"
+    }
+  },
+  "profile": "assistant",
+  "id": "local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765",
+  "status": 200,
+  "response": {
+    "session_id": "local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765",
+    "profile": "assistant",
+    "messages": [
+      {
+        "id": 88,
+        "session_id": "local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765",
+        "role": "user",
+        "content": "只回复 PROJECT_BOT_CONTINUATION_20261118。不要调用工具，不读取或写入文件。",
+        "tool_call_id": null,
+        "tool_calls": null,
+        "tool_name": null,
+        "effect_disposition": null,
+        "timestamp": 1794992823.919596,
+        "token_count": null,
+        "finish_reason": null,
+        "reasoning": null,
+        "reasoning_content": null,
+        "reasoning_details": null,
+        "codex_reasoning_items": null,
+        "codex_message_items": null,
+        "platform_message_id": "1570b1e515be4f32b1148d67c811c8a9",
+        "observed": 0,
+        "active": 1,
+        "compacted": 0,
+        "api_content": null,
+        "display_kind": null,
+        "display_metadata": {
+          "gateway_input_owner": "ccfdbd9c-a763-5bd8-ae54-6df7df1195ae",
+          "submission_id": "8bda9d7c-cf0a-4be5-80cc-7db812d9ade8"
+        },
+        "message_uid": "a9ee0bd8920f440995cb0de449eab353",
+        "absorbed_message_uids": null,
+        "tool_call_uids": null,
+        "tool_call_uid": null
+      },
+      {
+        "id": 89,
+        "session_id": "local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765",
+        "role": "assistant",
+        "content": "PROJECT_BOT_CONTINUATION_20261118",
+        "tool_call_id": null,
+        "tool_calls": null,
+        "tool_name": null,
+        "effect_disposition": null,
+        "timestamp": 1794992828.823804,
+        "token_count": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "reasoning_content": null,
+        "reasoning_details": null,
+        "codex_reasoning_items": null,
+        "codex_message_items": "[{\"type\": \"message\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"PROJECT_BOT_CONTINUATION_20261118\"}], \"id\": \"msg_0086f5b45414f1db016afe056c0a7887d19d789da461b70111\", \"phase\": \"final_answer\"}]",
+        "platform_message_id": null,
+        "observed": 0,
+        "active": 1,
+        "compacted": 0,
+        "api_content": null,
+        "display_kind": null,
+        "display_metadata": null,
+        "message_uid": "48ad14207311443392efb0f8cf6350cd",
+        "absorbed_message_uids": null,
+        "tool_call_uids": null,
+        "tool_call_uid": null
+      }
+    ],
+    "pagination": {
+      "limit": 50,
+      "offset": 0,
+      "order": "latest",
+      "returned": 2
+    }
+  }
+}

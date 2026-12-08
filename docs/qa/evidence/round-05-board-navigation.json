@@ -1,0 +1,4 @@
+{
+  "url": "http://127.0.0.1:5180/#/boards/lvjuhuaxi-miniprogram",
+  "text": "已连接 Hermes\n工作进度\n看板\n\n查看任务和进展，与 Hermes 客户端共享同一份数据。\n\n刷新看板\nDefault陈斌个人公司旅居花溪小程序当前\n旅居花溪小程序\ntriage0\ntodo0\nscheduled0\nready0\nrunning0\nblocked1\ndev 环境创建真实种子数据 + 前端去除 mock 改为纯数据驱动dev-engineer\nreview0\ndone12\n数据同步方案：旧系统→新系统（同步入口/数据结构/映射/进度/恢复）dev-product-manager\n视觉审查：检查已实现页面 vs 设计定调，解决视觉遗留问题dev-designer\n接入真实云环境 + 页面升级为数据驱动（视觉接近效果图）dev-engineer\n开发骨架：搭建旅居花溪小程序代码基础（前端框架+页面骨架+云函数骨架）dev-engineer\nUI 组件方案：微信原生小程序组件选型与适配（替代 wot-design-uni）dev-designer\n逐页视觉设计：按定调方案展开旅居花溪小程序全部页面设计dev-designer\n修订产品文档 v1.3：新增组团（片区）聚合与过滤dev-product-manager\n设计定调：旅居花溪小程序视觉与交互方向（非逐页UI）dev-designer\n技术预研：微信云开发方案定调（数据模型/云函数/身份/合规）dev-engineer\n产品文档完整性审视 v1.2：用户场景闭环视角查漏补缺dev-product-manager\n修订产品文档 v1.1：陈斌审核意见（多租户砍除/单主包/套餐SKU/审核流程）dev-product-manager\n启动旅居花溪小程序重构：需求澄清与规格dev-product-manager"
+}

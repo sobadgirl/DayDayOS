@@ -1,0 +1,23 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.bot-management.test.tsx tests/App.navigation.test.tsx tests/App.session-management.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/product-polish-20261118/app-after-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.bot-management.test.tsx (6 tests) 1235ms
+   ✓ App BOT management route and dirty integration (6)
+     ✓ retains a group draft when leaving is declined, creates it from the directory, and reads it back after a reload 617ms
+ ✓ tests/App.session-management.test.tsx (8 tests) 1670ms
+   ✓ App persisted session management integration (6)
+     ✓ renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 697ms
+ ✓ tests/App.navigation.test.tsx (36 tests) 3515ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 301ms
+
+ Test Files  3 passed (3)
+      Tests  50 passed (50)
+   Start at  00:52:12
+   Duration  4.76s (tests 66%, environment 15%, import 13%, transform 6%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/product-polish-20261118/app-after-vitest.json

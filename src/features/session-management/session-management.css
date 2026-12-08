@@ -1,0 +1,19 @@
+.session-management { display: flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 8px; min-width: 0; }
+.session-management .hl-select { min-width: 110px; }
+.session-management-notice { font-size: 13px; color: var(--mute); max-width: 210px; }
+.sm-backdrop { position: fixed; z-index: 1250; inset: 0; display: grid; place-items: center; padding: 20px; background: color-mix(in oklch, var(--accent) 40%, transparent); }
+.sm-dialog { box-sizing: border-box; width: min(100%, 460px); max-height: calc(100dvh - 40px); overflow: auto; border: 1px solid var(--line-2); border-radius: 16px; padding: 22px; background: white; color: var(--ink); box-shadow: 0 24px 80px color-mix(in oklch, var(--accent) 20%, transparent); }
+.sm-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sm-dialog h2 { margin: 0; font-size: 18px; }
+.sm-dialog p { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.sm-target { display: grid; gap: 3px; padding: 10px 12px; border-radius: 9px; background: var(--raise); }
+.sm-target small, .sm-note, .sm-title-field small { color: var(--mute); font-size: 13px; }
+.sm-title-field { display: grid; gap: 8px; margin: 18px 0; font-size: 14px; }
+.sm-title-field input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 9px; color: inherit; background: white; font: inherit; }
+.sm-error { padding: 10px 12px; background: var(--bad-soft); border-radius: 8px; color: var(--bad); }
+.sm-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.sm-danger-action { border: 1px solid var(--bad); border-radius: 8px; padding: 9px 14px; color: var(--accent-ink); background: var(--bad); cursor: pointer; font: inherit; font-size: 14px; }
+.sm-danger-action:disabled { cursor: default; opacity: .5; }
+@media(max-width: 550px) { .sm-backdrop { padding: 12px; } .sm-dialog { padding: 18px; max-height: calc(100dvh - 24px); } .session-management-notice { max-width: 145px; } }
+dialog.sm-native { margin: auto; }
+dialog.sm-native::backdrop { background: var(--scrim); }

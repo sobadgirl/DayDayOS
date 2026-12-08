@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-11-18T07:57:17.759134+00:00",
+  "verification": {
+    "targetedFiles": 9,
+    "targetedTests": 141,
+    "passed": 141,
+    "typecheck": "PASS",
+    "browser": "NOT EXECUTED BY UX AGENT"
+  },
+  "uxOwned": [
+    "src/components/DiscussionHeader.tsx",
+    "src/components/discussion-header.css",
+    "src/components/ChatView.tsx",
+    "src/components/GroupChatView.tsx",
+    "src/features/session-title/SessionTitleAction.tsx",
+    "tests/discussion-header.test.tsx",
+    "tests/ChatView.test.tsx",
+    "tests/session-title-ui.test.tsx"
+  ],
+  "rootIntegration": [
+    "src/app/App.tsx",
+    "src/components/ImmersiveWorkspaceView.tsx",
+    "tests/App.navigation.test.tsx"
+  ],
+  "files": {
+    "src/components/DiscussionHeader.tsx": "99c23bc1c7893beb03a637ffb8f5a0fd77ea8bf7e090d47bf8cce006a80c454f",
+    "src/components/discussion-header.css": "875093ef4dfb0c9a89b0abd8568cacf6c3ca71d1e6cb297e966851ee9784b8df",
+    "src/components/ChatView.tsx": "4d2d2dc9a2374c1c4705b1a2a1eb8ff9288612476d3b95d5d3b44ff334d9a7ab",
+    "src/components/GroupChatView.tsx": "e02336064ac4e15934ca610415caa2c4e6e29496b09ddc6b6af9d7e3c89ac8c7",
+    "src/features/session-title/SessionTitleAction.tsx": "5b22c3d20f918f33045763233f3b8dc19fb86151c8d81cf9cbf913eba89a118b",
+    "tests/discussion-header.test.tsx": "4fd48fb176f87673ed22bdfa30480142fd784b2fe54a0d822784ce20d1e888f8",
+    "tests/ChatView.test.tsx": "67ac3317084eabc8898e0a5e1462109112b873de7c6b1b7f2219103a8a8f57db",
+    "tests/session-title-ui.test.tsx": "d0b27dd092b7b98545d98d90f5497db7bc723e075191e9138dcde9e0e752dfcc",
+    "src/app/App.tsx": "dc94a79d9523448b8571eac099783dc7ae6433e17a7406c4cd94dc74aabbdd93",
+    "src/components/ImmersiveWorkspaceView.tsx": "a8e57b408815b64f19b8ffa201df6dabb5d897e0ee67f0b34e115581251d081f",
+    "tests/App.navigation.test.tsx": "de572c107801e42ced7c55298b14bfb586ad073be80bee402e2cc8b42747a95d"
+  }
+}

@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/HomeView.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  00:52:26
+   Duration  1.69s (tests 45%, environment 34%, import 14%, transform 7%)
+

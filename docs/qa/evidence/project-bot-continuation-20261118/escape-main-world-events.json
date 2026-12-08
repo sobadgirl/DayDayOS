@@ -1,0 +1,48 @@
+{
+  "events": null,
+  "state": {
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/projects/default/p_bbc65722?immersive=1&chatProfile=assistant&chatSession=local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765&panel=editor&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "popup": {
+      "x": 12,
+      "y": 245.390625,
+      "width": 366,
+      "height": 481
+    },
+    "text": "选择项目中的对话项目对话Hermes Lite 第8轮界面验收连接陈斌.mini · default/private/tmp/hermes-lite-round08-qa其他BOT在项目目录的对话按工作目录查找，不改变对话的项目归属。更多归档记录可到「对话」查看。刷新目录对话回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件贴身助理 · assistant/private/tmp/hermes-lite-round08-qa",
+    "options": [
+      {
+        "label": "Hermes Lite 第8轮界面验收连接陈斌.mini · default/private/tmp/hermes-lite-round08-qa",
+        "selected": "false",
+        "rect": {
+          "x": 25,
+          "y": 385.890625,
+          "width": 340,
+          "height": 77.5
+        }
+      },
+      {
+        "label": "回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件贴身助理 · assistant/private/tmp/hermes-lite-round08-qa",
+        "selected": "true",
+        "rect": {
+          "x": 25,
+          "y": 596.890625,
+          "width": 340,
+          "height": 116.5
+        }
+      }
+    ],
+    "active": {
+      "tag": "BODY",
+      "label": null
+    },
+    "overflow": false,
+    "assets": [
+      "/assets/index-CitDHqiY.js",
+      "/assets/index-Cdqh7oIH.css"
+    ]
+  }
+}

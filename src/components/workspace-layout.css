@@ -1,0 +1,87 @@
+/* Shared, route-scoped workspace layout. App imports this after its legacy styles. */
+.wl-workspace, .wl-workspace * { box-sizing: border-box; }
+.main-shell > .wl-workspace.page-width,
+.wl-workspace.page-width { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: none; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+.wl-workspace { --wl-border: var(--hover); --wl-muted: var(--ink-2); color: var(--ink, var(--ink)); background: var(--panel); }
+.wl-workspace [hidden] { display: none !important; }
+.wl-columns { display: flex; flex: 1; align-items: stretch; gap: 0; min-width: 0; min-height: 0; overflow: hidden; }
+.wl-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--wl-border); border-radius: 0; background: var(--panel); overflow: hidden; }
+.wl-pane:last-child { border-right: 0; }
+.wl-pane-header { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border-bottom: 1px solid var(--wl-border); background: var(--raise); }
+.wl-pane-header > strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; }
+.wl-pane-header .wl-all-projects { flex: 0 0 auto; padding: 6px; font-size: 12px; white-space: nowrap; }
+.wl-pane-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; color: var(--wl-muted); background: transparent; }
+.wl-pane-toggle:hover, .wl-collapsed-label:hover { color: var(--purple, var(--accent)); background: var(--accent-soft); }
+.wl-pane-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.wl-scroll { flex: 1; min-width: 0; min-height: 0; padding: 8px; overflow: auto; overscroll-behavior: contain; }
+.wl-project-list { flex: 0 0 228px; background: var(--raise); }
+.wl-chat { flex: 1.1 1 0; min-width: 280px; }
+.wl-project-workspace .wl-chat { flex: 0 1 460px; min-width: 300px; }
+.wl-project-workspace .project-list-row strong { font-size: 13px; }
+.wl-project-workspace .project-list-row small { font-size: 12px; }
+.wl-immersive-workspace .wl-chat { flex: 0 1 420px; min-width: 320px; }
+.wl-pane[data-collapsed="true"] { flex: 0 0 40px; min-width: 40px; background: var(--raise); }
+.wl-pane[data-collapsed="true"] > .wl-pane-header { justify-content: center; padding-inline: 4px; }
+.wl-collapsed-label { align-self: center; padding: 10px 8px; color: var(--wl-muted); background: transparent; writing-mode: vertical-rl; letter-spacing: 2px; font-size: 13px; }
+.wl-context { flex-shrink: 0; padding: 10px 10px 0; }
+.wl-context > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.wl-context-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 4px; padding: 8px; }
+.wl-context .wl-context-actions { padding-inline: 0; }
+.wl-workspace .ghost-action { min-height: 32px; padding: 6px 8px; font-size: 12px; }
+.wl-workspace .file-navigation { flex-shrink: 0; min-width: 0; margin: 0; padding: 8px 10px; border-bottom: 1px solid var(--wl-border); }
+.wl-workspace .file-navigation-actions { gap: 5px; }
+.wl-workspace .file-root-select { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; width: 100%; font-size: 12px; }
+.wl-workspace .file-root-select > :last-child { flex: 1; min-width: 0; }
+.wl-workspace .path-breadcrumb { min-width: 0; padding-top: 5px; }
+.wl-workspace .path-breadcrumb strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.wl-search { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; margin: 8px; padding: 7px 9px; border: 1px solid var(--wl-border); border-radius: 7px; color: var(--wl-muted); background: var(--panel); }
+.wl-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; font-size: 13px; background: transparent; }
+.wl-chat-slot, .project-chat-slot.wl-chat-slot { display: flex; flex: 1; flex-direction: column; min-height: 0; height: auto; overflow: hidden; }
+.wl-chat-slot > .chat-view { flex: 1; width: 100%; max-width: none; min-height: 0; height: 100%; margin: 0; }
+.wl-chat-slot .chat-header { flex-shrink: 0; padding: 12px; }
+.wl-chat-slot .message-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 12px; }
+.wl-chat-slot .chat-composer-wrap { flex-shrink: 0; padding: 0 12px 12px; }
+.wl-session-controls { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--wl-border); }
+.wl-session-controls > :first-child { flex: 1; min-width: 0; }
+.wl-session-list { flex: 0 0 auto; max-height: 32%; overflow: auto; border-bottom: 1px solid var(--wl-border); }
+.wl-session-list .project-session-details { max-height: none; overflow: visible; padding: 4px 10px; }
+.wl-session-list .project-session-details > summary { font-size: 12px; }
+.wl-session-list .hl-chat-error { margin: 6px; }
+.wl-project-info .wl-scroll { padding: 16px; }
+.wl-project-summary h2 { margin: 0 0 8px; font-size: 18px; overflow-wrap: anywhere; }
+.wl-project-summary p { font-size: 13px; line-height: 1.6; color: var(--wl-muted); overflow-wrap: anywhere; }
+.wl-project-info .project-members { margin: 16px 0; padding: 0; border: 0; }
+.wl-project-info .project-board { padding-top: 16px; border-top: 1px solid var(--wl-border); }
+.wl-project-info .member-row { min-width: 0; }
+.wl-project-info .member-profile { min-width: 0; }
+.wl-project-info .member-profile > span:last-child { overflow-wrap: anywhere; }
+.wl-muted { margin: 6px 10px; color: var(--wl-muted); font-size: 12px; }
+.wl-mode-toolbar { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; min-width: 0; min-height: 42px; padding: 4px 10px; border-bottom: 1px solid var(--wl-border); background: var(--raise); }
+.wl-mode-toolbar > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--wl-muted); }
+.wl-immersive-workspace { min-width: 0; min-height: 0; overflow: hidden; }
+.wl-immersive-workspace .immersive-connection-notice { max-height: 25%; padding: 8px 12px; }
+.wl-panel-tabs { display: flex; flex: 0 0 auto; gap: 4px; min-width: 0; padding: 5px 8px; border-bottom: 1px solid var(--wl-border); overflow-x: auto; background: var(--raise); }
+.wl-panel-tabs > button { flex: 1 0 auto; min-height: 38px; padding: 6px 12px; border: 0; border-radius: 6px; color: var(--wl-muted); font-size: 13px; background: transparent; }
+.wl-panel-tabs > button[aria-pressed="true"] { color: var(--ink); background: var(--panel); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line-2); font-weight: 500; }
+.wl-workspace button:focus-visible { outline: 2px solid var(--purple, var(--accent)); outline-offset: -2px; }
+@media (min-width: 1101px) and (max-width: 1380px) {
+  .wl-project-list { flex-basis: 184px; }
+  .wl-project-workspace .wl-chat { flex-basis: 330px; min-width: 280px; }
+}
+@media (max-width: 1100px) {
+  .wl-workspace .wl-columns { display: flex; flex-direction: row; }
+  .wl-workspace .wl-pane { flex: 1 1 100%; min-width: 0; width: 100%; border: 0; }
+  .wl-workspace .wl-pane-header { min-height: 44px; }
+  .wl-workspace .wl-context-actions { padding-block: 4px; }
+  .wl-workspace .ghost-action, .wl-workspace .wl-panel-tabs > button { min-height: 40px; }
+}
+@media (max-width: 520px) {
+  .wl-workspace .ghost-action, .wl-workspace .wl-panel-tabs > button { min-height: 44px; }
+  .wl-workspace .file-editor-panel > header { padding: 8px 12px; }
+  .wl-workspace .file-editor-panel > header > div:first-child { flex-basis: 100%; }
+  .wl-workspace .file-editor-actions { gap: 4px; width: 100%; }
+  .wl-workspace .file-editor-actions .ghost-action { flex: 1; justify-content: center; }
+}
+
+.wl-file-owner { flex-shrink: 0; margin: 8px 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wl-muted); font-size: 12px; }
+.wl-context .wl-file-owner { margin: 0 0 8px; }

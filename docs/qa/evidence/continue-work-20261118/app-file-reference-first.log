@@ -1,0 +1,1717 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.file-reference.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/app-file-reference-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/App.file-reference.test.tsx (6 tests | 1 failed) 802ms
+   ❯ App opened file to native conversation draft (6)
+     × checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 294ms
+     ✓ refuses an unconfirmed cross-owner file instead of trusting the owner file read 130ms
+     ✓ prepares a new project draft without native creation and sends its token only on explicit send 149ms
+     ✓ keeps unsaved file edits and the chat draft while explaining that saving is required 90ms
+     ✓ discards a late native result after switching to another BOT with the same stored session id 87ms
+     ✓ appends to text edited while native verification was pending 50ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending
+AssertionError: expected <body><div>…(1)</div></body> to be <textarea …(6)></textarea> // Object.is equality
+
+- Expected
++ Received
+
+@@ -1,5 +1,1504 @@
++ <body>
++   <div>
++     <div
++       class="app-shell"
++     >
++       <aside
++         class="project-sidebar"
++       >
++         <div
++           class="ps-frame"
++         >
++           <div
++             class="ps-brand"
++           >
++             <div
++               aria-label="Hermes Lite"
++               class="brand-mark brand-mark-small"
++             >
++               <span
++                 class="brand-mark-orbit"
++               />
++               <span
++                 class="brand-mark-star"
++               >
++                 ✦
++               </span>
++             </div>
++             <strong>
++               Hermes 
++               <span>
++                 Lite
++               </span>
++             </strong>
++             <button
++               aria-expanded="true"
++               aria-label="收起主导航"
++               class="ps-desktop-toggle"
++               title="收起主导航"
++               type="button"
++             >
++               <svg
++                 aria-hidden="true"
++                 class="lucide lucide-panel-left-close lucide-sidebar-close"
++                 fill="none"
++                 height="24"
++                 stroke="currentColor"
++                 stroke-linecap="round"
++                 stroke-linejoin="round"
++                 stroke-width="2"
++                 viewBox="0 0 24 24"
++                 width="24"
++                 xmlns="http://www.w3.org/2000/svg"
++               >
++                 <rect
++                   height="18"
++                   rx="2"
++                   width="18"
++                   x="3"
++                   y="3"
++                 />
++                 <path
++                   d="M9 3v18"
++                 />
++                 <path
++                   d="m16 15-3-3 3-3"
++                 />
++               </svg>
++             </button>
++             <button
++               aria-controls="global-navigation"
++               aria-expanded="false"
++               aria-label="打开导航菜单"
++               class="ps-menu-toggle"
++               type="button"
++             >
++               <svg
++                 aria-hidden="true"
++                 class="lucide lucide-menu"
++                 fill="none"
++                 height="24"
++                 stroke="currentColor"
++                 stroke-linecap="round"
++                 stroke-linejoin="round"
++                 stroke-width="2"
++                 viewBox="0 0 24 24"
++                 width="24"
++                 xmlns="http://www.w3.org/2000/svg"
++               >
++                 <path
++                   d="M4 5h16"
++                 />
++                 <path
++                   d="M4 12h16"
++                 />
++                 <path
++                   d="M4 19h16"
++                 />
++               </svg>
++             </button>
++           </div>
++           <div
++             class="ps-navigation"
++             id="global-navigation"
++           >
++             <nav
++               aria-label="主导航"
++               class="ps-primary"
++             >
++               <button
++                 title="首页"
++                 type="button"
++               >
++                 <svg
++                   aria-hidden="true"
++                   class="lucide lucide-house lucide-home"
++                   fill="none"
++                   height="24"
++                   stroke="currentColor"
++                   stroke-linecap="round"
++                   stroke-linejoin="round"
++                   stroke-width="2"
++                   viewBox="0 0 24 24"
++                   width="24"
++                   xmlns="http://www.w3.org/2000/svg"
++                 >
++                   <path
++                     d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"
++                   />
++                   <path
++                     d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
++                   />
++                 </svg>
++                 <span>
++                   首页
++                 </span>
++               </button>
++               <button
++                 title="BOT"
++                 type="button"
++               >
++                 <svg
++                   aria-hidden="true"
++                   class="lucide lucide-bot"
++                   fill="none"
++                   height="24"
++                   stroke="currentColor"
++                   stroke-linecap="round"
++                   stroke-linejoin="round"
++                   stroke-width="2"
++                   viewBox="0 0 24 24"
++                   width="24"
++                   xmlns="http://www.w3.org/2000/svg"
++                 >
++                   <path
++                     d="M12 8V4H8"
++                   />
++                   <rect
++                     height="12"
++                     rx="2"
++                     width="16"
++                     x="4"
++                     y="8"
++                   />
++                   <path
++                     d="M2 14h2"
++                   />
++                   <path
++                     d="M20 14h2"
++                   />
++                   <path
++                     d="M15 13v2"
++                   />
++                   <path
++                     d="M9 13v2"
++                   />
++                 </svg>
++                 <span>
++                   BOT
++                 </span>
++               </button>
++               <button
++                 title="对话"
++                 type="button"
++               >
++                 <svg
++                   aria-hidden="true"
++                   class="lucide lucide-messages-square"
++                   fill="none"
++                   height="24"
++                   stroke="currentColor"
++                   stroke-linecap="round"
++                   stroke-linejoin="round"
++                   stroke-width="2"
++                   viewBox="0 0 24 24"
++                   width="24"
++                   xmlns="http://www.w3.org/2000/svg"
++                 >
++                   <path
++                     d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
++                   />
++                   <path
++                     d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"
++                   />
++                 </svg>
++                 <span>
++                   对话
++                 </span>
++               </button>
++               <button
++                 aria-current="page"
++                 title="项目"
++                 type="button"
++               >
++                 <svg
++                   aria-hidden="true"
++                   class="lucide lucide-folder-kanban"
++                   fill="none"
++                   height="24"
++                   stroke="currentColor"
++                   stroke-linecap="round"
++                   stroke-linejoin="round"
++                   stroke-width="2"
++                   viewBox="0 0 24 24"
++                   width="24"
++                   xmlns="http://www.w3.org/2000/svg"
++                 >
++                   <path
++                     d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"
++                   />
++                   <path
++                     d="M8 10v4"
++                   />
++                   <path
++                     d="M12 10v2"
++                   />
++                   <path
++                     d="M16 10v6"
++                   />
++                 </svg>
++                 <span>
++                   项目
++                 </span>
++               </button>
++               <button
++                 title="看板"
++                 type="button"
++               >
++                 <svg
++                   aria-hidden="true"
++                   class="lucide lucide-columns-3 lucide-panels-left-right"
++                   fill="none"
++                   height="24"
++                   stroke="currentColor"
++                   stroke-linecap="round"
++                   stroke-linejoin="round"
++                   stroke-width="2"
++                   viewBox="0 0 24 24"
++                   width="24"
++                   xmlns="http://www.w3.org/2000/svg"
++                 >
++                   <rect
++                     height="18"
++                     rx="2"
++                     width="18"
++                     x="3"
++                     y="3"
++                   />
++                   <path
++                     d="M9 3v18"
++                   />
++                   <path
++                     d="M15 3v18"
++                   />
++                 </svg>
++                 <span>
++                   看板
++                 </span>
++               </button>
++               <button
++                 title="文件"
++                 type="button"
++               >
++                 <svg
++                   aria-hidden="true"
++                   class="lucide lucide-files"
++                   fill="none"
++                   height="24"
++                   stroke="currentColor"
++                   stroke-linecap="round"
++                   stroke-linejoin="round"
++                   stroke-width="2"
++                   viewBox="0 0 24 24"
++                   width="24"
++                   xmlns="http://www.w3.org/2000/svg"
++                 >
++                   <path
++                     d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"
++                   />
++                   <path
++                     d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"
++                   />
++                   <path
++                     d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"
++                   />
++                 </svg>
++                 <span>
++                   文件
++                 </span>
++               </button>
++             </nav>
++             <section
++               aria-label="最近对话"
++               class="ps-projects"
++             >
++               <h2>
++                 最近对话
++               </h2>
++               <p
++                 class="ps-note"
++                 role="alert"
++               >
++                 部分对话的项目归属尚未确认。
++                 <button
++                   type="button"
++                 >
++                   重试
++                 </button>
++               </p>
++               <div
++                 class="ps-project"
++               >
++                 <button
++                   aria-controls="_r_4_"
++                   aria-expanded="true"
++                   class="ps-project-heading"
++                   title="归属待确认"
++                   type="button"
++                 >
++                   <svg
++                     aria-hidden="true"
++                     class="lucide lucide-chevron-down ps-chevron"
++                     fill="none"
++                     height="24"
++                     stroke="currentColor"
++                     stroke-linecap="round"
++                     stroke-linejoin="round"
++                     stroke-width="2"
++                     viewBox="0 0 24 24"
++                     width="24"
++                     xmlns="http://www.w3.org/2000/svg"
++                   >
++                     <path
++                       d="m6 9 6 6 6-6"
++                     />
++                   </svg>
++                   <svg
++                     aria-hidden="true"
++                     class="lucide lucide-messages-square"
++                     fill="none"
++                     height="24"
++                     stroke="currentColor"
++                     stroke-linecap="round"
++                     stroke-linejoin="round"
++                     stroke-width="2"
++                     viewBox="0 0 24 24"
++                     width="24"
++                     xmlns="http://www.w3.org/2000/svg"
++                   >
++                     <path
++                       d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
++                     />
++                     <path
++                       d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"
++                     />
++                   </svg>
++                   <span>
++                     归属待确认
++                   </span>
++                 </button>
++                 <div
++                   class="ps-threads"
++                   id="_r_4_"
++                 >
++                   <button
++                     class="ps-thread"
++                     title="default 的项目讨论"
++                     type="button"
++                   >
++                     <svg
++                       aria-hidden="true"
++                       class="lucide lucide-message-square"
++                       fill="none"
++                       height="24"
++                       stroke="currentColor"
++                       stroke-linecap="round"
++                       stroke-linejoin="round"
++                       stroke-width="2"
++                       viewBox="0 0 24 24"
++                       width="24"
++                       xmlns="http://www.w3.org/2000/svg"
++                     >
++                       <path
++                         d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
++                       />
++                     </svg>
++                     <span>
++                       default 的项目讨论
++                     </span>
++                   </button>
++                 </div>
++               </div>
++               <div
++                 class="ps-project"
++               >
++                 <button
++                   aria-controls="_r_5_"
++                   aria-expanded="true"
++                   class="ps-project-heading"
++                   title="其他对话"
++                   type="button"
++                 >
++                   <svg
++                     aria-hidden="true"
++                     class="lucide lucide-chevron-down ps-chevron"
++                     fill="none"
++                     height="24"
++                     stroke="currentColor"
++                     stroke-linecap="round"
++                     stroke-linejoin="round"
++                     stroke-width="2"
++                     viewBox="0 0 24 24"
++                     width="24"
++                     xmlns="http://www.w3.org/2000/svg"
++                   >
++                     <path
++                       d="m6 9 6 6 6-6"
++                     />
++                   </svg>
++                   <svg
++                     aria-hidden="true"
++                     class="lucide lucide-messages-square"
++                     fill="none"
++                     height="24"
++                     stroke="currentColor"
++                     stroke-linecap="round"
++                     stroke-linejoin="round"
++                     stroke-width="2"
++                     viewBox="0 0 24 24"
++                     width="24"
++                     xmlns="http://www.w3.org/2000/svg"
++                   >
++                     <path
++                       d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
++                     />
++                     <path
++                       d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"
++                     />
++                   </svg>
++                   <span>
++                     其他对话
++                   </span>
++                 </button>
++                 <div
++                   class="ps-threads"
++                   id="_r_5_"
++                 >
++                   <button
++                     aria-current="page"
++                     class="ps-thread"
++                     title="designer 的项目讨论"
++                     type="button"
++                   >
++                     <svg
++                       aria-hidden="true"
++                       class="lucide lucide-message-square"
++                       fill="none"
++                       height="24"
++                       stroke="currentColor"
++                       stroke-linecap="round"
++                       stroke-linejoin="round"
++                       stroke-width="2"
++                       viewBox="0 0 24 24"
++                       width="24"
++                       xmlns="http://www.w3.org/2000/svg"
++                     >
++                       <path
++                         d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
++                       />
++                     </svg>
++                     <span>
++                       designer 的项目讨论
++                     </span>
++                   </button>
++                 </div>
++               </div>
++             </section>
++           </div>
++           <footer
++             class="ps-footer"
++           >
++             <div
++               aria-label="已连接 Hermes"
++               class="backend-status"
++               role="status"
++               title="已连接 Hermes"
++             >
++               <span
++                 class="status-pulse gateway"
++               />
++               <span
++                 class="ps-status-label"
++               >
++                 已连接 Hermes
++               </span>
++             </div>
++             <button
++               aria-label="退出登录"
++               class="sidebar-settings"
++               title="退出登录"
++               type="button"
++             >
++               <svg
++                 aria-hidden="true"
++                 class="lucide lucide-log-out"
++                 fill="none"
++                 height="24"
++                 stroke="currentColor"
++                 stroke-linecap="round"
++                 stroke-linejoin="round"
++                 stroke-width="2"
++                 viewBox="0 0 24 24"
++                 width="24"
++                 xmlns="http://www.w3.org/2000/svg"
++               >
++                 <path
++                   d="m16 17 5-5-5-5"
++                 />
++                 <path
++                   d="M21 12H9"
++                 />
++                 <path
++                   d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
++                 />
++               </svg>
++               <span>
++                 退出登录
++               </span>
++             </button>
++           </footer>
++         </div>
++       </aside>
++       <main
++         class="main-shell"
++       >
++         <div
++           class="mobile-brand"
++         >
++           <div
++             aria-label="Hermes Lite"
++             class="brand-mark brand-mark-small"
++           >
++             <span
++               class="brand-mark-orbit"
++             />
++             <span
++               class="brand-mark-star"
++             >
++               ✦
++             </span>
++           </div>
++           <strong>
++             Hermes Lite
++           </strong>
++         </div>
++         <div
++           class="top-status is-connected"
++         >
++           <span
++             class="connection-pill"
++           >
++             <span
++               class="status-pulse gateway"
++             />
++             已连接 Hermes
++           </span>
++         </div>
++         <section
++           aria-label="项目工作区"
++           class="wl-workspace page-width prj-workspace"
++           data-compact="false"
++         >
++           <div
++             class="prj-columns"
++           >
++             <div
++               class="prj-main"
++             >
++               <header
++                 class="prj-bar"
++               >
++                 <div
++                   class="prj-crumb"
++                 >
++                   <button
++                     aria-label="全部项目"
++                     title="全部项目"
++                     type="button"
++                   >
++                     <svg
++                       aria-hidden="true"
++                       class="lucide lucide-panels-top-left lucide-layout"
++                       fill="none"
++                       height="15"
++                       stroke="currentColor"
++                       stroke-linecap="round"
++                       stroke-linejoin="round"
++                       stroke-width="2"
++                       viewBox="0 0 24 24"
++                       width="15"
++                       xmlns="http://www.w3.org/2000/svg"
++                     >
++                       <rect
++                         height="18"
++                         rx="2"
++                         width="18"
++                         x="3"
++                         y="3"
++                       />
++                       <path
++                         d="M3 9h18"
++                       />
++                       <path
++                         d="M9 21V9"
++                       />
++                     </svg>
++                     <span>
++                       项目
++                     </span>
++                   </button>
++                   <span
++                     class="prj-breadcrumb-name"
++                   >
++                     <i
++                       aria-hidden="true"
++                     >
++                       /
++                     </i>
++                     原生项目
++                   </span>
++                 </div>
++                 <div
++                   class="prj-actions"
++                 >
++                   <button
++                     aria-expanded="false"
++                     aria-label="项目详情"
++                     type="button"
++                   >
++                     <svg
++                       aria-hidden="true"
++                       class="lucide lucide-info"
++                       fill="none"
++                       height="15"
++                       stroke="currentColor"
++                       stroke-linecap="round"
++                       stroke-linejoin="round"
++                       stroke-width="2"
++                       viewBox="0 0 24 24"
++                       width="15"
++                       xmlns="http://www.w3.org/2000/svg"
++                     >
++                       <circle
++                         cx="12"
++                         cy="12"
++                         r="10"
++                       />
++                       <path
++                         d="M12 16v-4"
++                       />
++                       <path
++                         d="M12 8h.01"
++                       />
++                     </svg>
++                     详情
++                   </button>
++                   <button
++                     aria-label="沉浸工作"
++                     type="button"
++                   >
++                     <svg
++                       aria-hidden="true"
++                       class="lucide lucide-maximize-2"
++                       fill="none"
++                       height="15"
++                       stroke="currentColor"
++                       stroke-linecap="round"
++                       stroke-linejoin="round"
++                       stroke-width="2"
++                       viewBox="0 0 24 24"
++                       width="15"
++                       xmlns="http://www.w3.org/2000/svg"
++                     >
++                       <path
++                         d="M15 3h6v6"
++                       />
++                       <path
++                         d="m21 3-7 7"
++                       />
++                       <path
++                         d="m3 21 7-7"
++                       />
++                       <path
++                         d="M9 21H3v-6"
++                       />
++                     </svg>
++                     沉浸工作
++                   </button>
++                 </div>
++               </header>
++               <section
++                 aria-label="文件目录"
++                 class="prj-scroll"
++                 hidden=""
++                 tabindex="-1"
++               >
++                 <div
++                   class="prj-canvas"
++                 >
++                   <div
++                     class="prj-identity"
++                   >
++                     <span
++                       class="prj-icon"
++                     >
++                       <svg
++                         aria-hidden="true"
++                         class="lucide lucide-folders"
++                         fill="none"
++                         height="23"
++                         stroke="currentColor"
++                         stroke-linecap="round"
++                         stroke-linejoin="round"
++                         stroke-width="2"
++                         viewBox="0 0 24 24"
++                         width="23"
++                         xmlns="http://www.w3.org/2000/svg"
++                       >
++                         <path
++                           d="M20 5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2.5a1.5 1.5 0 0 1 1.2.6l.6.8a1.5 1.5 0 0 0 1.2.6z"
++                         />
++                         <path
++                           d="M3 8.268a2 2 0 0 0-1 1.738V19a2 2 0 0 0 2 2h11a2 2 0 0 0 1.732-1"
++                         />
++                       </svg>
++                     </span>
++                     <div>
++                       <h1>
++                         原生项目
++                       </h1>
++                       <p>
++                         <svg
++                           aria-hidden="true"
++                           class="lucide lucide-user-round lucide-user-2"
++                           fill="none"
++                           height="12"
++                           stroke="currentColor"
++                           stroke-linecap="round"
++                           stroke-linejoin="round"
++                           stroke-width="2"
++                           viewBox="0 0 24 24"
++                           width="12"
++                           xmlns="http://www.w3.org/2000/svg"
++                         >
++                           <circle
++                             cx="12"
++                             cy="8"
++                             r="5"
++                           />
++                           <path
++                             d="M20 21a8 8 0 0 0-16 0"
++                           />
++                         </svg>
++                         负责人 · 
++                         开发 BOT
++                         <span
++                           aria-hidden="true"
++                         >
++                           ·
++                         </span>
++                         0
++                          位成员
++                       </p>
++                     </div>
++                   </div>
++                   <div
++                     class="prj-file-heading"
++                   >
++                     <h2>
++                       项目文件
++                     </h2>
++                     <label
++                       class="prj-search"
++                     >
++                       <svg
++                         aria-hidden="true"
++                         class="lucide lucide-search"
++                         fill="none"
++                         height="14"
++                         stroke="currentColor"
++                         stroke-linecap="round"
++                         stroke-linejoin="round"
++                         stroke-width="2"
++                         viewBox="0 0 24 24"
++                         width="14"
++                         xmlns="http://www.w3.org/2000/svg"
++                       >
++                         <path
++                           d="m21 21-4.34-4.34"
++                         />
++                         <circle
++                           cx="11"
++                           cy="11"
++                           r="8"
++                         />
++                       </svg>
++                       <input
++                         aria-label="搜索项目目录文件"
++                         placeholder="搜索当前目录"
++                         value=""
++                       />
++                     </label>
++                   </div>
++                   <nav
++                     aria-label="文件夹导航"
++                     class="file-navigation"
++                   >
++                     <div
++                       class="file-navigation-actions"
++                     />
++                     <div
++                       class="path-breadcrumb"
++                       title="/workspace"
++                     >
++                       <svg
++                         aria-hidden="true"
++                         class="lucide lucide-folder"
++                         fill="none"
++                         height="14"
++                         stroke="currentColor"
++                         stroke-linecap="round"
++                         stroke-linejoin="round"
++                         stroke-width="2"
++                         viewBox="0 0 24 24"
++                         width="14"
++                         xmlns="http://www.w3.org/2000/svg"
++                       >
++                         <path
++                           d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
++                         />
++                       </svg>
++                       <strong>
++                         workspace
++                       </strong>
++                     </div>
++                   </nav>
++                   <section
++                     aria-label="文件列表"
++                     class="prj-entry-group"
++                   >
++                     <h3>
++                       文件
++                     </h3>
++                     <button
++                       aria-label="资料 方案.md"
++                       class="prj-file-row"
++                       data-file-path="/workspace/资料 方案.md"
++                       title="资料 方案.md"
++                       type="button"
++                     >
++                       <span
++                         class="prj-file-symbol text"
++                       >
++                         <svg
++                           aria-hidden="true"
++                           class="lucide lucide-file-text"
++                           fill="none"
++                           height="16"
++                           stroke="currentColor"
++                           stroke-linecap="round"
++                           stroke-linejoin="round"
++                           stroke-width="2"
++                           viewBox="0 0 24 24"
++                           width="16"
++                           xmlns="http://www.w3.org/2000/svg"
++                         >
++                           <path
++                             d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
++                           />
++                           <path
++                             d="M14 2v5a1 1 0 0 0 1 1h5"
++                           />
++                           <path
++                             d="M10 9H8"
++                           />
++                           <path
++                             d="M16 13H8"
++                           />
++                           <path
++                             d="M16 17H8"
++                           />
++                         </svg>
++                       </span>
++                       <span
++                         class="prj-file-name"
++                       >
++                         资料 方案.md
++                       </span>
++                       <small>
++                         Markdown
++                       </small>
++                     </button>
++                   </section>
++                 </div>
++               </section>
++               <section
++                 aria-label="文件预览"
++                 class="prj-reader"
++                 tabindex="-1"
++               >
++                 <div
++                   class="prj-reading-heading"
++                 >
++                   <button
++                     type="button"
++                   >
++                     <svg
++                       aria-hidden="true"
++                       class="lucide lucide-arrow-left"
++                       fill="none"
++                       height="15"
++                       stroke="currentColor"
++                       stroke-linecap="round"
++                       stroke-linejoin="round"
++                       stroke-width="2"
++                       viewBox="0 0 24 24"
++                       width="15"
++                       xmlns="http://www.w3.org/2000/svg"
++                     >
++                       <path
++                         d="m12 19-7-7 7-7"
++                       />
++                       <path
++                         d="M19 12H5"
++                       />
++                     </svg>
++                     返回目录
++                   </button>
++                   <h1
++                     title="/workspace/资料 方案.md"
++                   >
++                     资料 方案.md
++                   </h1>
++                 </div>
++                 <section
++                   aria-busy="false"
++                   aria-label="文件内容"
++                   class="file-editor-panel "
++                 >
++                   <header>
++                     <div>
++                       <strong
++                         title="/workspace/资料 方案.md"
++                       >
++                         /workspace/资料 方案.md
++                       </strong>
++                       <small
++                         role="status"
++                       >
++                         文件内容
++                       </small>
++                     </div>
++                     <div
++                       class="file-editor-actions"
++                     >
++                       <div
++                         class="file-reference-action"
++                       >
++                         <button
++                           class="ghost-action"
++                           title="只把文件引用加入当前对话草稿，发送时读取已保存内容"
++                           type="button"
++                         >
++                           <svg
++                             aria-hidden="true"
++                             class="lucide lucide-file-input"
++                             fill="none"
++                             height="14"
++                             stroke="currentColor"
++                             stroke-linecap="round"
++                             stroke-linejoin="round"
++                             stroke-width="2"
++                             viewBox="0 0 24 24"
++                             width="14"
++                             xmlns="http://www.w3.org/2000/svg"
++                           >
++                             <path
++                               d="M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1"
++                             />
++                             <path
++                               d="M14 2v5a1 1 0 0 0 1 1h5"
++                             />
++                             <path
++                               d="M2 15h10"
++                             />
++                             <path
++                               d="m9 18 3-3-3-3"
++                             />
++                           </svg>
++                           加入对话
++                         </button>
++                         <small
++                           class=""
++                           role="status"
++                         >
++                           已加入输入；发送时由 Hermes 读取已保存文件。
++                         </small>
++                       </div>
++                       <button
++                         class="ghost-action"
++                         type="button"
++                       >
++                         <svg
++                           aria-hidden="true"
++                           class="lucide lucide-pen-line lucide-edit-3"
++                           fill="none"
++                           height="14"
++                           stroke="currentColor"
++                           stroke-linecap="round"
++                           stroke-linejoin="round"
++                           stroke-width="2"
++                           viewBox="0 0 24 24"
++                           width="14"
++                           xmlns="http://www.w3.org/2000/svg"
++                         >
++                           <path
++                             d="M13 21h8"
++                           />
++                           <path
++                             d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
++                           />
++                         </svg>
++                         编辑文件
++                       </button>
++                     </div>
++                   </header>
++                   <div
++                     class="file-reading-toolbar"
++                   >
++                     <div
++                       aria-label="文件显示方式"
++                       role="group"
++                     >
++                       <button
++                         aria-pressed="true"
++                         type="button"
++                       >
++                         阅读
++                       </button>
++                       <button
++                         aria-pressed="false"
++                         type="button"
++                       >
++                         源码
++                       </button>
++                     </div>
++                     <span>
++                       Markdown
++                     </span>
++                   </div>
++                   <div
++                     aria-label="Markdown 阅读内容"
++                     class="file-reading-surface"
++                     role="region"
++                     tabindex="0"
++                   >
++                     <article
++                       class="file-markdown"
++                     >
++                       <h1>
++                         已保存材料
++                       </h1>
++                       
++
++                       <p>
++                         正文仍在磁盘文件中。
++                       </p>
++                     </article>
++                   </div>
++                 </section>
++               </section>
++             </div>
++             <section
++               aria-label="项目对话"
++               class="prj-chat"
++             >
++               <header
++                 class="prj-bar"
++               >
++                 <strong
++                   title="原生项目"
++                 >
++                   <svg
++                     aria-hidden="true"
++                     class="lucide lucide-messages-square"
++                     fill="none"
++                     height="16"
++                     stroke="currentColor"
++                     stroke-linecap="round"
++                     stroke-linejoin="round"
++                     stroke-width="2"
++                     viewBox="0 0 24 24"
++                     width="16"
++                     xmlns="http://www.w3.org/2000/svg"
++                   >
++                     <path
++                       d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
++                     />
++                     <path
++                       d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"
++                     />
++                   </svg>
++                   项目对话
++                 </strong>
++                 <button
++                   aria-label="收起项目对话"
++                   title="收起项目对话"
++                   type="button"
++                 >
++                   <svg
++                     aria-hidden="true"
++                     class="lucide lucide-panel-right-close"
++                     fill="none"
++                     height="16"
++                     stroke="currentColor"
++                     stroke-linecap="round"
++                     stroke-linejoin="round"
++                     stroke-width="2"
++                     viewBox="0 0 24 24"
++                     width="16"
++                     xmlns="http://www.w3.org/2000/svg"
++                   >
++                     <rect
++                       height="18"
++                       rx="2"
++                       width="18"
++                       x="3"
++                       y="3"
++                     />
++                     <path
++                       d="M15 3v18"
++                     />
++                     <path
++                       d="m8 9 3 3-3 3"
++                     />
++                   </svg>
++                 </button>
++               </header>
++               <div
++                 aria-label="项目聊天"
++                 class="project-chat-slot wl-chat-slot"
++                 role="region"
++               >
++                 <section
++                   aria-busy="false"
++                   class="chat-view workspace-chat"
++                 >
++                   <header
++                     class="chat-header"
++                   >
++                     <div
++                       class="chat-header-copy"
++                     >
++                       <div
++                         class="chat-session-title-row"
++                       >
++                         <h2
++                           aria-label="designer 的项目讨论"
++                           class="chat-session-title"
++                         >
++                           <button
++                             aria-expanded="false"
++                             aria-haspopup="listbox"
++                             aria-label="切换项目对话"
++                             class="hl-select-trigger project-conversation-title"
++                             role="combobox"
++                             title="designer 的项目讨论"
++                             type="button"
++                           >
++                             <span
++                               class="hl-select-value "
++                             >
++                               designer 的项目讨论
++                             </span>
++                             <svg
++                               aria-hidden="true"
++                               class="lucide lucide-chevron-down"
++                               fill="none"
++                               height="14"
++                               stroke="currentColor"
++                               stroke-linecap="round"
++                               stroke-linejoin="round"
++                               stroke-width="2"
++                               viewBox="0 0 24 24"
++                               width="14"
++                               xmlns="http://www.w3.org/2000/svg"
++                             >
++                               <path
++                                 d="m6 9 6 6 6-6"
++                               />
++                             </svg>
++                           </button>
++                         </h2>
++                         <div
++                           class="session-title-action"
++                         >
++                           <button
++                             aria-busy="false"
++                             aria-label="重新生成会话标题"
++                             class="session-title-regenerate"
++                             title="根据当前对话重新生成标题"
++                             type="button"
++                           >
++                             <svg
++                               aria-hidden="true"
++                               class="lucide lucide-rotate-ccw"
++                               fill="none"
++                               height="12"
++                               stroke="currentColor"
++                               stroke-linecap="round"
++                               stroke-linejoin="round"
++                               stroke-width="2"
++                               viewBox="0 0 24 24"
++                               width="12"
++                               xmlns="http://www.w3.org/2000/svg"
++                             >
++                               <path
++                                 d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
++                               />
++                               <path
++                                 d="M3 3v5h5"
++                               />
++                             </svg>
++                             <span
++                               class="session-title-label"
++                             >
++                               重新生成
++                             </span>
++                           </button>
++                         </div>
++                         <button
++                           aria-label="新建项目对话"
++                           class="new-session-button project-new-conversation"
++                           title="新建项目对话"
++                           type="button"
++                         >
++                           <svg
++                             aria-hidden="true"
++                             class="lucide lucide-plus"
++                             fill="none"
++                             height="16"
++                             stroke="currentColor"
++                             stroke-linecap="round"
++                             stroke-linejoin="round"
++                             stroke-width="2"
++                             viewBox="0 0 24 24"
++                             width="16"
++                             xmlns="http://www.w3.org/2000/svg"
++                           >
++                             <path
++                               d="M5 12h14"
++                             />
++                             <path
++                               d="M12 5v14"
++                             />
++                           </svg>
++                         </button>
++                       </div>
++                       <div
++                         class="chat-session-meta"
++                       >
++                         <button
++                           class="chat-bot-link"
++                           title="查看 BOT 资料"
++                           type="button"
++                         >
++                           <i
++                             style="background: rgb(118, 84, 50);"
++                           >
++                             A
++                           </i>
++                           设计 BOT
++                         </button>
++                         <div
++                           class="session-management"
++                         >
++                           <button
++                             aria-expanded="false"
++                             aria-haspopup="listbox"
++                             aria-label="会话操作"
++                             class="hl-select-trigger "
++                             role="combobox"
++                             title="会话操作"
++                             type="button"
++                           >
++                             <span
++                               class="hl-select-value is-placeholder"
++                             >
++                               会话操作
++                             </span>
++                             <svg
++                               aria-hidden="true"
++                               class="lucide lucide-chevron-down"
++                               fill="none"
++                               height="14"
++                               stroke="currentColor"
++                               stroke-linecap="round"
++                               stroke-linejoin="round"
++                               stroke-width="2"
++                               viewBox="0 0 24 24"
++                               width="14"
++                               xmlns="http://www.w3.org/2000/svg"
++                             >
++                               <path
++                                 d="m6 9 6 6 6-6"
++                               />
++                             </svg>
++                           </button>
++                         </div>
++                       </div>
++                     </div>
++                   </header>
++                   <details
++                     class="workspace-chat-context"
++                   >
++                     <summary
++                       title="/workspace"
++                     >
++                       <svg
++                         aria-hidden="true"
++                         class="lucide lucide-folder-open"
++                         fill="none"
++                         height="13"
++                         stroke="currentColor"
++                         stroke-linecap="round"
++                         stroke-linejoin="round"
++                         stroke-width="2"
++                         viewBox="0 0 24 24"
++                         width="13"
++                         xmlns="http://www.w3.org/2000/svg"
++                       >
++                         <path
++                           d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
++                         />
++                       </svg>
++                       <span>
++                         工作目录 · workspace
++                       </span>
++                       <svg
++                         aria-hidden="true"
++                         class="lucide lucide-chevron-down"
++                         fill="none"
++                         height="13"
++                         stroke="currentColor"
++                         stroke-linecap="round"
++                         stroke-linejoin="round"
++                         stroke-width="2"
++                         viewBox="0 0 24 24"
++                         width="13"
++                         xmlns="http://www.w3.org/2000/svg"
++                       >
++                         <path
++                           d="m6 9 6 6 6-6"
++                         />
++                       </svg>
++                     </summary>
++                     <div
++                       aria-label="会话工作上下文"
++                       class="chat-context-bar"
++                     >
++                       <button
++                         title="原生项目"
++                         type="button"
++                       >
++                         <svg
++                           aria-hidden="true"
++                           class="lucide lucide-folder"
++                           fill="none"
++                           height="13"
++                           stroke="currentColor"
++                           stroke-linecap="round"
++                           stroke-linejoin="round"
++                           stroke-width="2"
++                           viewBox="0 0 24 24"
++                           width="13"
++                           xmlns="http://www.w3.org/2000/svg"
++                         >
++                           <path
++                             d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
++                           />
++                         </svg>
++                         <span>
++                           原生项目
++                         </span>
++                       </button>
++                       <button
++                         class="chat-cwd"
++                         disabled=""
++                         title="/workspace"
++                         type="button"
++                       >
++                         <svg
++                           aria-hidden="true"
++                           class="lucide lucide-folder-open"
++                           fill="none"
++                           height="13"
++                           stroke="currentColor"
++                           stroke-linecap="round"
++                           stroke-linejoin="round"
++                           stroke-width="2"
++                           viewBox="0 0 24 24"
++                           width="13"
++                           xmlns="http://www.w3.org/2000/svg"
++                         >
++                           <path
++                             d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
++                           />
++                         </svg>
++                         <span>
++                           /workspace
++                         </span>
++                       </button>
++                     </div>
++                     <span>
++                       1
++                        条消息
++                     </span>
++                   </details>
++                   <div
++                     aria-label="对话记录"
++                     class="message-scroll"
++                     role="region"
++                     tabindex="0"
++                   >
++                     <div
++                       class="message-list"
++                     >
++                       <div
++                         class="message-row assistant"
++                         data-message-id="history-designer"
++                       >
++                         <span
++                           class="message-avatar"
++                           style="background: rgb(118, 84, 50);"
++                         >
++                           A
++                         </span>
++                         <div
++                           class="message-bubble "
++                         >
++                           <div
++                             class="message-text"
++                           >
++                             <div
++                               class="message-markdown"
++                             >
++                               <p>
++                                 designer 原生历史
++                               </p>
++                             </div>
++                           </div>
++                         </div>
++                       </div>
++                     </div>
++                   </div>
++                   <div
++                     class="chat-composer-wrap"
++                   >
++                     <span
++                       class="sr-only"
++                       role="status"
++                     >
++                       消息已更新
++                     </span>
++                     <div
++                       class="native-composer"
++                     >
++                       <div
++                         class="composer native-composer-input"
++                       >
+                          <textarea
+                            aria-autocomplete="list"
+                            aria-describedby="_r_6_-keyboard-note"
+                            aria-expanded="false"
+                            aria-label="发送消息给 设计 BOT"
+@@ -8,5 +1507,169 @@
+                          >
+                            请核对材料中的结论
+
+  @file:`/workspace/资料 方案.md` 
+                          </textarea>
++                         <div
++                           class="workspace-composer-footer"
++                         >
++                           <div
++                             aria-label="输入辅助"
++                             class="native-composer-tools"
++                           >
++                             <button
++                               aria-expanded="false"
++                               type="button"
++                             >
++                               <svg
++                                 aria-hidden="true"
++                                 class="lucide lucide-slash"
++                                 fill="none"
++                                 height="14"
++                                 stroke="currentColor"
++                                 stroke-linecap="round"
++                                 stroke-linejoin="round"
++                                 stroke-width="2"
++                                 viewBox="0 0 24 24"
++                                 width="14"
++                                 xmlns="http://www.w3.org/2000/svg"
++                               >
++                                 <path
++                                   d="M22 2 2 22"
++                                 />
++                               </svg>
++                               命令
++                               <svg
++                                 aria-hidden="true"
++                                 class="lucide lucide-chevron-down"
++                                 fill="none"
++                                 height="12"
++                                 stroke="currentColor"
++                                 stroke-linecap="round"
++                                 stroke-linejoin="round"
++                                 stroke-width="2"
++                                 viewBox="0 0 24 24"
++                                 width="12"
++                                 xmlns="http://www.w3.org/2000/svg"
++                               >
++                                 <path
++                                   d="m6 9 6 6 6-6"
++                                 />
++                               </svg>
++                             </button>
++                             <button
++                               aria-expanded="false"
++                               type="button"
++                             >
++                               <svg
++                                 aria-hidden="true"
++                                 class="lucide lucide-wand-sparkles lucide-wand-2"
++                                 fill="none"
++                                 height="14"
++                                 stroke="currentColor"
++                                 stroke-linecap="round"
++                                 stroke-linejoin="round"
++                                 stroke-width="2"
++                                 viewBox="0 0 24 24"
++                                 width="14"
++                                 xmlns="http://www.w3.org/2000/svg"
++                               >
++                                 <path
++                                   d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"
++                                 />
++                                 <path
++                                   d="m14 7 3 3"
++                                 />
++                                 <path
++                                   d="M5 6v4"
++                                 />
++                                 <path
++                                   d="M19 14v4"
++                                 />
++                                 <path
++                                   d="M10 2v2"
++                                 />
++                                 <path
++                                   d="M7 8H3"
++                                 />
++                                 <path
++                                   d="M21 16h-4"
++                                 />
++                                 <path
++                                   d="M11 3H9"
++                                 />
++                               </svg>
++                               技能
++                             </button>
++                             <button
++                               type="button"
++                             >
++                               <svg
++                                 aria-hidden="true"
++                                 class="lucide lucide-at-sign"
++                                 fill="none"
++                                 height="14"
++                                 stroke="currentColor"
++                                 stroke-linecap="round"
++                                 stroke-linejoin="round"
++                                 stroke-width="2"
++                                 viewBox="0 0 24 24"
++                                 width="14"
++                                 xmlns="http://www.w3.org/2000/svg"
++                               >
++                                 <circle
++                                   cx="12"
++                                   cy="12"
++                                   r="4"
++                                 />
++                                 <path
++                                   d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"
++                                 />
++                               </svg>
++                               引用文件
++                             </button>
++                           </div>
++                           <button
++                             aria-label="发送"
++                             class="send-button"
++                             type="button"
++                           >
++                             <svg
++                               aria-hidden="true"
++                               class="lucide lucide-send"
++                               fill="none"
++                               height="16"
++                               stroke="currentColor"
++                               stroke-linecap="round"
++                               stroke-linejoin="round"
++                               stroke-width="2"
++                               viewBox="0 0 24 24"
++                               width="16"
++                               xmlns="http://www.w3.org/2000/svg"
++                             >
++                               <path
++                                 d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"
++                               />
++                               <path
++                                 d="m21.854 2.147-10.94 10.939"
++                               />
++                             </svg>
++                           </button>
++                         </div>
++                       </div>
++                       <div
++                         class="composer-note"
++                         id="_r_6_-keyboard-note"
++                       >
++                         Enter 发送 · Shift + Enter 换行 · / 命令 · @ 文件引用
++                       </div>
++                     </div>
++                   </div>
++                 </section>
++               </div>
++             </section>
++           </div>
++         </section>
++       </main>
++     </div>
++   </div>
++ </body>
+
+ ❯ tests/App.file-reference.test.tsx:93:36
+     91|     expect(backend.api.readFileContent).toHaveBeenCalledWith(path, 'de…
+     92|     expect(draft().value).not.toContain('正文仍在磁盘文件中')
+     93|     expect(document.activeElement).toBe(draft())
+       |                                    ^
+     94|     expectNoWrite()
+     95|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  01:11:11
+   Duration  2.11s (tests 40%, environment 29%, import 19%, transform 11%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/app-file-reference-first.json

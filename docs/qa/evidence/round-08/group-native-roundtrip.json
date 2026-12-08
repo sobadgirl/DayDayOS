@@ -1,0 +1,15 @@
+{
+  "filtered": {
+    "url": "#/groups?profile=assistant",
+    "filter": "贴身助理",
+    "groups": [
+      "Hermes Lite 第8轮体验验收",
+      "Hermes Lite 验收专用 20261116"
+    ]
+  },
+  "persistent": {
+    "url": "http://127.0.0.1:5180/#/groups/default/acbe3c6f-2324-426b-a31f-6b68b4fd0fc5?profile=assistant",
+    "transcript": "desktop@default 这是 Hermes Lite 第8轮群聊验收。请勿使用工具、读写文件或发送外部消息，仅回复：R8 原生群聊连接成功。陈斌.miniR8 原生群聊连接成功。",
+    "errors": []
+  }
+}

@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  4 passed (4)
+      Tests  31 passed (31)
+   Start at  19:21:51
+   Duration  1.36s (environment 70%, tests 13%, transform 8%, import 8%)
+

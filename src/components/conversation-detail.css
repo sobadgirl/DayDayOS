@@ -1,0 +1,8 @@
+.conversation-detail { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.conversation-detail-navigation { flex-shrink: 0; padding: 7px 16px; border-bottom: 1px solid var(--line); }
+.conversation-detail-navigation button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 7px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; font-size: 13px; }
+.conversation-detail-navigation button:hover { color: var(--ink); background: var(--purple-light); }
+.conversation-detail-content { display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.conversation-detail-content > .conversation-workspace, .conversation-detail-content > .chat-view { flex: 1; min-width: 0; min-height: 0; height: 100%; }
+.conversation-detail .chat-header h2.chat-session-title { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 850px) { .conversation-detail-navigation { padding: 2px 8px; } .conversation-detail-navigation button { min-height: 40px; } }

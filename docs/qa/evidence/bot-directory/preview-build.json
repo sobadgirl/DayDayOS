@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/index.html",
+    "sha256": "b2e0cfae5f54f7206cf0e3bfffb2e3eff54f2af648260dc1e0b38b546cdbf06c",
+    "matches": true
+  },
+  {
+    "path": "/assets/index-CRZYwdoU.js",
+    "sha256": "e9da99658c34d2ae4fed07582322c6f42ff5781df66be5cafd072e2a01785371",
+    "matches": true
+  },
+  {
+    "path": "/assets/index-BiDVy7mV.css",
+    "sha256": "f3b4b6031f97ee7247807217f1e997226c5ffa0bf6f9697115229994be9ba4e0",
+    "matches": true
+  }
+]

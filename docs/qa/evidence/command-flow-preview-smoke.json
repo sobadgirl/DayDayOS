@@ -1,0 +1,25 @@
+{
+  "url": "http://127.0.0.1:5181/#/sessions/default/local-35b4faec11792523d1a032435e150a1cdbe29d8e1958cc7e8f2e590bccab68d6?profile=default",
+  "before": {
+    "draft": "/model hermes-lite-nonexistent-qa-model",
+    "errors": [
+      "没有找到这条命令指定的原生模型，请从输入建议中重新选择。"
+    ],
+    "dialogs": 0
+  },
+  "after": {
+    "draft": "/reasoning",
+    "errors": [],
+    "dialogs": 0,
+    "options": [
+      "none",
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "ultra"
+    ]
+  }
+}

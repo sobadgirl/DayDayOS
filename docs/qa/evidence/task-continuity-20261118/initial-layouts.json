@@ -1,0 +1,261 @@
+[
+  {
+    "label": "initial reload1280 with explicit file",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 1036.8046875,
+          "height": 755
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 393.984375,
+          "height": 755
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 637.1796875,
+          "y": 45,
+          "width": 40,
+          "height": 755
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 677.1796875,
+          "y": 45,
+          "width": 602.8203125,
+          "height": 755
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 243.1953125,
+        "y": 217.890625,
+        "width": 392.984375,
+        "height": 429.515625
+      },
+      "top": 280,
+      "all": 709,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 34.46875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 94.5625
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 152.65625
+        },
+        {
+          "tag": "DIV",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md`\n\n--- Attached Context ---\n\n📄 @file:`/private/tmp/herme",
+          "offset": 191.65625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "CONTINUE_WORK_20261118",
+          "offset": 362.21875
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 678.1796875,
+        "y": 206,
+        "width": 601.8203125,
+        "height": 594
+      },
+      "top": 0,
+      "all": 9633,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "窗口变化后继续当前任务",
+          "offset": 38.3984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+          "offset": 102.515625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-01：把当前工作接下去",
+          "offset": 194.984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 251.4375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 351.9375
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    }
+  },
+  {
+    "label": "initial reload390 explicit file starts editor",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 0,
+        "y": 365,
+        "width": 390,
+        "height": 479
+      },
+      "top": 0,
+      "all": 10052,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "窗口变化后继续当前任务",
+          "offset": 24
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+          "offset": 83.8515625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-01：把当前工作接下去",
+          "offset": 170.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 222.90625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 316.6953125
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    }
+  }
+]

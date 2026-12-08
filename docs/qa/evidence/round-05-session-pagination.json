@@ -1,0 +1,88 @@
+{
+  "before": {
+    "header": "已加载 100 / 11884 个会话",
+    "initialRequests": [
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=assistant",
+        "endMs": 951.2000000476837
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=content-ops",
+        "endMs": 937.5
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=content-research",
+        "endMs": 963.3999999761581
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=default",
+        "endMs": 1151
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=dev-designer",
+        "endMs": 957.6000000238419
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=dev-engineer",
+        "endMs": 1003.8999999761581
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=dev-product-manager",
+        "endMs": 1072.1000000238419
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=diet-supervisor",
+        "endMs": 2235.100000023842
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=fitness",
+        "endMs": 1056
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=goals",
+        "endMs": 1084.7000000476837
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=knowledge",
+        "endMs": 1112.2000000476837
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=partnermm",
+        "endMs": 1256.7000000476837
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=people",
+        "endMs": 1182.1000000238419
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=project",
+        "endMs": 1196
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=thinking",
+        "endMs": 1221.5
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=strategy",
+        "endMs": 1256
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=diet-supervisor",
+        "endMs": 12108.200000047684
+      },
+      {
+        "query": "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=diet-supervisor",
+        "endMs": 21149
+      }
+    ]
+  },
+  "after": {
+    "header": "已加载 200 / 11884 个会话",
+    "nextPageRequests": [
+      {
+        "query": "?limit=100&offset=100&min_messages=0&archived=exclude&order=recent&profile=diet-supervisor",
+        "duration": 391.8000000715256
+      }
+    ]
+  }
+}

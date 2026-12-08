@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-18T07:05:31.743034+00:00",
+  "path": "/private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+  "action": "created dedicated fixture with exclusive write",
+  "sha256": "ed81c68e7562eaecbd2aea83596392349fb6df8479a9532baf580e91380fbf0d",
+  "bytes": 16673,
+  "sourceLines": 247,
+  "sections": 36,
+  "method": "Filesystem preparation of non-business QA material; not evidence of application save functionality",
+  "disposition": "Retain dedicated fixture for reproducible reading-position inspection; existing QA files untouched",
+  "nativeMessageSend": false
+}

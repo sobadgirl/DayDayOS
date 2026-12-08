@@ -1,0 +1,21 @@
+/* 选区右键菜单：版式参考 Notion，颜色只取 tokens.css。 */
+.md-menu { position: fixed; z-index: 90; box-sizing: border-box; width: 232px; padding: 6px; border-radius: 12px; background: var(--panel); box-shadow: var(--sheet-shadow); color: var(--ink); font: 14px/1.4 var(--font); animation: md-menu-in .14s ease-out; }
+@keyframes md-menu-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .md-menu { animation: none; } }
+.md-menu button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.md-menu button:hover, .md-menu button:focus-visible, .md-menu button[aria-expanded="true"] { background: var(--hover); outline: none; }
+.md-menu button[data-active] { color: var(--accent); }
+.md-menu-section + .md-menu-section { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); }
+.md-menu-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 5px 8px; border-radius: 7px; text-align: left; }
+.md-menu-row b { display: inline-grid; flex: 0 0 18px; place-items: center; font-size: 13px; font-weight: 600; }
+.md-menu-row svg { flex: 0 0 18px; }
+.md-menu-row span { flex: 1; }
+.md-menu-row i { display: inline-flex; color: var(--mute); }
+.md-menu-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.md-menu-icon { display: grid; place-items: center; height: 36px; border-radius: 7px; }
+.md-menu-types { position: relative; }
+.md-menu-sub { position: absolute; top: -6px; left: calc(100% + 8px); width: 168px; padding: 6px; border-radius: 12px; background: var(--panel); box-shadow: var(--sheet-shadow); animation: md-menu-in .12s ease-out; }
+.md-menu.is-left .md-menu-sub { right: calc(100% + 8px); left: auto; }
+.md-menu-sub[hidden] { display: none; }
+.cm-editor.md-menu-open .cm-tooltip { display: none; }
+@media (hover: none) { .md-menu-row { min-height: 40px; } .md-menu-icon { height: 42px; } }

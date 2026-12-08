@@ -1,0 +1,44 @@
+{
+  "mobile": {
+    "w": 390,
+    "overflow": false,
+    "labels": [
+      "会话列表",
+      "当前会话",
+      "对话",
+      "文件目录",
+      "文件内容"
+    ],
+    "sendRect": {
+      "x": 330,
+      "y": 763,
+      "width": 31,
+      "height": 31,
+      "top": 763,
+      "right": 361,
+      "bottom": 794,
+      "left": 330
+    },
+    "draftStillPresent": "# Hermes Lite 第8轮验收\n\nR8 未保存布局切换草稿。\n"
+  },
+  "restored": "# Hermes Lite 第8轮验收\n\nR8 未保存布局切换草稿。\n",
+  "compact": {
+    "w": 1280,
+    "h": 600,
+    "overflow": false,
+    "botList": {
+      "w": 44,
+      "sw": 44
+    },
+    "sendRect": {
+      "x": 560.890625,
+      "y": 511,
+      "width": 31,
+      "height": 31,
+      "top": 511,
+      "right": 591.890625,
+      "bottom": 542,
+      "left": 560.890625
+    }
+  }
+}

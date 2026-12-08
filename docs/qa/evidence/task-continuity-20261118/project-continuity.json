@@ -1,0 +1,762 @@
+[
+  {
+    "label": "project details remains visible after chat interaction wide",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=details&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 256,
+          "y": 0,
+          "width": 1184,
+          "height": 900
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 1051,
+        "y": 176,
+        "width": 389,
+        "height": 583.90625
+      },
+      "top": 0,
+      "all": 584,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": true
+        },
+        {
+          "class": "prj-reader",
+          "visible": false
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": true
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "true"
+    }
+  },
+  {
+    "label": "project chat direct compact 1024",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=details&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 0,
+          "width": 804,
+          "height": 640
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 220,
+        "y": 169,
+        "width": 804,
+        "height": 330.90625
+      },
+      "top": 0,
+      "all": 331,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": false
+        },
+        {
+          "class": "prj-reader",
+          "visible": false
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  },
+  {
+    "label": "project chat direct compact 390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=details&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 48,
+          "width": 390,
+          "height": 796
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 239,
+        "width": 390,
+        "height": 455.90625
+      },
+      "top": 0,
+      "all": 456,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": false
+        },
+        {
+          "class": "prj-reader",
+          "visible": false
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  },
+  {
+    "label": "project chat continues without extra pane choice",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=details&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 48,
+          "width": 390,
+          "height": 796
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 239,
+        "width": 390,
+        "height": 455.90625
+      },
+      "top": 0,
+      "all": 456,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": false
+        },
+        {
+          "class": "prj-reader",
+          "visible": false
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  },
+  {
+    "label": "project wide restores details alongside chat",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=details&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 256,
+          "y": 0,
+          "width": 1184,
+          "height": 900
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 1051,
+        "y": 176,
+        "width": 389,
+        "height": 583.90625
+      },
+      "top": 0,
+      "all": 584,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": true
+        },
+        {
+          "class": "prj-reader",
+          "visible": false
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": true
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "true"
+    }
+  },
+  {
+    "label": "project file reading with chat focus wide",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=editor&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 256,
+          "y": 0,
+          "width": 1184,
+          "height": 900
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 1051,
+        "y": 176,
+        "width": 389,
+        "height": 583.90625
+      },
+      "top": 0,
+      "all": 584,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 300.1953125,
+        "y": 227.9921875,
+        "width": 705.609375,
+        "height": 659.0078125
+      },
+      "top": 380,
+      "all": 1767,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "业务背景",
+          "offset": 8.7578125
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "旅居：一个产业（旅居产业——旅行居住相关业态）。",
+          "offset": 65.2109375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "花溪：一个地名（花溪）。",
+          "offset": 97.4609375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "项目 = 旅居产业在花溪的微信小程序。",
+          "offset": 129.7109375
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "关联项目（位于 ~/GitHub/NP/）",
+          "offset": 194.4296875
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": true
+        },
+        {
+          "class": "prj-reader",
+          "visible": true
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  },
+  {
+    "label": "project file direct compact 1024",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=editor&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 0,
+          "width": 804,
+          "height": 640
+        }
+      }
+    ],
+    "panes": [],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 251.71875,
+        "y": 220.5,
+        "width": 740.5625,
+        "height": 406.5
+      },
+      "top": 369,
+      "all": 1756,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "业务背景",
+          "offset": 8.4765625
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "旅居：一个产业（旅居产业——旅行居住相关业态）。",
+          "offset": 64.9296875
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "花溪：一个地名（花溪）。",
+          "offset": 97.1796875
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "项目 = 旅居产业在花溪的微信小程序。",
+          "offset": 129.4296875
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "关联项目（位于 ~/GitHub/NP/）",
+          "offset": 194.1484375
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件预览",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": true
+        },
+        {
+          "class": "prj-reader",
+          "visible": true
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": false
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  },
+  {
+    "label": "project file direct compact 390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=editor&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 48,
+          "width": 390,
+          "height": 796
+        }
+      }
+    ],
+    "panes": [],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 13,
+        "y": 389,
+        "width": 364,
+        "height": 442
+      },
+      "top": 428.5,
+      "all": 2050,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "业务背景",
+          "offset": 8.234375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "旅居：一个产业（旅居产业——旅行居住相关业态）。",
+          "offset": 60.984375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "花溪：一个地名（花溪）。",
+          "offset": 116.9765625
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "项目 = 旅居产业在花溪的微信小程序。",
+          "offset": 147.0703125
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "关联项目（位于 ~/GitHub/NP/）",
+          "offset": 207.4765625
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件预览",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": true
+        },
+        {
+          "class": "prj-reader",
+          "visible": true
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": false
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  },
+  {
+    "label": "project file back wide URL unchanged by passive interaction",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/projects/default/p_ef62a678?panel=editor&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 256,
+          "y": 0,
+          "width": 1184,
+          "height": 900
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 1051,
+        "y": 176,
+        "width": 389,
+        "height": 583.90625
+      },
+      "top": 0,
+      "all": 584,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 300.1953125,
+        "y": 227.9921875,
+        "width": 705.609375,
+        "height": 659.0078125
+      },
+      "top": 380.5,
+      "all": 1767,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "业务背景",
+          "offset": 8.2578125
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "旅居：一个产业（旅居产业——旅行居住相关业态）。",
+          "offset": 64.7109375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "花溪：一个地名（花溪）。",
+          "offset": 96.9609375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "项目 = 旅居产业在花溪的微信小程序。",
+          "offset": 129.2109375
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "关联项目（位于 ~/GitHub/NP/）",
+          "offset": 193.9296875
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "项目连续性验收草稿，不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件预览",
+      "hidden": false
+    },
+    "project": {
+      "surfaces": [
+        {
+          "class": "prj-main",
+          "visible": true
+        },
+        {
+          "class": "prj-reader",
+          "visible": true
+        },
+        {
+          "class": "prj-canvas prj-details",
+          "visible": false
+        },
+        {
+          "class": "prj-chat",
+          "visible": true
+        }
+      ],
+      "detailsExpanded": "false"
+    }
+  }
+]

@@ -1,0 +1,138 @@
+{
+  "at": "2026-11-17T15:14:16.216Z",
+  "profiles": [
+    {
+      "name": "default",
+      "display_name": "陈斌.mini",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "assistant",
+      "display_name": "贴身助理",
+      "meta": {
+        "sectionId": null,
+        "sectionName": null
+      },
+      "revision": 3
+    },
+    {
+      "name": "content-ops",
+      "display_name": "内容运营专员",
+      "meta": {
+        "sectionId": null,
+        "sectionName": null
+      },
+      "revision": 3
+    },
+    {
+      "name": "content-research",
+      "display_name": "内容研究专员",
+      "meta": {
+        "sectionId": null,
+        "sectionName": null
+      },
+      "revision": 2
+    },
+    {
+      "name": "dev-designer",
+      "display_name": "Dev. 设计师",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "dev-engineer",
+      "display_name": "Dev. 全栈开发工程师",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "dev-product-manager",
+      "display_name": "Dev. 产品经理",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "diet-supervisor",
+      "display_name": "饮食监督员",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "fitness",
+      "display_name": "健身专员",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "goals",
+      "display_name": "目标与绩效负责人",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "knowledge",
+      "display_name": "知识总监",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "partnermm",
+      "display_name": "PartnerMM（Partner 妈妈）",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "people",
+      "display_name": "人事与组织总监",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "project",
+      "display_name": "项目总监",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "strategy",
+      "display_name": "战略总监",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "thinking",
+      "display_name": "思考与决策顾问",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "lite-qa-20261117-final",
+      "display_name": "",
+      "meta": {
+        "title": "验收专用 BOT 已更新"
+      },
+      "revision": 2
+    }
+  ]
+}

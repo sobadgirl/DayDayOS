@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/user-message-reading.test.tsx tests/chat-message-renderer.test.tsx tests/chat-message-projection.test.ts --reporter=default --reporter=json --outputFile=docs/qa/evidence/message-reading-20261118/user-message-reading-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/chat-message-projection.test.ts (4 tests) 7ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 103ms
+ ✓ tests/user-message-reading.test.tsx (13 tests) 235ms
+
+ Test Files  3 passed (3)
+      Tests  20 passed (20)
+   Start at  01:34:37
+   Duration  1.40s (environment 46%, import 31%, tests 14%, transform 9%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/message-reading-20261118/user-message-reading-targeted.json

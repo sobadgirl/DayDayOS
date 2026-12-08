@@ -1,0 +1,21 @@
+/* A reference is Desktop's inline glyph + label: the glyph tells the kind, colour only tells whether it
+   can be clicked. Clickable ones use the accent; inert ones stay muted text. No underlines. */
+.ref { color: var(--ink-2); font-weight: 550; text-decoration: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ref > svg { display: inline-block; width: .9em; height: .9em; margin-inline-end: .25em; vertical-align: -.12em; }
+button.ref { display: inline; padding: 0; margin: 0; border: 0; background: transparent; font: inherit; font-weight: 550; text-align: start; }
+a.ref, button.ref,
+.composer-rich.opens-refs .ref:is([data-ref='file'], [data-ref='url'], [data-ref='session']),
+.workspace-chat .composer-rich.opens-refs .ref[data-ref='folder'] { color: var(--accent); cursor: pointer; text-decoration: none; }
+a.ref:focus-visible, button.ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.user-ref-image { display: block; max-width: 100%; max-height: 320px; margin: 6px 0; border-radius: 8px; }
+.user-ref-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.user-ref-text pre { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: var(--raise); white-space: pre-wrap; font: 12px/1.6 ui-monospace, SFMono-Regular, monospace; }
+.user-ref-text code { padding: .1em .3em; border-radius: 4px; background: var(--raise); font: .9em ui-monospace, SFMono-Regular, monospace; }
+
+.user-ref-thumb { display: block; margin: 6px 0; padding: 0; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: var(--raise); cursor: zoom-in; max-width: 100%; }
+.user-ref-thumb img { display: block; max-width: min(100%, 320px); max-height: 240px; object-fit: contain; }
+.user-ref-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.user-ref-thumb-loading { display: block; width: 96px; height: 72px; margin: 6px 0; border-radius: 10px; background: var(--raise); }
+.user-ref-lightbox { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 32px; background: rgb(0 0 0 / .72); cursor: zoom-out; }
+.user-ref-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; cursor: default; }
+.user-ref-lightbox button { position: absolute; top: 16px; right: 20px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .9); font-size: 22px; line-height: 1; cursor: pointer; }

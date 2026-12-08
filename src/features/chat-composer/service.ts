@@ -1,0 +1,119 @@
+import { loadModelCatalog } from './model-service'
+import { looksLikeSlashCommand, parseCommandDispatch, parseSlashCommand } from '@hermes/shared'
+import { desktopSlashUnavailableMessage, desktopSubcommandUnavailableMessage, isDesktopSlashCommand, resolveDesktopCommand } from '../../vendor/hermes-desktop/lib/desktop-slash-commands'
+import type { CommandOutcome, ComposerApi, ComposerCatalog, ComposerContext, ComposerRequest, NativeCompletion, PreparedSkillSubmission, SlashCompletion } from './types'
+
+function ownerParams(context: ComposerContext, cwd = false): Record<string, unknown> {
+  if (!context.profile.trim()) throw new Error('请选择明确的 BOT。')
+  return { profile: context.profile, ...(context.sessionId ? { session_id: context.sessionId } : {}), ...(cwd && context.cwd ? { cwd: context.cwd } : {}) }
+}
+const entries = (value: unknown): NativeCompletion[] => Array.isArray(value)
+  ? value.filter((row): row is NativeCompletion => Boolean(row && typeof row === 'object' && typeof row.text === 'string' && row.text)) : []
+
+/** The same discovery/dispatch protocols as Desktop; no static skill or command inventory. */
+export class HermesComposerApi implements ComposerApi {
+  constructor(private readonly request: ComposerRequest) {}
+
+  async models(context: ComposerContext) {
+    ownerParams(context)
+    return loadModelCatalog(this.request, context.profile, context.sessionId)
+  }
+
+  async catalog(context: ComposerContext): Promise<ComposerCatalog> {
+    const result = await this.request<Partial<ComposerCatalog>>('commands.catalog', ownerParams(context))
+    if (!Array.isArray(result.pairs)) throw new Error('Hermes 没有返回有效的命令目录。')
+    return {
+      pairs: result.pairs.filter((row): row is [string, string] => Array.isArray(row) && typeof row[0] === 'string' && typeof row[1] === 'string'),
+      canon: result.canon ?? {}, commands: result.commands ?? {}, sub: result.sub ?? {}, skills: result.skills ?? {},
+      // Discovery errors can contain local configuration values. Expose the limitation, not raw payloads.
+      ...(result.warning ? { warning: 'Hermes 的部分命令或技能暂时无法读取，请重试。' } : {})
+    }
+  }
+
+  async completeSlash(context: ComposerContext, text: string): Promise<SlashCompletion> {
+    const result = await this.request<SlashCompletion>('complete.slash', { ...ownerParams(context), text })
+    return { items: entries(result.items), ...(Number.isSafeInteger(result.replace_from) && result.replace_from! >= 0 ? { replace_from: result.replace_from } : {}) }
+  }
+
+  async completeReferences(context: ComposerContext, word: string): Promise<NativeCompletion[]> {
+    const result = await this.request<{ items?: NativeCompletion[] }>('complete.path', { ...ownerParams(context, true), word })
+    // Bare @profile requires Bot Mode's separate roster middleware. It is not a file
+    // reference or an instruction to route this message to another BOT.
+    return entries(result.items).filter(row => /^@[\w-]+:/.test(row.text) || /^@(diff|staged)$/.test(row.text))
+  }
+
+  /** Follows Desktop's runExec / runRpc: RPC surface or slash.exec, then command.dispatch. */
+  async runCommand(context: ComposerContext, text: string, aliasDepth = 0): Promise<CommandOutcome> {
+    if (!context.sessionId) throw new Error('请先发送一条消息创建会话，再执行这个命令。')
+    const command = text.trim()
+    const { name, arg } = parseSlashCommand(command)
+    if (!isDesktopSlashCommand(name, arg)) return { kind: 'output', text: desktopSlashUnavailableMessage(name) ?? `/${name} 不能在这里执行。` }
+    const blocked = desktopSubcommandUnavailableMessage(name, arg)
+    if (blocked) return { kind: 'output', text: blocked }
+
+    const handle = async (dispatch: NonNullable<ReturnType<typeof parseCommandDispatch>>): Promise<CommandOutcome> => {
+      if (dispatch.type === 'exec' || dispatch.type === 'plugin') return { kind: 'output', text: dispatch.output ?? '(no output)' }
+      if (dispatch.type === 'alias') {
+        if (aliasDepth > 3) throw new Error(`/${name} 的别名层级过多。`)
+        return this.runCommand(context, `/${dispatch.target}${arg ? ` ${arg}` : ''}`, aliasDepth + 1)
+      }
+      const notice = 'notice' in dispatch ? dispatch.notice?.trim() : undefined
+      const message = ('message' in dispatch ? dispatch.message : '')?.trim() ?? ''
+      if (dispatch.type === 'prefill') return { kind: 'prefill', message, notice }
+      if (!message) return { kind: 'output', text: `/${name}: empty message` }
+      // A skill's message is model-facing scaffolding; the bubble shows the invocation.
+      const display = 'display' in dispatch ? dispatch.display?.trim() : undefined
+      return { kind: 'send', notice, prepared: { text: message, displayText: display || command } }
+    }
+    const show = (result: unknown): CommandOutcome => {
+      const output = result && typeof result === 'object' ? result as { output?: string; warning?: string; message?: string } : {}
+      const body = output.output || output.message || `/${name}: no output`
+      return { kind: 'output', text: output.warning ? `warning: ${output.warning}\n${body}` : body }
+    }
+
+    const surface = resolveDesktopCommand(name)?.surface
+    if (surface?.kind === 'rpc' && surface.rpc && surface.buildParams) {
+      try {
+        return show(await this.request<unknown>(surface.rpc, { ...ownerParams(context), ...surface.buildParams({ arg, command, name, sessionId: context.sessionId }) }))
+      } catch (error) {
+        // Older gateways lack the dedicated RPC; Desktop falls back to the slash worker.
+        if (!/method not found|unknown method/i.test(error instanceof Error ? error.message : String(error))) throw error
+      }
+    }
+    let execError: unknown
+    try {
+      const result = await this.request<unknown>('slash.exec', { ...ownerParams(context), command: command.replace(/^\/+/, '') })
+      const dispatch = parseCommandDispatch(result)
+      return dispatch ? await handle(dispatch) : show(result)
+    } catch (error) { execError = error }
+    try {
+      const dispatch = parseCommandDispatch(await this.request<unknown>('command.dispatch', { ...ownerParams(context), name, arg }))
+      if (!dispatch) throw new Error('invalid response: command.dispatch')
+      return await handle(dispatch)
+    } catch (error) {
+      // "not a quick/plugin/skill command" adds nothing; the slash.exec failure is the real one.
+      if (/not a quick\/plugin\/(?:bundle\/)?skill command/i.test(error instanceof Error ? error.message : '')) throw execError
+      throw error
+    }
+  }
+
+  async prepareSkillSubmission(context: ComposerContext, text: string): Promise<PreparedSkillSubmission> {
+    if (!context.sessionId) throw new Error('请先创建或恢复会话，再调用技能。')
+    if (!looksLikeSlashCommand(text.trim())) throw new Error('这不是可执行的技能调用。')
+    const parsed = parseSlashCommand(text.trim())
+    const catalog = await this.catalog(context)
+    const name = `/${parsed.name}`
+    // Quick/plugin commands can shadow a skill. Never assume dispatching one of those
+    // is a side-effect-free skill expansion, or execute a command the menu never supported.
+    if (!Object.hasOwn(catalog.skills, name) || Object.hasOwn(catalog.canon, name)) {
+      throw new Error('这个技能不在当前会话的原生技能目录中，请重新选择。')
+    }
+    const dispatch = parseCommandDispatch(await this.request<unknown>('command.dispatch', {
+      ...ownerParams(context), name: parsed.name, arg: parsed.arg
+    }))
+    if (!dispatch || (dispatch.type !== 'skill' && dispatch.type !== 'send') || !dispatch.message?.trim()) {
+      throw new Error('Hermes 没有返回可发送的技能内容，未发送普通消息。')
+    }
+    return { text: dispatch.message, displayText: dispatch.display?.trim() || text.trim() }
+  }
+}

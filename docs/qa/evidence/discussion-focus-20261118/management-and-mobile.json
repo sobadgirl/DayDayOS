@@ -1,0 +1,796 @@
+{
+  "managementConfirm": "Native confirm asked whether to discard unsaved title; accepted discard of this QA-only title draft. No save submitted.",
+  "cancelled": {
+    "label": "management-cancelled",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 1036.8046875,
+          "height": 755
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 393.984375,
+          "height": 755
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 637.1796875,
+          "y": 45,
+          "width": 40,
+          "height": 755
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 677.1796875,
+          "y": 45,
+          "width": 602.8203125,
+          "height": 755
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 243.1953125,
+        "y": 162.796875,
+        "width": 392.984375,
+        "height": 440.109375
+      },
+      "top": 432.5,
+      "all": 1723,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 39.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 157.421875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 231.5
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 261.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 678.1796875,
+        "y": 206,
+        "width": 601.8203125,
+        "height": 594
+      },
+      "top": 8,
+      "all": 9633,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "窗口变化后继续当前任务",
+          "offset": 30.3984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+          "offset": 94.515625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-01：把当前工作接下去",
+          "offset": 186.984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 243.4375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 343.9375
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续核对。",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 243.1953125,
+        "y": 45,
+        "width": 392.984375,
+        "height": 117.796875
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 259.1953125,
+            "y": 90.296875,
+            "width": 74.9375,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建会话",
+          "label": "新建会话",
+          "disabled": false,
+          "rect": {
+            "x": 446.1796875,
+            "y": 86.796875,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 532.1796875,
+            "y": 86.796875,
+            "width": 88,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 259.1953125,
+            "y": 124.796875,
+            "width": 293.984375,
+            "height": 30
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 560.1796875,
+            "y": 124.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮界面验收连接Hermes Lite 第8轮体"
+    }
+  },
+  "opened": {
+    "label": "context-opened-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 512.28125,
+        "width": 390,
+        "height": 142.625
+      },
+      "top": 392.5,
+      "all": 1512,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 49.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 123.140625
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续核对。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 148,
+        "width": 390,
+        "height": 127.796875
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "true",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 185.796875,
+            "width": 74.9375,
+            "height": 40
+          }
+        },
+        {
+          "text": "新建会话",
+          "label": "新建会话",
+          "disabled": false,
+          "rect": {
+            "x": 204,
+            "y": 189.796875,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 290,
+            "y": 185.796875,
+            "width": 88,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 229.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 234.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": true,
+        "rect": {
+          "x": 0,
+          "y": 275.796875,
+          "width": 390,
+          "height": 236.484375
+        },
+        "text": "对话 BOT陈斌.mini · default项目未关联项目工作目录/private/tmp/hermes-lite-round08-qa开始时间2026/11/16 21:44:03原生消息数6 条消息重新生成标题收起详情"
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · hermes-lite-round08-qa"
+    }
+  },
+  "closed": {
+    "label": "context-closed-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 275.796875,
+        "width": 390,
+        "height": 379.109375
+      },
+      "top": 392.5,
+      "all": 1512,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 49.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 123.140625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 175.125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 205.015625
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续核对。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 148,
+        "width": 390,
+        "height": 127.796875
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 185.796875,
+            "width": 74.9375,
+            "height": 40
+          }
+        },
+        {
+          "text": "新建会话",
+          "label": "新建会话",
+          "disabled": false,
+          "rect": {
+            "x": 204,
+            "y": 189.796875,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 290,
+            "y": 185.796875,
+            "width": 88,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 229.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 234.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · hermes-lite-round08-qa"
+    }
+  },
+  "continued": {
+    "label": "context-continued-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 275.796875,
+        "width": 390,
+        "height": 379.109375
+      },
+      "top": 392.5,
+      "all": 1512,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 49.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 123.140625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 175.125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 205.015625
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续核对。小屏继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 148,
+        "width": 390,
+        "height": 127.796875
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 185.796875,
+            "width": 74.9375,
+            "height": 40
+          }
+        },
+        {
+          "text": "新建会话",
+          "label": "新建会话",
+          "disabled": false,
+          "rect": {
+            "x": 204,
+            "y": 189.796875,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 290,
+            "y": 185.796875,
+            "width": 88,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 229.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 234.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "发送消息给 陈斌.mini"
+    }
+  }
+}

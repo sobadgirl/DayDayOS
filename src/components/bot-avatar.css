@@ -1,0 +1,130 @@
+.bot-avatar.ba-root {
+  --ba-accent: var(--accent);
+  background: transparent;
+  box-shadow: none;
+  border-radius: 50%;
+  color: var(--ba-accent);
+  overflow: visible;
+  transition: transform .2s ease;
+}
+
+.ba-svg {
+  display: block;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+}
+
+.ba-front-d,
+.ba-back-d {
+  fill: var(--ba-accent);
+  transition: fill .2s ease;
+}
+
+.ba-eye-cutout {
+  fill: var(--panel, #fff);
+}
+
+.ba-back-layer {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ba-front-layer {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+
+.ba-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Idle: 两个 D 柔和起伏呼吸 + 偶尔眨眼（每个 BOT 频率与相位不同步） */
+.ba-state-idle .ba-front-layer {
+  animation: ba-idle-front var(--ba-breathe-duration, 4.2s) ease-in-out var(--ba-breathe-delay, 0s) infinite;
+}
+
+.ba-state-idle .ba-back-layer {
+  animation: ba-idle-back var(--ba-breathe-duration, 4.2s) ease-in-out var(--ba-breathe-delay, 0s) infinite;
+}
+
+.ba-state-idle .ba-eyes {
+  animation: ba-idle-blink var(--ba-blink-duration, 5.6s) ease-in-out var(--ba-blink-delay, 0s) infinite;
+}
+
+/* Running: 思考/运行态，两个 D 明显轻跃 + 眼神律动 */
+.ba-state-running .ba-front-layer {
+  animation: ba-run-front var(--ba-run-duration, 1.25s) ease-in-out var(--ba-run-delay, 0s) infinite;
+}
+
+.ba-state-running .ba-back-layer {
+  animation: ba-run-back var(--ba-run-duration, 1.25s) ease-in-out var(--ba-run-delay, 0s) infinite;
+}
+
+.ba-state-running .ba-eyes {
+  animation: ba-run-pulse var(--ba-run-duration, 1.25s) ease-in-out var(--ba-run-delay, 0s) infinite;
+}
+
+/* Error / Blocked: 警示配色 */
+.ba-state-error,
+.ba-state-blocked {
+  --ba-accent: var(--bad);
+}
+
+.ba-state-blocked {
+  --ba-accent: var(--warn);
+}
+
+/* 悬停交互：组件自身或父卡片/按钮悬停时轻微灵动 */
+.ba-root:hover .ba-back-layer,
+button:hover .ba-root .ba-back-layer,
+.bd-bot-card:hover .ba-root .ba-back-layer {
+  transform: translate(1.2px, -1.2px) scale(1.06);
+}
+
+@keyframes ba-idle-front {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(0, -.75px) scale(1.03); }
+}
+
+@keyframes ba-idle-back {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(1.2px, -1.35px) scale(1.07); }
+}
+
+@keyframes ba-idle-blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(.12); }
+}
+
+@keyframes ba-run-front {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(0, -1.2px) scale(1.05); }
+}
+
+@keyframes ba-run-back {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(1.5px, -1.8px) scale(1.09); }
+}
+
+@keyframes ba-run-pulse {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-.7px) scaleY(.76); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-state-idle .ba-front-layer,
+  .ba-state-idle .ba-back-layer,
+  .ba-state-idle .ba-eyes,
+  .ba-state-running .ba-front-layer,
+  .ba-state-running .ba-back-layer,
+  .ba-state-running .ba-eyes {
+    animation: none;
+  }
+  .ba-root,
+  .ba-front-layer {
+    transition: none;
+  }
+}

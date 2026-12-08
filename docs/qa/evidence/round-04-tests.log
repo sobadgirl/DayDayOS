@@ -1,0 +1,56 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --reporter=default --reporter=json --outputFile=docs/qa/evidence/round-04-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 580ms
+ ✓ tests/useHashRoute.test.tsx (13 tests) 735ms
+ ✓ tests/LoginView.test.tsx (5 tests) 404ms
+ ✓ tests/ChatView.test.tsx (5 tests) 554ms
+ ✓ tests/SessionsView.test.tsx (12 tests) 953ms
+   ✓ SessionsView (12)
+     ✓ opens with a persistent filter/list panel and a selection prompt 364ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1168ms
+   ✓ session in-memory drafts (5)
+     ✓ restores a draft after leaving and keeps other conversations and profiles separate 346ms
+ ✓ tests/HomeView.test.tsx (2 tests) 467ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 382ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 457ms
+   ✓ native clarification answers (4)
+     ✓ does not reuse an unsent answer when a canonical prompt advances to a new execution generation 307ms
+ ✓ tests/Sidebar.test.tsx (1 test) 410ms
+   ✓ exposes a named navigation toggle, closes it after selection, and supports Escape focus return 409ms
+ ✓ tests/gateway-client.test.ts (10 tests) 79ms
+ ✓ tests/BotsView.test.tsx (1 test) 356ms
+   ✓ groups by native section identity rather than merging departments with the same label 355ms
+ ✓ tests/file-workspace.test.tsx (17 tests) 1181ms
+ ✓ tests/conversations.test.ts (20 tests) 58ms
+ ✓ tests/domain-api.test.ts (22 tests) 107ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 1080ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 717ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 361ms
+ ✓ tests/App.navigation.test.tsx (17 tests) 3645ms
+   ✓ App navigation with backend responses (5)
+     ✓ opens a BOT profile, then its filtered session list without opening or creating a conversation 475ms
+     ✓ opens history beside the persistent list, clears selection from the global Sessions action, and restores with Back 365ms
+   ✓ original project and directory workspace requirements (4)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 378ms
+ ✓ tests/auth.test.ts (4 tests) 39ms
+ ✓ tests/routes.test.ts (50 tests) 21ms
+ ✓ tests/pending-requests.test.ts (15 tests) 26ms
+ ✓ tests/FileTree.test.tsx (8 tests) 331ms
+ ✓ tests/project-members.test.ts (4 tests) 11ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 189ms
+
+ Test Files  22 passed (22)
+      Tests  238 passed (238)
+   Start at  13:53:44
+   Duration  7.04s (environment 50%, tests 31%, import 17%, transform 2%)
+
+    Isolate  22 workers spawned · ~1.12s startup each (spawn + environment, per file)
+             at least ~2.40s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/round-04-vitest.json

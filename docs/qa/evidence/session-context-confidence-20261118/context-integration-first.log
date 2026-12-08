@@ -1,0 +1,57 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/session-context-presentation.test.ts tests/session-context.test.tsx tests/session-context-service.test.ts tests/conversations.test.ts --reporter=default --reporter=json --outputFile=docs/qa/evidence/session-context-confidence-20261118/context-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/session-context-presentation.test.ts (26 tests) 13ms
+ ✓ tests/session-context-service.test.ts (10 tests) 37ms
+ ✓ tests/conversations.test.ts (34 tests) 192ms
+ ❯ tests/session-context.test.tsx (16 tests | 1 failed) 903ms
+   ❯ selected session native context lifecycle (16)
+     ✓ reads stored metadata independently of history/index pages, then asks native attribution for its cwd 68ms
+     ✓ isolates the same stored ID across owners, including an aborted response that ignores cancellation 58ms
+     ✓ invalidates old reads across a connection identity change and hides metadata while disabled 58ms
+     ✓ uses the supplied actual session cwd and ignores a late project response for the previous cwd 59ms
+     × keeps unassociated, failed and still-loading project results distinct and supports explicit retry 73ms
+     ✓ preserves last metadata through a failed refresh and refreshes after the running state changes 114ms
+     ✓ prevents an older source revision response from overwriting freshly refreshed title/count metadata 64ms
+     ✓ does not let an in-flight metadata refresh revert a newly committed title 61ms
+     ✓ does not read for a disabled route or missing identity, but can resolve a new draft cwd without a stored session 6ms
+     ✓ exposes first reads and same-row refreshes without clearing usable metadata or projects 6ms
+     ✓ keeps a confirmed no-project result distinct from a first lookup failure 167ms
+     ✓ ends pending reads on disconnect and disable while retaining only same-identity cached data 57ms
+     ✓ settles an aborted title refresh without claiming it newly verified the cwd 55ms
+     ✓ settles an aborted archive refresh without claiming it newly verified the cwd 54ms
+     ✓ settles cancellation before a first summary exists, without fabricating a summary 1ms
+     ✓ does not let an aborted identity response end the newer pending read 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/session-context.test.tsx > selected session native context lifecycle > keeps unassociated, failed and still-loading project results distinct and supports explicit retry
+AssertionError: expected undefined to be null
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ tests/session-context.test.tsx:79:36
+     77|     act(() => result.current.retry())
+     78|     await waitFor(() => expect(result.current.projectError).toBeUndefi…
+     79|     expect(result.current.project).toBeNull()
+       |                                    ^
+     80|     expect(result.current.projectLoading).toBe(false)
+     81|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 85 passed (86)
+   Start at  03:20:50
+   Duration  1.80s (tests 50%, environment 28%, transform 12%, import 10%, worker 1%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/session-context-confidence-20261118/context-targeted.json

@@ -1,0 +1,14 @@
+
+> hermes-lite@0.1.0 build
+> tsc -b && vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2148 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB │ gzip:   0.29 kB
+dist/assets/index-CLB8G7yZ.css   53.22 kB │ gzip:  10.37 kB
+dist/assets/index-DQ65dmVi.js   356.30 kB │ gzip: 108.04 kB
+
+✓ built in 848ms

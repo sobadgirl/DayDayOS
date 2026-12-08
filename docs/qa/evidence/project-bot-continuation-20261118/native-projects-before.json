@@ -1,0 +1,25 @@
+{
+  "active_id": "p_ef62a678",
+  "projects": [
+    {
+      "id": "p_ef62a678",
+      "slug": "lvjuhuaxi-miniprogram",
+      "name": "旅居花溪小程序",
+      "description": null,
+      "icon": null,
+      "color": null,
+      "board_slug": "lvjuhuaxi-miniprogram",
+      "primary_path": "/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram",
+      "archived": false,
+      "created_at": 1789180275,
+      "folders": [
+        {
+          "path": "/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram",
+          "label": null,
+          "is_primary": true,
+          "added_at": 1789191212
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+/* Usable workspace width, not the device name, decides when panels become alternatives. */
+.prj-workspace[data-compact="true"] .prj-chat { flex: 1 1 100%; border: 0; }
+.prj-workspace[data-compact="true"] .prj-main { flex: 1 1 100%; }
+.prj-workspace[data-compact="true"] .prj-bar { min-height: 48px; flex-wrap: wrap; padding: 4px 12px; }
+.prj-workspace[data-compact="true"] .prj-crumb { flex: 1 1 180px; }
+.prj-workspace[data-compact="true"] .prj-actions { margin-left: auto; }
+.prj-workspace[data-compact="true"] .prj-bar button { min-height: 40px; }
+.prj-workspace[data-compact] .prj-breadcrumb-name { display: block; }
+.prj-workspace[data-compact="false"] .prj-chat { flex-basis: clamp(340px, 28vw, 390px); }
+
+/* The shared file workspace owns its own directory/editor split; chat remains an outer pane. */
+.wl-immersive-workspace[data-compact="false"] .wl-pane { width: auto; border-right: 1px solid var(--wl-border); }
+.wl-immersive-workspace[data-compact="false"] .wl-immersive-files { flex: 1 1 0; min-width: 0; }
+.wl-immersive-workspace[data-compact="false"] .wl-chat { flex: 0 0 clamp(340px, 32vw, 420px); min-width: 340px; border-right: 0; }
+.wl-immersive-workspace[data-compact="false"] .wl-pane[data-collapsed="true"] { flex: 0 0 40px; min-width: 40px; }
+.wl-immersive-workspace[data-compact="true"] .wl-pane { flex: 1 1 100%; width: 100%; min-width: 0; border: 0; }
+.wl-immersive-workspace[data-compact="true"] .wl-panel-tabs > button { min-height: 40px; }
+.wl-immersive-files > .wl-pane-body { padding: 0; overflow: hidden; }
+.immersive-file-workspace { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+@media (max-width: 520px) {
+  .prj-workspace[data-compact="true"] .prj-bar button,
+  .wl-immersive-workspace[data-compact="true"] .wl-panel-tabs > button { min-height: 44px; }
+}
+/* Exit sits in the directory header; on the collapsed rail it stacks above the expand button. */
+.wl-immersive-files .fw-tree[data-collapsed="false"] > .wl-pane-header { gap: 4px; padding-inline: 8px; }
+.wl-immersive-files .fw-tree[data-collapsed="false"] > .wl-pane-header > strong { display: none; }
+.wl-immersive-files .wl-exit { width: auto; gap: 4px; padding: 0 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.wl-immersive-files .fw-tree[data-collapsed="false"] > .wl-pane-header > .wl-exit { flex: 1 1 auto; min-width: 0; justify-content: flex-start; padding-inline: 4px; }
+.wl-immersive-files .wl-exit-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-immersive-files .wl-pane[data-collapsed="true"] > .wl-pane-header { flex-direction: column; }
+.wl-immersive-files .wl-pane[data-collapsed="true"] .wl-exit { width: 30px; padding: 0; }
+.wl-immersive-files .wl-pane[data-collapsed="true"] .wl-exit-label { display: none; }
+.file-workspace-panel .wl-panel-tabs > .wl-exit { flex: 0 0 auto; height: auto; min-height: 38px; padding-inline: 8px; }

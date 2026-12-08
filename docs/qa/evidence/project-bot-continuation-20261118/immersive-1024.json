@@ -1,0 +1,223 @@
+{
+  "label": "immersive-1024",
+  "viewport": [
+    1024,
+    768
+  ],
+  "hash": "#/projects/default/p_bbc65722?immersive=1&chatProfile=assistant&chatSession=local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765&panel=editor&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 768
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "tree",
+      "visible": true,
+      "collapsed": "true",
+      "rect": {
+        "x": 0,
+        "y": 49,
+        "width": 40,
+        "height": 719
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 40,
+        "y": 49,
+        "width": 644,
+        "height": 719
+      }
+    },
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 684,
+        "y": 49,
+        "width": 340,
+        "height": 719
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 684,
+      "y": 285.390625,
+      "width": 340,
+      "height": 344.515625
+    },
+    "top": 0,
+    "all": 345,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "只回复 PROJECT_BOT_CONTINUATION_20261118。不要调用工具，不读取或写入文件。",
+        "offset": 27
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "PROJECT_BOT_CONTINUATION_20261118",
+        "offset": 126.1953125
+      }
+    ]
+  },
+  "file": {
+    "rect": {
+      "x": 40,
+      "y": 165,
+      "width": 643,
+      "height": 603
+    },
+    "top": 0,
+    "all": 8738,
+    "first": [
+      {
+        "tag": "H1",
+        "line": null,
+        "text": "窗口变化后继续当前任务",
+        "offset": 30.71875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+        "offset": 94.8359375
+      },
+      {
+        "tag": "H2",
+        "line": null,
+        "text": "段落 TC-01：把当前工作接下去",
+        "offset": 187.3046875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+        "offset": 243.7578125
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+        "offset": 316.5078125
+      }
+    ]
+  },
+  "expanded": [],
+  "draft": "继续讨论：保留在同一个 BOT 的同一段项目对话。此条仅验草稿，不发送。",
+  "editor": null,
+  "focus": {
+    "tag": "BODY",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 684,
+      "y": 93,
+      "width": 340,
+      "height": 192.390625
+    },
+    "title": "回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件",
+    "identity": "✦贴身助理",
+    "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件",
+        "label": "切换项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 700,
+          "y": 105,
+          "width": 308,
+          "height": 77.390625
+        }
+      },
+      {
+        "text": "✦贴身助理",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 700,
+          "y": 191.890625,
+          "width": 72,
+          "height": 25
+        }
+      },
+      {
+        "text": "新建对话",
+        "label": "新建项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 834,
+          "y": 188.390625,
+          "width": 80,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 920,
+          "y": 188.390625,
+          "width": 88,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 700,
+          "y": 226.390625,
+          "width": 241,
+          "height": 30
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 948,
+          "y": 226.390625,
+          "width": 60,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "退出沉浸Hermes Lite 跨BOT验收 20261118目录文件聊天文件目录文件所属 BOT · 陈斌.mini上一级根目录/priv"
+  }
+}

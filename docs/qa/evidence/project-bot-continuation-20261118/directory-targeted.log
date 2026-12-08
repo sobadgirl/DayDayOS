@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/directory-session-api.test.ts tests/project-directory-conversations.test.tsx tests/domain-api.test.ts --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/project-bot-continuation-20261118/directory-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/directory-session-api.test.ts (20 tests) 42ms
+ ✓ tests/domain-api.test.ts (39 tests) 54ms
+ ✓ tests/project-directory-conversations.test.tsx (12 tests) 1087ms
+
+ Test Files  3 passed (3)
+      Tests  71 passed (71)
+   Start at  03:54:23
+   Duration  1.91s (tests 55%, environment 26%, import 9%, transform 8%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/directory-targeted.json

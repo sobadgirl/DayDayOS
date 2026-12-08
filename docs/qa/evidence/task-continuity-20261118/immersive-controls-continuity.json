@@ -1,0 +1,923 @@
+[
+  {
+    "label": "current header selection no navigation",
+    "viewport": [
+      1920,
+      974
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 974
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 42,
+          "width": 230,
+          "height": 932
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 230,
+          "y": 42,
+          "width": 1270,
+          "height": 932
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 1500,
+          "y": 42,
+          "width": 420,
+          "height": 932
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 1500,
+        "y": 198,
+        "width": 420,
+        "height": 637.90625
+      },
+      "top": 0,
+      "all": 638,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+          "offset": 27
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 126.1953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 184.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 242.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 299.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 230,
+        "y": 156.5,
+        "width": 1269,
+        "height": 817.5
+      },
+      "top": 1765,
+      "all": 8721,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-08：把当前工作接下去",
+          "offset": 29.1875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-08。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 85.640625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 158.390625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 250.859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 307.3125
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": "切换工作区会话",
+      "hidden": false
+    }
+  },
+  {
+    "label": "header interaction then compact 800",
+    "viewport": [
+      800,
+      700
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 800,
+          "height": 700
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 100,
+          "width": 800,
+          "height": 600
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 264,
+        "width": 800,
+        "height": 297.90625
+      },
+      "top": 228,
+      "all": 526,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": -5.40625
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 50.9921875
+        },
+        {
+          "tag": "DIV",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md`\n\n--- Attached Context ---\n\n📄 @file:`/private/tmp/herme",
+          "offset": 89.9921875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "CONTINUE_WORK_20261118",
+          "offset": 250.3828125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": "切换工作区会话",
+      "hidden": false
+    }
+  },
+  {
+    "label": "header interaction then compact 390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 287,
+        "width": 390,
+        "height": 409.90625
+      },
+      "top": 146,
+      "all": 556,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 38.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 96.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 153.390625
+        },
+        {
+          "tag": "DIV",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md`\n\n--- Attached Context ---\n\n📄 @file:`/private/tmp/herme",
+          "offset": 202.390625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "CONTINUE_WORK_20261118",
+          "offset": 362.78125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": "切换工作区会话",
+      "hidden": false
+    }
+  },
+  {
+    "label": "immersive first continuation in 390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 287,
+        "width": 390,
+        "height": 409.90625
+      },
+      "top": 146,
+      "all": 556,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 38.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 96.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 153.390625
+        },
+        {
+          "tag": "DIV",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md`\n\n--- Attached Context ---\n\n📄 @file:`/private/tmp/herme",
+          "offset": 202.390625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "CONTINUE_WORK_20261118",
+          "offset": 362.78125
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    }
+  },
+  {
+    "label": "directory used wide before auto breakpoint",
+    "viewport": [
+      1920,
+      974
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 974
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 42,
+          "width": 230,
+          "height": 932
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 230,
+          "y": 42,
+          "width": 1270,
+          "height": 932
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 1500,
+          "y": 42,
+          "width": 420,
+          "height": 932
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 1500,
+        "y": 198,
+        "width": 420,
+        "height": 637.90625
+      },
+      "top": 0,
+      "all": 638,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+          "offset": 27
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 126.1953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 184.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 242.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 299.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 230,
+        "y": 156.5,
+        "width": 1269,
+        "height": 817.5
+      },
+      "top": 1765,
+      "all": 8721,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-08：把当前工作接下去",
+          "offset": 29.1875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-08。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 85.640625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 158.390625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 250.859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 307.3125
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    }
+  },
+  {
+    "label": "used directory stays open across auto breakpoint",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 800
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 42,
+          "width": 230,
+          "height": 758
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 230,
+          "y": 42,
+          "width": 640.40625,
+          "height": 758
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 870.40625,
+          "y": 42,
+          "width": 409.59375,
+          "height": 758
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 870.40625,
+        "y": 198,
+        "width": 409.59375,
+        "height": 463.90625
+      },
+      "top": 82,
+      "all": 546,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+          "offset": -55
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 44.1953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 102.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 160.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 217.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 230,
+        "y": 156.5,
+        "width": 639.40625,
+        "height": 643.5
+      },
+      "top": 1789,
+      "all": 8745,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-08：把当前工作接下去",
+          "offset": 29.3359375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-08。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 85.7890625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 158.5390625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 251.0078125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 307.4609375
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    }
+  },
+  {
+    "label": "manual directory collapse survives wider window",
+    "viewport": [
+      1920,
+      974
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 974
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 0,
+          "y": 42,
+          "width": 40,
+          "height": 932
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 40,
+          "y": 42,
+          "width": 1460,
+          "height": 932
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 1500,
+          "y": 42,
+          "width": 420,
+          "height": 932
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 1500,
+        "y": 198,
+        "width": 420,
+        "height": 637.90625
+      },
+      "top": 0,
+      "all": 638,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+          "offset": 27
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 126.1953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 184.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 242.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 299.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 40,
+        "y": 156.5,
+        "width": 1459,
+        "height": 817.5
+      },
+      "top": 1765,
+      "all": 8721,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-08：把当前工作接下去",
+          "offset": 29.1875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-08。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 85.640625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 158.390625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 250.859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 307.3125
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "沉浸连续性草稿，暂不发送。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": "展开文件目录",
+      "hidden": false
+    }
+  }
+]

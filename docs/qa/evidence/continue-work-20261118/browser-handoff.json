@@ -1,0 +1,70 @@
+{
+  "recordedAt": "2026-11-18T06:21:03.318187+00:00",
+  "tool": "ego-browser dynamic guide v2.2.1",
+  "taskSpace": 11,
+  "taskSpaceFinal": "finish({keep:[]}) completed; agent-owned tabs closed",
+  "preview": "http://127.0.0.1:5181",
+  "backend": "http://127.0.0.1:9120",
+  "buildEvidence": "verification-summary.json",
+  "testObjects": {
+    "existingSession": "default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "existingSessionChange": "one explicitly sent QA prompt and native reply; original retained round8 session kept",
+    "file": "/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+    "fileSha256": "ed1fafdf40edba1bee1380ff64b1c08534f908bca2723f479ce62c4b59869ec6",
+    "disposition": "dedicated file retained for reproducible inspection",
+    "userProjectWrites": false,
+    "projectAndNarrowDrafts": "cleared",
+    "search": "cleared"
+  },
+  "BROWSER": {
+    "status": "PASS for recorded samples only",
+    "evidence": [
+      "laptop-final.json",
+      "project-laptop.json",
+      "immersive-laptop.json",
+      "keyboard-and-narrow.json",
+      "navigation-live.json",
+      "visual-review.md"
+    ],
+    "limitations": [
+      "1024×640 is effective viewport simulation, not physical Mac or browser-zoom certification",
+      "390px is responsive emulation, not mobile on-screen keyboard or full touch AT",
+      "No claim of cross-module transcript scroll restoration"
+    ]
+  },
+  "LIVE": {
+    "reference": "native existing runtime confirmed path; UI appended to existing draft, explicit send, actual marker response, expanded native history persisted after reload",
+    "fileWrite": "dirty reference rejected, explicit UI save verified by same disk path readback",
+    "evidence": [
+      "reference-before-send.json",
+      "reference-reloaded.json",
+      "file-save-readback.json"
+    ],
+    "notExecuted": [
+      "first-send new-session file expansion LIVE",
+      "cross-owner reference LIVE",
+      "native symlink/permissions rejection LIVE",
+      "fault injection against real backend"
+    ]
+  },
+  "AT": {
+    "limited": [
+      "Enter activates source/read view buttons",
+      "successful reference opens target pane and focuses correct textarea",
+      "pane switching preserves current draft"
+    ],
+    "notExecuted": [
+      "screen reader",
+      "all browser zoom levels",
+      "all keyboard journeys"
+    ]
+  },
+  "knownRemaining": [
+    "Reloaded native Attached Context appears as full source in user message and consumes discussion area; preserved, not yet visually layered."
+  ],
+  "toolRecoveryNotes": [
+    "Disabled root-directory action was not retried; reloaded before choosing newly created file.",
+    "One subtree snapshot used unsupported root form after send; observed actual result and did not resend.",
+    "Navigation selector mismatches were re-observed and corrected using actual snapshot references."
+  ]
+}

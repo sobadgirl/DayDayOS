@@ -1,0 +1,58 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/task-continuity-scroll.test.tsx tests/message-reading-scroll.test.tsx tests/file-reading.test.tsx tests/file-workspace.test.tsx tests/chat-history-scroll.test.tsx tests/ChatView.test.tsx tests/GroupChatView.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/reading-position-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/GroupChatView.test.tsx (3 tests | 1 failed) 162ms
+   ❯ native group conversation UI (2)
+     × does not scroll for an unchanged poll or drag a reader down when a message arrives 104ms
+     ✓ protects Chinese composition and retains failed messages for explicit retry 41ms
+   ✓ opens the native group history in focused mode and sends into that group 15ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 156ms
+ ✓ tests/ChatView.test.tsx (9 tests) 332ms
+ ✓ tests/task-continuity-scroll.test.tsx (17 tests) 398ms
+ ✓ tests/file-reading.test.tsx (8 tests) 419ms
+ ✓ tests/message-reading-scroll.test.tsx (15 tests) 908ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1128ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/GroupChatView.test.tsx > native group conversation UI > does not scroll for an unchanged poll or drag a reader down when a message arrives
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Object {
+        "behavior": "auto",
+        "top": 1800,
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ tests/GroupChatView.test.tsx:29:44
+     27|     fireEvent.scroll(history)
+     28|     rerender(<GroupChatView {...p} messages={[...p.messages, { id: 'ne…
+     29|     expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+       |                                            ^
+     30|     fireEvent.click(screen.getByRole('button', { name: '回到最新消息 ↓' }))
+     31|     expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ top: 180…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 80 passed (81)
+   Start at  02:06:08
+   Duration  3.50s (environment 35%, tests 33%, import 24%, transform 7%)
+
+    Isolate  7 workers spawned · ~648ms startup each (spawn + environment, per file)
+             at least ~486ms faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/reading-position-targeted.json

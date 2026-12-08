@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-11-20",
+  "files": 117,
+  "relativeLinks": 2303,
+  "missing": [],
+  "currentDocuments": [
+    "hermes-lite/README.md",
+    "hermes-lite/docs/PRODUCT.md",
+    "hermes-lite/docs/DESIGN.md",
+    "hermes-lite/docs/FEATURES.md",
+    "hermes-lite/docs/TRACEABILITY.md",
+    "hermes-lite/docs/ARCHITECTURE.md",
+    "hermes-lite/docs/USER-GUIDE.md",
+    "hermes-lite/docs/README.md",
+    "hermes-lite/docs/qa/README.md",
+    "hermes-lite/docs/qa/ISSUES.md",
+    "hermes-lite/docs/qa/RESULTS.md",
+    "hermes-lite/docs/qa/customer-acceptance/README.md",
+    "hermes-lite/docs/qa/customer-acceptance/requirements.md",
+    "hermes-lite/docs/qa/customer-acceptance/test-matrix.md",
+    "hermes-lite/docs/qa/customer-acceptance/issues.md",
+    "hermes-lite/docs/qa/customer-acceptance/completion.md",
+    "hermes-lite/docs/qa/customer-acceptance/final-gates.md",
+    "hermes-lite/docs/qa/customer-acceptance/material-provenance-20261118.md",
+    "hermes-lite/docs/proposals/context-message-reading.md"
+  ],
+  "currentMissing": []
+}

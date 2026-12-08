@@ -1,0 +1,89 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx --maxWorkers=1 -t probe .* preserves an edited conversation --reporter=default --reporter=json --outputFile=docs/qa/evidence/message-reading-20261118/navigation-probe-repeat.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 0 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":1,"count":0,"editing":false},{"event":"subscribe","id":1,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":1,"count":1,"editing":false},{"event":"after-update","id":1,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 1 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":2,"count":0,"editing":false},{"event":"subscribe","id":2,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":2,"count":1,"editing":false},{"event":"after-update","id":2,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 2 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":3,"count":0,"editing":false},{"event":"subscribe","id":3,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":3,"count":1,"editing":false},{"event":"after-update","id":3,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 3 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":4,"count":0,"editing":false},{"event":"subscribe","id":4,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":4,"count":1,"editing":false},{"event":"after-update","id":4,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 4 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":5,"count":0,"editing":false},{"event":"subscribe","id":5,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":5,"count":1,"editing":false},{"event":"after-update","id":5,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 5 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":6,"count":0,"editing":false},{"event":"subscribe","id":6,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":6,"count":1,"editing":false},{"event":"after-update","id":6,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 6 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":7,"count":0,"editing":false},{"event":"subscribe","id":7,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":7,"count":1,"editing":false},{"event":"after-update","id":7,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 7 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":8,"count":0,"editing":false},{"event":"subscribe","id":8,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":8,"count":1,"editing":false},{"event":"after-update","id":8,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 8 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":9,"count":0,"editing":false},{"event":"subscribe","id":9,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":9,"count":1,"editing":false},{"event":"after-update","id":9,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 9 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":10,"count":0,"editing":false},{"event":"subscribe","id":10,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":10,"count":1,"editing":false},{"event":"after-update","id":10,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 10 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":11,"count":0,"editing":false},{"event":"subscribe","id":11,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":11,"count":1,"editing":false},{"event":"after-update","id":11,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 11 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":12,"count":0,"editing":false},{"event":"subscribe","id":12,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":12,"count":1,"editing":false},{"event":"after-update","id":12,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 12 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":13,"count":0,"editing":false},{"event":"subscribe","id":13,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":13,"count":1,"editing":false},{"event":"after-update","id":13,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 13 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":14,"count":0,"editing":false},{"event":"subscribe","id":14,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":14,"count":1,"editing":false},{"event":"after-update","id":14,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 14 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":15,"count":0,"editing":false},{"event":"subscribe","id":15,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":15,"count":1,"editing":false},{"event":"after-update","id":15,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 15 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":16,"count":0,"editing":false},{"event":"subscribe","id":16,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":16,"count":1,"editing":false},{"event":"after-update","id":16,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 16 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":17,"count":0,"editing":false},{"event":"subscribe","id":17,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":17,"count":1,"editing":false},{"event":"after-update","id":17,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 17 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":18,"count":0,"editing":false},{"event":"subscribe","id":18,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":18,"count":1,"editing":false},{"event":"after-update","id":18,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 18 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":19,"count":0,"editing":false},{"event":"subscribe","id":19,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":19,"count":1,"editing":false},{"event":"after-update","id":19,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 19 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":20,"count":0,"editing":false},{"event":"subscribe","id":20,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":20,"count":1,"editing":false},{"event":"after-update","id":20,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 20 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":21,"count":0,"editing":false},{"event":"subscribe","id":21,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":21,"count":1,"editing":false},{"event":"after-update","id":21,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 21 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":22,"count":0,"editing":false},{"event":"subscribe","id":22,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":22,"count":1,"editing":false},{"event":"after-update","id":22,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 22 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":23,"count":0,"editing":false},{"event":"subscribe","id":23,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":23,"count":1,"editing":false},{"event":"after-update","id":23,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+stdout | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > probe 23 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd
+EDITOR_PROBE [{"event":"create","id":24,"count":0,"editing":false},{"event":"subscribe","id":24,"count":1,"editing":false},{"event":"before-click","connected":true,"current":true},{"event":"before-update","id":24,"count":1,"editing":false},{"event":"after-update","id":24,"count":1,"editing":true},{"event":"after-click","connected":true,"input":true}]
+
+ ✓ tests/App.navigation.test.tsx (71 tests | 47 skipped) 3011ms
+   ✓ ordinary conversation native metadata and file context (29)
+     ✓ probe 0 preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd 426ms
+
+ Test Files  1 passed (1)
+      Tests  24 passed | 47 skipped (71)
+   Start at  01:40:21
+   Duration  4.51s (tests 69%, environment 14%, import 10%, transform 7%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/message-reading-20261118/navigation-probe-repeat.json

@@ -1,0 +1,93 @@
+[
+  {
+    "url": "#/bots/default?tab=files",
+    "headings": [
+      "人格与记忆文件"
+    ],
+    "buttons": [
+      "刷新清单",
+      "SOUL.md · 人格",
+      "memories/MEMORY.md",
+      "memories/USER.md",
+      "编辑文件"
+    ],
+    "alerts": [],
+    "nativeSelects": 0
+  },
+  {
+    "url": "#/bots/default?tab=skills",
+    "headings": [
+      "技能 84"
+    ],
+    "buttons": [
+      "apple/apple-notes.bakManage Apple Notes via memo CLI: create, search, edit.",
+      "已启用",
+      "允许 BOT 修改",
+      "apple/apple-notesManage Apple Notes via memo CLI: create, search, edit.",
+      "已启用",
+      "允许 BOT 修改",
+      "apple-remindersApple Reminders via remindctl: add, list, complete.",
+      "已停用",
+      "允许 BOT 修改",
+      "apple/findmy.bakTrack Apple devices/AirTags via FindMy.app on macOS.",
+      "已启用",
+      "允许 BOT 修改",
+      "apple/findmyTrack Apple devices/AirTags via FindMy.app on macOS.",
+      "已启用",
+      "允许 BOT 修改",
+      "imessageSend and receive iMessages/SMS via the imsg CLI on macOS."
+    ],
+    "alerts": [],
+    "nativeSelects": 0
+  },
+  {
+    "url": "#/bots/default?tab=automation",
+    "headings": [
+      "定时任务",
+      "个人公司 · 自动调度",
+      "每月总结",
+      "季度总结"
+    ],
+    "buttons": [
+      "刷新任务",
+      "创建定时任务",
+      "编辑任务",
+      "启用任务",
+      "启用并运行",
+      "停止执行",
+      "运行记录",
+      "删除任务",
+      "编辑任务",
+      "启用任务",
+      "启用并运行",
+      "停止执行",
+      "运行记录",
+      "删除任务",
+      "编辑任务",
+      "启用任务"
+    ],
+    "alerts": [],
+    "nativeSelects": 0
+  },
+  {
+    "url": "#/bots/default?tab=mcp",
+    "headings": [
+      "官方应用连接",
+      "MCP 服务器",
+      "notion"
+    ],
+    "buttons": [
+      "刷新应用连接",
+      "刷新 MCP",
+      "添加 MCP",
+      "测试连接",
+      "编辑 MCP",
+      "停用 MCP",
+      "更新凭据",
+      "OAuth 授权",
+      "删除 MCP"
+    ],
+    "alerts": [],
+    "nativeSelects": 0
+  }
+]

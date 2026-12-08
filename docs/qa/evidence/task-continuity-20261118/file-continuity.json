@@ -1,0 +1,779 @@
+[
+  {
+    "label": "file wheel with focus still in chat 1440",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 256,
+          "y": 45,
+          "width": 1184,
+          "height": 855
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 256,
+          "y": 45,
+          "width": 420,
+          "height": 855
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 676,
+          "y": 45,
+          "width": 40,
+          "height": 855
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 716,
+          "y": 45,
+          "width": 724,
+          "height": 855
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 256,
+        "y": 217.890625,
+        "width": 419,
+        "height": 485.015625
+      },
+      "top": 431.5,
+      "all": 1641,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 1.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 40.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 136.328125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 210.40625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 240.296875
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 717,
+        "y": 206,
+        "width": 723,
+        "height": 694
+      },
+      "top": 2952.5,
+      "all": 8721,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-13：把当前工作接下去",
+          "offset": 21.6953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-13。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 78.1484375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-13 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 150.8984375
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-14：把当前工作接下去",
+          "offset": 243.3671875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-14。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 299.8203125
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    }
+  },
+  {
+    "label": "file direct resize 1280",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 1036.8046875,
+          "height": 755
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 393.984375,
+          "height": 755
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 637.1796875,
+          "y": 45,
+          "width": 40,
+          "height": 755
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 677.1796875,
+          "y": 45,
+          "width": 602.8203125,
+          "height": 755
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 243.1953125,
+        "y": 217.890625,
+        "width": 392.984375,
+        "height": 385.015625
+      },
+      "top": 431.5,
+      "all": 1723,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 1.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 40.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 158.421875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 232.5
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 262.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 678.1796875,
+        "y": 206,
+        "width": 601.8203125,
+        "height": 594
+      },
+      "top": 3254,
+      "all": 9633,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-13：把当前工作接下去",
+          "offset": 21.84375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-13。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 78.296875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-13 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 178.796875
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-14：把当前工作接下去",
+          "offset": 271.265625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-14。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 327.71875
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    }
+  },
+  {
+    "label": "file direct resize 1024",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 45,
+          "width": 804,
+          "height": 595
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 220,
+          "y": 96,
+          "width": 804,
+          "height": 544
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 220,
+        "y": 260,
+        "width": 804,
+        "height": 380
+      },
+      "top": 2941.5,
+      "all": 8710,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-13：把当前工作接下去",
+          "offset": 21.4140625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-13。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 77.8671875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-13 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 150.6171875
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-14：把当前工作接下去",
+          "offset": 243.0859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-14。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 299.5390625
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件内容",
+      "hidden": false
+    }
+  },
+  {
+    "label": "file direct resize 390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 0,
+        "y": 365,
+        "width": 390,
+        "height": 479
+      },
+      "top": 3394.5,
+      "all": 10052,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-13：把当前工作接下去",
+          "offset": 21.546875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-13。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 74.296875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-13 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 168.0859375
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-14：把当前工作接下去",
+          "offset": 280.2890625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-14。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 333.0390625
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件内容",
+      "hidden": false
+    }
+  },
+  {
+    "label": "390 continues reading by wheel without pane switch",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 93,
+          "width": 390,
+          "height": 751
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 148,
+          "width": 390,
+          "height": 696
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 0,
+        "y": 365,
+        "width": 390,
+        "height": 479
+      },
+      "top": 3572.5,
+      "all": 10052,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-13 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": -9.9140625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-14：把当前工作接下去",
+          "offset": 102.2890625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-14。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 155.0390625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-14 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 248.828125
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-15：把当前工作接下去",
+          "offset": 361.03125
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件内容",
+      "hidden": false
+    }
+  },
+  {
+    "label": "file returns wide after further reading",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 256,
+          "y": 45,
+          "width": 1184,
+          "height": 855
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 256,
+          "y": 45,
+          "width": 420,
+          "height": 855
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 676,
+          "y": 45,
+          "width": 40,
+          "height": 855
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 716,
+          "y": 45,
+          "width": 724,
+          "height": 855
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 256,
+        "y": 217.890625,
+        "width": 419,
+        "height": 485.015625
+      },
+      "top": 431.5,
+      "all": 1641,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 1.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 40.15625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 136.328125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 210.40625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 240.296875
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 717,
+        "y": 206,
+        "width": 723,
+        "height": 694
+      },
+      "top": 3110.5,
+      "all": 8721,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-13 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": -7.1015625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-14：把当前工作接下去",
+          "offset": 85.3671875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-14。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 141.8203125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-14 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 214.5703125
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-15：把当前工作接下去",
+          "offset": 307.0390625
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件内容",
+      "hidden": false
+    }
+  }
+]

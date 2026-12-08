@@ -1,0 +1,66 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/session-context-presentation.test.ts tests/session-context.test.tsx tests/session-context-service.test.ts --reporter=default --reporter=json --outputFile=docs/qa/evidence/session-context-confidence-20261118/context-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/session-context-presentation.test.ts (21 tests | 1 failed) 19ms
+   ❯ native context knowledge without changing the operational cwd (15)
+     ✓ does not describe a cold deep link as a confirmed empty directory or unassociated project 3ms
+     ✓ keeps a listed path readable during pending 1ms
+     ✓ keeps a listed path readable during error 0ms
+     ✓ keeps a listed path readable during offline 0ms
+     ✓ keeps a listed path readable during idle 0ms
+     ✓ keeps a ready runtime path while independent summary metadata is still loading 0ms
+     ✓ distinguishes explicit null, omitted cwd, and metadata failure 0ms
+     ✓ does not infer an empty directory from runtime readiness without a reported cwd 0ms
+     ✓ keeps the actual file entry when fresh metadata disagrees: /fresh 1ms
+     ✓ keeps the actual file entry when fresh metadata disagrees: null 0ms
+     ✓ does not silently select a newly read path if the operational cwd is not available 0ms
+     × does not mistake a stale list for a fresh conflict after summary and runtime agree 8ms
+     ✓ keeps a known path when only project lookup fails 0ms
+     ✓ separates fixed draft directories from the ordinary send-time default policy 0ms
+     ✓ does not fabricate a ready file entry from a fixed draft declaration alone 0ms
+   ✓ project display and directory attribution have distinct responsibilities (6)
+     ✓ retains a selected cross-owner workspace project during lookup pending 0ms
+     ✓ retains a selected cross-owner workspace project during lookup error 0ms
+     ✓ retains a selected cross-owner workspace project during lookup ready 0ms
+     ✓ keeps an index project and explains a different directory result without selecting it 0ms
+     ✓ keeps an already known lookup project through refresh failure 0ms
+     ✓ only describes the directory as unassociated after a successful null result 0ms
+ ✓ tests/session-context-service.test.ts (10 tests) 31ms
+ ✓ tests/session-context.test.tsx (16 tests) 897ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/session-context-presentation.test.ts > native context knowledge without changing the operational cwd > does not mistake a stale list for a fresh conflict after summary and runtime agree
+AssertionError: expected { path: '/current', …(4) } to match object { kind: 'known', …(2) }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "kind": "known",
+-   "note": undefined,
+    "path": "/current",
+  }
+
+ ❯ tests/session-context-presentation.test.ts:56:28
+     54|   it('does not mistake a stale list for a fresh conflict after summary…
+     55|     const view = derive(input({ phase: 'ready', effectiveCwd: '/curren…
+     56|     expect(view.directory).toMatchObject({ kind: 'known', path: '/curr…
+       |                            ^
+     57|   })
+     58|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 46 passed (47)
+   Start at  03:19:49
+   Duration  1.75s (tests 50%, environment 31%, import 9%, transform 9%, worker 1%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/session-context-confidence-20261118/context-targeted.json

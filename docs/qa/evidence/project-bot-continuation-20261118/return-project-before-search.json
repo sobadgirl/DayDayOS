@@ -1,0 +1,35 @@
+{
+  "viewport": [
+    1280,
+    800
+  ],
+  "hash": "#/projects/default/p_bbc65722?panel=tree",
+  "popup": {
+    "x": 912,
+    "y": 106,
+    "width": 360,
+    "height": 342
+  },
+  "text": "选择项目中的对话项目对话Hermes Lite 第8轮界面验收连接陈斌.mini · default/private/tmp/hermes-lite-round08-qa其他BOT在项目目录的对话按工作目录查找，不改变对话的项目归属。更多归档记录可到「对话」查看。查找其他BOT对话",
+  "options": [
+    {
+      "label": "Hermes Lite 第8轮界面验收连接陈斌.mini · default/private/tmp/hermes-lite-round08-qa",
+      "selected": "false",
+      "rect": {
+        "x": 925,
+        "y": 232,
+        "width": 334,
+        "height": 77.5
+      }
+    }
+  ],
+  "active": {
+    "tag": "BUTTON",
+    "label": "切换项目对话"
+  },
+  "overflow": false,
+  "assets": [
+    "/assets/index-CitDHqiY.js",
+    "/assets/index-Cdqh7oIH.css"
+  ]
+}

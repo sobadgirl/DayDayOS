@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>DayDayOS</title>
+<style>
+  /* 本页是独立静态页，读不到应用样式：数值抄自 src/app/tokens.css，版式跟登录页；改主题时一起改。应用只有亮色。 */
+  :root { color-scheme:light; --bg:oklch(94% .009 78); --panel:oklch(99.2% .004 80); --ink:oklch(21% .02 50); --mute:oklch(50% .02 60); --line:oklch(20% .02 50 / .09); --line-2:oklch(20% .02 50 / .16); --hi:oklch(100% 0 0 / .9); --accent:oklch(64% .19 46); --accent-ink:oklch(99% .004 80); --accent-line:oklch(64% .19 46 / .4); --bad:oklch(54% .2 25); --bad-soft:oklch(54% .2 25 / .09); }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--bg); color:var(--ink); font:13px/1.7 "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", system-ui, sans-serif; }
+  main { width:min(720px, 100%); }
+  .brand-mark { position:relative; display:grid; place-items:center; width:54px; height:54px; margin-bottom:24px; border-radius:18px; background:var(--accent); color:var(--accent-ink); box-shadow:inset 0 1px 0 var(--hi), 0 4px 10px -4px var(--accent); }
+  .brand-mark svg { display:block; width:100%; height:100%; }
+  .eyebrow { color:var(--accent); font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+  h1 { margin:6px 0 8px; font-size:28px; line-height:1.3; }
+  p { margin:0; color:var(--mute); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-top:24px; }
+  section { display:flex; flex-direction:column; gap:12px; padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--panel); }
+  section.last { border-color:var(--accent-line); box-shadow:0 18px 40px -22px color-mix(in oklch, var(--ink) 35%, transparent); }
+  h2 { margin:0; font-size:15px; }
+  input, button { font:inherit; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  input { width:100%; background:var(--panel); color:var(--ink); border-color:var(--line-2); }
+  button { margin-top:auto; background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  code { font-size:12px; word-break:break-all; }
+  #progress, #error { margin-top:16px; white-space:pre-wrap; word-break:break-word; }
+  #progress { color:var(--mute); }
+  #error { color:var(--bad); }
+  #error:not(:empty) { padding:10px 12px; border-radius:9px; background:var(--bad-soft); }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="100%" height="100%" fill="none"><defs><mask id="daydayos-connect-cut"><rect width="32" height="32" fill="#fff"/><path d="M8.5 9 H14 C19.2467 9 23.5 13.2533 23.5 18.5 C23.5 23.7467 19.2467 28 14 28 H8.5 C6.567 28 5 26.433 5 24.5 V12.5 C5 10.567 6.567 9 8.5 9 Z" fill="#000"/></mask></defs><path mask="url(#daydayos-connect-cut)" d="M12.5 6.5 H17.5 C21.9183 6.5 25.5 10.0817 25.5 14.5 C25.5 18.9183 21.9183 22.5 17.5 22.5 H12.5 C11.3954 22.5 10.5 21.6046 10.5 20.5 V8.5 C10.5 7.39543 11.3954 6.5 12.5 6.5 Z" fill="currentColor" fill-opacity="0.46"/><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 10.5 H14 C18.4183 10.5 22 14.0817 22 18.5 C22 22.9183 18.4183 26.5 14 26.5 H8.5 C7.39543 26.5 6.5 25.6046 6.5 24.5 V12.5 C6.5 11.3954 7.39543 10.5 8.5 10.5 Z M9.7 14.2 C9.7 13.5373 10.2373 13 10.9 13 C11.5627 13 12.1 13.5373 12.1 14.2 V22.8 C12.1 23.4627 11.5627 24 10.9 24 C10.2373 24 9.7 23.4627 9.7 22.8 V14.2 Z M16.4 20.7 C17.615 20.7 18.6 19.715 18.6 18.5 C18.6 17.285 17.615 16.3 16.4 16.3 C15.185 16.3 14.2 17.285 14.2 18.5 C14.2 19.715 15.185 20.7 16.4 20.7 Z" fill="currentColor"/></svg></div>
+  <div class="eyebrow">DayDayOS</div>
+  <h1>连接到 Hermes</h1>
+  <p>选择使用本机的 Hermes，还是连接另一台机器上的 Hermes。</p>
+  <div class="cards">
+    <section id="local-card">
+      <h2>本机</h2>
+      <p id="local-status">正在检查本机的 Hermes…</p>
+      <button id="local" disabled>请稍候</button>
+    </section>
+    <section id="remote-card">
+      <h2>远程</h2>
+      <p>填写远程 Hermes Web 访问的地址，连接后用该机器的账号登录。</p>
+      <input id="url" type="url" placeholder="https://hermes.example.com" spellcheck="false">
+      <button id="remote">连接远程</button>
+    </section>
+  </div>
+  <div id="progress" role="status"></div>
+  <div id="error" role="alert"></div>
+</main>
+<script src="connect.js"></script>
+</body>
+</html>

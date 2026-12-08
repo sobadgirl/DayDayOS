@@ -1,0 +1,137 @@
+/* Notion + macOS Dock 风格右侧文档大纲：无白框背景，平时为右对齐短线，悬停时文字在短线左侧自然浮现并随指针波浪凸起。 */
+.md-outline-anchor {
+  position: sticky;
+  top: 84px;
+  align-self: flex-end;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.md-outline {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  width: 34px;
+  max-height: calc(100vh - 180px);
+  padding: 6px 0 6px 18px;
+  border: 0;
+  background: transparent;
+  overflow-x: visible;
+  overflow-y: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+  transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.md-outline::-webkit-scrollbar { display: none; }
+
+.md-outline:hover,
+.md-outline:focus-within {
+  width: min(250px, calc(100vw - 48px));
+}
+
+.md-outline-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.md-outline-item {
+  --md-outline-depth: 0;
+  --dock-prox: 0;
+  min-width: 0;
+}
+
+.md-outline-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font: 12.5px/1.35 var(--font);
+  text-align: right;
+  cursor: pointer;
+  transform-origin: right center;
+  transform: translateX(calc(-14px * var(--dock-prox))) scale(calc(1 + 0.14 * var(--dock-prox)));
+  transition: transform 75ms linear, color 140ms ease;
+}
+
+.md-outline-btn:focus-visible {
+  outline: none;
+  color: var(--ink);
+}
+
+.md-outline-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(8px);
+  pointer-events: none;
+  text-shadow: 0 0 10px var(--panel), 0 0 4px var(--panel);
+  transition:
+    opacity 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.md-outline:hover .md-outline-label,
+.md-outline:focus-within .md-outline-label {
+  max-width: calc(200px - var(--md-outline-depth) * 10px);
+  opacity: calc(0.62 + 0.38 * var(--dock-prox));
+  transform: translateX(0);
+}
+
+.md-outline-bar {
+  flex: 0 0 auto;
+  height: 2px;
+  border-radius: 999px;
+  width: calc(18px - var(--md-outline-depth) * 3px + 7px * var(--dock-prox));
+  background: color-mix(in oklab, var(--ink) calc(22% + 68% * var(--dock-prox)), transparent);
+  transition: width 75ms linear, height 120ms ease, background-color 120ms ease;
+}
+
+.md-outline-item.is-active .md-outline-btn {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.md-outline-item.is-active .md-outline-bar {
+  height: 2.5px;
+  width: calc(21px - var(--md-outline-depth) * 3px + 7px * var(--dock-prox));
+  background: var(--ink);
+}
+
+.md-outline:hover .md-outline-btn:hover,
+.md-outline:focus-within .md-outline-btn:focus-visible {
+  color: var(--ink);
+}
+
+.md-outline:hover .md-outline-btn:hover .md-outline-bar {
+  background: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .md-outline-anchor { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-outline,
+  .md-outline-btn,
+  .md-outline-label,
+  .md-outline-bar {
+    transition: none;
+  }
+}

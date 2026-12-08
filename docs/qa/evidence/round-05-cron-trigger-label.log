@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/bot-automation-ui.test.tsx tests/bot-automation-service.test.ts tests/App.bot-management.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  3 passed (3)
+      Tests  19 passed (19)
+   Start at  19:00:35
+   Duration  3.03s (environment 53%, tests 22%, import 13%, transform 11%, worker 1%)
+

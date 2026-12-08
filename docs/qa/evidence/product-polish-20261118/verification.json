@@ -1,0 +1,38 @@
+{
+  "time": "2026-11-18T05:58:09.810546+00:00",
+  "url": "http://127.0.0.1:5181/#/home",
+  "upstream": "http://127.0.0.1:9120",
+  "mode": "production preview",
+  "files": 68,
+  "tests": 846,
+  "passed": 846,
+  "failed": 0,
+  "build": "PASS, includes tsc -b; bundle size warning remains",
+  "previewAssets": [
+    {
+      "file": "dist/assets/index-C6sL7Dd9.css",
+      "previewMatches": true
+    },
+    {
+      "file": "dist/assets/index-D_qiGDUf.js",
+      "previewMatches": true
+    },
+    {
+      "file": "dist/index.html",
+      "previewMatches": true
+    }
+  ],
+  "productionSourceChangesSinceBuild": 0,
+  "testFilesUpdatedAfterBuild": [
+    "tests/App.session-management.test.tsx",
+    "tests/BotProfileManagement.test.tsx"
+  ],
+  "browserSpace": 10,
+  "browserFinal": "finish keep[]; temporary draft and directory cleared",
+  "browserViewports": [
+    "1920x974 actual screenshot",
+    "390x844 browser emulation"
+  ],
+  "liveWrites": "NOT RUN — no message sent, session created, configuration changed, or file saved",
+  "at": "Limited keyboard observations only; not full AT certification"
+}

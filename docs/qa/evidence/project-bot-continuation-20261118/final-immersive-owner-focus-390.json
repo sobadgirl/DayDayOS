@@ -1,0 +1,169 @@
+{
+  "label": "narrow-owner-history-focus",
+  "viewport": [
+    390,
+    844
+  ],
+  "hash": "#/projects/default/p_bbc65722?immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff&panel=chat&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+      "compact": "true",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "tree",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 108,
+        "width": 390,
+        "height": 736
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 0,
+      "y": 317,
+      "width": 390,
+      "height": 379.90625
+    },
+    "top": 0,
+    "all": 380,
+    "first": []
+  },
+  "file": null,
+  "expanded": [],
+  "draft": "",
+  "editor": null,
+  "focus": {
+    "tag": "BUTTON",
+    "label": "切换项目对话",
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 0,
+      "y": 152,
+      "width": 390,
+      "height": 165
+    },
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "Hermes Lite 第8轮界面验收连接",
+        "label": "切换项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 12,
+          "y": 162,
+          "width": 366,
+          "height": 40
+        }
+      },
+      {
+        "text": "✦陈斌.mini",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 12,
+          "y": 206,
+          "width": 74.9375,
+          "height": 40
+        }
+      },
+      {
+        "text": "新建对话",
+        "label": "新建项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 204,
+          "y": 206,
+          "width": 80,
+          "height": 40
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 290,
+          "y": 206,
+          "width": 88,
+          "height": 40
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 12,
+          "y": 250,
+          "width": 299,
+          "height": 40
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 318,
+          "y": 250,
+          "width": 60,
+          "height": 40
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "切换项目对话"
+  }
+}

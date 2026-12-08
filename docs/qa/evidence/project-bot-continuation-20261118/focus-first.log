@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx -t hands navigation focus --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/project-bot-continuation-20261118/focus-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.navigation.test.tsx (59 tests | 57 skipped) 903ms
+   ✓ starting with another BOT and finding the discussion again from its project (6)
+     ✓ hands navigation focus to the new same-kind entry after an accepted project choice (immersive=false) 675ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 57 skipped (59)
+   Start at  04:12:41
+   Duration  2.90s (tests 33%, environment 26%, import 25%, transform 16%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/focus-first.json

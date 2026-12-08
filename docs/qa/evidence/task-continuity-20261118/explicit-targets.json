@@ -1,0 +1,438 @@
+[
+  {
+    "label": "cancelled edit narrow remains file",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 45,
+          "width": 804,
+          "height": 595
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 220,
+          "y": 96,
+          "width": 804,
+          "height": 544
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 220,
+        "y": 260,
+        "width": 804,
+        "height": 380
+      },
+      "top": 2613.5,
+      "all": 6551,
+      "first": [
+        {
+          "tag": "SPAN",
+          "line": "98",
+          "text": "段落标记 TC-15。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": -18.296875
+        },
+        {
+          "tag": "SPAN",
+          "line": "100",
+          "text": "这是 TC-15 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 42.8984375
+        },
+        {
+          "tag": "SPAN",
+          "line": "102",
+          "text": "## 段落 TC-16：把当前工作接下去",
+          "offset": 104.09375
+        },
+        {
+          "tag": "SPAN",
+          "line": "104",
+          "text": "段落标记 TC-16。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 144.890625
+        },
+        {
+          "tag": "SPAN",
+          "line": "106",
+          "text": "这是 TC-16 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 206.0859375
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    }
+  },
+  {
+    "label": "explicit add to chat wins over file source pane",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 45,
+          "width": 804,
+          "height": 595
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 220,
+          "y": 96,
+          "width": 804,
+          "height": 544
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 220,
+        "y": 212,
+        "width": 804,
+        "height": 230.90625
+      },
+      "top": 387,
+      "all": 1328,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 1.46875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 40.46875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 92.453125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 122.34375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 152.234375
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。\n\n@file:`/private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md` ",
+    "editor": null,
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "hidden": false
+    }
+  },
+  {
+    "label": "explicit file open wins over directory interaction",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E7%BB%A7%E7%BB%AD%E5%B7%A5%E4%BD%9C%E9%AA%8C%E6%94%B6-20261118.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 45,
+          "width": 804,
+          "height": 595
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 220,
+          "y": 96,
+          "width": 804,
+          "height": 544
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 220,
+        "y": 260,
+        "width": 804,
+        "height": 380
+      },
+      "top": 0,
+      "all": 891,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "继续这项工作",
+          "offset": 30.71875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是一份 Hermes Lite 专用验收材料，不包含真实业务数据。",
+          "offset": 94.8359375
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "本次要确认的结果",
+          "offset": 159.5546875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "读完材料后，把当前文件明确加入对话，原来的问题应保留。对话收到的文件标记为 CONTINUE_WORK_20261118。",
+          "offset": 216.0078125
+        },
+        {
+          "tag": "TR",
+          "line": null,
+          "text": "工作阶段可观察结果",
+          "offset": 290.7578125
+        }
+      ]
+    },
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。\n\n@file:`/private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md` ",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件内容",
+      "hidden": false
+    }
+  },
+  {
+    "label": "close file returns chat with no ghost pane",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 45,
+          "width": 804,
+          "height": 595
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 220,
+          "y": 96,
+          "width": 804,
+          "height": 544
+        }
+      },
+      {
+        "pane": "files",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 220,
+        "y": 212,
+        "width": 804,
+        "height": 230.90625
+      },
+      "top": 387,
+      "all": 1328,
+      "first": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 1.46875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 40.46875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 92.453125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 122.34375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 152.234375
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "true"
+    ],
+    "draft": "任务连续性草稿：核对材料后继续讨论。继续。\n\n@file:`/private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md` ",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "当前会话",
+      "hidden": false
+    }
+  }
+]

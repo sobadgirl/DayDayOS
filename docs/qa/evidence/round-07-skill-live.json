@@ -1,0 +1,28 @@
+{
+  "url": "http://127.0.0.1:5181/#/sessions/default/local-35b4faec11792523d1a032435e150a1cdbe29d8e1958cc7e8f2e590bccab68d6?profile=default",
+  "invocation": [
+    "这是 Hermes Lite 第7轮界面验收专用会话。请仅调用一次 terminal，运行 printf 'HERMES-LITE-R7-TOOL-OK'；不要读写任何文件、不要发外部消息、不要调用其他工具。然后只回复一句：工具显示验收完成。",
+    "/hermes-lite-round7-qa"
+  ],
+  "ack": true,
+  "expandedSkillBodyExposed": false,
+  "emptyBubbles": 0,
+  "states": [
+    {
+      "at": 1794877071619,
+      "stop": false,
+      "reasoning": 0,
+      "tools": 0,
+      "ack": false
+    },
+    {
+      "at": 1794877074223,
+      "stop": false,
+      "reasoning": 0,
+      "tools": 0,
+      "ack": true
+    }
+  ],
+  "errors": [],
+  "observation_limit": "states 使用的 stop/class 选择器不匹配实际 DOM，不用于判定流式中间状态；本记录只验证真实技能调用的最终回复、简短投影与错误状态。"
+}

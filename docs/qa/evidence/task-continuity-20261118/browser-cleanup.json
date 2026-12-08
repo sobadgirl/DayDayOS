@@ -1,0 +1,134 @@
+{
+  "projectDraftCleared": true,
+  "ordinaryDraftEmpty": true,
+  "editorMounted": false,
+  "native": {
+    "status": 200,
+    "profile": "default",
+    "session": "local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "rows": [
+      22829,
+      22830,
+      22833,
+      22834,
+      22835,
+      22836
+    ],
+    "pagination": {
+      "limit": 50,
+      "offset": 0,
+      "order": "latest",
+      "returned": 6
+    }
+  },
+  "final": {
+    "label": "cleanup empty QA conversation draft",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace conversation-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 1036.8046875,
+          "height": 755
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 45,
+          "width": 826.8046875,
+          "height": 755
+        }
+      },
+      {
+        "pane": "files",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 1070,
+          "y": 45,
+          "width": 210,
+          "height": 755
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 243.1953125,
+        "y": 161,
+        "width": 825.8046875,
+        "height": 486.40625
+      },
+      "top": 178.5,
+      "all": 665,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 31.6875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 91.78125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 151.875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 209.96875
+        },
+        {
+          "tag": "DIV",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md`\n\n--- Attached Context ---\n\n📄 @file:`/private/tmp/herme",
+          "offset": 248.96875
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [
+      "false"
+    ],
+    "draft": "",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "当前会话",
+      "hidden": false
+    }
+  },
+  "actions": "Ordinary, immersive diagnostic, and project sample drafts cleared via UI; dedicated file edit cancelled, no save/send action"
+}

@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.file-reference.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/app-file-reference-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.file-reference.test.tsx (7 tests) 921ms
+   ✓ App opened file to native conversation draft (7)
+     ✓ checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 329ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  01:11:37
+   Duration  2.36s (tests 42%, environment 28%, import 18%, transform 11%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/app-file-reference-targeted.json

@@ -1,0 +1,16 @@
+{
+  "cleanedAt": "2026-11-20T17:53:43.085Z",
+  "profile": "default",
+  "storedSessionId": "local-a64818a09f4aa336f090e3a9eb18805c28e041a67c6e0455b1ebfaa16ba2ac01",
+  "readback": {
+    "status": 404,
+    "body": {
+      "detail": "Session not found"
+    }
+  },
+  "pageAfter": {
+    "url": "http://127.0.0.1:5180/#/sessions",
+    "bodyIncludesMarker": false,
+    "sessionCountText": "已加载 272 / 395 个会话"
+  }
+}

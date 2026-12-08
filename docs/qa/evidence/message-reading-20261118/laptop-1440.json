@@ -1,0 +1,63 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "horizontalOverflow": false,
+  "workspace": {
+    "x": 256,
+    "y": 45,
+    "width": 1184,
+    "height": 855,
+    "top": 45,
+    "right": 1440,
+    "bottom": 900,
+    "left": 256
+  },
+  "panes": [
+    {
+      "name": "当前会话",
+      "hidden": false,
+      "rect": {
+        "x": 256,
+        "y": 45,
+        "width": 420,
+        "height": 855,
+        "top": 45,
+        "right": 676,
+        "bottom": 900,
+        "left": 256
+      }
+    },
+    {
+      "name": "会话文件",
+      "hidden": false,
+      "rect": {
+        "x": 676,
+        "y": 45,
+        "width": 40,
+        "height": 855,
+        "top": 45,
+        "right": 716,
+        "bottom": 900,
+        "left": 676
+      }
+    },
+    {
+      "name": "文件内容",
+      "hidden": false,
+      "rect": {
+        "x": 716,
+        "y": 45,
+        "width": 724,
+        "height": 855,
+        "top": 45,
+        "right": 1440,
+        "bottom": 900,
+        "left": 716
+      }
+    }
+  ],
+  "draft": "继续讨论草稿：先核对当时的材料，再比较修改。",
+  "returnLatestGone": true
+}

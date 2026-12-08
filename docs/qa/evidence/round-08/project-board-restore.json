@@ -1,0 +1,23 @@
+{
+  "restored": {
+    "url": "#/projects/default/p_ef62a678?chatProfile=default&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2F.gitignore",
+    "draft": "R8 未发送的布局验收草稿",
+    "file": true
+  },
+  "board": {
+    "url": "#/boards/lvjuhuaxi-miniprogram",
+    "header": "旅居花溪小程序独立看板刷新看板",
+    "columns": [
+      "triage",
+      "todo",
+      "scheduled",
+      "ready",
+      "running",
+      "blocked",
+      "review",
+      "done"
+    ],
+    "overflow": false,
+    "errors": []
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-11-18T09:23:57.353779+00:00",
+  "checks": {
+    "newBotFocus": true,
+    "historyFocus": true,
+    "cancelKeepsAssistantDraft": true,
+    "acceptRestoresOwnerDraft": true,
+    "immersionRestoredDraftFocus": true,
+    "narrowOwnerHistoryFocus": true,
+    "narrowAssistantHistoryFocus": true,
+    "normalShortViewport": true,
+    "immersiveShortViewport": true,
+    "narrowClosedDraft": true,
+    "onlyOneNewPrompt": true,
+    "oldQaMessagesUnchanged": true,
+    "newNativeRowsRemoved": true,
+    "filesUnchanged": true,
+    "originalProjectsAndActiveRestored": true,
+    "finalSourceNoDrift": true
+  },
+  "open": {
+    "DF-06": {
+      "escapeBrowserClosed": false,
+      "rootCause": "not established",
+      "AUTO": "passed; not a substitute for BROWSER"
+    },
+    "DF-05": "unchanged context-retry focus boundary",
+    "CW-01B": "unchanged trusted materials boundary"
+  },
+  "screenshots": 14,
+  "interpretation": "Checks interpret recorded evidence, not new application tests; no human benefit or full AT claim"
+}

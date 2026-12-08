@@ -1,0 +1,18 @@
+/* 看板与画廊。 */
+.base-board { display: flex; align-items: stretch; gap: 12px; min-height: 420px; padding: 4px 0 12px; overflow-x: auto; }
+.base-column { display: flex; flex: 0 0 240px; flex-direction: column; gap: 8px; padding: 6px; border-radius: 10px; }
+.base-column[data-over] { background: var(--accent-soft); }
+.base-column-head { display: flex; align-items: center; gap: 8px; }
+.base-column-head small { color: var(--mute); }
+.base-column-add input { padding: 5px 8px; border: 1px dashed var(--line-2); border-radius: 8px; background: none; color: var(--ink); font: inherit; }
+.base-cards { display: grid; gap: 12px; padding-top: 4px; }
+.base-card { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; }
+.base-card:hover { background: var(--raise); }
+.base-card-cover { overflow: hidden; border-bottom: 1px solid var(--line); background: var(--raise); }
+.file-editor-panel .base-card-cover img { width: 100%; height: 100%; margin: 0; object-fit: cover; }
+.file-editor-panel .base-card-cover[data-fit="contain"] img { object-fit: contain; }
+.base-card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
+.base-card-title { padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.base-card-field { max-width: 100%; color: var(--ink-2); font-size: 12.5px; }
+.base-card-new { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 60px; border: 1px dashed var(--line-2); border-radius: 8px; background: none; color: var(--mute); cursor: pointer; }
+.base-column-group { display: flex; flex-direction: column; gap: 8px; }

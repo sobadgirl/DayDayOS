@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-11-18T06:44:45.747Z",
+  "profile": "default",
+  "session": "local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+  "rowId": 22835,
+  "replyRowId": 22836,
+  "projectionField": "content",
+  "hidden": false,
+  "sourceLength": 648,
+  "pastedLength": 648,
+  "exactMatch": true,
+  "sha256": "6a8f5546d871c547f36fa65a7dc99ea3fab2decba884d902b3a269cc2dab5b76",
+  "copyFeedback": "已复制完整原文",
+  "method": "UI copy then native ControlOrMeta+V into empty QA composer; no clipboard read API; no send",
+  "historicalInitial": true,
+  "historicalDoesNotContainSavedMarker": true,
+  "replyPresent": true,
+  "viewportAfterActions": [
+    1280,
+    800
+  ],
+  "draftRestored": true
+}

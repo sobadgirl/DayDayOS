@@ -1,0 +1,174 @@
+{
+  "recordedAt": "2026-11-20",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git in hermes-lite; SHA256 snapshot only, not a commit.",
+  "files": [
+    {
+      "path": "src/app/hooks/useConversations.ts",
+      "bytes": 34642,
+      "sha256": "07f61e480aae6d68a4f5202a9938c12cb1dccba2205940b5f5582b9affdae39c"
+    },
+    {
+      "path": "src/domain/types.ts",
+      "bytes": 6975,
+      "sha256": "1a067efec324dbf21971e7d6074bf9655dc10f404dbc700890d89f43c111e3f0"
+    },
+    {
+      "path": "src/features/chat-messages/MessageList.tsx",
+      "bytes": 4037,
+      "sha256": "e7337065bd45a00ce1ebf53d60f3b9f3f46e4e26eaffa3874079afb99d38fd6d"
+    },
+    {
+      "path": "src/features/chat-messages/UserMessageContent.tsx",
+      "bytes": 11661,
+      "sha256": "64230ef4bbe6050d6deefb5138f1fe189c486cde12f756b4862927e0a434b467"
+    },
+    {
+      "path": "src/features/chat-messages/messages.css",
+      "bytes": 8139,
+      "sha256": "4d0da236638c6b2a9395b0204a57324d2a5155828c761b05a03c631709323615"
+    },
+    {
+      "path": "src/features/chat-messages/native-transcript.ts",
+      "bytes": 11775,
+      "sha256": "adf481781e4cb7afd251da04915e3a3ac461394efbc3e1c91a7b541753dac6fe"
+    },
+    {
+      "path": "tests/conversations.test.ts",
+      "bytes": 33102,
+      "sha256": "29bfdfb923fba721bbe8c9c145e2ffc2b1b2934e0a91b6b8d4c8817c9474e090"
+    },
+    {
+      "path": "tests/chat-message-projection.test.ts",
+      "bytes": 7912,
+      "sha256": "203e614180265d86dd420813e75ba0dd981550b16500dd16bcd9fc53f8400eb3"
+    },
+    {
+      "path": "tests/chat-history-pages.test.ts",
+      "bytes": 4873,
+      "sha256": "cf2f965ca74abe8aff610b6d0c9bdc77e15ccefb9e3c8dfb5cceb7a50c65fc43"
+    },
+    {
+      "path": "tests/user-message-reading.test.tsx",
+      "bytes": 15994,
+      "sha256": "44535be56e7781668527435db161b710f7de36da7eb404c7f5e48256bc120379"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7271,
+      "sha256": "8c22cd717655ca3425831690f0ad56a63133529508ffa14d5507d8f5d684d989"
+    },
+    {
+      "path": "docs/PRODUCT.md",
+      "bytes": 7672,
+      "sha256": "8003451f7a4b14dc9935a86a5153f2cb8ee99562c22a6b6e0b707c44d900de0c"
+    },
+    {
+      "path": "docs/DESIGN.md",
+      "bytes": 21511,
+      "sha256": "e975405ebe2034b200aabd0b58bc410814b13c379acfd87b44faaf48395a5b3a"
+    },
+    {
+      "path": "docs/FEATURES.md",
+      "bytes": 33723,
+      "sha256": "57666b630a94a7f8f13bf1db3a181d0624ee479f7693535072dcf7f9174bd04f"
+    },
+    {
+      "path": "docs/TRACEABILITY.md",
+      "bytes": 21735,
+      "sha256": "c801ea44fef60cc95435f95d52396dbf01e7553e7557e647acf713249041698e"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 39334,
+      "sha256": "aa8737c649124ab80dc8a0f70af12afa7526994ad38d8ed427624cdd504984c6"
+    },
+    {
+      "path": "docs/USER-GUIDE.md",
+      "bytes": 37393,
+      "sha256": "672aae050bb37754d1bf7ff88f13fed8f539ee1c04c1264e5e0c54debce91d37"
+    },
+    {
+      "path": "docs/README.md",
+      "bytes": 8152,
+      "sha256": "e913654896ba06e0513622d420d15a9cbaf9993601dd77d7cb883798dc875af6"
+    },
+    {
+      "path": "docs/proposals/context-message-reading.md",
+      "bytes": 14046,
+      "sha256": "d98a6008079f21ebbeadb74284da88fa1a77a57b40b09c7a4fe7428ba6341a37"
+    },
+    {
+      "path": "docs/qa/README.md",
+      "bytes": 8580,
+      "sha256": "8cc741b102b4b99f15568fe3dadcf59ad482e2d7c31586608c571b2d0088b1f2"
+    },
+    {
+      "path": "docs/qa/ISSUES.md",
+      "bytes": 19342,
+      "sha256": "4a8330daaeef42ffa1497e0cd320092192463e5b21ab16a55618cf55dd8a9216"
+    },
+    {
+      "path": "docs/qa/RESULTS.md",
+      "bytes": 40030,
+      "sha256": "e48be71e824365743bc7cda6c0fb91414e1557015264d520efa5936b89de4895"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/README.md",
+      "bytes": 2222,
+      "sha256": "5bc212d551c59e7fdea824f99747d48e41728afab108e5f4733bb87c47f80198"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/requirements.md",
+      "bytes": 26759,
+      "sha256": "9eb345151a5752d89b2935be607f8b38c2a172d475ee3c7180a0fae2b414eea1"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/test-matrix.md",
+      "bytes": 38333,
+      "sha256": "1bd41c997a54d90f3947e2a889a93546fbfe33dbd35d4a63fecf38a63ddc6c97"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/issues.md",
+      "bytes": 12259,
+      "sha256": "f8d86b62afa8036767f0770cd8b0b54c714080c39f7b417beb3715407183a487"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/completion.md",
+      "bytes": 13829,
+      "sha256": "ced2a5b0024853ef70f56b94d4c226f10e66814b8a1cdd8302d241fbf3b40198"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/final-gates.md",
+      "bytes": 13495,
+      "sha256": "5d54d9511b0f78c64f6f98bf72c6f5ad5c350a721b56b6c61c26d135bd78dc3e"
+    },
+    {
+      "path": "docs/qa/customer-acceptance/material-provenance-20261118.md",
+      "bytes": 8498,
+      "sha256": "b3220f9f41d60f1f963449edfcdc8267f9ea588c6db7d204b7dc980ef401cabc"
+    },
+    {
+      "path": "docs/qa/round-07/model-and-composer-review.md",
+      "bytes": 9328,
+      "sha256": "13d5cac825af7787605733f7e18a09dbcaf32c89120c0031ec5461b15532aebc"
+    }
+  ],
+  "native": {
+    "path": "/Users/bin.chen/.hermes/hermes-agent",
+    "head": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19",
+    "workingTreeEntries": [
+      " M agent/context_references.py",
+      " M gateway/platforms/event.py",
+      " M gateway/response_filters.py",
+      " M gateway/run_inbound.py",
+      " M gateway/run_turn.py",
+      " M gateway/run_turn_persistence.py",
+      " M gateway/session_context_refs.py",
+      " M tests/agent/test_context_references.py",
+      " M tests/gateway/test_local_context_ref_turn_text.py",
+      "?? tests/hermes_cli/test_session_material_provenance_projection.py"
+    ],
+    "note": "Local applied changes; no commit, branch, or PR claimed."
+  }
+}

@@ -1,0 +1,871 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/product-polish-20261118/final-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/LoginView.test.tsx (5 tests) 174ms
+ ✓ tests/ChatView.test.tsx (9 tests) 367ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1192ms
+ ✓ tests/DepartmentManager.test.tsx (14 tests) 1474ms
+   ✓ editing groups directly in the BOT directory (14)
+     ✓ creates a group with visible BOT cards, renames it at its heading, then dissolves it without deleting a BOT 340ms
+ ✓ tests/BotCard.test.tsx (4 tests) 317ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1813ms
+   ✓ session in-memory drafts (5)
+     ✓ restores a draft after leaving and keeps other conversations and profiles separate 370ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 415ms
+   ✓ latest-first history reading position (2)
+     ✓ loads older on reaching the top and retains the visible message anchor after prepend 333ms
+ ✓ tests/connections-catalog-ui.test.tsx (16 tests) 1829ms
+   ✓ MCP directory user journeys (12)
+     ✓ offers unconfigured native services even when hosted application connections are unavailable 341ms
+ ✓ tests/SessionsView.test.tsx (19 tests) 1849ms
+   ✓ SessionsView (19)
+     ✓ creates groups from both group-mode entries without ever invoking single-chat creation 414ms
+     ✓ retains mounted conversation content when collapsing the list or switching mobile panes 383ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 1337ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 394ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 1764ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 746ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 1016ms
+ ❯ tests/BotProfileManagement.test.tsx (11 tests | 1 failed) 1571ms
+   ❯ BOT profile management (10)
+     ✓ retains the overview and chat entry, then loads only the selected native management tab 351ms
+     ✓ preserves an inline group draft when a profile tab change is canceled 369ms
+     ✓ protects a file draft when changing files or standalone tabs 222ms
+     × delegates controlled tab changes to the route guard without confirming or clearing dirty itself 128ms
+     ✓ keeps failed saves editable and retries the same captured BOT document 118ms
+     ✓ fences late profile reads instead of painting another BOT content 32ms
+     ✓ saves a workspace once with its captured owner and retains the draft on failure 74ms
+     ✓ does not apply a late workspace save to the next BOT 59ms
+     ✓ loads full skill detail and separately toggles enablement and Agent-edit protection 124ms
+     ✓ supports separately owned automation and MCP tabs without coupling their protocols 6ms
+   ✓ moves keyboard focus among BOT tabs without discarding dirty content until activation is confirmed 85ms
+ ✓ tests/session-title-ui.test.tsx (8 tests) 427ms
+ ✓ tests/useHashRoute.test.tsx (24 tests) 1020ms
+ ✓ tests/file-workspace-state.test.tsx (13 tests) 1287ms
+ ✓ tests/Sidebar.test.tsx (6 tests) 983ms
+   ✓ keeps the primary navigation accessible and returns focus on Escape 558ms
+ ✓ tests/CreateBotDialog.test.tsx (8 tests) 767ms
+ ✓ tests/GroupCreatePanel.test.tsx (6 tests) 753ms
+ ✓ tests/page-layout.test.tsx (6 tests) 681ms
+   ✓ secondary-page layout behavior (4)
+     ✓ keeps global navigation and logout available in the collapsed desktop rail 328ms
+ ✓ tests/BotSettingsPanel.test.tsx (10 tests) 1019ms
+ ✓ tests/SessionActions.test.tsx (7 tests) 850ms
+ ❯ tests/App.session-management.test.tsx (8 tests | 1 failed) 4574ms
+   ❯ App persisted session management integration (6)
+     × renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 1398ms
+     ✓ keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups 616ms
+     ✓ does not clear an edited file when title changes, preserves it while archiving, and blocks deleting its conversation 920ms
+     ✓ guards an unsaved title when only the project chat changes while preserving the original file context 301ms
+     ✓ does not revive a deleted transcript from the conversation cache when its old deep link is revisited 531ms
+     ✓ does not pull the user back after a successful delete finishes refreshing in the background 418ms
+   ✓ App BOT create/settings entry integration (2)
+     ✓ creates through the native form then opens its new profile after directory refresh without a false unsaved-draft prompt 187ms
+     ✓ persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions 201ms
+ ✓ tests/connections-hosted.test.tsx (14 tests) 581ms
+ ✓ tests/App.navigation.test.tsx (36 tests) 13628ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 612ms
+     ✓ retains a pending group intent on disconnect and requires explicit reopening of a late successful result 382ms
+     ✓ keeps an unknown group creation across a same-identity reconnect and retries the identical native frame 387ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 752ms
+     ✓ switches owner and cwd without retaining the previous file or directory in the URL 471ms
+     ✓ requires explicit discard before changing a session with an edited native file 546ms
+     ✓ preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd 748ms
+     ✓ keeps an ordinary conversation file draft on auth expiry until explicit discard 809ms
+     ✓ waits for a slow reconnect before native project lookup while retaining known context 410ms
+   ✓ App navigation with backend responses (5)
+     ✓ keeps history on the active Sessions action, uses explicit filters to clear selection, and restores with Back 372ms
+     ✓ restores a selected conversation and filters from the URL on remount 391ms
+     ✓ keeps a late session history response scoped to its own profile 361ms
+   ✓ section navigation restores the last accepted working location (7)
+     ✓ returns to the project file and selected native chat after visiting its owner BOT 498ms
+     ✓ does not replace the remembered BOT with a rejected shortcut while a project file is dirty 480ms
+     ✓ uses explicit all-BOT and all-project actions to return to their indexes and remembers those choices 330ms
+     ✓ restores project directory search and collapsed panes after visiting another section 569ms
+   ✓ integrated native workspaces (3)
+     ✓ uses native project sessions and exposes the owner and bound board routes 518ms
+   ✓ native group send state across navigation (2)
+     ✓ does not allow a second send after leaving and reopening a group whose first send is pending 361ms
+   ✓ original project and directory workspace requirements (7)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 522ms
+     ✓ opens a recent conversation globally and carries its exact identity into its project in place of a previously selected chat 521ms
+     ✓ isolates unsent project chats under the same owner and restores the file when choosing its project again 327ms
+     ✓ creates a project chat using the project cwd and retains the chat through immersive entry and exit 367ms
+     ✓ restores a directory immersive deep link and exposes reconnect without leaving it 394ms
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 994ms
+   ✓ BOT automation flows (10)
+     ✓ creates a real profile-scoped paused task and does not require a local task store 354ms
+ ✓ tests/useSessionIndex.test.tsx (13 tests) 815ms
+ ✓ tests/FileTree.test.tsx (8 tests) 629ms
+   ✓ native lazy directory tree (8)
+     ✓ expands native directories in place without changing the edited file 305ms
+ ✓ tests/bot-directory-metrics.test.tsx (19 tests) 933ms
+ ✓ tests/Select.test.tsx (9 tests) 558ms
+ ✓ tests/App.bot-management.test.tsx (6 tests) 2910ms
+   ✓ App BOT management route and dirty integration (6)
+     ✓ retains a group draft when leaving is declined, creates it from the directory, and reads it back after a reload 1363ms
+     ✓ retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 390ms
+     ✓ retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 370ms
+     ✓ retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 352ms
+ ✓ tests/recent-conversations.test.tsx (5 tests) 422ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 342ms
+ ✓ tests/connections-catalog-service.test.ts (19 tests) 90ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 323ms
+ ✓ tests/ChatComposer.test.tsx (37 tests) 2372ms
+   ✓ native chat composer (37)
+     ✓ loads live inventory, inserts a native skill while retaining draft, and submits a skill intent 338ms
+ ✓ tests/App.composer.test.tsx (8 tests) 3370ms
+   ✓ App native composer integration (8)
+     ✓ /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 754ms
+     ✓ expands a skill against the actual runtime owner and shows the original invocation while sending native content 539ms
+     ✓ retains the typed skill on native expansion refusal and never sends it as an ordinary prompt 313ms
+     ✓ chooses a model for a new draft without writing config and includes model/provider only when creating its conversation 349ms
+     ✓ keeps a first skill draft in the created session if native expansion fails, then retries the same runtime 365ms
+     ✓ cancels an in-flight skill expansion after reconnect identity changes without sending the late result 528ms
+ ✓ tests/session-context.test.tsx (9 tests) 679ms
+ ✓ tests/GroupChatView.test.tsx (3 tests) 523ms
+   ✓ native group conversation UI (2)
+     ✓ does not scroll for an unchanged poll or drag a reader down when a message arrives 333ms
+ ✓ tests/BotsView.test.tsx (1 test) 285ms
+ ✓ tests/session-command.test.tsx (12 tests) 120ms
+ ✓ tests/HomeView.test.tsx (14 tests) 2404ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 497ms
+ ✓ tests/session-pagination.test.ts (11 tests) 120ms
+ ✓ tests/conversations.test.ts (34 tests) 228ms
+ ✓ tests/session-management-service.test.ts (15 tests) 102ms
+ ✓ tests/auth.test.ts (4 tests) 64ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 434ms
+ ✓ tests/gateway-client.test.ts (10 tests) 70ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 63ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 81ms
+ ✓ tests/bot-departments.test.ts (29 tests) 164ms
+ ✓ tests/conversation-draft-deletion.test.tsx (3 tests) 55ms
+ ✓ tests/routes.test.ts (60 tests) 40ms
+ ✓ tests/create-bot-service.test.ts (11 tests) 140ms
+ ✓ tests/domain-api.test.ts (39 tests) 124ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 65ms
+ ✓ tests/session-title-service.test.ts (27 tests) 129ms
+ ✓ tests/pending-requests.test.ts (15 tests) 43ms
+ ✓ tests/session-context-service.test.ts (10 tests) 71ms
+ ✓ tests/ChatView.commands.test.tsx (2 tests) 657ms
+   ✓ selects inline, executes only on send, and shows compact confirmation instead of a second picker 554ms
+ ✓ tests/bot-settings-service.test.ts (17 tests) 67ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 28ms
+ ✓ tests/chat-composer-service.test.ts (15 tests) 27ms
+ ✓ tests/chat-composer-model-service.test.ts (12 tests) 65ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 63ms
+ ✓ tests/group-creation-service.test.ts (7 tests) 50ms
+ ✓ tests/board-project-context.test.ts (6 tests) 12ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 15ms
+ ✓ tests/project-members.test.ts (4 tests) 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.session-management.test.tsx > App persisted session management integration > renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation
+TestingLibraryElementError: Unable to find an accessible element with the role "complementary" and name "会话列表与筛选"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m"overflow: hidden;"[39m
+[36m>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"app-shell"[39m
+    [36m>[39m
+      [36m<aside[39m
+        [33mclass[39m=[32m"project-sidebar"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"ps-frame"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"ps-brand"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33maria-label[39m=[32m"Hermes Lite"[39m
+              [33mclass[39m=[32m"brand-mark brand-mark-small"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"brand-mark-orbit"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"brand-mark-star"[39m
+              [36m>[39m
+                [0m✦[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<strong>[39m
+              [0mHermes [0m
+              [36m<span>[39m
+                [0mLite[0m
+              [36m</span>[39m
+            [36m</strong>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"true"[39m
+              [33maria-label[39m=[32m"收起主导航"[39m
+              [33mclass[39m=[32m"ps-desktop-toggle"[39m
+              [33mtitle[39m=[32m"收起主导航"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-panel-left-close lucide-sidebar-close"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<rect[39m
+                  [33mheight[39m=[32m"18"[39m
+                  [33mrx[39m=[32m"2"[39m
+                  [33mwidth[39m=[32m"18"[39m
+                  [33mx[39m=[32m"3"[39m
+                  [33my[39m=[32m"3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M9 3v18"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"m16 15-3-3 3-3"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+            [36m<button[39m
+              [33maria-controls[39m=[32m"global-navigation"[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-label[39m=[32m"打开导航菜单"[39m
+              [33mclass[39m=[32m"ps-menu-toggle"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-menu"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M4 5h16"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M4 12h16"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M4 19h16"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"ps-navigation"[39m
+            [33mid[39m=[32m"global-navigation"[39m
+          [36m>[39m
+            [36m<nav[39m
+              [33maria-label[39m=[32m"主导航"[39m
+              [33mclass[39m=[32m"ps-primary"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33mtitle[39m=[32m"首页"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-house lucide-home"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span>[39m
+                  [0m首页[0m
+                [36m</span>[39m
+              [36m</button>[39m
+              [36m<button[39m
+                [33mtitle[39m=[32m"BOT"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-bot"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8V4H8"[39m
+                  [36m/>[39m
+                  [36m<rect[39m
+                    [33mheight[39m=[32m"12"[39m...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ list tests/App.session-management.test.tsx:31:34
+     29| let sessions: NativeSession[], profiles: ProfileRow[]
+     30| const field = (name: string) => screen.getByRole('textbox', { name }) …
+     31| const list = () => within(screen.getByRole('complementary', { name: '会…
+       |                                  ^
+     32| const writes = () => backend.gateway.request.mock.calls.filter(([metho…
+     33| const nativeRow = (profile: string, id: string) => sessions.find(row =…
+ ❯ tests/App.session-management.test.tsx:136:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/BotProfileManagement.test.tsx > BOT profile management > delegates controlled tab changes to the route guard without confirming or clearing dirty itself
+TestingLibraryElementError: Unable to find an accessible element with the role "textbox" and name `/^编辑文件 /`
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"hl-profile-hero"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<header />[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "designer":
+  [36m<h1[39m
+    [33mtitle[39m=[32m"designer"[39m
+  [36m/>[39m
+
+  Name "人格与记忆文件":
+  [36m<h2 />[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "去聊天":
+  [36m<button[39m
+    [33mclass[39m=[32m"hl-profile-chat-button"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "刷新清单":
+  [36m<button[39m
+    [33mclass[39m=[32m"ghost-action"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "SOUL.md · 人格":
+  [36m<button[39m
+    [33maria-current[39m=[32m"true"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "memories/USER.md":
+  [36m<button[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "编辑文件":
+  [36m<button[39m
+    [33mclass[39m=[32m"ghost-action"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  tablist:
+
+  Name "BOT 详情栏目":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"BOT 详情栏目"[39m
+    [33mclass[39m=[32m"hl-bot-tabs"[39m
+    [33mrole[39m=[32m"tablist"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  tab:
+
+  Name "概览":
+  [36m<button[39m
+    [33maria-controls[39m=[32m"_r_4_-panel"[39m
+    [33maria-selected[39m=[32m"false"[39m
+    [33mid[39m=[32m"_r_4_-overview"[39m
+    [33mrole[39m=[32m"tab"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "文件":
+  [36m<button[39m
+    [33maria-controls[39m=[32m"_r_4_-panel"[39m
+    [33maria-selected[39m=[32m"true"[39m
+    [33mid[39m=[32m"_r_4_-files"[39m
+    [33mrole[39m=[32m"tab"[39m
+    [33mtabindex[39m=[32m"0"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "工作空间":
+  [36m<button[39m
+    [33maria-controls[39m=[32m"_r_4_-panel"[39m
+    [33maria-selected[39m=[32m"false"[39m
+    [33mid[39m=[32m"_r_4_-workspace"[39m
+    [33mrole[39m=[32m"tab"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "技能":
+  [36m<button[39m
+    [33maria-controls[39m=[32m"_r_4_-panel"[39m
+    [33maria-selected[39m=[32m"false"[39m
+    [33mid[39m=[32m"_r_4_-skills"[39m
+    [33mrole[39m=[32m"tab"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  tabpanel:
+
+  Name "文件":
+  [36m<div[39m
+    [33maria-labelledby[39m=[32m"_r_4_-files"[39m
+    [33mclass[39m=[32m"pl-profile-panel"[39m
+    [33mid[39m=[32m"_r_4_-panel"[39m
+    [33mrole[39m=[32m"tabpanel"[39m
+    [33mtabindex[39m=[32m"0"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  region:
+
+  Name "BOT 文件":
+  [36m<section[39m
+    [33maria-label[39m=[32m"BOT 文件"[39m
+    [33mclass[39m=[32m"hl-bot-management"[39m
+  [36m/>[39m
+
+  Name "文件内容":
+  [36m<section[39m
+    [33maria-busy[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"文件内容"[39m
+    [33mclass[39m=[32m"file-editor-panel "[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "BOT 文件清单":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"BOT 文件清单"[39m
+    [33mclass[39m=[32m"hl-bot-document-list"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "/designer/SOUL.md":
+  [36m<strong[39m
+    [33mtitle[39m=[32m"/designer/SOUL.md"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<small[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"hl-profile-view pl-profile-view"[39m
+    [36m>[39m
+      [36m<header[39m
+        [33mclass[39m=[32m"hl-profile-hero"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"hl-profile-identity"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"hl-profile-avatar"[39m
+            [33mstyle[39m=[32m"background: rgb(113, 85, 187);"[39m
+          [36m>[39m
+            [0m✦[0m
+          [36m</span>[39m
+          [36m<div>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"hl-profile-eyebrow"[39m
+            [36m>[39m
+              [0mBOT 个人资料[0m
+            [36m</span>[39m
+            [36m<h1[39m
+              [33mtitle[39m=[32m"designer"[39m
+            [36m>[39m
+              [0mdesigner[0m
+            [36m</h1>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"pl-profile-actions"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"hl-profile-chat-button"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-message-square"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"17"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"17"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0m 去聊天 [0m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-arrow-right"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"16"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"16"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M5 12h14"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m12 5 7 7-7 7"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</header>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"BOT 详情栏目"[39m
+        [33mclass[39m=[32m"hl-bot-tabs"[39m
+        [33mrole[39m=[32m"tablist"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-controls[39m=[32m"_r_4_-panel"[39m
+          [33maria-selected[39m=[32m"false"[39m
+          [33mid[39m=[32m"_r_4_-overview"[39m
+          [33mrole[39m=[32m"tab"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0m概览[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-controls[39m=[32m"_r_4_-panel"[39m
+          [33maria-selected[39m=[32m"true"[39m
+          [33mid[39m=[32m"_r_4_-files"[39m
+          [33mrole[39m=[32m"tab"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0m文件[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-controls[39m=[32m"_r_4_-panel"[39m
+          [33maria-selected[39m=[32m"false"[39m
+          [33mid[39m=[32m"_r_4_-workspace"[39m
+          [33mrole[39m=[32m"tab"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0m工作空间[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-controls[39m=[32m"_r_4_-panel"[39m
+          [33maria-selected[39m=[32m"false"[39m
+          [33mid[39m=[32m"_r_4_-skills"[39m
+          [33mrole[39m=[32m"tab"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0m技能[0m
+        [36m</button>[39m
+      [36m</nav>[39m
+      [36m<div[39m
+        [33maria-labelledby[39m=[32m"_r_4_-files"[39m
+        [33mclass[39m=[32m"pl-profile-panel"[39m
+        [33mid[39m=[32m"_r_4_-panel"[39m
+        [33mrole[39m=[32m"tabpanel"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"BOT 文件"[39m
+          [33mclass[39m=[32m"hl-bot-management"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"hl-bot-panel-heading"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<h2>[39m
+                [0m人格与记忆文件[0m
+              [36m</h2>[39m
+              [36m<p>[39m
+                [0m直接编辑此 BOT 的 Markdown 文件。工作目录设置在「工作空间」中修改。[0m
+              [36m</p>[39m
+            [36m</div>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"ghost-action"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-refresh-cw"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"14"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"14"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M21 3v5h-5"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M8 16H3v5"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+              [0m刷新清单[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"hl-bot-detail-grid"[39m
+          [36m>[39m
+            [36m<nav[39m
+              [33maria-label[39m=[32m"BOT 文件清单"[39m
+              [33mclass[39m=[32m"hl-bot-document-list"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-current[39m=[32m"true"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-file-text"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M14 2v5a1 1 0 0 0 1 1h5"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M10 9H8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M16 13H8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M16 17H8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span>[39m
+                  [0mSOUL.md · 人格[0m
+                [36m</span>[39m
+              [36m</button>[39m
+              [36m<button[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-file-text"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M14 2v5a1 1 0 0 0 1 1h5"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M10 9H8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M16 13H8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M16 17H8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span>[39m
+                  [0mmemories/USER.md[0m
+                [36m</span>[39m
+              [36m</button>[39m
+            [36m</nav>[39m
+            [36m<section[39m
+              [33maria-busy[39m=[32m"false"[39m
+              [33maria-label[39m=[32m"文件内容"[39m
+              [33mclass[39m=[32m"file-editor-panel "[39m
+            [36m>[39m
+              [36m<header>[39m
+                [36m<div>[39m
+                  [36m<strong[39m
+                    [33mtitle[39m=[32m"/designer/SOUL.md"[39m
+                  [36m>[39m
+                    [0m/designer/SOUL.md[0m
+                  [36m</strong>[39m
+                  [36m<small[39m
+                    [33mrole[39m=[32m"status"[39m
+                  [36m>[39m
+                    [0m文件内容[0m
+                  [36m</small>[39m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"file-editor-actions"[39m
+                [36m>[39m
+                  [36m<button[39m
+                    [33mclass[39m=[32m"ghost-action"[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-pen-line lucide-edit-3"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"14"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"14"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M13 21h8"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"[39m
+                      [36m/>[39m
+                    [36m</svg>[39m
+                    [0m编辑文件[0m
+                  [36m</button>[39m
+                [36m</div>[39m
+              [36m</header>[39m
+              [36m<pre>[39m
+                [0mdesigner SOUL.md original[0m
+              [36m</pre>[39m
+            [36m</section>[39m
+          [36m</div>[39m
+        [36m</section>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ edit tests/BotProfileManagement.test.tsx:26:27
+     24| async function edit(text: string) {
+     25|   fireEvent.click(await screen.findByRole('button', { name: '编辑文件', ex…
+     26|   fireEvent.change(screen.getByRole('textbox', { name: /^编辑文件 / }), { …
+       |                           ^
+     27| }
+     28|
+ ❯ tests/BotProfileManagement.test.tsx:84:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 66 passed (68)
+      Tests  2 failed | 844 passed (846)
+   Start at  00:52:55
+   Duration  41.13s (tests 43%, environment 38%, import 18%, transform 2%)
+
+    Isolate  68 workers spawned · ~1.04s startup each (spawn + environment, per file)
+             at least ~16.64s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/product-polish-20261118/final-vitest.json

@@ -1,0 +1,10 @@
+{
+  "beforeCancel": {
+    "draft": "/private/tmp/hermes-lite-qa-does-not-exist-20261116",
+    "error": "无法读取这个目录，请确认路径存在并且可以访问。"
+  },
+  "after": {
+    "draft": "/Users/bin.chen/hermes-agent",
+    "error": null
+  }
+}

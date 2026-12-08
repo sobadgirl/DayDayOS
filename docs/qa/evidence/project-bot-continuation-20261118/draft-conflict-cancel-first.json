@@ -1,0 +1,206 @@
+{
+  "label": "draft-conflict-cancel",
+  "viewport": [
+    1024,
+    768
+  ],
+  "hash": "#/projects/default/p_bbc65722?immersive=1&chatProfile=default&panel=editor&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 768
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "tree",
+      "visible": true,
+      "collapsed": "true",
+      "rect": {
+        "x": 0,
+        "y": 49,
+        "width": 40,
+        "height": 719
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 40,
+        "y": 49,
+        "width": 644,
+        "height": 719
+      }
+    },
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 684,
+        "y": 49,
+        "width": 340,
+        "height": 719
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 684,
+      "y": 219,
+      "width": 340,
+      "height": 410.90625
+    },
+    "top": 0,
+    "all": 411,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "使用项目工作目录与此 BOT 开始对话。",
+        "offset": 16
+      }
+    ]
+  },
+  "file": {
+    "rect": {
+      "x": 40,
+      "y": 165,
+      "width": 643,
+      "height": 603
+    },
+    "top": 6.5,
+    "all": 8738,
+    "first": [
+      {
+        "tag": "H1",
+        "line": null,
+        "text": "窗口变化后继续当前任务",
+        "offset": 24.21875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+        "offset": 88.3359375
+      },
+      {
+        "tag": "H2",
+        "line": null,
+        "text": "段落 TC-01：把当前工作接下去",
+        "offset": 180.8046875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+        "offset": 237.2578125
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+        "offset": 310.0078125
+      }
+    ]
+  },
+  "expanded": [],
+  "draft": "QA_OWNER_DRAFT 保留我的当前草稿，不发送。",
+  "editor": null,
+  "focus": {
+    "tag": "BUTTON",
+    "label": "选择新对话 BOT",
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 684,
+      "y": 93,
+      "width": 340,
+      "height": 126
+    },
+    "title": "新对话",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "新对话",
+        "label": "切换项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 700,
+          "y": 105,
+          "width": 308,
+          "height": 32
+        }
+      },
+      {
+        "text": "陈斌.mini",
+        "label": "选择新对话 BOT",
+        "disabled": false,
+        "rect": {
+          "x": 724,
+          "y": 143,
+          "width": 86.9375,
+          "height": 32
+        }
+      },
+      {
+        "text": "新建对话",
+        "label": "新建项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 928,
+          "y": 143,
+          "width": 80,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 700,
+          "y": 181,
+          "width": 241,
+          "height": 30
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 948,
+          "y": 181,
+          "width": 60,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "选择新对话 BOT"
+  }
+}

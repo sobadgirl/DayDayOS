@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.composer.test.tsx tests/App.lifecycle.test.tsx tests/App.navigation.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  3 passed (3)
+      Tests  25 passed (25)
+   Start at  19:37:15
+   Duration  5.23s (tests 41%, environment 28%, import 19%, transform 11%)
+

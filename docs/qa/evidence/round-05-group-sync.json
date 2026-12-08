@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-16T23:41:17.197Z",
+  "room": "534998b0-db30-4910-8916-d0f19cbc76f3",
+  "officialToLite": true,
+  "liteToOfficial": true,
+  "lite": "desktop\nQA_NATIVE_20261116：仅验证 Hermes 官方与 Lite 群聊同步。请不要调用工具或修改文件；如需回复，只说收到。\n陈斌.mini\n收到\n贴身助理\n收到\ndesktop\nQA_LITE_20261116：从 Lite 发送的反向同步验收消息。请不要调用工具、修改文件或发送外部消息，只回复收到即可。",
+  "officialMarkers": {
+    "native": true,
+    "lite": true
+  }
+}

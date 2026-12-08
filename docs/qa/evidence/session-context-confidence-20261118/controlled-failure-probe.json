@@ -1,0 +1,172 @@
+[
+  {
+    "at": 517.9000000953674,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "正在读取会话…",
+    "summary": "正在核实工作目录…",
+    "status": "项目：项目归属待工作目录核实",
+    "notices": [],
+    "path": null
+  },
+  {
+    "at": 524.3000000715256,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "会话资料暂不可用",
+    "summary": "工作目录暂不可用",
+    "status": "项目：项目归属待工作目录核实",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": null
+  },
+  {
+    "at": 965.9000000953674,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "会话资料暂不可用",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：信息更新失败，保留已有目录项目：正在核实项目…",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 973.2000000476837,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：信息更新失败，保留已有目录项目：正在核实项目…",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 975.2000000476837,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：正在核对项目：正在核实项目…",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 976.5,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：信息更新失败，保留已有目录项目：正在核实项目…",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 1081,
+    "viewport": [
+      1280,
+      800
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：信息更新失败，保留已有目录",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 2481.7000000476837,
+    "viewport": [
+      1024,
+      640
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa · 上次未关联项目",
+    "status": "目录：正在核对项目：正在核对",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 2483.600000023842,
+    "viewport": [
+      1024,
+      640
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa · 上次未关联项目",
+    "status": "目录：信息更新失败，保留已有目录项目：正在核对",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 2616.8000000715256,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：信息更新失败，保留已有目录",
+    "notices": [
+      "Failed to fetch重试信息"
+    ],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 2764.8000000715256,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa · 上次未关联项目",
+    "status": "目录：正在核对项目：正在核对",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 2778.8000000715256,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa · 上次未关联项目",
+    "status": "项目：正在核对",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 2811.5,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": null,
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  }
+]

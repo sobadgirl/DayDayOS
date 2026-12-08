@@ -1,0 +1,45 @@
+{
+  "value": "",
+  "dialogs": 0,
+  "status": [
+    "当前会话模型：workbuddy/deepseek-v4.1-flash。"
+  ],
+  "errors": [],
+  "trace": [
+    {
+      "direction": "request",
+      "method": "session.resume"
+    },
+    {
+      "direction": "response",
+      "method": "session.resume",
+      "error": false
+    },
+    {
+      "direction": "request",
+      "method": "session.resume"
+    },
+    {
+      "direction": "request",
+      "method": "session.mutate",
+      "operation": "model",
+      "payload": {
+        "model": "workbuddy/deepseek-v4.1-flash",
+        "provider": "magpie-local"
+      }
+    },
+    {
+      "direction": "response",
+      "method": "session.resume",
+      "error": false
+    },
+    {
+      "direction": "response",
+      "method": "session.mutate",
+      "error": false,
+      "operation": "model",
+      "model": "workbuddy/deepseek-v4.1-flash",
+      "provider": "magpie-local"
+    }
+  ]
+}

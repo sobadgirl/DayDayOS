@@ -1,0 +1,71 @@
+/*
+ * 非项目目录的笔记清单：只用 Hermes 原生的列目录和读文件接口，在浏览器里整理。
+ * 比插件扫描慢，拿不到大小和时间；有数量上限。
+ */
+import { splitNote } from './frontmatter'
+import type { Scan, ScanFile } from './vault'
+
+const SKIP = new Set(['node_modules', 'venv', 'dist', 'build', '__pycache__'])
+const MAX_NOTES = 500
+const MAX_FOLDERS = 300
+const PARALLEL = 8
+
+async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { credentials: 'include', signal })
+  if (!response.ok) throw new Error('无法读取这个目录。')
+  return await response.json() as T
+}
+
+/** 代码块和行内代码里的内容不算链接和标签。 */
+const withoutCode = (text: string) => text.replace(/^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1[ \t]*$/gm, '').replace(/`[^`\n]*`/g, '')
+
+export function parseNoteText(text: string): Pick<ScanFile, 'frontmatter' | 'tags' | 'links' | 'embeds'> {
+  const { head, body } = splitNote(text.replace(/^﻿/, ''))
+  const visible = withoutCode(body)
+  const links: ScanFile['links'] = [], embeds: ScanFile['embeds'] = []
+  for (const match of visible.matchAll(/(!?)\[\[([^[\]\n|]+)(?:\|([^[\]\n]*))?\]\]/g)) {
+    const link = match[2].replace(/\\$/, '').trim()
+    ;(match[1] ? embeds : links).push({ link, display: (match[3] ?? link).trim() })
+  }
+  return {
+    frontmatter: head ? head.replace(/^---[ \t]*\r?\n/, '').replace(/\r?\n?(?:---|\.\.\.)[ \t]*\r?\n?$/, '') : null,
+    tags: [...visible.matchAll(/(?<!\S)#([\p{L}\p{N}_/-]+)/gu)].filter(match => !/^\d+$/.test(match[1])).map(match => `#${match[1]}`),
+    links, embeds,
+  }
+}
+
+export async function scanNative(root: string, owner: string, signal?: AbortSignal): Promise<Scan> {
+  const base = root.replace(/\/+$/, '')
+  const query = (path: string) => new URLSearchParams({ path, profile: owner })
+  const files: ScanFile[] = [], notes: ScanFile[] = []
+  const queue = [base]
+  let truncated = false, unread = 0
+  for (let visited = 0; queue.length;) {
+    if (visited >= MAX_FOLDERS) { truncated = true; break }
+    const batch = queue.splice(0, Math.min(PARALLEL, MAX_FOLDERS - visited))
+    visited += batch.length
+    const listings = await Promise.all(batch.map(folder => get<{ entries?: { name: string; path?: string; isDirectory?: boolean; is_dir?: boolean }[] }>(`/api/fs/list?${query(folder)}`, signal).then(result => ({ folder, entries: result.entries ?? [] }))))
+    for (const { folder, entries } of listings) for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue
+      const path = entry.path ?? `${folder}/${entry.name}`
+      if (entry.isDirectory || entry.is_dir) { if (!SKIP.has(entry.name)) queue.push(path); continue }
+      const file: ScanFile = { path: path.slice(base.length + 1), size: 0, ctime: 0, mtime: 0 }
+      files.push(file)
+      if (/\.(md|markdown)$/i.test(entry.name)) { if (notes.length < MAX_NOTES) notes.push(file); else truncated = true }
+    }
+  }
+  for (let index = 0; index < notes.length; index += PARALLEL) {
+    await Promise.all(notes.slice(index, index + PARALLEL).map(async file => {
+      try {
+        const result = await get<{ text?: string; binary?: boolean; truncated?: boolean }>(`/api/fs/read-text?${query(`${base}/${file.path}`)}`, signal)
+        if (result.binary || result.truncated) { unread++; return }
+        file.size = new Blob([result.text ?? '']).size
+        Object.assign(file, parseNoteText(result.text ?? ''))
+      } catch (cause) {
+        if (signal?.aborted) throw cause
+        unread++
+      }
+    }))
+  }
+  return { root: base, files, truncated, unread }
+}

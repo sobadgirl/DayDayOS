@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/workspace-wheel-transition.test.tsx tests/WorkspacePanels.test.tsx tests/workspace-continuity.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/discussion-focus-20261118/workspace-wheel-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 36ms
+ ✓ tests/workspace-wheel-transition.test.tsx (11 tests) 188ms
+ ✓ tests/workspace-continuity.test.tsx (22 tests) 548ms
+
+ Test Files  3 passed (3)
+      Tests  39 passed (39)
+   Start at  02:47:06
+   Duration  1.86s (environment 50%, import 22%, tests 21%, transform 7%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/discussion-focus-20261118/workspace-wheel-targeted.json

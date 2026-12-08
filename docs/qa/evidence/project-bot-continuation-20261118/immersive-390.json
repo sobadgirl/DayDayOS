@@ -1,0 +1,133 @@
+{
+  "label": "immersive-390",
+  "viewport": [
+    390,
+    844
+  ],
+  "hash": "#/projects/default/p_bbc65722?immersive=1&chatProfile=assistant&chatSession=local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765&panel=editor&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+      "compact": "true",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "tree",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 108,
+        "width": 390,
+        "height": 736
+      }
+    },
+    {
+      "pane": "chat",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "chat": null,
+  "file": {
+    "rect": {
+      "x": 0,
+      "y": 276.5,
+      "width": 390,
+      "height": 567.5
+    },
+    "top": 0,
+    "all": 10052,
+    "first": [
+      {
+        "tag": "H1",
+        "line": null,
+        "text": "窗口变化后继续当前任务",
+        "offset": 24
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+        "offset": 83.8515625
+      },
+      {
+        "tag": "H2",
+        "line": null,
+        "text": "段落 TC-01：把当前工作接下去",
+        "offset": 170.15625
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+        "offset": 222.90625
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+        "offset": 316.6953125
+      }
+    ]
+  },
+  "expanded": [],
+  "draft": "继续讨论：保留在同一个 BOT 的同一段项目对话。此条仅验草稿，不发送。",
+  "editor": null,
+  "focus": {
+    "tag": "BODY",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "title": "回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件",
+    "identity": "✦贴身助理",
+    "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+    "expanded": "false",
+    "controls": [],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "退出沉浸Hermes Lite 跨BOT验收 20261118目录文件聊天文件目录文件所属 BOT · 陈斌.mini上一级根目录/priv"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "recordedAt": "2026-11-18T08:07:21.236712+00:00",
+  "round": "discussion-focus-20261118",
+  "status": "Delivered within measured task and viewport scope; remaining issues separately recorded",
+  "version": {
+    "manifest": "source-manifest.json",
+    "fileCount": 216,
+    "modified": 9,
+    "added": 4,
+    "removed": 0,
+    "postBrowserMismatches": [],
+    "audit": "verification-audit.json"
+  },
+  "checks": {
+    "typecheck": "PASS",
+    "fullTests": {
+      "files": 80,
+      "testCases": 1026,
+      "passed": 1026,
+      "failed": 0,
+      "countBasis": "One Vitest assertionResults entry per test case, not number of expect calls",
+      "evidence": "full-tests.json"
+    },
+    "build": "PASS; existing minified chunk above500kB warning",
+    "preview": "5181 HTML JS CSS byte-equal to dist; verification-audit.json",
+    "headerTargeted": {
+      "files": 9,
+      "cases": 141,
+      "evidence": "header-final.json"
+    },
+    "wheelTargeted": {
+      "files": 3,
+      "cases": 39,
+      "evidence": "workspace-wheel-targeted.json"
+    }
+  },
+  "browser": {
+    "taskSpace": 14,
+    "finished": true,
+    "scope": [
+      "same conversation 1440x900/1280x800/1024x640/390x844",
+      "detail context/keyboard Escape/return and draft continuation",
+      "rename draft cancel with discard confirmation",
+      "real cwd file action/return",
+      "native group owner/member information and draft continuation",
+      "project and directory file owner different from chat BOT",
+      "MR02 trusted wheel tail during compact threshold transition",
+      "explicit chat priority and actual file reading continuation",
+      "fresh reload390/1280"
+    ],
+    "evidence": [
+      "same-task-layout.json",
+      "context-task.json",
+      "management-and-mobile.json",
+      "file-action.json",
+      "file-return.json",
+      "group-task.json",
+      "project-owner-task.json",
+      "files-owner-task.json",
+      "wheel-overlap-attempt-1.json",
+      "wheel-overlap-review.md",
+      "wheel-continuation.json",
+      "file-actual-continuation.json",
+      "initial-loads.json"
+    ],
+    "nativeRowsUnchanged": true,
+    "fixturesUnchanged": true,
+    "cleanup": "browser-handoff.json"
+  },
+  "limits": [
+    "No physical Mac touchpad inertia, wide-to-wide gesture or real browser zoom matrix",
+    "Focused keyboard disclosure/Escape only, no screenreader or complete AT certification",
+    "Some mobile actions30/32px; not all40px or full touch compliance",
+    "Rename cancel focus BODY; no claim of full focus restoration",
+    "Loading header can briefly show unset cwd before context resolves; separate follow-up",
+    "Long title/path represented; combined extreme long project and BOT names not tested live",
+    "Native reliable request/material separation CW01B still open",
+    "No new model requests or native mutation acceptance in this round; services unchanged"
+  ],
+  "documentation": {
+    "evidence": "docs-links.json",
+    "files": 45,
+    "localTargets": 1257,
+    "missing": 0,
+    "scope": "Local target existence only; anchors/external URLs not validated"
+  }
+}

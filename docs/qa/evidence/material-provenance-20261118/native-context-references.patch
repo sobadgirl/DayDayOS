@@ -1,0 +1,601 @@
+diff --git a/agent/context_references.py b/agent/context_references.py
+index 0d38a7a62b..891519f26e 100644
+--- a/agent/context_references.py
++++ b/agent/context_references.py
+@@ -125,11 +125,33 @@ class ContextReference:
+     line_end: int | None = None
+ 
+ 
++@dataclass
++class ContextReferenceExpansion:
++    """One reference's public expansion outcome and exact span in ``ContextReferenceResult.message``.
++
++    The transcript row remains the source of the expanded text. Display clients receive these
++    spans instead of rescanning user-authored markers, so a question may contain the same words
++    without becoming an attachment. ``content_start`` excludes the generated one-line label.
++    """
++
++    raw: str
++    kind: str
++    target: str
++    line_start: int | None
++    line_end: int | None
++    status: str
++    warning: str | None = None
++    content_start: int | None = None
++    content_end: int | None = None
++    token_estimate: int | None = None
++
++
+ @dataclass
+ class ContextReferenceResult:
+     message: str
+     original_message: str
+     references: list[ContextReference] = field(default_factory=list)
++    expansions: list[ContextReferenceExpansion] = field(default_factory=list)
+     warnings: list[str] = field(default_factory=list)
+     injected_tokens: int = 0
+     expanded: bool = False
+@@ -219,20 +241,51 @@ async def preprocess_context_references_async(
+                           max_inline_tokens=hard_limit)
+         for ref in refs[:_MAX_EXPANDED_REFERENCES]
+     )
+-    expanded = await asyncio.gather(*tasks)
+-    warnings = [warning for warning, _ in expanded if warning]
+-    warnings.extend(
+-        f"{ref.raw}: not expanded (maximum {_MAX_EXPANDED_REFERENCES} @-references per message)"
+-        for ref in refs[_MAX_EXPANDED_REFERENCES:]
+-    )
+-    blocks = [block for _, block in expanded if block]
++    resolved = await asyncio.gather(*tasks)
++    expansions = [
++        ContextReferenceExpansion(
++            raw=ref.raw,
++            kind=ref.kind,
++            target=ref.target,
++            line_start=ref.line_start,
++            line_end=ref.line_end,
++            status="warning" if warning else "attached",
++            warning=warning,
++            token_estimate=estimate_tokens_rough(block) if block else None,
++        )
++        for ref, (warning, block) in zip(refs[:_MAX_EXPANDED_REFERENCES], resolved)
++    ]
++    warnings = [warning for warning, _ in resolved if warning]
++    for ref in refs[_MAX_EXPANDED_REFERENCES:]:
++        warning = f"{ref.raw}: not expanded (maximum {_MAX_EXPANDED_REFERENCES} @-references per message)"
++        warnings.append(warning)
++        expansions.append(
++            ContextReferenceExpansion(
++                raw=ref.raw,
++                kind=ref.kind,
++                target=ref.target,
++                line_start=ref.line_start,
++                line_end=ref.line_end,
++                status="not_expanded",
++                warning=warning,
++            )
++        )
++    blocks = [block for _, block in resolved if block]
+     injected_tokens = sum(estimate_tokens_rough(block) for block in blocks)
+     result = ContextReferenceResult(
+-        message=message, original_message=message, references=refs, warnings=warnings, injected_tokens=injected_tokens
++        message=message,
++        original_message=message,
++        references=refs,
++        expansions=expansions,
++        warnings=warnings,
++        injected_tokens=injected_tokens,
+     )
+ 
+     if injected_tokens > hard_limit:
+         warnings.append(f"@ context injection refused: {injected_tokens} tokens exceeds the 50% hard limit ({hard_limit}).")
++        for expansion in expansions:
++            if expansion.status == "attached":
++                expansion.status = "blocked"
+         result.blocked = True
+         return result
+     if injected_tokens > soft_limit:
+@@ -245,8 +298,26 @@ async def preprocess_context_references_async(
+     if warnings:
+         final = f"{final}\n\n--- Context Warnings ---\n" + "\n".join(f"- {warning}" for warning in warnings)
+     if blocks:
+-        final = f"{final}\n\n--- Attached Context ---\n\n" + "\n\n".join(blocks)
++        final += "\n\n--- Attached Context ---\n\n"
++        attached_expansions = [expansion for expansion in expansions if expansion.status == "attached"]
++        for index, (expansion, block) in enumerate(zip(attached_expansions, blocks)):
++            if index:
++                final += "\n\n"
++            block_cursor = len(final)
++            final += block
++            start = block_cursor
++            end = start + len(block)
++            newline = block.find("\n")
++            expansion.content_start = start + newline + 1 if newline >= 0 else start
++            expansion.content_end = end
+     result.message = final.strip()
++    leading_trim = len(final) - len(final.lstrip())
++    message_end = len(result.message)
++    for expansion in result.expansions:
++        if expansion.content_start is not None:
++            expansion.content_start = max(0, expansion.content_start - leading_trim)
++        if expansion.content_end is not None:
++            expansion.content_end = min(message_end, max(0, expansion.content_end - leading_trim))
+     result.expanded = bool(blocks or warnings)
+     return result
+ 
+diff --git a/gateway/platforms/event.py b/gateway/platforms/event.py
+index 070ebfdb26..cfbe35ac5a 100644
+--- a/gateway/platforms/event.py
++++ b/gateway/platforms/event.py
+@@ -146,6 +146,11 @@ class MessageEvent:
+     _admitted_before_drain: bool = field(default=False, init=False, repr=False, compare=False)
+     # Run-owned final presentation snapshot; never deserialized from ingress metadata.
+     _notification_reply_muted: Optional[bool] = field(default=None, init=False, repr=False, compare=False)
++    # Run-owned @-reference provenance captured before the turn; persisted only after its offsets
++    # are checked against the exact public user row. Never deserialized from ingress metadata.
++    _context_reference_capture: Optional[dict[str, Any]] = field(
++        default=None, init=False, repr=False, compare=False
++    )
+ 
+     def absorb_reply_expected(self, other: "MessageEvent") -> None:
+         """One turn now answers *other* too: an addressed message wins, then an unknown one."""
+diff --git a/gateway/response_filters.py b/gateway/response_filters.py
+index ff17a9c8ce..a4b070866c 100644
+--- a/gateway/response_filters.py
++++ b/gateway/response_filters.py
+@@ -206,11 +206,22 @@ def display_metadata_for_event(event: Any) -> dict:
+     return {**_producer_card(event), **({"title_preview": preview} if preview else {})}
+ 
+ 
+-def persisted_user_metadata_for_event(event: Any) -> dict:
++def persisted_user_metadata_for_event(event: Any, public_content: Any = None) -> dict:
+     """The user row's display metadata: ``display_metadata_for_event`` plus the canonical admission's
+-    ``submission_id``, which lets a client match a send whose ack it never received to its stored row."""
++    ``submission_id``, which lets a client match a send whose ack it never received to its stored row.
++
++    A run-owned @-reference capture is published only after its offsets are verified against the exact
++    public user content. Malformed or stale captures are omitted so clients fall back to the complete
++    legacy text instead of guessing from user-authored markers.
++    """
+     from gateway.session_display import admission_submission
+-    return {**display_metadata_for_event(event), **admission_submission(event)}
++    metadata = {**display_metadata_for_event(event), **admission_submission(event)}
++    capture = getattr(event, "_context_reference_capture", None)
++    if capture is not None and public_content is not None:
++        from gateway.session_context_refs import context_reference_metadata
++        if projected := context_reference_metadata(capture, public_content):
++            metadata["context_references_v1"] = projected
++    return metadata
+ 
+ 
+ def is_machinery_display_kind(display_kind: Any) -> bool:
+diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
+index 2391ba5941..665a92041b 100644
+--- a/gateway/run_inbound.py
++++ b/gateway/run_inbound.py
+@@ -1681,11 +1681,13 @@ class GatewayInboundMixin(GatewayInboundHooksMixin, GatewayInboundTranscriptionM
+         )
+ 
+     async def _expand_inbound_context_references(
+-        self, source: SessionSource, session_key: str, message_text: str
++        self, source: SessionSource, session_key: str, message_text: str, result_sink=None
+     ) -> Optional[str]:
+         """Expand ``@`` context references; returns None when the injection was refused (user notified)."""
+         from gateway.session_context_refs import inbound_references
+-        expanded, refusal = await inbound_references(self, source, session_key, message_text)
++        expanded, refusal = await inbound_references(
++            self, source, session_key, message_text, result_sink=result_sink
++        )
+         if refusal is None:
+             return expanded
+         from gateway.bot_peer_notices import automatic_notices_allowed
+diff --git a/gateway/run_turn.py b/gateway/run_turn.py
+index aa5db488f3..7b1b44eeec 100644
+--- a/gateway/run_turn.py
++++ b/gateway/run_turn.py
+@@ -261,7 +261,13 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
+                 persist_user_display_kind=prepared.persist_user_display_kind,
+                 reply_expected=event.reply_expected,
+                 persist_user_display_metadata={
+-                    "gateway_input_owner": prepared.persistence_owner, **persisted_user_metadata_for_event(event),
++                    "gateway_input_owner": prepared.persistence_owner,
++                    **persisted_user_metadata_for_event(
++                        event,
++                        prepared.persist_user_message
++                        if prepared.persist_user_message is not None
++                        else prepared.message_text,
++                    ),
+                     **reply_expected_metadata(event.reply_expected), **diagnostic_metadata(event)},
+                 message_type=event.message_type,
+                 scheduled_heartbeat=bool(getattr(event, "_heartbeat_session_id", None)),
+diff --git a/gateway/run_turn_persistence.py b/gateway/run_turn_persistence.py
+index 0f6b34282d..a812c857af 100644
+--- a/gateway/run_turn_persistence.py
++++ b/gateway/run_turn_persistence.py
+@@ -481,19 +481,20 @@ class GatewayTurnPersistenceMixin:
+         # gateway-generated hint, not model output. Hidden- reasoning-only incomplete turns follow the same
+         # persistence rule so peer-agent channels don't ingest them as completed assistant turns. (#7100,
+         # #51628)
++        user_content = (
++            prepared.persist_user_message if prepared.persist_user_message is not None
++            else prepared.message_text
++        )
+         _user_entry = {
+             "role": "user",
+-            "content": (
+-                prepared.persist_user_message if prepared.persist_user_message is not None
+-                else prepared.message_text
+-            ),
++            "content": user_content,
+             "timestamp": prepared.persist_user_timestamp if prepared.persist_user_timestamp is not None else ts,
+         }
+         if prepared.persist_user_display_kind:
+             _user_entry["display_kind"] = prepared.persist_user_display_kind
+         from gateway.response_filters import persisted_user_metadata_for_event
+         display_metadata = {**({"gateway_input_owner": prepared.persistence_owner} if prepared.persistence_owner else {}),
+-                            **persisted_user_metadata_for_event(event)}
++                            **persisted_user_metadata_for_event(event, user_content)}
+         if display_metadata:
+             _user_entry["display_metadata"] = display_metadata
+         if getattr(event, "message_id", None):
+diff --git a/gateway/session_context_refs.py b/gateway/session_context_refs.py
+index 4019613327..8e5d2e8d8b 100644
+--- a/gateway/session_context_refs.py
++++ b/gateway/session_context_refs.py
+@@ -9,13 +9,14 @@ import logging
+ import os
+ from contextlib import suppress
+ from functools import partial
++from typing import Any
+ 
+ from gateway.config import Platform
+ 
+ logger = logging.getLogger(__name__)
+ 
+ 
+-async def expand_references(text, *, cwd, context_length, plugins=True):
++async def expand_references(text, *, cwd, context_length, plugins=True, result_sink=None):
+     """``(text, refusal)``: the expanded text, or the refusal when the injection was refused. A failed
+     expansion leaves the text as typed."""
+     from agent.i18n import t
+@@ -26,6 +27,8 @@ async def expand_references(text, *, cwd, context_length, plugins=True):
+     except Exception as exc:
+         logger.warning("@ context reference expansion failed: %s", exc, exc_info=True)
+         return text, None
++    if result_sink is not None:
++        result_sink.append(result)
+     if result.blocked:
+         return text, "\n".join(result.warnings) or t("gateway.notify.context_injection_refused")
+     return (result.message if result.expanded else text), None
+@@ -44,7 +47,7 @@ def _inbound_cwd(runner, source):
+     return terminal_env("TERMINAL_CWD", os.path.expanduser("~"))
+ 
+ 
+-async def inbound_references(runner, source, session_key, text):
++async def inbound_references(runner, source, session_key, text, result_sink=None):
+     """``expand_references`` for an inbound turn: a local session's policy cwd, else the terminal cwd."""
+     try:
+         cwd = _inbound_cwd(runner, source)
+@@ -52,7 +55,112 @@ async def inbound_references(runner, source, session_key, text):
+     except Exception as exc:
+         logger.warning("@ context reference expansion failed: %s", exc, exc_info=True)
+         return text, None
+-    return await expand_references(text, cwd=cwd, context_length=context_length)
++    return await expand_references(
++        text, cwd=cwd, context_length=context_length, result_sink=result_sink
++    )
++
++
++def _utf16_length(value: str) -> int:
++    """JavaScript transcript offsets are UTF-16 code units, not Python code points."""
++    return len(value.encode("utf-16-le")) // 2
++
++
++def _capture_reference_result(result, *, stored_text: str, source_base_length: int) -> dict[str, Any] | None:
++    """Keep a run-local capture whose spans can be verified against the eventual persisted row.
++
++    ``source_base_length`` is the length (in code points) of the model-facing prefix replaced by the
++    public question in ``stored_text``. Generated warnings and attached blocks follow both bases, so
++    their relative positions remain stable. No prompt or material content is duplicated into durable
++    metadata; only this private capture retains the exact expanded suffix until persistence.
++    """
++    if not stored_text or not result.expansions or source_base_length > len(result.message):
++        return None
++    source_tail = result.message[source_base_length:]
++    if source_tail and not stored_text.endswith(source_tail):
++        return None
++    stored_base_length = len(stored_text) - len(source_tail)
++    source_tail_start_utf16 = _utf16_length(result.message[:source_base_length])
++    stored_tail_start_utf16 = _utf16_length(stored_text[:stored_base_length])
++
++    items = []
++    for expansion in result.expansions:
++        content_start = content_end = None
++        if expansion.content_start is not None and expansion.content_end is not None:
++            # A display span before the generated suffix belongs to model-only scaffolding and must
++            # not be exposed as material. Attached blocks are always generated after that base.
++            if expansion.content_start < source_base_length:
++                return None
++            content_start = stored_tail_start_utf16 + (
++                _utf16_length(result.message[:expansion.content_start]) - source_tail_start_utf16
++            )
++            content_end = stored_tail_start_utf16 + (
++                _utf16_length(result.message[:expansion.content_end]) - source_tail_start_utf16
++            )
++        elif expansion.status == "attached":
++            return None
++        items.append({
++            "raw": expansion.raw,
++            "kind": expansion.kind,
++            "target": expansion.target,
++            "lineStart": expansion.line_start,
++            "lineEnd": expansion.line_end,
++            "status": expansion.status,
++            "warning": expansion.warning,
++            "contentStart": content_start,
++            "contentEnd": content_end,
++            "tokenEstimate": expansion.token_estimate,
++        })
++    return {
++        "storedText": stored_text,
++        "questionEnd": _utf16_length(stored_text[:stored_base_length]),
++        "warnings": list(result.warnings),
++        "items": items,
++        "injectedTokens": result.injected_tokens,
++        "expanded": result.expanded,
++        "blocked": result.blocked,
++    }
++
++
++def context_reference_metadata(capture: dict[str, Any] | None, public_content: Any) -> dict[str, Any] | None:
++    """Resolve a run capture into validated, persisted offsets for one exact public user row."""
++    if not capture or not isinstance(public_content, str):
++        return None
++    stored_text = capture.get("storedText")
++    if not isinstance(stored_text, str) or not public_content.endswith(stored_text):
++        return None
++    question_end = capture.get("questionEnd")
++    if not isinstance(question_end, int) or question_end < 0:
++        return None
++    base_offset = _utf16_length(public_content[:len(public_content) - len(stored_text)])
++    total = _utf16_length(public_content)
++    question_end += base_offset
++    if question_end > total:
++        return None
++    items = []
++    for item in capture.get("items") or []:
++        if not isinstance(item, dict):
++            return None
++        content_start, content_end = item.get("contentStart"), item.get("contentEnd")
++        if content_start is not None or content_end is not None:
++            if not isinstance(content_start, int) or not isinstance(content_end, int):
++                return None
++            content_start += base_offset
++            content_end += base_offset
++            if not (question_end <= content_start < content_end <= total):
++                return None
++        items.append({**item, "contentStart": content_start, "contentEnd": content_end})
++    return {
++        "producer": "hermes.context_references",
++        "version": 1,
++        "messageLength": total,
++        "questionStart": base_offset,
++        "questionEnd": question_end,
++        "warnings": list(capture.get("warnings") or []),
++        "items": items,
++        "injectedTokens": capture.get("injectedTokens", 0),
++        "expanded": bool(capture.get("expanded")),
++        "blocked": bool(capture.get("blocked")),
++    }
+ 
+ 
+ async def turn_references(runner, event, source, session_key, text):
+@@ -67,20 +175,34 @@ async def turn_references(runner, event, source, session_key, text):
+     target = text if api_text is None else api_text
+     if "@" not in target:
+         return text
++    result_sink = []
+     if source.platform == Platform.LOCAL:
+-        expanded, refusal = await inbound_references(runner, source, session_key, target)
++        expanded, refusal = await inbound_references(
++            runner, source, session_key, target, result_sink=result_sink
++        )
+         if refusal is not None:
+             event._gateway_turn_refusal = refusal
+             return None
+-    elif (expanded := await runner._expand_inbound_context_references(source, session_key, target)) is None:
++    elif (expanded := await runner._expand_inbound_context_references(
++        source, session_key, target, result_sink=result_sink
++    )) is None:
+         return None
+     if api_text is None:
++        if result_sink:
++            event._context_reference_capture = _capture_reference_result(
++                result_sink[-1], stored_text=expanded, source_base_length=len(target)
++            )
+         return expanded
+     rebind_api_text(event.message_id, expanded)
+     # The expansion appends its context after the message, so that tail belongs to the stored row too.
+     head = api_text.lstrip()
+     tail = expanded[len(head):] if expanded.startswith(head) else ""
+-    return f"{text}{tail}".strip() if tail else text
++    stored_text = f"{text}{tail}".strip() if tail else text
++    if result_sink:
++        event._context_reference_capture = _capture_reference_result(
++            result_sink[-1], stored_text=stored_text, source_base_length=len(head)
++        )
++    return stored_text
+ 
+ 
+ async def managed_turn_text(authority, row, policy):
+diff --git a/tests/agent/test_context_references.py b/tests/agent/test_context_references.py
+index a306d3de48..e978cc3e57 100644
+--- a/tests/agent/test_context_references.py
++++ b/tests/agent/test_context_references.py
+@@ -165,6 +165,29 @@ def test_missing_file_becomes_warning(sample_repo: Path):
+     assert "not found" in result.message.lower()
+ 
+ 
++def test_reference_expansion_exposes_exact_public_spans_and_generated_statuses(sample_repo: Path):
++    from agent.context_references import preprocess_context_references
++
++    question = "Review the source\n--- Attached Context ---\nliteral-in-question.md"
++    result = preprocess_context_references(
++        f"{question}\n@file:src/main.py:1-2\n@file:nope.txt",
++        cwd=sample_repo,
++        context_length=100_000,
++    )
++
++    assert result.original_message.startswith(question)
++    assert [item.status for item in result.expansions] == ["attached", "warning"]
++    attached, missing = result.expansions
++    assert attached.raw == "@file:src/main.py:1-2"
++    assert attached.content_start is not None and attached.content_end is not None
++    attached_content = result.message[attached.content_start:attached.content_end]
++    assert "def alpha()" in attached_content
++    assert "def beta()" not in attached_content
++    assert missing.warning and "not found" in missing.warning
++    assert missing.content_start is None
++    assert result.warnings == [missing.warning]
++
++
+ def test_oversized_text_file_falls_back_to_tool_readable_path(tmp_path: Path):
+     from agent.context_references import preprocess_context_references
+ 
+diff --git a/tests/gateway/test_local_context_ref_turn_text.py b/tests/gateway/test_local_context_ref_turn_text.py
+index 95f25afcf2..9e75a63501 100644
+--- a/tests/gateway/test_local_context_ref_turn_text.py
++++ b/tests/gateway/test_local_context_ref_turn_text.py
+@@ -52,6 +52,11 @@ async def _prepare(runner, event):
+         event=event, source=event.source, history=[], session_key='key')
+ 
+ 
++def _utf16_slice(text, start, end):
++    encoded = text.encode('utf-16-le')
++    return encoded[start * 2:end * 2].decode('utf-16-le')
++
++
+ # The classic CLI's API-only prefixes: a voice turn, and the one-shot /model and /reload-skills notes
+ # (hermes_cli/cli_chat_turn_mixin.py puts them in front through _prepend_note_to_message).
+ _API_ONLY_PREFIXES = {
+@@ -80,6 +85,11 @@ async def test_cli_api_text_reaches_the_model_expanded_and_the_stored_row_keeps_
+         # The stored row is exactly what a typed turn stores (the file once, no prefix or note), so a
+         # later turn that reads the row's content without the api_content sidecar still has the file.
+         assert prepared == typed and 'PROJECT-NOTES' in prepared
++        from gateway.response_filters import persisted_user_metadata_for_event
++        record = persisted_user_metadata_for_event(event, prepared)['context_references_v1']
++        assert _utf16_slice(prepared, record['questionStart'], record['questionEnd']) == 'read @file:notes.txt'
++        [item] = record['items']
++        assert 'PROJECT-NOTES' in _utf16_slice(prepared, item['contentStart'], item['contentEnd'])
+         monkeypatch.setattr(session_policy, 'policy_for_source', lambda runner, source: None)  # the turn's own read
+         ctx = TurnContext(
+             source=event.source, message=prepared, history=[], session_id='sid', session_key='key',
+@@ -94,6 +104,50 @@ async def test_cli_api_text_reaches_the_model_expanded_and_the_stored_row_keeps_
+     assert kwargs['persist_user_message'] == prepared
+ 
+ 
++@pytest.mark.asyncio
++async def test_public_reference_manifest_binds_question_and_material_to_the_exact_user_row(project, monkeypatch):
++    from gateway.response_filters import persisted_user_metadata_for_event
++    from gateway.run_turn_persistence import GatewayTurnPersistenceMixin
++
++    event = _event('请核对 🧭 @file:notes.txt')
++    prepared = await _prepare(_runner(monkeypatch, 128_000), event)
++    metadata = persisted_user_metadata_for_event(event, prepared)
++    record = metadata['context_references_v1']
++
++    assert record['producer'] == 'hermes.context_references'
++    assert record['version'] == 1
++    assert record['messageLength'] == len(prepared.encode('utf-16-le')) // 2
++    assert _utf16_slice(prepared, record['questionStart'], record['questionEnd']) == '请核对 🧭 @file:notes.txt'
++    [item] = record['items']
++    assert item['raw'] == '@file:notes.txt'
++    assert item['status'] == 'attached'
++    material = _utf16_slice(prepared, item['contentStart'], item['contentEnd'])
++    assert 'PROJECT-NOTES' in material
++    assert str(project) not in record.__repr__()
++    prepared_turn = SimpleNamespace(
++        persist_user_message=prepared,
++        message_text=prepared,
++        persist_user_timestamp=None,
++        persist_user_display_kind=None,
++        persistence_owner='owner',
++    )
++    persisted = GatewayTurnPersistenceMixin._hmwa_user_transcript_entry(event, prepared_turn, 0.0)
++    assert persisted['display_metadata']['context_references_v1'] == record
++
++    # A stale capture can never label another row's public content.
++    assert 'context_references_v1' not in persisted_user_metadata_for_event(event, prepared + '\nchanged')
++
++
++@pytest.mark.asyncio
++async def test_user_authored_context_markers_without_resolved_references_stay_legacy_text(project, monkeypatch):
++    event = _event('手写 --- Attached Context --- 与 @teammate')
++    prepared = await _prepare(_runner(monkeypatch, 128_000), event)
++
++    assert event._context_reference_capture is None
++    from gateway.response_filters import persisted_user_metadata_for_event
++    assert 'context_references_v1' not in persisted_user_metadata_for_event(event, prepared)
++
++
+ @pytest.mark.asyncio
+ async def test_a_refused_local_turn_answers_with_its_refusal(project, monkeypatch):
+     event = _event('compare @file:a.txt @file:b.txt @file:c.txt')
+diff --git a/tests/hermes_cli/test_session_material_provenance_projection.py b/tests/hermes_cli/test_session_material_provenance_projection.py
+new file mode 100644
+index 0000000000..cf6626d377
+--- /dev/null
++++ b/tests/hermes_cli/test_session_material_provenance_projection.py
+@@ -0,0 +1,51 @@
++from hermes_cli.web_routers.sessions import _project_for_display
++
++
++def test_native_history_projection_preserves_versioned_material_provenance():
++    question = "请核对 🧭 附件"
++    material = "SNAPSHOT-CONTENT"
++    content = f"{question}\n\n--- Attached Context ---\n\n{material}"
++    provenance = {
++        "producer": "hermes.context_references",
++        "version": 1,
++        "messageLength": len(content.encode("utf-16-le")) // 2,
++        "questionStart": 0,
++        "questionEnd": len(question.encode("utf-16-le")) // 2,
++        "warnings": [],
++        "items": [{
++            "raw": "@file:notes.txt",
++            "kind": "file",
++            "target": "notes.txt",
++            "status": "attached",
++            "contentStart": len(content[:content.index(material)].encode("utf-16-le")) // 2,
++            "contentEnd": len(content.encode("utf-16-le")) // 2,
++            "tokenEstimate": 4,
++        }],
++        "injectedTokens": 4,
++        "expanded": True,
++        "blocked": False,
++    }
++
++    [projected] = _project_for_display([{
++        "id": 41,
++        "role": "user",
++        "content": content,
++        "display_metadata": {"context_references_v1": provenance},
++    }])
++
++    assert projected["id"] == 41
++    assert projected["content"] == content
++    assert projected["display_metadata"]["context_references_v1"] == provenance
++
++
++def test_handwritten_attached_context_marker_is_not_given_native_provenance():
++    content = "手写 --- Attached Context ---\n@file:not-proof.md"
++
++    [projected] = _project_for_display([{
++        "id": 42,
++        "role": "user",
++        "content": content,
++    }])
++
++    assert projected["content"] == content
++    assert "display_metadata" not in projected

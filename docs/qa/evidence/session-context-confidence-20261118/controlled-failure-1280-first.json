@@ -1,0 +1,162 @@
+{
+  "label": "1280 exact summary GET blocked locally",
+  "viewport": [
+    1280,
+    800
+  ],
+  "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace conversation-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 243.1953125,
+        "y": 45,
+        "width": 1036.8046875,
+        "height": 755
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 243.1953125,
+        "y": 45,
+        "width": 393.984375,
+        "height": 755
+      }
+    },
+    {
+      "pane": "files",
+      "visible": false,
+      "collapsed": "true",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 637.1796875,
+        "y": 45,
+        "width": 642.8203125,
+        "height": 755
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 243.1953125,
+      "y": 229.796875,
+      "width": 392.984375,
+      "height": 417.609375
+    },
+    "top": 0,
+    "all": 418,
+    "first": []
+  },
+  "file": null,
+  "expanded": [],
+  "draft": "",
+  "editor": null,
+  "focus": {
+    "tag": "BODY",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 243.1953125,
+      "y": 45,
+      "width": 392.984375,
+      "height": 138.796875
+    },
+    "title": "会话资料暂不可用",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录暂不可用",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "✦陈斌.mini",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 259.1953125,
+          "y": 90.296875,
+          "width": 74.9375,
+          "height": 25
+        }
+      },
+      {
+        "text": "新建会话",
+        "label": "新建会话",
+        "disabled": false,
+        "rect": {
+          "x": 446.1796875,
+          "y": 86.796875,
+          "width": 80,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 532.1796875,
+          "y": 86.796875,
+          "width": 88,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录暂不可用",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 259.1953125,
+          "y": 124.796875,
+          "width": 360.984375,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [
+      {
+        "role": "alert",
+        "text": "Failed to fetch重试信息"
+      }
+    ],
+    "draft": null,
+    "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮体验验收Hermes Lite 验收专用 2"
+  },
+  "context": {
+    "status": "项目：项目归属待工作目录核实",
+    "owner": null,
+    "detailsPath": null,
+    "activeLabel": "\n    ✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮体验验收Hermes Lite 验收专用 202611",
+    "assets": [
+      "/assets/index-MJ5JtDNN.js",
+      "/assets/index-BUC7Yqdh.css"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "scope": "Agent-owned space15 p1 only",
+  "method": "CDP Network.setBlockedURLs",
+  "exactGet": "http://127.0.0.1:5181/api/sessions/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?profile=default",
+  "businessResponseFabricated": false,
+  "probeRegisteredPerInvocation": true,
+  "cleared": true
+}

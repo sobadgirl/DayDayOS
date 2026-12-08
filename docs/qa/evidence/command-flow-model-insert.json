@@ -1,0 +1,22 @@
+{
+  "before": {
+    "options": [
+      {
+        "index": 0,
+        "text": "workbuddy/deepseek-v4.1-flash\nMagpie 本机网关 · magpie-local\n当前模型"
+      },
+      {
+        "index": 1,
+        "text": "workbuddy/deepseek-v4.1-flash\nmagpie · magpie"
+      }
+    ],
+    "mutations": 0,
+    "dialogs": 0
+  },
+  "after": {
+    "value": "/model workbuddy/deepseek-v4.1-flash --provider magpie-local ",
+    "menuClosed": true,
+    "mutations": 0,
+    "dialogs": 0
+  }
+}

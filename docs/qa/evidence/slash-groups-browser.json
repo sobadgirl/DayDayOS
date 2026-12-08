@@ -1,0 +1,44 @@
+{
+  "cross": {
+    "selected": "/grounded-citations",
+    "group": "技能",
+    "id": "_r_2_-option-5",
+    "activeDescendant": "_r_2_-option-5",
+    "top": 742.90625,
+    "listTop": 455.40625,
+    "scrollTop": 52
+  },
+  "inserted": {
+    "value": "/grounded-citations ",
+    "menuClosed": true
+  },
+  "search": [
+    {
+      "name": "快捷命令",
+      "count": 1
+    },
+    {
+      "name": "技能",
+      "count": 5
+    }
+  ],
+  "mobile": {
+    "viewport": 390,
+    "width": 390,
+    "scrollContainers": [
+      {
+        "role": "listbox",
+        "overflow": "auto"
+      },
+      {
+        "role": "presentation",
+        "overflow": "visible"
+      },
+      {
+        "role": "presentation",
+        "overflow": "visible"
+      }
+    ],
+    "errors": []
+  }
+}

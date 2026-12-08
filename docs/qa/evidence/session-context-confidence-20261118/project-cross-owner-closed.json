@@ -1,0 +1,130 @@
+{
+  "label": "1280 project fixed directory with different chat BOT",
+  "viewport": [
+    1280,
+    800
+  ],
+  "hash": "#/projects/default/p_ef62a678?chatProfile=assistant",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace page-width prj-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 243.1953125,
+        "y": 0,
+        "width": 1036.8046875,
+        "height": 800
+      }
+    }
+  ],
+  "panes": [],
+  "chat": {
+    "rect": {
+      "x": 922.6015625,
+      "y": 203,
+      "width": 357.3984375,
+      "height": 456.90625
+    },
+    "top": 0,
+    "all": 457,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "发送第一条消息后，对话会归入这个项目。",
+        "offset": 22
+      }
+    ]
+  },
+  "file": null,
+  "expanded": [],
+  "draft": "QA项目核对：与贴身助理讨论，项目归陈斌.mini。",
+  "editor": null,
+  "focus": {
+    "tag": "TEXTAREA",
+    "label": "发送消息给 贴身助理",
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 922.6015625,
+      "y": 56,
+      "width": 357.3984375,
+      "height": 147
+    },
+    "title": "新对话",
+    "identity": "✦贴身助理",
+    "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "新对话",
+        "label": "切换项目对话",
+        "disabled": true,
+        "rect": {
+          "x": 938.6015625,
+          "y": 68,
+          "width": 325.3984375,
+          "height": 32
+        }
+      },
+      {
+        "text": "✦贴身助理",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 938.6015625,
+          "y": 109.5,
+          "width": 72,
+          "height": 25
+        }
+      },
+      {
+        "text": "新建对话",
+        "label": "新建项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 1184,
+          "y": 106,
+          "width": 80,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 938.6015625,
+          "y": 144,
+          "width": 325.3984375,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "发送消息给 贴身助理"
+  },
+  "context": {
+    "status": null,
+    "owner": "项目所属 BOT：陈斌.mini（default）",
+    "detailsPath": "/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram",
+    "activeLabel": "发送消息给 贴身助理",
+    "assets": [
+      "/assets/index-MJ5JtDNN.js",
+      "/assets/index-BUC7Yqdh.css"
+    ]
+  }
+}

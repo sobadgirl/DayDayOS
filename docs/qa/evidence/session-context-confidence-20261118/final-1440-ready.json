@@ -1,0 +1,201 @@
+{
+  "label": "1440 final QA session clean",
+  "viewport": [
+    1440,
+    900
+  ],
+  "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace conversation-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 256,
+        "y": 45,
+        "width": 1184,
+        "height": 855
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "chat",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 256,
+        "y": 45,
+        "width": 974,
+        "height": 855
+      }
+    },
+    {
+      "pane": "files",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 1230,
+        "y": 45,
+        "width": 210,
+        "height": 855
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "chat": {
+    "rect": {
+      "x": 312.5,
+      "y": 133,
+      "width": 860,
+      "height": 614.40625
+    },
+    "top": 50.5,
+    "all": 665,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+        "offset": 77.5
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "R8 界面验收连接成功。",
+        "offset": 159.6875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "ping",
+        "offset": 219.78125
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "pong",
+        "offset": 279.875
+      },
+      {
+        "tag": "BUTTON",
+        "line": null,
+        "text": "消息开头预览展开",
+        "offset": 337.96875
+      }
+    ]
+  },
+  "file": null,
+  "expanded": [
+    "false"
+  ],
+  "draft": "",
+  "editor": null,
+  "focus": {
+    "tag": "BODY",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 312.5,
+      "y": 45,
+      "width": 860,
+      "height": 88
+    },
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "✦陈斌.mini",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 328.5,
+          "y": 97.5,
+          "width": 74.9375,
+          "height": 25
+        }
+      },
+      {
+        "text": "新建会话",
+        "label": "新建会话",
+        "disabled": false,
+        "rect": {
+          "x": 980.5,
+          "y": 57,
+          "width": 82,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 1068.5,
+          "y": 57,
+          "width": 88,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 819.8828125,
+          "y": 95,
+          "width": 269.6171875,
+          "height": 30
+        }
+      },
+      {
+        "text": "查看文件",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 1096.5,
+          "y": 95,
+          "width": 60,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮界面验收连接Hermes Lite 第8轮体"
+  },
+  "context": {
+    "status": null,
+    "owner": null,
+    "detailsPath": "/private/tmp/hermes-lite-round08-qa",
+    "activeLabel": "\n    ✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮界面验收连接Hermes Lite 第8轮体验验收He",
+    "assets": [
+      "/assets/index-MJ5JtDNN.js",
+      "/assets/index-BUC7Yqdh.css"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  2 passed (2)
+      Tests  26 passed (26)
+   Start at  00:48:12
+   Duration  3.24s (environment 30%, import 28%, transform 24%, tests 17%)
+
+    Isolate  2 workers spawned · ~619ms startup each (spawn + environment, per file)
+             at least ~619ms faster with isolate: false — reuses workers across files instead of one per file
+

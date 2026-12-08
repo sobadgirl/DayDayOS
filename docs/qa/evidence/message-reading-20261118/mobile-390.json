@@ -1,0 +1,111 @@
+{
+  "expanded": {
+    "viewport": [
+      390,
+      844
+    ],
+    "expanded": "expanded",
+    "controls": [
+      {
+        "name": "收起完整消息",
+        "rect": {
+          "x": 81.5625,
+          "y": -463.9375,
+          "width": 99,
+          "height": 40,
+          "top": -463.9375,
+          "right": 180.5625,
+          "bottom": -423.9375,
+          "left": 81.5625
+        }
+      },
+      {
+        "name": "复制完整原文",
+        "rect": {
+          "x": 299,
+          "y": -463.9375,
+          "width": 59,
+          "height": 40,
+          "top": -463.9375,
+          "right": 358,
+          "bottom": -423.9375,
+          "left": 299
+        }
+      },
+      {
+        "name": "收起完整消息",
+        "rect": {
+          "x": 81.5625,
+          "y": 516.0546875,
+          "width": 95,
+          "height": 40,
+          "top": 516.0546875,
+          "right": 176.5625,
+          "bottom": 556.0546875,
+          "left": 81.5625
+        }
+      }
+    ],
+    "draft": "继续讨论草稿：先核对当时的材料，再比较修改。"
+  },
+  "after": {
+    "viewport": [
+      390,
+      844
+    ],
+    "horizontalOverflow": false,
+    "expanded": "preview",
+    "focusOnTop": true,
+    "draft": "继续讨论草稿：先核对当时的材料，再比较修改。",
+    "readingControls": [
+      {
+        "name": "展开完整消息",
+        "rect": {
+          "x": 81.5625,
+          "y": 374.5625,
+          "width": 123,
+          "height": 40,
+          "top": 374.5625,
+          "right": 204.5625,
+          "bottom": 414.5625,
+          "left": 81.5625
+        }
+      },
+      {
+        "name": "复制完整原文",
+        "rect": {
+          "x": 299,
+          "y": 374.5625,
+          "width": 59,
+          "height": 40,
+          "top": 374.5625,
+          "right": 358,
+          "bottom": 414.5625,
+          "left": 299
+        }
+      }
+    ],
+    "composer": {
+      "x": 29,
+      "y": 744.90625,
+      "width": 292,
+      "height": 49.09375,
+      "top": 744.90625,
+      "right": 321,
+      "bottom": 794,
+      "left": 29
+    },
+    "send": {
+      "x": 330,
+      "y": 763,
+      "width": 31,
+      "height": 31,
+      "top": 763,
+      "right": 361,
+      "bottom": 794,
+      "left": 330
+    }
+  },
+  "draftPreserved": true,
+  "method": "keyboard Enter expands and bottom-collapse returns focus; viewport emulation without on-screen keyboard"
+}

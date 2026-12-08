@@ -1,0 +1,78 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/mcp-catalog/vitest-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/ChatComposer.test.tsx (29 tests) 878ms
+ ✓ tests/App.navigation.test.tsx (26 tests) 4142ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 513ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 663ms
+ ✓ tests/HomeView.test.tsx (9 tests) 1200ms
+   ✓ fills model text on selection, executes on send, and passes the draft override only on the next real message 335ms
+ ✓ tests/SessionsView.test.tsx (19 tests) 895ms
+ ✓ tests/GroupCreatePanel.test.tsx (6 tests) 321ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 605ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 301ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 303ms
+ ✓ tests/App.composer.test.tsx (8 tests) 1479ms
+ ✓ tests/Select.test.tsx (9 tests) 231ms
+ ✓ tests/ChatView.commands.test.tsx (2 tests) 276ms
+ ✓ tests/FileTree.test.tsx (8 tests) 298ms
+ ✓ tests/ChatView.test.tsx (5 tests) 237ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 954ms
+ ✓ tests/BotProfileManagement.test.tsx (10 tests) 476ms
+ ✓ tests/page-layout.test.tsx (6 tests) 290ms
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 447ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 157ms
+ ✓ tests/Sidebar.test.tsx (1 test) 170ms
+ ✓ tests/App.bot-management.test.tsx (4 tests) 999ms
+ ✓ tests/connections-catalog-ui.test.tsx (16 tests) 643ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 739ms
+ ✓ tests/useHashRoute.test.tsx (13 tests) 554ms
+ ✓ tests/session-context.test.tsx (9 tests) 597ms
+ ✓ tests/session-title-ui.test.tsx (8 tests) 233ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 59ms
+ ✓ tests/useSessionIndex.test.tsx (10 tests) 489ms
+ ✓ tests/LoginView.test.tsx (5 tests) 398ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 153ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 164ms
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 527ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 161ms
+ ✓ tests/BotsView.test.tsx (1 test) 134ms
+ ✓ tests/connections-hosted.test.tsx (14 tests) 275ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 128ms
+ ✓ tests/session-command.test.tsx (12 tests) 60ms
+ ✓ tests/session-context-service.test.ts (10 tests) 32ms
+ ✓ tests/conversations.test.ts (27 tests) 182ms
+ ✓ tests/session-pagination.test.ts (11 tests) 86ms
+ ✓ tests/domain-api.test.ts (29 tests) 44ms
+ ✓ tests/session-title-service.test.ts (25 tests) 102ms
+ ✓ tests/gateway-client.test.ts (10 tests) 38ms
+ ✓ tests/auth.test.ts (4 tests) 31ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 29ms
+ ✓ tests/chat-composer-model-service.test.ts (12 tests) 19ms
+ ✓ tests/pending-requests.test.ts (15 tests) 15ms
+ ✓ tests/routes.test.ts (52 tests) 15ms
+ ✓ tests/connections-catalog-service.test.ts (19 tests) 46ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 32ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 27ms
+ ✓ tests/chat-composer-service.test.ts (15 tests) 24ms
+ ✓ tests/group-creation-service.test.ts (7 tests) 25ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 15ms
+ ✓ tests/project-members.test.ts (4 tests) 17ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 11ms
+ ✓ tests/board-project-context.test.ts (6 tests) 6ms
+
+ Test Files  55 passed (55)
+      Tests  612 passed (612)
+   Start at  22:45:41
+   Duration  61.79s (environment 41%, tests 39%, import 19%, transform 1%)
+
+    Isolate  55 workers spawned · ~534ms startup each (spawn + environment, per file)
+             at least ~28.85s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/mcp-catalog/vitest-final.json

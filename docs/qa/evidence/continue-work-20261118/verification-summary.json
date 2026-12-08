@@ -1,0 +1,87 @@
+{
+  "recordedAt": "2026-11-18T06:18:14.333644+00:00",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No Git metadata; SHA-256 file manifest is the version snapshot.",
+  "AUTO": {
+    "status": "PASS",
+    "report": "full-final.json",
+    "log": "full-final.log",
+    "reportedStartTime": "2026-11-18T06:16:48.021000+00:00",
+    "files": 74,
+    "fileStatuses": {
+      "passed": 74
+    },
+    "assertions": 933,
+    "assertionStatuses": {
+      "passed": 933
+    },
+    "reportedNestedSuites": 169,
+    "failed": 0,
+    "pending": 0,
+    "todo": 0,
+    "note": "Counts independently recomputed from final Vitest JSON; 169 nested suites are not 169 test files. Tests were not rerun by this audit."
+  },
+  "BUILD": {
+    "status": "PASS",
+    "log": "build-final.log",
+    "command": "npm run build (tsc -b && vite build)",
+    "warning": "Vite reports a JavaScript chunk larger than 500 kB after minification.",
+    "typecheckLog": "typecheck-final.log",
+    "typecheckNote": "Final standalone typecheck log contains its command and no diagnostics; build also executes tsc -b."
+  },
+  "STATIC_SERVING": {
+    "status": "PASS",
+    "baseUrl": "http://127.0.0.1:5181",
+    "method": "Read-only HTTP GET of / and its two generated same-origin JS/CSS assets; exact bytes/SHA-256 compared with current dist.",
+    "assets": [
+      {
+        "url": "http://127.0.0.1:5181/",
+        "distPath": "dist/index.html",
+        "status": 200,
+        "contentType": "text/html",
+        "servedBytes": 449,
+        "servedSha256": "8d5a6e51aaa0632e494f9671a780e36056b1f8e673f2add6b19eccf6d855ddf2",
+        "distSha256": "8d5a6e51aaa0632e494f9671a780e36056b1f8e673f2add6b19eccf6d855ddf2",
+        "matches": true
+      },
+      {
+        "url": "http://127.0.0.1:5181/assets/index-DgHlKpZJ.js",
+        "distPath": "dist/assets/index-DgHlKpZJ.js",
+        "status": 200,
+        "contentType": "text/javascript",
+        "servedBytes": 803783,
+        "servedSha256": "720c5ff5fe2fa700c0627beac75830b06704e052b60dd6a5c854a3690716d258",
+        "distSha256": "720c5ff5fe2fa700c0627beac75830b06704e052b60dd6a5c854a3690716d258",
+        "matches": true
+      },
+      {
+        "url": "http://127.0.0.1:5181/assets/index-DWgmz0c3.css",
+        "distPath": "dist/assets/index-DWgmz0c3.css",
+        "status": 200,
+        "contentType": "text/css",
+        "servedBytes": 142996,
+        "servedSha256": "1f79b0c3a1c40af20627e2a220ad5212f5f2d315ec75a124da765bf2bf3673e3",
+        "distSha256": "1f79b0c3a1c40af20627e2a220ad5212f5f2d315ec75a124da765bf2bf3673e3",
+        "matches": true
+      }
+    ],
+    "authenticationOrUserDataRequested": false
+  },
+  "SOURCE_SNAPSHOT": {
+    "manifest": "source-manifest.json",
+    "fileCount": 204,
+    "sourceOrTestsModifiedAfterFinalTestStart": [],
+    "filesModifiedAfterBuildLogCompletion": [],
+    "limitation": "Post-build snapshot and filesystem timestamp comparison; no pre-build immutable source snapshot is asserted."
+  },
+  "BOUNDARIES": [
+    "No tests, build, browser, authentication, model turn or user data API calls were performed by this audit.",
+    "HTTP asset identity proves the served build matches dist, not browser usability or successful native writes.",
+    "Browser/LIVE evidence is separate and must be attributed to its own files."
+  ],
+  "dedicatedQaFile": {
+    "path": "/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+    "disposition": "Retain dedicated QA evidence file; not read, altered, or deleted by this audit.",
+    "provenance": "Parent reports this round created and saved it through UI; this audit does not independently assert its contents."
+  }
+}

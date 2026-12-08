@@ -1,0 +1,43 @@
+{
+  "at": {
+    "viewport": [
+      1024,
+      640
+    ],
+    "draft": "窄屏继续工作草稿，暂不发送。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md` ",
+    "focus": "发送消息给 陈斌.mini",
+    "visiblePanes": [
+      "当前会话"
+    ],
+    "sendRect": {
+      "x": 940,
+      "y": 551,
+      "width": 31,
+      "height": 31,
+      "top": 551,
+      "right": 971,
+      "bottom": 582,
+      "left": 940
+    }
+  },
+  "mobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "pageWidth": 390,
+    "draft": "窄屏继续工作草稿，暂不发送。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md` ",
+    "sendRect": {
+      "x": 330,
+      "y": 763,
+      "width": 31,
+      "height": 31,
+      "top": 763,
+      "right": 361,
+      "bottom": 794,
+      "left": 330
+    }
+  },
+  "restored": "窄屏继续工作草稿，暂不发送。\n\n@file:`/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md` ",
+  "draftCleaned": true
+}

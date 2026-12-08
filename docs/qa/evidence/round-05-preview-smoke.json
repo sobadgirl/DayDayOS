@@ -1,0 +1,17 @@
+{
+  "url": "http://127.0.0.1:5181/#/bots/default?tab=automation",
+  "assets": [
+    "http://127.0.0.1:5181/assets/index-BnxH-bLd.js"
+  ],
+  "connected": true,
+  "tabs": [
+    "概览",
+    "文件",
+    "工作空间",
+    "技能",
+    "定时任务",
+    "连接管理"
+  ],
+  "pausedRunLabels": 3,
+  "scheduleExplanation": "启用并运行会解除暂停，并恢复原有定时计划。执行后如需保持暂停，请再点击“暂停任务”。"
+}

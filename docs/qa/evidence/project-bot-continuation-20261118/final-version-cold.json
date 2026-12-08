@@ -1,0 +1,120 @@
+{
+  "label": "final-bundle-cold-load",
+  "viewport": [
+    1280,
+    800
+  ],
+  "hash": "#/projects/default/p_bbc65722?chatProfile=assistant&panel=chat",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace page-width prj-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 243.1953125,
+        "y": 0,
+        "width": 1036.8046875,
+        "height": 800
+      }
+    }
+  ],
+  "panes": [],
+  "chat": {
+    "rect": {
+      "x": 922.6015625,
+      "y": 300.5,
+      "width": 357.3984375,
+      "height": 359.40625
+    },
+    "top": 0,
+    "all": 359,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "使用项目工作目录与此 BOT 开始对话。",
+        "offset": 22
+      }
+    ]
+  },
+  "file": null,
+  "expanded": [],
+  "draft": "",
+  "editor": null,
+  "focus": {
+    "tag": "BODY",
+    "label": null,
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 922.6015625,
+      "y": 56,
+      "width": 357.3984375,
+      "height": 168
+    },
+    "title": "新对话",
+    "identity": "✦贴身助理",
+    "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "新对话",
+        "label": "切换项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 938.6015625,
+          "y": 68,
+          "width": 325.3984375,
+          "height": 32
+        }
+      },
+      {
+        "text": "贴身助理",
+        "label": "选择新对话 BOT",
+        "disabled": false,
+        "rect": {
+          "x": 962.6015625,
+          "y": 106,
+          "width": 84,
+          "height": 32
+        }
+      },
+      {
+        "text": "新建对话",
+        "label": "新建项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 1184,
+          "y": 106,
+          "width": 80,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 938.6015625,
+          "y": 144,
+          "width": 325.3984375,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "✦Hermes Lite首页BOT对话项目看板文件最近对话其他对话Hermes Lite 第8轮体验验收Hermes Lite 验收专用 2"
+  }
+}

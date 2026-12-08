@@ -1,0 +1,16 @@
+.bd-settings { width: min(100%, 760px); padding: 24px; box-sizing: border-box; }
+.bd-settings header { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.bd-settings h2 { margin: 0 0 6px; font-size: 19px; }
+.bd-settings p { margin: 0; color: var(--text-secondary, var(--mute)); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.bd-settings form { display: grid; gap: 18px; }
+.bd-settings label { display: grid; gap: 7px; color: var(--text-primary, var(--ink)); font-size: 14px; font-weight: 600; min-width: 0; }
+.bd-settings input, .bd-settings textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border, var(--line-2)); background: var(--surface, var(--panel)); color: inherit; border-radius: 9px; padding: 10px 12px; font: inherit; font-weight: 400; }
+.bd-settings textarea { resize: vertical; min-height: 90px; }
+.bd-settings small { color: var(--text-secondary, var(--mute)); font-weight: 400; line-height: 1.5; }
+.bd-settings-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+.bd-settings-error { margin: 14px 0 !important; color: var(--bad) !important; }
+.bd-settings-confirm { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 14px; display: grid; gap: 10px; }
+.bd-settings-confirm h3 { margin: 0; font-size: 14px; }
+.bd-settings-confirm p { white-space: pre-wrap; color: var(--warn); }
+.bd-settings-status { margin-top: 14px !important; }
+@media (max-width: 600px) { .bd-settings { padding: 16px; } .bd-settings header { flex-wrap: wrap; } .bd-settings header > div { min-width: 0; } }

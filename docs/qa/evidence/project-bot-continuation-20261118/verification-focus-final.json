@@ -1,0 +1,151 @@
+{
+  "auditedAt": "2026-11-18T09:18:46.901459+00:00",
+  "status": "Final focus-handoff revision; first-browser verification-audit.json/md and source-manifest.json retained unchanged.",
+  "method": "Independent source/log/JSON audit and three static preview GETs only. No suite/build rerun, browser, authentication or native user API requests.",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git; SHA256 snapshot, not a commit",
+  "source": {
+    "manifest": "source-focus-final.json",
+    "recordedAt": "2026-11-18T09:16:09.779507+00:00",
+    "recordedFiles": 226,
+    "checkedFiles": 226,
+    "uniquePaths": 226,
+    "missing": [],
+    "mismatches": [],
+    "postAuditDrift": [],
+    "unlistedCurrentSourceTestConfigFiles": [],
+    "extraManifestPaths": [],
+    "allMatch": true
+  },
+  "changesFromFirstBrowserBuild": {
+    "baseline": "source-manifest.json",
+    "changed": 6,
+    "added": 0,
+    "removed": 0,
+    "changedPaths": [
+      "src/app/App.tsx",
+      "src/components/ChatView.tsx",
+      "src/components/ImmersiveWorkspaceView.tsx",
+      "src/components/ProjectConversationPicker.tsx",
+      "tests/App.navigation.test.tsx",
+      "tests/ChatView.test.tsx"
+    ],
+    "addedPaths": [],
+    "removedPaths": []
+  },
+  "changesFromPreviousRound": {
+    "baseline": "../session-context-confidence-20261118/source-manifest.json",
+    "changed": 7,
+    "added": 7,
+    "removed": 0,
+    "changedPaths": [
+      "src/app/App.tsx",
+      "src/app/hooks/useConversationDraft.ts",
+      "src/components/ChatView.tsx",
+      "src/components/ImmersiveWorkspaceView.tsx",
+      "src/services/gateway/domain-api.ts",
+      "tests/App.navigation.test.tsx",
+      "tests/ChatView.test.tsx"
+    ],
+    "addedPaths": [
+      "src/app/hooks/useProjectDirectoryConversations.ts",
+      "src/components/ProjectConversationPicker.tsx",
+      "src/components/project-conversation-picker.css",
+      "tests/ProjectConversationPicker.test.tsx",
+      "tests/directory-session-api.test.ts",
+      "tests/project-directory-conversations.test.tsx",
+      "tests/project-draft-recipient.test.tsx"
+    ],
+    "removedPaths": []
+  },
+  "auto": {
+    "json": "full-focus-final.json",
+    "log": "full-focus-final.log",
+    "testFiles": 86,
+    "fileStatuses": {
+      "passed": 86
+    },
+    "assertionCount": 1138,
+    "assertionStatuses": {
+      "passed": 1138
+    },
+    "nonPassedOrFailureMessages": [],
+    "reportedSuccess": true,
+    "reportedTotalTests": 1138,
+    "reportedFailedTests": 0,
+    "reportWriteCompletionMarker": true,
+    "topLevelGroupedSuiteCount": 196,
+    "note": "JSON-only reporter: log confirms report completion, numerical totals independently counted from every testResults/assertionResults entry."
+  },
+  "typecheck": {
+    "log": "focus-typecheck.log",
+    "logContainsNoDiagnostics": true,
+    "finalBuildAlsoRunsTsc": true,
+    "exitStatusEvidence": "Root reported all final processes exit 0; audit observes completed saved logs, not a rerun."
+  },
+  "build": {
+    "log": "build-focus-final.log",
+    "completionMarkerPresent": true,
+    "hasSizeWarning": true,
+    "warning": "Existing minified chunk size above 500 kB.",
+    "assetsMatchLog": true
+  },
+  "preview": {
+    "origin": "http://127.0.0.1:5181",
+    "responses": [
+      {
+        "path": "/",
+        "httpStatus": 200,
+        "distBytes": 449,
+        "previewBytes": 449,
+        "distSha256": "cf6e403f16f5af0225fc654d766523db7f13649164eb1c445b2840a698031a3a",
+        "previewSha256": "cf6e403f16f5af0225fc654d766523db7f13649164eb1c445b2840a698031a3a",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-DzTzEsH3.js",
+        "httpStatus": 200,
+        "distBytes": 848758,
+        "previewBytes": 848758,
+        "distSha256": "8efdf0151a8a531aac27ba3a49e896029eeb7a1154ffb99dd2447ffc4dd789b1",
+        "previewSha256": "8efdf0151a8a531aac27ba3a49e896029eeb7a1154ffb99dd2447ffc4dd789b1",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-Cdqh7oIH.css",
+        "httpStatus": 200,
+        "distBytes": 154367,
+        "previewBytes": 154367,
+        "distSha256": "899b7307e81ceb4b6038ee9571bd40d66ef62d9f3c160ca19ea25f1e7432685f",
+        "previewSha256": "899b7307e81ceb4b6038ee9571bd40d66ef62d9f3c160ca19ea25f1e7432685f",
+        "byteEqual": true
+      }
+    ],
+    "allByteEqual": true
+  },
+  "staticFocusReview": {
+    "acceptedIntent": "App.tsx:564–586 creates requests only after accepted project-history navigation or committed draft-BOT change; rejected navigation creates none.",
+    "identityAndDestination": "App.tsx:103–112,636–637 binds a monotonic token to authIdentityEpoch and full routeHref, clears mismatched requests and only forwards matching identity/destination.",
+    "consumption": "Token-specific stable callback clears only the handled request; a stale completion cannot clear a newer token.",
+    "frameCancellationAndVisibility": "ChatView.tsx:131–149 cancels the scheduled frame when request is removed/replaced/unmounted; focuses only after the old non-body source is disconnected and the target/ancestors remain available.",
+    "newerUserFocus": "The handoff requires BODY/HTML or the old source still being active; a newer external focus wins. preventScroll preserves reading.",
+    "immersiveAcceptance": "ImmersiveWorkspaceView.tsx:87–90 preserves the boolean receipt and shows chat only for accepted navigation.",
+    "tests": "App ordinary/immersive handoffs and conflict cancellation; component newer-focus/hidden/disabled/withdrawn-request boundaries. See focus-final.json and focus-implementation.md.",
+    "blockingFinding": null,
+    "limit": "Static review and AUTO do not establish final browser focus behavior or full AT compliance."
+  },
+  "evidenceSha256": {
+    "source-focus-final.json": "ffd68eaec26d3595965e8a2c9967986871396550a5b6efb3948e2ce5a787849d",
+    "source-manifest.json": "db7e6121fa211873f0a35360d09fd6ddd6e054783fdaf632cf600377921c19ee",
+    "full-focus-final.json": "e3d84356e93ad48b497b4e86fea1d051f860b6839c03323559f61ab57b5c0af8",
+    "full-focus-final.log": "e6f5b13b6ddf0543d68146bca1bd50d80fdc61b97ab8578e195619b26ae4d5a4",
+    "focus-typecheck.log": "a5ccc41526d6b1d2543cec933cea38d43c6709a067ad63aa6e13423a6bcd1edf",
+    "build-focus-final.log": "28a19eb5a504d2d2b0935fcf7b626cacec793cd533281971cd6f2a400f8f0c4d"
+  },
+  "scopeLimits": [
+    "First 226-file/1130-test build remains historical evidence, not the final focus revision.",
+    "Browser/LIVE rediscovery and cleanup evidence is separate; no second model send or cleanup performed by this audit.",
+    "Original first failures and focus RED records are retained."
+  ],
+  "artifactVerificationPass": true
+}

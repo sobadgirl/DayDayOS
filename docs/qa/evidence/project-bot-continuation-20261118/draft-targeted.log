@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/project-draft-recipient.test.tsx (4 tests) 27ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 547ms
+
+ Test Files  2 passed (2)
+      Tests  22 passed (22)
+   Start at  03:51:14
+   Duration  1.59s (environment 42%, tests 27%, import 24%, transform 7%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/draft-targeted.json

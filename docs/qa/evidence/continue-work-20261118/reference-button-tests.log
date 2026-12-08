@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/file-reference-button.test.tsx tests/conversation-drafts.test.tsx --maxWorkers=2
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  2 passed (2)
+      Tests  25 passed (25)
+   Start at  01:07:42
+   Duration  1.68s (environment 45%, tests 24%, import 22%, transform 8%)
+

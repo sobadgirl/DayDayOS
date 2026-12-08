@@ -1,0 +1,42 @@
+{
+  "recordedAt": "2026-11-18T08:23:01.922387+00:00",
+  "layer": "STATIC/CONTRACT; local canonical source, not a new LIVE response",
+  "sources": [
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/hermes_cli/web_routers/sessions.py",
+      "lines": "561-582",
+      "sha256": "542496f484d94462e797cc21af9e0236315d4888993500bdcc89cca926ab9b2c",
+      "supports": "Desktop/WebApp GET session detail stamps serving profile and returns stored row directly; read_only."
+    },
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/hermes_state_sessions.py",
+      "lines": "834-845",
+      "sha256": "85a4abc342fd0711cd750750d2cbc948f85804af1c433dccc8d2454b1e77c18d",
+      "supports": "SELECT sessions.* then session row projection; no frontend invented cwd."
+    },
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/hermes_state.py",
+      "lines": "535-560",
+      "sha256": "dd50e9091ce6b9ebd76d157661bf82aa135d9c6bfe56ec57aed02b3cf901c4f2",
+      "supports": "Row becomes dict; prompt/tool/model fields transform separately, cwd retained."
+    },
+    {
+      "path": "/Users/bin.chen/.hermes/hermes-agent/tui_gateway/methods_projects.py",
+      "lines": "27-44,123-130",
+      "sha256": "b315f423df62eda19c9bdf8bb0739a4462006da1f0cb61a0209feeedc9d8a45e",
+      "supports": "Profile-scoped project RPC; successful missing association is project:null, failures are errors."
+    },
+    {
+      "path": "/Users/bin.chen/GitHub/hermes-team/hermes-lite/src/services/gateway/domain-api.ts",
+      "lines": "105-115,129-134,353-369",
+      "sha256": "baaba5ae87aa07936d086aac304ce6373967c1b99ee1fb92132118e5fb49b672",
+      "supports": "Summary checks exact profile+storedID and preserves cwd; runtime maps null/missing to undefined; project null distinct from rejected request."
+    }
+  ],
+  "conclusions": [
+    "Successful summary cwd:null can describe an empty stored field; missing or runtime undefined cannot establish an empty field.",
+    "Lookup failures do not establish no project; existing workspace project and native cwd-attribution query have separate meaning.",
+    "Presentation must keep the existing effective cwd and navigation/creation/reference behavior; no alternative records or new reads."
+  ],
+  "notUsedAsContract": "gateway/platforms/api_server.py serves a different wrapped API; it is not the Desktop/WebApp detail response used here."
+}

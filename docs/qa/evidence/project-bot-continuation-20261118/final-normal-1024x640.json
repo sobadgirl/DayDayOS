@@ -1,0 +1,178 @@
+{
+  "label": "short-notebook-final",
+  "viewport": [
+    1024,
+    640
+  ],
+  "hash": "#/projects/default/p_bbc65722?chatProfile=assistant&chatSession=local-3dd6b3496d937753eba33e200ed179da1e0bc284d4249499a78f0ba450461765&panel=editor&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace page-width prj-workspace",
+      "compact": "false",
+      "rect": {
+        "x": 72,
+        "y": 0,
+        "width": 952,
+        "height": 640
+      }
+    }
+  ],
+  "panes": [],
+  "chat": {
+    "rect": {
+      "x": 685,
+      "y": 248.390625,
+      "width": 339,
+      "height": 251.515625
+    },
+    "top": 0,
+    "all": 252,
+    "first": [
+      {
+        "tag": "P",
+        "line": null,
+        "text": "只回复 PROJECT_BOT_CONTINUATION_20261118。不要调用工具，不读取或写入文件。",
+        "offset": 33
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "PROJECT_BOT_CONTINUATION_20261118",
+        "offset": 132.1953125
+      }
+    ]
+  },
+  "file": {
+    "rect": {
+      "x": 103.71875,
+      "y": 227.5,
+      "width": 548.5625,
+      "height": 399.5
+    },
+    "top": 0,
+    "all": 10264,
+    "first": [
+      {
+        "tag": "H1",
+        "line": null,
+        "text": "窗口变化后继续当前任务",
+        "offset": 30.71875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+        "offset": 94.8359375
+      },
+      {
+        "tag": "H2",
+        "line": null,
+        "text": "段落 TC-01：把当前工作接下去",
+        "offset": 187.3046875
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+        "offset": 243.7578125
+      },
+      {
+        "tag": "P",
+        "line": null,
+        "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+        "offset": 344.2578125
+      }
+    ]
+  },
+  "expanded": [],
+  "draft": "FINAL_CONTINUE 在正确 BOT 与目录继续此对话；保留草稿，不发送。",
+  "editor": null,
+  "focus": {
+    "tag": "SECTION",
+    "label": "文件预览",
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 685,
+      "y": 56,
+      "width": 339,
+      "height": 192.390625
+    },
+    "title": "回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件",
+    "identity": "✦贴身助理",
+    "summary": "工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+    "expanded": "false",
+    "controls": [
+      {
+        "text": "回复 PROJECT_BOT_CONTINUATION_20261118 且不操作文件",
+        "label": "切换项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 701,
+          "y": 68,
+          "width": 307,
+          "height": 77.390625
+        }
+      },
+      {
+        "text": "✦贴身助理",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 701,
+          "y": 154.890625,
+          "width": 72,
+          "height": 25
+        }
+      },
+      {
+        "text": "新建对话",
+        "label": "新建项目对话",
+        "disabled": false,
+        "rect": {
+          "x": 834,
+          "y": 151.390625,
+          "width": 80,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话操作",
+        "label": "会话操作",
+        "disabled": false,
+        "rect": {
+          "x": 920,
+          "y": 151.390625,
+          "width": 88,
+          "height": 32
+        }
+      },
+      {
+        "text": "会话详情工作目录 · hermes-lite-round08-qa · 项目 · Hermes Lite 跨BOT验收 20261118",
+        "label": null,
+        "disabled": false,
+        "rect": {
+          "x": 701,
+          "y": 189.390625,
+          "width": 307,
+          "height": 30
+        }
+      }
+    ],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "文件预览"
+  }
+}

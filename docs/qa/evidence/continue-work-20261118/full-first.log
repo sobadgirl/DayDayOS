@@ -1,0 +1,141 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/full-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.bot-management.test.tsx (6 tests) 2665ms
+   ✓ App BOT management route and dirty integration (6)
+     ✓ retains a group draft when leaving is declined, creates it from the directory, and reads it back after a reload 1265ms
+     ✓ retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 340ms
+     ✓ retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 329ms
+     ✓ retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 316ms
+ ✓ tests/App.composer.test.tsx (8 tests) 2890ms
+   ✓ App native composer integration (8)
+     ✓ /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 614ms
+     ✓ expands a skill against the actual runtime owner and shows the original invocation while sending native content 474ms
+     ✓ retains the typed skill on native expansion refusal and never sends it as an ordinary prompt 376ms
+     ✓ chooses a model for a new draft without writing config and includes model/provider only when creating its conversation 350ms
+     ✓ cancels an in-flight skill expansion after reconnect identity changes without sending the late result 324ms
+ ✓ tests/App.session-management.test.tsx (8 tests) 3650ms
+   ✓ App persisted session management integration (6)
+     ✓ renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 1531ms
+     ✓ keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups 416ms
+     ✓ does not clear an edited file when title changes, preserves it while archiving, and blocks deleting its conversation 594ms
+     ✓ does not revive a deleted transcript from the conversation cache when its old deep link is revisited 331ms
+ ✓ tests/DepartmentManager.test.tsx (14 tests) 1806ms
+   ✓ editing groups directly in the BOT directory (14)
+     ✓ creates a group with visible BOT cards, renames it at its heading, then dissolves it without deleting a BOT 592ms
+     ✓ distinguishes equally named destinations by members, moves the chosen BOT only after confirm, and can move it back to ungrouped 347ms
+ ✓ tests/ChatComposer.test.tsx (37 tests) 1844ms
+ ✓ tests/HomeView.test.tsx (14 tests) 1746ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 1061ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 524ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 536ms
+ ✓ tests/SessionsView.test.tsx (19 tests) 1368ms
+ ✓ tests/connections-catalog-ui.test.tsx (16 tests) 1080ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 1043ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 367ms
+ ✓ tests/file-workspace-state.test.tsx (13 tests) 1314ms
+ ✓ tests/BotProfileManagement.test.tsx (11 tests) 1088ms
+ ✓ tests/App.navigation.test.tsx (48 tests) 13060ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 541ms
+     ✓ retains a pending group intent on disconnect and requires explicit reopening of a late successful result 502ms
+     ✓ keeps an unknown group creation across a same-identity reconnect and retries the identical native frame 438ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 681ms
+     ✓ switches owner and cwd without retaining the previous file or directory in the URL 343ms
+     ✓ requires explicit discard before changing a session with an edited native file 371ms
+     ✓ preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd 396ms
+     ✓ keeps an ordinary conversation file draft on auth expiry until explicit discard 468ms
+   ✓ App navigation with backend responses (5)
+     ✓ restores a selected conversation and filters from the URL on remount 304ms
+   ✓ section navigation restores the last accepted working location (7)
+     ✓ returns to the project file and selected native chat after visiting its owner BOT 423ms
+     ✓ restores project directory search and collapsed panes after visiting another section 424ms
+   ✓ original project and directory workspace requirements (7)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 491ms
+     ✓ opens a recent conversation globally and carries its exact identity into its project in place of a previously selected chat 393ms
+     ✓ creates a project chat using the project cwd and retains the chat through immersive entry and exit 307ms
+   ✓ recent conversations open focused native details (11)
+     ✓ opens the same single detail from #/bots/designer without a second list or session creation 449ms
+     ✓ returns from detail via primary navigation to the previous filtered browse and restores each chat draft 311ms
+     ✓ protects an unsaved project file when a recent entry leaves the same project for detail 369ms
+   ✓ guards switching from a focused file back to the same conversation and file in browse layout 412ms
+ ✓ tests/useHashRoute.test.tsx (29 tests) 1073ms
+ ✓ tests/bot-directory-metrics.test.tsx (19 tests) 849ms
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 630ms
+ ✓ tests/SessionActions.test.tsx (7 tests) 763ms
+   ✓ ordinary session action journeys (7)
+     ✓ supports manual rename and clears dirty before the host navigates/refreshes 316ms
+ ✓ tests/CreateBotDialog.test.tsx (8 tests) 610ms
+ ✓ tests/BotSettingsPanel.test.tsx (10 tests) 650ms
+ ✓ tests/ChatView.test.tsx (9 tests) 548ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1549ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 318ms
+ ✓ tests/useSessionIndex.test.tsx (13 tests) 670ms
+ ✓ tests/GroupCreatePanel.test.tsx (6 tests) 553ms
+ ✓ tests/Sidebar.test.tsx (6 tests) 491ms
+ ✓ tests/connections-hosted.test.tsx (14 tests) 369ms
+ ✓ tests/session-context.test.tsx (9 tests) 594ms
+ ✓ tests/FileTree.test.tsx (8 tests) 396ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1013ms
+ ✓ tests/Select.test.tsx (9 tests) 389ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 272ms
+ ✓ tests/ChatView.commands.test.tsx (2 tests) 409ms
+   ✓ selects inline, executes only on send, and shows compact confirmation instead of a second picker 344ms
+ ✓ tests/session-title-ui.test.tsx (8 tests) 287ms
+ ✓ tests/recent-conversations.test.tsx (5 tests) 366ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 203ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 272ms
+ ✓ tests/LoginView.test.tsx (5 tests) 358ms
+ ✓ tests/BotCard.test.tsx (4 tests) 227ms
+ ✓ tests/GroupChatView.test.tsx (3 tests) 255ms
+ ✓ tests/file-reading.test.tsx (8 tests) 452ms
+ ✓ tests/conversations.test.ts (34 tests) 206ms
+ ✓ tests/bot-departments.test.ts (29 tests) 163ms
+ ✓ tests/page-layout.test.tsx (6 tests) 398ms
+ ✓ tests/BotsView.test.tsx (1 test) 221ms
+ ✓ tests/create-bot-service.test.ts (11 tests) 145ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 212ms
+ ✓ tests/session-pagination.test.ts (11 tests) 113ms
+ ✓ tests/session-title-service.test.ts (27 tests) 94ms
+ ✓ tests/domain-api.test.ts (39 tests) 82ms
+ ✓ tests/connections-catalog-service.test.ts (19 tests) 92ms
+ ✓ tests/session-management-service.test.ts (15 tests) 62ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 88ms
+ ✓ tests/file-reference-button.test.tsx (7 tests) 273ms
+ ✓ tests/gateway-client.test.ts (10 tests) 53ms
+ ✓ tests/session-context-service.test.ts (10 tests) 50ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 44ms
+ ✓ tests/session-command.test.tsx (12 tests) 78ms
+ ✓ tests/chat-composer-model-service.test.ts (12 tests) 25ms
+ ✓ tests/auth.test.ts (4 tests) 40ms
+ ✓ tests/bot-settings-service.test.ts (17 tests) 30ms
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 58ms
+ ✓ tests/group-creation-service.test.ts (7 tests) 20ms
+ ✓ tests/pending-requests.test.ts (15 tests) 24ms
+ ✓ tests/conversation-draft-deletion.test.tsx (3 tests) 90ms
+ ✓ tests/chat-composer-service.test.ts (15 tests) 20ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 23ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 22ms
+ ✓ tests/routes.test.ts (64 tests) 27ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 23ms
+ ✓ tests/board-project-context.test.ts (6 tests) 8ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 10ms
+ ✓ tests/file-reference.test.ts (32 tests) 20ms
+ ✓ tests/project-members.test.ts (4 tests) 7ms
+
+ Test Files  72 passed (72)
+      Tests  920 passed (920)
+   Start at  01:08:52
+   Duration  33.32s (tests 44%, environment 36%, import 17%, transform 2%)
+
+    Isolate  72 workers spawned · ~778ms startup each (spawn + environment, per file)
+             at least ~13.22s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/full-first.json

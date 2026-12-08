@@ -1,0 +1,15 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx --maxWorkers=2 --reporter=default --reporter=json --outputFile=docs/qa/evidence/session-context-confidence-20261118/app-context-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.navigation.test.tsx (53 tests) 4156ms
+
+ Test Files  1 passed (1)
+      Tests  53 passed (53)
+   Start at  03:24:17
+   Duration  5.26s (tests 81%, environment 7%, import 7%, transform 5%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/session-context-confidence-20261118/app-context-final.json

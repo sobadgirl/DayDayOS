@@ -1,0 +1,10 @@
+/* 分隔线本身不占宽度，两侧各留 4px 可抓取区域。 */
+.wl-resizer { position: relative; z-index: 3; flex: 0 0 0; align-self: stretch; cursor: col-resize; touch-action: none; user-select: none; }
+.wl-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; width: 9px; }
+.wl-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 3px; background: transparent; }
+.wl-resizer:hover::after, .wl-resizer:focus-visible::after, .wl-resizer[data-dragging]::after { background: var(--accent); }
+.wl-resizer:focus-visible { outline: none; }
+
+/* 只有拖过之后才覆盖默认宽度；收起和窄屏单栏时不生效。 */
+.file-workspace-panel[data-tree-resized][data-compact="false"] .fw-tree[data-collapsed="false"] { flex: 0 0 var(--wl-tree-width); max-width: 70%; }
+.wl-immersive-workspace[data-chat-resized][data-compact="false"] .wl-chat[data-collapsed="false"] { flex: 0 0 var(--wl-chat-width); min-width: 300px; max-width: 70%; }

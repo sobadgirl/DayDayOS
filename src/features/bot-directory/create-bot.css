@@ -1,0 +1,16 @@
+.bd-create-backdrop { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: color-mix(in oklch, var(--accent) 40%, transparent); }
+.bd-create-dialog { width: min(100%, 550px); max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box; padding: 24px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px color-mix(in oklch, var(--accent) 20%, transparent); }
+.bd-create-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.bd-create-dialog h2 { margin: 0 0 6px; font-size: 20px; }
+.bd-create-dialog p { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.bd-create-dialog header p, .bd-create-note { color: var(--mute); }
+.bd-create-dialog form { display: grid; gap: 15px; margin-top: 20px; }
+.bd-create-dialog label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
+.bd-create-dialog input, .bd-create-dialog textarea { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid var(--line-2); border-radius: 9px; padding: 10px 12px; background: var(--panel); color: inherit; font: inherit; font-weight: 400; }
+.bd-create-dialog input:disabled, .bd-create-dialog textarea:disabled { background: var(--accent-soft); color: var(--mute); }
+.bd-create-dialog small { font-size: 13px; color: var(--mute); font-weight: 400; line-height: 1.5; }
+.bd-create-dialog textarea { resize: vertical; min-height: 85px; }
+.bd-create-dialog .bd-create-error { color: var(--bad); background: var(--bad-soft); border-radius: 8px; padding: 10px 12px; }
+.bd-create-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 7px; }
+.bd-create-dialog > form > .ghost-action { justify-self: start; }
+@media (max-width: 550px) { .bd-create-backdrop { padding: 12px; } .bd-create-dialog { padding: 18px; max-height: calc(100dvh - 24px); } .bd-create-dialog footer { justify-content: stretch; } .bd-create-dialog footer button { flex: 1; } }

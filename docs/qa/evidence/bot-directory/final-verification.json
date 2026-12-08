@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-17T15:27:59.367514+00:00",
+  "tests": {
+    "files": 67,
+    "passed": 797,
+    "failed": 0,
+    "pending": 0
+  },
+  "sourceFiles": 180,
+  "sourcePredatesTestStart": true,
+  "sourceManifestSha256": "57948470d07eb7269c4c0bde581a1f75c7ef8d512f32d190b6aae57550cf77f4",
+  "preview": [
+    {
+      "path": "/index.html",
+      "sha256": "b2e0cfae5f54f7206cf0e3bfffb2e3eff54f2af648260dc1e0b38b546cdbf06c",
+      "matches": true
+    },
+    {
+      "path": "/assets/index-CRZYwdoU.js",
+      "sha256": "e9da99658c34d2ae4fed07582322c6f42ff5781df66be5cafd072e2a01785371",
+      "matches": true
+    },
+    {
+      "path": "/assets/index-BiDVy7mV.css",
+      "sha256": "f3b4b6031f97ee7247807217f1e997226c5ffa0bf6f9697115229994be9ba4e0",
+      "matches": true
+    }
+  ],
+  "originalDepartmentsSemanticallyRestored": true,
+  "originalProfilesPreserved": true,
+  "qaProfileDeleted": true
+}

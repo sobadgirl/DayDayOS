@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.bot-management.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/product-polish-20261118/bot-management-after-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.bot-management.test.tsx (6 tests) 1588ms
+   ✓ App BOT management route and dirty integration (6)
+     ✓ retains a group draft when leaving is declined, creates it from the directory, and reads it back after a reload 713ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  00:52:00
+   Duration  3.50s (tests 47%, import 23%, environment 18%, transform 11%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/product-polish-20261118/bot-management-after-vitest.json

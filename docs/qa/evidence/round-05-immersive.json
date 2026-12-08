@@ -1,0 +1,9 @@
+{
+  "state": {
+    "url": "http://127.0.0.1:5180/#/files?profile=default&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-qa-20261116-task2&immersive=1&chatProfile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-qa-20261116-task2&file=%2Fprivate%2Ftmp%2Fhermes-lite-qa-20261116-task2%2Fnested%2Fchild.txt",
+    "draft": "QA_IMMERSIVE_UNSENT",
+    "childVisible": true,
+    "file": "/private/tmp/hermes-lite-qa-20261116-task2/nested/child.txt\n文件内容\n编辑文件\nNested browser test fixture.\n"
+  },
+  "exitUrl": "http://127.0.0.1:5180/#/files?profile=default&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-qa-20261116-task2&chatProfile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-qa-20261116-task2&file=%2Fprivate%2Ftmp%2Fhermes-lite-qa-20261116-task2%2Fnested%2Fchild.txt"
+}

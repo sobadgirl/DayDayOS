@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-11-18T07:58:04.489768+00:00",
+  "phase": "before browser; read-only",
+  "files": [
+    {
+      "path": "/private/tmp/hermes-lite-round08-qa/任务连续性验收-20261118.md",
+      "bytes": 16673,
+      "sha256": "ed81c68e7562eaecbd2aea83596392349fb6df8479a9532baf580e91380fbf0d"
+    },
+    {
+      "path": "/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+      "bytes": 958,
+      "sha256": "ed1fafdf40edba1bee1380ff64b1c08534f908bca2723f479ce62c4b59869ec6"
+    },
+    {
+      "path": "/private/tmp/hermes-lite-round08-qa/体验验收.md",
+      "bytes": 69,
+      "sha256": "d226c501120ac31f352f1d5bef34c39474ea1af6089ef0e644ea041a37cad6c7"
+    }
+  ]
+}

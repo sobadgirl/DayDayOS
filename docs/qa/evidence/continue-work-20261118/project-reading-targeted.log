@@ -1,0 +1,16 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/page-layout.test.tsx tests/file-workspace.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/continue-work-20261118/project-reading-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/page-layout.test.tsx (6 tests) 230ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 845ms
+
+ Test Files  2 passed (2)
+      Tests  33 passed (33)
+   Start at  01:16:26
+   Duration  2.12s (environment 36%, tests 33%, import 25%, transform 5%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/continue-work-20261118/project-reading-targeted.json

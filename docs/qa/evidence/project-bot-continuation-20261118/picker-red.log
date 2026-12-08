@@ -1,0 +1,38 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/ProjectConversationPicker.test.tsx --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/project-bot-continuation-20261118/picker-red.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/ProjectConversationPicker.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/ProjectConversationPicker.test.tsx [ tests/ProjectConversationPicker.test.tsx ]
+Error: Failed to resolve import "../src/components/ProjectConversationPicker" from "tests/ProjectConversationPicker.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /Users/bin.chen/GitHub/hermes-team/hermes-lite/tests/ProjectConversationPicker.test.tsx:4:42
+  2  |  import { afterEach, describe, expect, it, vi } from "vitest";
+  3  |  import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+  4  |  import { ProjectConversationPicker } from "../src/components/ProjectConversationPicker";
+     |                                             ^
+  5  |  var _jsxFileName = "/Users/bin.chen/GitHub/hermes-team/hermes-lite/tests/ProjectConversationPicker.test.tsx";
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8865:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8862:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26552:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26651:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26624:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8636:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20112:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  03:50:37
+   Duration  770ms (environment 99%, worker 1%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/picker-red.json

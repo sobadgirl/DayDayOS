@@ -1,0 +1,116 @@
+/*
+ * Markdown 排版主题。数值都在下面的变量里，换一套主题只换变量值，不用改编辑器。
+ * 当前默认参考 Notion。
+ */
+.cm-editor.cm-md-live {
+  --md-font: var(--font);
+  --md-size: 15.5px;
+  --md-leading: 1.7;
+  --md-width: 760px;
+  --md-gutter: 32px;
+  --md-top: 24px;
+  --md-blank-leading: .95;
+  --md-h1: 1.95em; --md-h2: 1.5em; --md-h3: 1.22em;
+  --md-heading-space: .75em;
+  /* base：第一层相对正文往里缩多少；step：序号占的宽度，也是每层再缩的距离。 */
+  --md-list-base: .4em;
+  --md-list-step: 1.15em;
+  --md-quote-bar: var(--ink);
+  --md-block-bg: var(--raise);
+  --md-radius: 8px;
+}
+.cm-editor.cm-md-live .cm-scroller { font-family: var(--md-font); font-size: var(--md-size); line-height: var(--md-leading); }
+.cm-editor.cm-md-live .cm-gutters { display: none; }
+.cm-editor.cm-md-live .cm-content { box-sizing: border-box; max-width: calc(var(--md-width) + 2 * var(--md-gutter)); margin: 0 auto; padding: var(--md-top) 0 max(200px, 60vh); }
+.cm-editor.cm-md-live .cm-line { padding: 1px var(--md-gutter); }
+.cm-editor.cm-md-live .cm-activeLine { background-color: transparent; }
+/* 空行只占半行左右：段落之间不显得太空；显示 placeholder 时不改变行高，避免页面跳动。 */
+.cm-editor.cm-md-live .cm-line.cm-md-blank { line-height: var(--md-blank-leading); padding-block: 0; }
+
+/* 标题：上面留得多、下面留得少，和后面的内容成一组。 */
+.cm-editor.cm-md-live .cm-line.cm-md-h1 { font-size: var(--md-h1); line-height: 1.3; font-weight: 700; letter-spacing: -.015em; padding-top: .35em; padding-bottom: .15em; }
+.cm-editor.cm-md-live .cm-line.cm-md-h2 { font-size: var(--md-h2); line-height: 1.35; padding-top: var(--md-heading-space); padding-bottom: 2px; }
+.cm-editor.cm-md-live .cm-line.cm-md-h3 { font-size: var(--md-h3); line-height: 1.4; padding-top: .6em; padding-bottom: 1px; }
+.cm-editor.cm-md-live .cm-line.cm-md-h4 { font-size: 1.06em; padding-top: .5em; }
+.cm-editor.cm-md-live .cm-line.cm-md-h5,
+.cm-editor.cm-md-live .cm-line.cm-md-h6 { font-size: 1em; color: var(--ink-2); padding-top: .4em; }
+
+/* 列表：固定层级缩进，换行后文字与首行文字对齐。 */
+.cm-editor.cm-md-live .cm-line.cm-md-li,
+.cm-editor.cm-md-live .cm-line.cm-md-li-more { padding-left: calc(var(--md-gutter) + var(--md-list-base) + (var(--md-depth) + 1) * var(--md-list-step)); }
+.cm-editor.cm-md-live .cm-line.cm-md-li { text-indent: calc(-1 * var(--md-list-step)); }
+.cm-editor.cm-md-live .cm-md-li * { text-indent: 0; }
+.cm-editor.cm-md-live .cm-md-bullet,
+.cm-editor.cm-md-live .cm-md-ordinal { display: inline-block; min-width: var(--md-list-step); padding-right: .1em; box-sizing: border-box; color: var(--ink); text-indent: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cm-editor.cm-md-live .cm-md-bullet { padding-left: .15em; }
+
+/* 任务框：和文字垂直居中。 */
+.cm-editor.cm-md-live .cm-md-task { position: relative; display: inline-block; box-sizing: border-box; width: 16px; height: 16px; margin-right: max(.35em, calc(var(--md-list-step) - 16px - .28em)); vertical-align: -3px; border: 1.5px solid var(--line-2); border-radius: 4px; background: var(--panel); cursor: pointer; }
+.cm-editor.cm-md-live .cm-md-task[aria-checked="true"] { border-color: var(--accent); background: var(--accent); }
+.cm-editor.cm-md-live .cm-md-task[aria-checked="true"]::after { content: ''; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 8px; border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cm-editor.cm-md-live .cm-md-task[data-state="canceled"] { border-color: var(--mute); background: var(--raise); }
+.cm-editor.cm-md-live .cm-md-task[data-state="canceled"]::after { content: ''; position: absolute; left: 2.5px; top: 5.5px; width: 8px; height: 2px; border-radius: 1px; background: var(--mute); }
+.cm-editor.cm-md-live .cm-md-task-done,
+.cm-editor.cm-md-live .cm-md-task-canceled { color: var(--mute); text-decoration: line-through; }
+
+/* 引用与提示块。 */
+.cm-editor.cm-md-live .cm-line.cm-md-quote { margin-left: var(--md-gutter); border-left: 3px solid var(--md-quote-bar); padding-left: 14px; }
+.cm-editor.cm-md-live .cm-line.cm-md-callout { margin-inline: var(--md-gutter); padding: 1px 16px; border-left: 0; background: var(--md-callout, var(--md-block-bg)); color: var(--ink); }
+.cm-editor.cm-md-live .cm-line.cm-md-callout-start { padding-top: 9px; border-radius: var(--md-radius) var(--md-radius) 0 0; }
+.cm-editor.cm-md-live .cm-line.cm-md-callout-end { padding-bottom: 9px; border-radius: 0 0 var(--md-radius) var(--md-radius); }
+.cm-editor.cm-md-live .cm-line.cm-md-callout-start.cm-md-callout-end { border-radius: var(--md-radius); }
+.cm-editor.cm-md-live .cm-md-callout-title { margin-right: .6em; font-weight: 650; color: var(--md-callout-ink, var(--ink)); }
+.live-code-editor:not([data-readonly]) .cm-editor.cm-md-live .cm-md-callout-default { cursor: text; }
+.cm-editor.cm-md-live .cm-md-callout-info { --md-callout: color-mix(in oklab, oklch(65% .12 240) 11%, var(--panel)); --md-callout-ink: oklch(48% .12 245); }
+.cm-editor.cm-md-live .cm-md-callout-tip { --md-callout: var(--ok-soft); --md-callout-ink: var(--ok); }
+.cm-editor.cm-md-live .cm-md-callout-warning { --md-callout: var(--warn-soft); --md-callout-ink: color-mix(in oklab, var(--warn) 70%, var(--ink)); }
+.cm-editor.cm-md-live .cm-md-callout-danger { --md-callout: var(--bad-soft); --md-callout-ink: var(--bad); }
+
+/* 行内代码与代码块。 */
+.cm-editor.cm-md-live .cm-md-code { font-family: var(--mono); font-size: .86em; padding: 2px 6px; border-radius: 5px; background: var(--md-block-bg); color: color-mix(in oklab, var(--bad) 72%, var(--ink)); }
+.cm-editor.cm-md-live .cm-line.cm-md-codeblock { position: relative; margin-inline: var(--md-gutter); padding: 0 16px; font-family: var(--mono); font-size: 13px; line-height: 1.65; background: var(--md-block-bg); }
+.cm-editor.cm-md-live .cm-line.cm-md-codeblock-start { padding-top: 10px; border-radius: var(--md-radius) var(--md-radius) 0 0; }
+.cm-editor.cm-md-live .cm-line.cm-md-codeblock-end { padding-bottom: 10px; border-radius: 0 0 var(--md-radius) var(--md-radius); }
+.cm-editor.cm-md-live .cm-md-code-info { color: var(--faint); font-size: 12px; }
+.cm-editor.cm-md-live .cm-md-copy { position: absolute; top: 6px; right: 8px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--mute); font: 12px/1.6 var(--font); cursor: pointer; opacity: 0; user-select: none; }
+.cm-editor.cm-md-live .cm-line.cm-md-codeblock:hover .cm-md-copy,
+.cm-editor.cm-md-live .cm-md-copy:focus-visible { opacity: 1; }
+@media (hover: none) { .cm-editor.cm-md-live .cm-md-copy { opacity: 1; } }
+
+.cm-editor.cm-md-live .cm-md-link { color: var(--accent); text-decoration: none; }
+.cm-editor.cm-md-live .cm-md-ref-icon { display: inline-block; width: .9em; height: .9em; margin-inline-end: .25em; vertical-align: -.12em; color: var(--accent); flex-shrink: 0; }
+.cm-editor.cm-md-live .cm-line.cm-md-table-source,
+.cm-editor.cm-md-live .cm-line.cm-md-frontmatter { font-family: var(--mono); font-size: 13px; }
+.cm-editor.cm-md-live .cm-line.cm-md-frontmatter { color: var(--mute); }
+
+/* Front matter 属性卡片：外层用 padding 留白，避免块级 widget 的垂直 margin 导致 CodeMirror 行高坐标偏移。 */
+.cm-editor.cm-md-live .cm-md-frontmatter-wrap { padding: 4px var(--md-gutter) 14px; }
+.cm-editor.cm-md-live .cm-md-frontmatter-card { border: 1px solid var(--line); border-radius: var(--md-radius); background: var(--md-block-bg); overflow: hidden; font-size: 13.5px; line-height: 1.5; }
+.cm-editor.cm-md-live .cm-md-frontmatter-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid var(--line); background: color-mix(in oklab, var(--panel) 55%, var(--md-block-bg)); }
+.cm-editor.cm-md-live .cm-md-frontmatter-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.cm-editor.cm-md-live .cm-md-frontmatter-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--ink-2); font-size: 11px; font-weight: 500; }
+.cm-editor.cm-md-live .cm-md-frontmatter-edit { padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--mute); font: 12px/1.5 var(--font); cursor: pointer; }
+.cm-editor.cm-md-live .cm-md-frontmatter-edit:hover { color: var(--ink); border-color: var(--line-2); }
+.cm-editor.cm-md-live .cm-md-frontmatter-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cm-editor.cm-md-live .cm-md-frontmatter-list { display: grid; }
+.cm-editor.cm-md-live .cm-md-frontmatter-row { display: grid; grid-template-columns: minmax(96px, 148px) minmax(0, 1fr); gap: 12px; padding: 6px 14px; align-items: baseline; }
+.cm-editor.cm-md-live .cm-md-frontmatter-row + .cm-md-frontmatter-row { border-top: 1px solid color-mix(in oklab, var(--line) 65%, transparent); }
+.cm-editor.cm-md-live .cm-md-frontmatter-key { color: var(--mute); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-editor.cm-md-live .cm-md-frontmatter-value { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.cm-editor.cm-md-live .cm-md-frontmatter-empty { color: var(--faint); }
+.cm-editor.cm-md-live .cm-md-frontmatter-bool { display: inline-block; padding: 1px 7px; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.cm-editor.cm-md-live .cm-md-frontmatter-tags { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.cm-editor.cm-md-live .cm-md-frontmatter-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+.cm-editor.cm-md-live .cm-line.cm-md-hr { position: relative; }
+.cm-editor.cm-md-live .cm-line.cm-md-hr::after { content: ''; position: absolute; left: var(--md-gutter); right: var(--md-gutter); top: 50%; border-top: 1px solid var(--line-2); }
+.cm-editor.cm-md-live .cm-line.cm-md-placeholder { position: relative; }
+.cm-editor.cm-md-live .cm-line.cm-md-placeholder::before { content: attr(data-placeholder); position: absolute; left: var(--md-gutter); top: 50%; transform: translateY(-50%); line-height: 1; font-size: .92em; color: var(--faint); pointer-events: none; white-space: nowrap; }
+
+/* 表格与公式：上下不留大块空白。 */
+.cm-editor.cm-md-live .cm-md-table { padding: 4px var(--md-gutter) 22px; }
+.cm-editor.cm-md-live .cm-md-math.is-block { padding: 2px var(--md-gutter); }
+.cm-editor.cm-md-live .cm-md-math.is-block .katex-display { margin: .35em 0; }
+
+/* 嵌入式查看器（悬停预览、记录正文）保持紧凑。 */
+.embedded-viewer .cm-editor.cm-md-live { --md-gutter: 8px; --md-size: 13.5px; --md-top: 4px; }
+.embedded-viewer .cm-editor.cm-md-live .cm-content { padding-bottom: 4px; }

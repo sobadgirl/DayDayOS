@@ -1,0 +1,94 @@
+{
+  "label": "file-action-390",
+  "viewport": [
+    390,
+    844
+  ],
+  "hash": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md",
+  "overflow": false,
+  "workspaces": [
+    {
+      "class": "wl-workspace conversation-workspace",
+      "compact": "true",
+      "rect": {
+        "x": 0,
+        "y": 93,
+        "width": 390,
+        "height": 751
+      }
+    }
+  ],
+  "panes": [
+    {
+      "pane": "chat",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "pane": "files",
+      "visible": true,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 148,
+        "width": 390,
+        "height": 696
+      }
+    },
+    {
+      "pane": "editor",
+      "visible": false,
+      "collapsed": "false",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "chat": null,
+  "file": null,
+  "expanded": [
+    "true"
+  ],
+  "draft": "任务连续性草稿：核对材料后继续讨论。继续核对。小屏继续。",
+  "editor": null,
+  "focus": {
+    "tag": "SECTION",
+    "label": "会话文件",
+    "hidden": false
+  },
+  "discussion": {
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "identity": "✦陈斌.mini",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "expanded": "false",
+    "controls": [],
+    "details": {
+      "visible": false,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "text": null
+    },
+    "notices": [],
+    "draft": null,
+    "focus": "会话文件"
+  }
+}

@@ -1,0 +1,147 @@
+/* 实时编辑：CodeMirror 编辑区、保存状态、冲突与删除提示。 */
+.live-file-editor-slot { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+.live-file-editor-slot.has-inline-title { overflow-y: auto; }
+.live-file-editor-slot.has-inline-title .live-code-editor { flex: 0 0 auto; overflow: visible; }
+.live-file-editor-slot.has-inline-title .cm-editor.cm-md-live { height: auto; }
+.live-file-editor-slot.has-inline-title .cm-editor.cm-md-live .cm-scroller { overflow: visible; }
+.live-file-editor-slot.has-inline-title .cm-editor.cm-md-live .cm-content { padding-top: 8px; }
+.live-file-editor-slot[hidden] { display: none; }
+
+.md-inline-title-wrap { box-sizing: border-box; width: 100%; max-width: calc(760px + 2 * 32px); margin: 0 auto; padding: 36px 32px 10px; }
+/* 显式覆盖 .file-editor-panel / .fw-file-editor 对 textarea 的全局背景、内边距和固定高度样式。 */
+.file-editor-panel .md-inline-title-wrap .md-inline-title,
+.file-workspace-panel .fw-file-editor .md-inline-title-wrap .md-inline-title,
+.immersive-editor .file-editor-panel .md-inline-title-wrap .md-inline-title {
+  display: block; flex: 0 0 auto; width: 100%; min-width: 0; min-height: 0; height: auto;
+  margin: 0; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden;
+  background: transparent; color: var(--ink); font-family: var(--font);
+  font-size: 32px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em;
+}
+.file-editor-panel .md-inline-title-wrap .md-inline-title::placeholder { color: var(--faint); font-weight: 700; }
+.file-editor-panel .md-inline-title-wrap .md-inline-title[readonly] { cursor: default; }
+.md-inline-meta { margin-top: 10px; padding-bottom: 14px; border-bottom: 1px solid color-mix(in oklab, var(--line) 72%, transparent); color: var(--faint); font-size: 12.5px; line-height: 1.4; }
+.md-inline-title-error { margin: 6px 0 0; color: var(--bad); font-size: 12px; }
+.live-file-editor-slot > .hl-chat-loading { margin: 18px; }
+.live-code-editor { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.live-code-editor .cm-editor { height: 100%; }
+.live-code-editor[data-readonly] .cm-content { caret-color: transparent; }
+
+.live-file-status { transition: color .2s ease; }
+.live-file-status.is-saving,
+.live-file-status.is-pending { color: var(--mute); }
+.live-file-status.is-conflict,
+.live-file-status.is-error,
+.live-file-status.is-missing { color: var(--bad); }
+
+.live-file-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 14px 0; padding: 10px 14px; border: 1px solid var(--warn-soft); border-radius: var(--r); background: var(--warn-soft); color: var(--ink-2); font-size: 13px; line-height: 1.55; }
+.live-file-banner.is-conflict { border-color: var(--accent-line); background: var(--accent-soft); }
+.live-file-banner p { flex: 1 1 280px; margin: 0; }
+.live-file-banner strong { color: var(--ink); }
+.live-file-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-file-banner-actions .ghost-action { background: var(--panel); }
+.live-file-banner-actions .ghost-action.is-danger { color: var(--bad); }
+.live-file-banner-actions .ghost-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.live-file-note { margin: 10px 14px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-file-status { transition: none; }
+}
+
+/* 实时编辑时编辑器面板是纵向弹性布局，编辑区占满剩余高度。 */
+.file-editor-panel.is-live-file { display: flex; flex-direction: column; min-height: 0; }
+.file-editor-panel.is-live-file > header,
+.file-editor-panel.is-live-file > .file-reading-toolbar,
+.file-editor-panel.is-live-file > .live-file-banner,
+.file-editor-panel.is-live-file > .hl-chat-error { flex: 0 0 auto; }
+.file-editor-panel.is-live-file > .file-reading-surface { flex: 1 1 0; min-height: 0; overflow: auto; }
+.file-editor-panel.is-live-file > .file-visual-frame { flex: 1 1 0; min-height: 0; }
+
+.cm-editor.cm-md-live .cm-md-image { display: inline-flex; align-items: baseline; gap: 6px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise); color: var(--ink-2); font-size: .9em; }
+.cm-editor.cm-md-live .cm-md-image small { color: var(--mute); font-size: 12px; }
+
+.cm-editor.cm-md-live .cm-md-table { overflow-x: auto; cursor: text; }
+.cm-editor.cm-md-live .cm-md-table table { border-collapse: collapse; font-size: .94em; line-height: 1.55; }
+.cm-editor.cm-md-live .cm-md-table th,
+.cm-editor.cm-md-live .cm-md-table td { padding: 6px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cm-editor.cm-md-live .cm-md-table th { background: var(--raise); font-weight: 600; }
+.cm-editor.cm-md-live .cm-md-table.is-selected th, .cm-editor.cm-md-live .cm-md-table.is-selected td { background: var(--accent-soft); }
+.cm-editor.cm-md-live .cm-md-table th:focus-within,
+.cm-editor.cm-md-live .cm-md-table td:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cm-editor.cm-md-live .cm-md-cell { min-width: 4em; min-height: 1.55em; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-editor.cm-md-live .cm-md-embed img { max-width: 100%; height: auto; vertical-align: top; }
+.cm-editor.cm-md-live .cm-md-toolbar { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); box-shadow: 0 4px 14px rgb(0 0 0 / 14%); font: 13px/1.4 var(--font); }
+.cm-editor.cm-md-live .cm-md-toolbar button { min-width: 28px; padding: 3px 8px; border: 0; border-radius: 5px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.cm-editor.cm-md-live .cm-md-toolbar button:hover { background: var(--hover); }
+.cm-editor.cm-md-live .cm-md-toolbar button:focus-visible { outline: 2px solid var(--accent); }
+.cm-editor.cm-md-live .cm-md-toolbar input { width: 260px; max-width: 60vw; padding: 3px 8px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; }
+.cm-editor.cm-md-live .cm-md-wiki-status { color: var(--faint); }
+
+/* `@` 引用菜单：分组标题、图标、名称和位置两行。 */
+.cm-editor .cm-tooltip.cm-mention-menu { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--panel); color: var(--ink); box-shadow: 0 12px 32px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 8%); }
+.cm-editor .cm-tooltip.cm-mention-menu > ul { width: 340px; max-width: calc(100vw - 32px); max-height: min(360px, 46vh); padding: 6px; font-family: var(--font); white-space: normal; }
+.cm-editor .cm-tooltip.cm-mention-menu > ul > completion-section { display: list-item; list-style: none; padding: 8px 10px 4px; border-bottom: 0; color: var(--mute); font-size: 12px; font-weight: 600; line-height: 1.4; opacity: 1; }
+.cm-editor .cm-tooltip.cm-mention-menu > ul > completion-section ~ completion-section { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.cm-editor .cm-tooltip.cm-mention-menu > ul > li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 6px 10px; border-radius: 8px; line-height: 1.4; cursor: pointer; }
+.cm-editor .cm-tooltip.cm-mention-menu > ul > li:hover { background: var(--raise); }
+.cm-editor .cm-tooltip.cm-mention-menu > ul > li[aria-selected] { background: var(--hover); color: var(--ink); }
+.cm-editor .cm-mention-icon { grid-row: 1 / span 2; display: flex; margin-top: 2px; color: var(--mute); }
+.cm-editor .cm-mention-icon svg { width: 20px; height: 20px; }
+.cm-editor .cm-mention-icon.is-glyph { justify-content: center; align-items: center; height: 20px; font: 600 12px/1 var(--font); white-space: nowrap; }
+.cm-editor .cm-mention-menu .cm-completionLabel { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.cm-editor .cm-mention-menu .cm-completionDetail { grid-column: 2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); font-size: 12px; font-style: normal; }
+.cm-editor .cm-mention-query { padding: 2px 4px; margin: 0 -4px; border-radius: 6px; background: var(--hover); }
+
+/* 表格操作：行列手柄、末尾加号、框选与拖放位置。 */
+.cm-editor .cm-md-table:focus { outline: none; }
+.cm-editor .cm-md-table-box { position: relative; width: max-content; min-width: 0; }
+.cm-editor .cm-md-table th.is-picked, .cm-editor .cm-md-table td.is-picked { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.cm-editor .cm-md-handle { position: absolute; z-index: 2; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: 5px; background: var(--panel); color: var(--mute); cursor: grab; }
+.cm-editor .cm-md-handle[hidden], .cm-editor .cm-md-drop[hidden] { display: none; }
+.cm-editor .cm-md-handle::before { content: '⠿'; font: 12px/1 var(--font); }
+.cm-editor .cm-md-handle.is-row { left: -8px; width: 16px; height: 24px; transform: translateY(-50%); }
+.cm-editor .cm-md-handle.is-column { top: -8px; width: 24px; height: 16px; transform: translateX(-50%); }
+.cm-editor .cm-md-handle:hover { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.cm-editor .cm-md-add { position: absolute; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--mute); cursor: pointer; opacity: 0; }
+.cm-editor .cm-md-add svg { width: 14px; height: 14px; }
+.cm-editor .cm-md-add.is-row { left: 0; right: 0; top: calc(100% + 4px); height: 18px; }
+.cm-editor .cm-md-add.is-column { top: 0; bottom: 0; left: calc(100% + 4px); width: 18px; }
+.cm-editor .cm-md-add:hover, .cm-editor .cm-md-add:focus-visible { opacity: 1; background: var(--hover); color: var(--ink); }
+/* 加号只在鼠标移到最后一行或最后一列附近时出现。 */
+.cm-editor .cm-md-table-box:has(tbody > tr:last-child > :hover) .cm-md-add.is-row,
+.cm-editor .cm-md-table-box:has(tr > :last-child:hover) .cm-md-add.is-column { opacity: 1; }
+.cm-editor .cm-md-add::after { content: ''; position: absolute; inset: -5px; }
+.cm-editor .cm-md-drop { position: absolute; z-index: 3; background: var(--accent); pointer-events: none; }
+.cm-editor .cm-md-drop.is-row { width: 100%; height: 3px; }
+.cm-editor .cm-md-drop.is-column { width: 3px; height: 100%; }
+.cm-md-table-menu { position: fixed; z-index: 70; display: flex; flex-direction: column; min-width: 180px; padding: 5px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 8%); font: 14px/1.4 var(--font); }
+.cm-md-table-menu-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cm-md-table-menu-item svg { width: 16px; height: 16px; color: var(--mute); }
+.cm-md-table-menu-item:hover:not(:disabled), .cm-md-table-menu-item:focus-visible { background: var(--hover); outline: none; }
+.cm-md-table-menu-item:disabled { opacity: .4; cursor: default; }
+
+/* 同一组件用在各个页面：面板高度由容器决定，滚动交给编辑区。 */
+.file-editor-panel.is-live-file > .file-editor-empty:not(.live-file-note) { margin: auto; }
+.file-editor-panel.is-live-file > .live-file-note { flex: 0 0 auto; padding: 10px 14px; }
+.pl-profile-view .hl-bot-management .file-editor-panel.is-live-file { overflow: hidden; }
+.live-file-status.is-locked { color: var(--mute); }
+
+/* 嵌入式只读查看：高度随内容，由外层容器滚动。 */
+.embedded-viewer { min-width: 0; }
+.embedded-viewer .live-code-editor { overflow: visible; }
+.embedded-viewer .live-code-editor .cm-editor { height: auto; background: transparent; }
+.embedded-viewer .cm-editor .cm-gutters { display: none; }
+.embedded-viewer .cm-editor:not(.cm-md-live) .cm-line { padding: 0 8px; }
+.embedded-viewer .cm-editor .cm-activeLine { background: transparent; }
+/* 预览里的链接不再弹预览。 */
+.link-preview-float .cm-tooltip { display: none; }
+
+.cm-editor.cm-md-live .cm-md-math { cursor: text; }
+.cm-editor.cm-md-live .cm-md-math.is-block { overflow-x: auto; text-align: center; }
+
+/* 窄面板里工具栏整组换行，按钮文字不拆行。 */
+.file-editor-panel.is-live-file > .file-reading-toolbar { flex-wrap: wrap; }
+.file-editor-panel.is-live-file > .file-reading-toolbar button { white-space: nowrap; }
+
+/* 编辑器与可视化组件的容器：不分栏时等同于直接放在面板里。 */
+.live-file-stack { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+.live-file-stack[hidden] { display: none; }

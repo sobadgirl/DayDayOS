@@ -1,0 +1,103 @@
+{
+  "completedAt": "2026-11-20",
+  "scope": "FEATURE:CHAT-22 / R-SES-08 / S14 / CW-01B",
+  "lite": {
+    "fullTest": {
+      "status": "pass",
+      "files": 86,
+      "tests": 1147,
+      "evidence": "lite-full-final.log"
+    },
+    "typecheck": {
+      "status": "pass",
+      "evidence": "lite-typecheck-final.log"
+    },
+    "build": {
+      "status": "pass",
+      "warning": "Vite reports a JavaScript chunk above 500 kB; this is an optimization notice, not a build failure.",
+      "evidence": "lite-build-final.log"
+    }
+  },
+  "native": {
+    "head": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19",
+    "workingTree": "local modifications applied; no commit, branch, or PR claimed",
+    "targetedTests": {
+      "status": "pass",
+      "files": 3,
+      "tests": 44,
+      "evidence": "native-targeted-final.log"
+    },
+    "patch": "native-context-references.patch",
+    "patchSha256": "8099aeba29adaad2ba011dc5ca57da9e4be386613e5b57abb57362c2126db47d",
+    "diffCheck": "pass"
+  },
+  "live": {
+    "profile": "default",
+    "storedSessionId": "local-a64818a09f4aa336f090e3a9eb18805c28e041a67c6e0455b1ebfaa16ba2ac01",
+    "userRow": {
+      "id": 22837,
+      "messageLength": 408,
+      "questionStart": 0,
+      "questionEnd": 147,
+      "materialStatus": "attached",
+      "contentStart": 294,
+      "contentEnd": 408,
+      "status": "pass"
+    },
+    "assistantRow": {
+      "id": 22838,
+      "status": "fail",
+      "provider": "custom",
+      "model": "codex/gpt-6.1-sol",
+      "errorCode": "model_not_found",
+      "retryable": false
+    },
+    "userRowEvidence": "native-user-row-before-cleanup.json"
+  },
+  "browser": {
+    "status": "partial_pass",
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 800,
+        "summary": "browser-1280-summary.png",
+        "expanded": "browser-1280-materials-expanded.png"
+      },
+      {
+        "width": 1024,
+        "height": 640,
+        "summary": "browser-1024-latest.png",
+        "expanded": "browser-1024-materials-expanded.png",
+        "pageScrollWidth": 1024,
+        "horizontalOverflow": false
+      }
+    ],
+    "keyboard": {
+      "status": "partial_pass",
+      "materialToggleEnterOpenClose": "pass",
+      "focusReturnedToVisibleNamedToggle": "pass",
+      "fullTabOrderVoiceOverZoom": "not_run"
+    }
+  },
+  "cleanup": {
+    "sessionDeleteReadbackStatus": 404,
+    "sessionCountBefore": 396,
+    "sessionCountAfter": 395,
+    "qaTitleRemoved": true,
+    "markerRemoved": true,
+    "taskSpaceFinished": true,
+    "taskSpaceId": 2,
+    "keptPages": []
+  },
+  "documentation": {
+    "markdownFilesChecked": 117,
+    "relativeLinksChecked": 2303,
+    "missingLinks": 0,
+    "evidence": "docs-links.json",
+    "sourceManifest": "source-manifest.json"
+  },
+  "issues": {
+    "CW-01B": "limited_close",
+    "CW-01C": "open: successful model reply not verified because the configured provider/model is unsupported"
+  }
+}

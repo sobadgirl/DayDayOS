@@ -1,0 +1,12 @@
+{
+  "url": "http://127.0.0.1:5180/#/sessions?profile=diet-supervisor",
+  "header": [
+    "筛选会话",
+    "已加载 6 / 6 个会话"
+  ],
+  "requests": [
+    "?limit=100&offset=0&min_messages=0&archived=exclude&order=recent&profile=diet-supervisor&exclude_sources=cron"
+  ],
+  "loadMore": false,
+  "hasChat": false
+}

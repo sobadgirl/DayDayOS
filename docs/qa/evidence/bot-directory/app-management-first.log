@@ -1,0 +1,5 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.session-management.test.tsx --maxWorkers=1 --reporter=json --outputFile=docs/qa/evidence/bot-directory/app-management-first.json
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/bot-directory/app-management-first.json

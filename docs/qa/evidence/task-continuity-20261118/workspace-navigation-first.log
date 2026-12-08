@@ -1,0 +1,66 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/workspace-continuity.test.tsx tests/WorkspacePanels.test.tsx tests/ConversationWorkspace.test.tsx tests/page-layout.test.tsx tests/file-workspace.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/workspace-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 112ms
+ ✓ tests/ConversationWorkspace.test.tsx (3 tests) 427ms
+ ✓ tests/page-layout.test.tsx (6 tests) 433ms
+ ❯ tests/workspace-continuity.test.tsx (21 tests | 1 failed) 962ms
+   ✓ last explicit workspace task across available widths (11)
+     ✓ keeps the initial surface without treating hover, focus, resize or programmatic scrolling as a task 213ms
+     ✓ keeps a clicked or typed conversation, including the same draft DOM, while narrowing and widening 45ms
+     ✓ gives a later file wheel gesture priority over the previously focused conversation 37ms
+     ✓ records Tab arriving in a pane but does not record an ordinary programmatic focus 19ms
+     ✓ lets an explicit file destination win over the source pane pointer capture 28ms
+     ✓ lets an explicit file destination win over the source pane keyboard capture 26ms
+     ✓ keeps interaction temporary and lets a new routed file with the same active value replace it 25ms
+     ✓ honors an explicit collapse across resizing and cannot reopen it via focus or events in the hidden body 31ms
+     ✓ records touch reading without requiring a focused input 15ms
+     ✓ keeps a used automatic directory open through a laptop breakpoint without route writes or repeated layout changes 40ms
+     ✓ keeps untouched automatic defaults and moves any programmatic hidden focus to the visible rail 15ms
+   ✓ keeps outer conversation and inner file selection independent in nested workspaces 34ms
+   ✓ does not replace wide project details or update its controlled route when the chat is used 79ms
+   ✓ moves focus out of a hidden custom project chat without scrolling the file reader 66ms
+   ✓ treats a routed file close as directory intent even while old file content is still present 27ms
+   ✓ keeps a committed immersive directory destination after file removal and later native directory loading 63ms
+   ✓ keeps initial immersive defaults when only a native directory result arrives 25ms
+   ✓ distinguishes committed same-directory navigation from a later explicit close (accepted=true) 38ms
+   ✓ distinguishes committed same-directory navigation from a later explicit close (accepted=false) 42ms
+   × keeps a successfully requested chat through late summary hydration and first durable session identity 63ms
+   ✓ does not switch away from the current file when a new chat navigation is rejected 27ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1351ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 362ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/workspace-continuity.test.tsx > keeps a successfully requested chat through late summary hydration and first durable session identity
+TypeError: node.scrollTo is not a function
+ ❯ Object.scrollFollowingLatest src/app/hooks/useMessageReadingScroll.ts:85:10
+     83|     const node = scrollRef.current
+     84|     if (!node || !followLatestRef.current || node.closest('[hidden]'))…
+     85|     node.scrollTo({ top: node.scrollHeight, behavior: 'auto' })
+       |          ^
+     86|     recordProgrammaticScroll()
+     87|   }, [recordProgrammaticScroll])
+ ❯ src/components/ChatView.tsx:131:39
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28656:20
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ commitHookEffectListMount node_modules/react-dom/cjs/react-dom-client.development.js:13748:29
+ ❯ commitHookPassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13835:11
+ ❯ commitPassiveMountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:16906:13
+ ❯ recursivelyTraversePassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:16851:13
+ ❯ commitPassiveMountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17183:11
+ ❯ recursivelyTraversePassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:16851:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 62 passed (63)
+   Start at  02:14:00
+   Duration  3.98s (environment 45%, import 25%, tests 22%, transform 8%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/workspace-final.json

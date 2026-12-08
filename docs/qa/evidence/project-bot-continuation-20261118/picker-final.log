@@ -1,0 +1,22 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/ProjectConversationPicker.test.tsx tests/ChatView.test.tsx tests/discussion-header.test.tsx tests/session-context-header.test.tsx tests/file-workspace.test.tsx --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/project-bot-continuation-20261118/picker-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/ProjectConversationPicker.test.tsx (11 tests) 497ms
+ ✓ tests/session-context-header.test.tsx (7 tests) 540ms
+ ✓ tests/ChatView.test.tsx (12 tests) 756ms
+ ✓ tests/discussion-header.test.tsx (11 tests) 793ms
+   ✓ discussion-first information hierarchy (11)
+     ✓ keeps the title, identity and file action direct; reveals full native context without changing the draft or requesting work 301ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1284ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 370ms
+
+ Test Files  5 passed (5)
+      Tests  68 passed (68)
+   Start at  03:55:54
+   Duration  3.64s (environment 40%, tests 29%, import 24%, transform 8%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/picker-final.json

@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.lifecycle.test.tsx tests/App.navigation.test.tsx tests/GroupChatView.test.tsx tests/PendingRequestsPanel.test.tsx tests/conversation-drafts.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  5 passed (5)
+      Tests  38 passed (38)
+   Start at  13:35:31
+   Duration  3.01s (environment 47%, tests 27%, import 19%, transform 6%)
+

@@ -1,0 +1,938 @@
+{
+  "wide": {
+    "label": "project-cross-owner-1280",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/projects/default/p_ef62a678?chatProfile=assistant&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 0,
+          "width": 1036.8046875,
+          "height": 800
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 922.6015625,
+        "y": 203,
+        "width": 357.3984375,
+        "height": 456.90625
+      },
+      "top": 0,
+      "all": 457,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 282.59375,
+        "y": 224,
+        "width": 599.609375,
+        "height": 563
+      },
+      "top": 14.5,
+      "all": 1819,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "旅居花溪微信小程序 · 项目说明",
+          "offset": 23.8984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "本文件是 Hermes 项目上下文（AGENTS.md）。进入本项目的任何 agent 都会加载此文件。",
+          "offset": 88.015625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "项目",
+          "offset": 180.484375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "名称：旅居花溪微信小程序",
+          "offset": 236.9375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "位置：~/GitHub/NP/lvjuhuaxi-miniprogram",
+          "offset": 269.1875
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "核对项目材料归属后继续讨论，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 贴身助理",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 922.6015625,
+        "y": 56,
+        "width": 357.3984375,
+        "height": 147
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "新对话",
+          "label": "切换项目对话",
+          "disabled": true,
+          "rect": {
+            "x": 938.6015625,
+            "y": 68,
+            "width": 325.3984375,
+            "height": 32
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 109.5,
+            "width": 72,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 1184,
+            "y": 106,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 144,
+            "width": 325.3984375,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "发送消息给 贴身助理"
+    }
+  },
+  "details": {
+    "label": "project-owner-details",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/projects/default/p_ef62a678?chatProfile=assistant&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 0,
+          "width": 1036.8046875,
+          "height": 800
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 922.6015625,
+        "y": 393.984375,
+        "width": 357.3984375,
+        "height": 265.921875
+      },
+      "top": 0,
+      "all": 266,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 282.59375,
+        "y": 224,
+        "width": 599.609375,
+        "height": 563
+      },
+      "top": 14.5,
+      "all": 1819,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "旅居花溪微信小程序 · 项目说明",
+          "offset": 23.8984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "本文件是 Hermes 项目上下文（AGENTS.md）。进入本项目的任何 agent 都会加载此文件。",
+          "offset": 88.015625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "项目",
+          "offset": 180.484375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "名称：旅居花溪微信小程序",
+          "offset": 236.9375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "位置：~/GitHub/NP/lvjuhuaxi-miniprogram",
+          "offset": 269.1875
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "核对项目材料归属后继续讨论，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 922.6015625,
+        "y": 56,
+        "width": 357.3984375,
+        "height": 147
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+      "expanded": "true",
+      "controls": [
+        {
+          "text": "新对话",
+          "label": "切换项目对话",
+          "disabled": true,
+          "rect": {
+            "x": 938.6015625,
+            "y": 68,
+            "width": 325.3984375,
+            "height": 32
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 109.5,
+            "width": 72,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 1184,
+            "y": 106,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 144,
+            "width": 325.3984375,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": true,
+        "rect": {
+          "x": 922.6015625,
+          "y": 203,
+          "width": 357.3984375,
+          "height": 190.984375
+        },
+        "text": "对话 BOT贴身助理 · assistant项目所属 BOT陈斌.mini（default）项目旅居花溪小程序工作目录/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram收起详情"
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序"
+    }
+  },
+  "closed": {
+    "label": "project-owner-closed",
+    "viewport": [
+      1280,
+      800
+    ],
+    "hash": "#/projects/default/p_ef62a678?chatProfile=assistant&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 243.1953125,
+          "y": 0,
+          "width": 1036.8046875,
+          "height": 800
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 922.6015625,
+        "y": 203,
+        "width": 357.3984375,
+        "height": 456.90625
+      },
+      "top": 0,
+      "all": 457,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 282.59375,
+        "y": 224,
+        "width": 599.609375,
+        "height": 563
+      },
+      "top": 14.5,
+      "all": 1819,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "旅居花溪微信小程序 · 项目说明",
+          "offset": 23.8984375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "本文件是 Hermes 项目上下文（AGENTS.md）。进入本项目的任何 agent 都会加载此文件。",
+          "offset": 88.015625
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "项目",
+          "offset": 180.484375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "名称：旅居花溪微信小程序",
+          "offset": 236.9375
+        },
+        {
+          "tag": "LI",
+          "line": null,
+          "text": "位置：~/GitHub/NP/lvjuhuaxi-miniprogram",
+          "offset": 269.1875
+        }
+      ]
+    },
+    "expanded": [],
+    "draft": "核对项目材料归属后继续讨论，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 922.6015625,
+        "y": 56,
+        "width": 357.3984375,
+        "height": 147
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "新对话",
+          "label": "切换项目对话",
+          "disabled": true,
+          "rect": {
+            "x": 938.6015625,
+            "y": 68,
+            "width": 325.3984375,
+            "height": 32
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 109.5,
+            "width": 72,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 1184,
+            "y": 106,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 938.6015625,
+            "y": 144,
+            "width": 325.3984375,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序"
+    }
+  },
+  "narrow": {
+    "label": "project-owner-1024",
+    "viewport": [
+      1024,
+      640
+    ],
+    "hash": "#/projects/default/p_ef62a678?chatProfile=assistant&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "wl-workspace page-width prj-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 220,
+          "y": 0,
+          "width": 804,
+          "height": 640
+        }
+      }
+    ],
+    "panes": [],
+    "chat": {
+      "rect": {
+        "x": 220,
+        "y": 158,
+        "width": 804,
+        "height": 341.90625
+      },
+      "top": 0,
+      "all": 342,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 22
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "核对项目材料归属后继续讨论，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 220,
+        "y": 49,
+        "width": 804,
+        "height": 109
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "新对话",
+          "label": "切换项目对话",
+          "disabled": true,
+          "rect": {
+            "x": 236,
+            "y": 61,
+            "width": 312,
+            "height": 32
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 236,
+            "y": 112,
+            "width": 72,
+            "height": 25
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 926,
+            "y": 61,
+            "width": 82,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 568,
+            "y": 99,
+            "width": 440,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序"
+    }
+  },
+  "immersive": {
+    "label": "project-owner-immersive-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/projects/default/p_ef62a678?immersive=1&chatProfile=assistant&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 317,
+        "width": 390,
+        "height": 379.90625
+      },
+      "top": 0,
+      "all": 380,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 16
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "核对项目材料归属后继续讨论，不发送。沉浸继续。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 贴身助理",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 152,
+        "width": 390,
+        "height": 165
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "新对话",
+          "label": "切换项目对话",
+          "disabled": true,
+          "rect": {
+            "x": 12,
+            "y": 162,
+            "width": 366,
+            "height": 40
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 206,
+            "width": 72,
+            "height": 40
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 298,
+            "y": 210,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 250,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 255,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "发送消息给 贴身助理"
+    }
+  },
+  "immersiveDetails": {
+    "label": "project-owner-immersive-details",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/projects/default/p_ef62a678?immersive=1&chatProfile=assistant&file=%2FUsers%2Fbin.chen%2FGitHub%2FNP%2Flvjuhuaxi-miniprogram%2FAGENTS.md",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 536.1875,
+        "width": 390,
+        "height": 160.71875
+      },
+      "top": 0,
+      "all": 161,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息后，对话会归入这个项目。",
+          "offset": 16
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "核对项目材料归属后继续讨论，不发送。沉浸继续。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 152,
+        "width": 390,
+        "height": 165
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+      "expanded": "true",
+      "controls": [
+        {
+          "text": "新对话",
+          "label": "切换项目对话",
+          "disabled": true,
+          "rect": {
+            "x": 12,
+            "y": 162,
+            "width": 366,
+            "height": 40
+          }
+        },
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 206,
+            "width": 72,
+            "height": 40
+          }
+        },
+        {
+          "text": "新建对话",
+          "label": "新建项目对话",
+          "disabled": false,
+          "rect": {
+            "x": 298,
+            "y": 210,
+            "width": 80,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 250,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 255,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": true,
+        "rect": {
+          "x": 0,
+          "y": 317,
+          "width": 390,
+          "height": 219.1875
+        },
+        "text": "对话 BOT贴身助理 · assistant项目所属 BOT陈斌.mini（default）项目旅居花溪小程序工作目录/Users/bin.chen/GitHub/NP/lvjuhuaxi-miniprogram收起详情"
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · lvjuhuaxi-miniprogram · 项目 · 旅居花溪小程序"
+    }
+  },
+  "cleared": true,
+  "sent": false,
+  "savedFile": false
+}

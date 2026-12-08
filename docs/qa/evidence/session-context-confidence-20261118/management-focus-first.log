@@ -1,0 +1,15 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/SessionActions.test.tsx --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/session-context-confidence-20261118/management-focus-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/SessionActions.test.tsx (11 tests) 434ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  03:17:46
+   Duration  1.50s (environment 42%, tests 32%, import 17%, transform 9%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/session-context-confidence-20261118/management-focus-first.json

@@ -1,0 +1,9 @@
+Archived terminal result, not a redirected raw log. No rerun performed solely for this archive.
+Command: npm run typecheck
+Working directory: /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+> hermes-lite@0.1.0 typecheck
+> tsc -b --pretty false
+
+Exit code: 0
+No diagnostics. Subsequent component changes before freeze were CSS resize:none on the copy recovery field and 40px mobile action targets; the two additional tests are outside tsconfig include.

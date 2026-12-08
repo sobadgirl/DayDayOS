@@ -1,0 +1,147 @@
+{
+  "recordedAt": "2026-11-18T07:25:07.257127+00:00",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": {
+    "gitMetadataPresent": false,
+    "note": "SHA-256 file snapshot; no commit/branch claim."
+  },
+  "AUTO": {
+    "status": "PASS",
+    "report": "full-final.json",
+    "log": "full-final.log",
+    "reportedStartTime": "2026-11-18T07:23:19.395000+00:00",
+    "files": 78,
+    "fileStatuses": {
+      "passed": 78
+    },
+    "assertions": 1000,
+    "assertionStatuses": {
+      "passed": 1000
+    },
+    "reportedNestedSuites": 177,
+    "reportAfterFinalSourceFreeze": true,
+    "method": "Independently count every assertionResults entry in the completed post-freeze Vitest JSON; nested suite count is not file count. Final tests were not rerun by this audit."
+  },
+  "TYPECHECK": {
+    "status": "PASS",
+    "log": "typecheck-final.log",
+    "note": "Log is newer than final freeze and has no diagnostics; completed build also executes tsc -b."
+  },
+  "BUILD": {
+    "status": "PASS",
+    "log": "build-final.log",
+    "command": "npm run build (tsc -b && vite build)",
+    "warning": "JavaScript chunk exceeds 500 kB after minification."
+  },
+  "SOURCE_SNAPSHOT": {
+    "status": "PASS",
+    "manifest": "source-manifest.json",
+    "firstFreezeManifest": "source-manifest-first.json",
+    "manifestRecordedAt": "2026-11-18T07:23:18.048805+00:00",
+    "manifestPhase": "Frozen source after observed textarea wait; before final typecheck/test/build",
+    "checkedFiles": 212,
+    "currentFiles": 212,
+    "changedSinceFinalFreeze": [],
+    "addedSinceFinalFreeze": [],
+    "missingSinceFinalFreeze": [],
+    "changesFromPreviousRound": {
+      "changed": [
+        "src/app/App.tsx",
+        "src/app/hooks/useMessageReadingScroll.ts",
+        "src/components/BoardsView.tsx",
+        "src/components/ChatView.tsx",
+        "src/components/ConversationWorkspace.tsx",
+        "src/components/FileEditor.tsx",
+        "src/components/FilesView.tsx",
+        "src/components/GroupChatView.tsx",
+        "src/components/ImmersiveWorkspaceView.tsx",
+        "src/components/ProjectWorkspaceView.tsx",
+        "src/components/SessionsView.tsx",
+        "src/components/WorkspacePanels.tsx",
+        "tests/App.session-management.test.tsx",
+        "tests/ChatView.test.tsx",
+        "tests/ConversationWorkspace.test.tsx",
+        "tests/GroupChatView.test.tsx",
+        "tests/chat-history-scroll.test.tsx"
+      ],
+      "added": [
+        "src/components/reading-layout-anchor.ts",
+        "tests/task-continuity-scroll.test.tsx",
+        "tests/workspace-continuity.test.tsx"
+      ],
+      "removed": []
+    },
+    "metadataMatchesIndependentComparison": true,
+    "method": "Read every src/tests/package/tsconfig/vite/index file and compare its SHA-256 to the final pre-check snapshot; independently enumerate this non-secret scope. No expected hash was changed by this audit."
+  },
+  "STATIC_SERVING": {
+    "status": "PASS",
+    "baseUrl": "http://127.0.0.1:5181",
+    "method": "Read-only unauthenticated HTTP GET of HTML and its same-origin generated JS/CSS, no redirects; exact bytes and SHA-256 compared to dist.",
+    "assets": [
+      {
+        "url": "http://127.0.0.1:5181/",
+        "distPath": "dist/index.html",
+        "status": 200,
+        "contentType": "text/html",
+        "servedBytes": 449,
+        "distBytes": 449,
+        "servedSha256": "7428923a6a57b6dc91f5f8f2da47b5a3e87f170ca773d272b8f2b59bec235250",
+        "distSha256": "7428923a6a57b6dc91f5f8f2da47b5a3e87f170ca773d272b8f2b59bec235250",
+        "matches": true
+      },
+      {
+        "url": "http://127.0.0.1:5181/assets/index-BtJU5jOf.js",
+        "distPath": "dist/assets/index-BtJU5jOf.js",
+        "status": 200,
+        "contentType": "text/javascript",
+        "servedBytes": 817348,
+        "distBytes": 817348,
+        "servedSha256": "428b34c1ec18925d47991d8bc0f2950460ea375a66b3f06d02e0b14e7613f72d",
+        "distSha256": "428b34c1ec18925d47991d8bc0f2950460ea375a66b3f06d02e0b14e7613f72d",
+        "matches": true
+      },
+      {
+        "url": "http://127.0.0.1:5181/assets/index-OhtNc4Zw.css",
+        "distPath": "dist/assets/index-OhtNc4Zw.css",
+        "status": 200,
+        "contentType": "text/css",
+        "servedBytes": 144684,
+        "distBytes": 144684,
+        "servedSha256": "3a80232d78c1a2b1a4a1f9a4ca68cbdb4031bf3900a3a717ef1279a1df0ed1db",
+        "distSha256": "3a80232d78c1a2b1a4a1f9a4ca68cbdb4031bf3900a3a717ef1279a1df0ed1db",
+        "matches": true
+      }
+    ],
+    "authenticationOrUserDataRequested": false
+  },
+  "FIRST_FULL_RUN": {
+    "report": "full-first.json",
+    "log": "full-first.log",
+    "files": 78,
+    "assertionStatuses": {
+      "passed": 999,
+      "failed": 1
+    },
+    "diagnosis": "session-management-diagnosis.md",
+    "correction": "One initial textarea lookup after one edit click now awaits the observable UI using the default findByRole limit; all rename/archive/draft/delete-protection/write-count assertions remain. No production change resulted from the failed full run.",
+    "rootCauseBoundary": "Unmodified directed run and temporary click probe both passed. Probe found connected current button, one received click and editor displayed; the intermittent full-run cause was not reproduced or established. This is test synchronization, not a claimed production bug fix.",
+    "diagnosticProbeRemoved": true
+  },
+  "INTEGRATION_REVIEW": {
+    "status": "No blocking finding in final read-only review",
+    "findings": [
+      "Directory pane targets use committed routePath/selected file identity, not a late native directory response. Accepted directory intent is only recorded from true navigation acknowledgement and is cleared on explicit close.",
+      "Immersive session/new-session destinations use true navigation acknowledgement; legacy void is not treated as committed success. Task pane identity excludes late summary/first-runtime hydration while ChatView independently scopes message state.",
+      "Workspace interaction records wheel/pointer/touch/keyboard, not programmatic scroll or focus. Explicit pane destinations and unavailable/collapsed filtering take priority.",
+      "Reading restoration uses visible blocks or source lines and same-text long-block relative position; zero/hidden dimensions cannot replace the last valid anchor. Layout scroll cannot resume following or trigger older-page loading.",
+      "Editing caret geometry is measured with a temporary aria-hidden pure-text mirror only for the focused textarea; no new focus, draft mutation, file write or persistence is introduced."
+    ]
+  },
+  "BOUNDARIES": [
+    "No final test/build rerun or browser operation was performed by this audit. Earlier isolated diagnostic testing is separately recorded.",
+    "Static response identity proves preview serves current dist; it does not prove actual reflow/caret geometry, clipboard permissions, native writes, touchscreen/soft-keyboard behavior or assistive technology.",
+    "Browser/LIVE/AT results require their separate evidence. The audit requested no auth/session/user-data API and sent no model turn or message.",
+    "Reading guarantee is a recognizable block/paragraph vicinity, not exact character or pixel continuity across all layouts."
+  ]
+}

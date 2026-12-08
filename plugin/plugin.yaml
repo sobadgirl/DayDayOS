@@ -1,0 +1,5 @@
+name: daydayos
+version: 0.1.0
+description: "DayDayOS: `hermes daydayos` opens the desktop app, `hermes daydayos webapp` serves the web client."
+author: DayDayOS
+kind: standalone

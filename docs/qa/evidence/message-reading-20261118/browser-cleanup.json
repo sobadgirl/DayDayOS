@@ -1,0 +1,22 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "draftEmpty": true,
+  "readingState": "preview",
+  "followingLatest": true,
+  "url": "http://127.0.0.1:5181/#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?layout=detail&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E7%BB%A7%E7%BB%AD%E5%B7%A5%E4%BD%9C%E9%AA%8C%E6%94%B6-20261118.md",
+  "recordedAt": "2026-11-18T06:47:27.780Z",
+  "profile": "default",
+  "session": "local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+  "messageRows": [
+    22829,
+    22830,
+    22833,
+    22834,
+    22835,
+    22836
+  ],
+  "writes": "No send, file save, or native object mutation this round; clipboard was written by explicit QA copy, sample draft cleared."
+}

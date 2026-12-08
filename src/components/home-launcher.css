@@ -1,0 +1,80 @@
+.home-launcher .home-work-context {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.home-launcher .home-context-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.home-launcher .home-context-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raise);
+}
+
+.home-launcher .home-context-modes button {
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.home-launcher .home-context-modes button[aria-pressed="true"] {
+  border-color: var(--line-2);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--ink) 5%, transparent);
+}
+
+.home-launcher .home-context-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.home-launcher .home-context-field > svg { flex-shrink: 0; }
+.home-launcher .home-context-field .hl-select-trigger { flex: 1; min-width: 0; }
+.home-launcher .home-context-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.home-launcher .home-destination { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--muted); }
+.home-launcher .home-destination > span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.home-launcher .home-destination strong { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.home-launcher .home-destination code { font-size: 12px; overflow-wrap: anywhere; color: var(--muted); }
+.home-launcher .home-destination small { font-size: 13px; line-height: 1.6; color: var(--warn); }
+.home-launcher .home-destination .home-context-note { color: var(--muted); font-size: 12px; }
+.home-launcher .home-send { align-self: flex-end; }
+.home-launcher .home-shortcuts-label { display: flex; align-items: center; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .home-launcher .home-context-heading { display: block; }
+  .home-launcher .home-context-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+  .home-launcher .home-context-modes button { min-height: 44px; padding-inline: 3px; font-size: 12px; }
+  .home-launcher .home-shortcuts-label { width: 100%; }
+}

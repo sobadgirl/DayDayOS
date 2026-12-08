@@ -1,0 +1,433 @@
+{
+  "owner": {
+    "label": "files-cross-owner-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=assistant",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 313.796875,
+        "width": 390,
+        "height": 383.109375
+      },
+      "top": 0,
+      "all": 383,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息开始对话。",
+          "offset": 16
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "文件归属核对草稿，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 贴身助理",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 165,
+        "width": 390,
+        "height": 148.796875
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 202.796875,
+            "width": 72,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 246.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 251.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "发送消息给 贴身助理"
+    }
+  },
+  "details": {
+    "label": "files-owner-details-390",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=assistant",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 492.484375,
+        "width": 390,
+        "height": 204.421875
+      },
+      "top": 0,
+      "all": 204,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息开始对话。",
+          "offset": 16
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "文件归属核对草稿，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 165,
+        "width": 390,
+        "height": 148.796875
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "true",
+      "controls": [
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 202.796875,
+            "width": 72,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 246.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 251.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": true,
+        "rect": {
+          "x": 0,
+          "y": 313.796875,
+          "width": 390,
+          "height": 178.6875
+        },
+        "text": "对话 BOT贴身助理 · assistant文件所属 BOT陈斌.mini（default）项目未关联项目工作目录/private/tmp/hermes-lite-round08-qa收起详情"
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · hermes-lite-round08-qa"
+    }
+  },
+  "closed": {
+    "label": "files-owner-closed",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=assistant",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 0,
+        "y": 313.796875,
+        "width": 390,
+        "height": 383.109375
+      },
+      "top": 0,
+      "all": 383,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "发送第一条消息开始对话。",
+          "offset": 16
+        }
+      ]
+    },
+    "file": null,
+    "expanded": [],
+    "draft": "文件归属核对草稿，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "BUTTON",
+      "label": null,
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 165,
+        "width": 390,
+        "height": 148.796875
+      },
+      "title": "新对话",
+      "identity": "✦贴身助理",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦贴身助理",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 202.796875,
+            "width": 72,
+            "height": 40
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 12,
+            "y": 246.796875,
+            "width": 299,
+            "height": 40
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 318,
+            "y": 251.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "会话详情工作目录 · hermes-lite-round08-qa"
+    }
+  },
+  "cleared": true,
+  "sent": false
+}

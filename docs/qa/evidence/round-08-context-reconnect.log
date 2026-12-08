@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx tests/App.lifecycle.test.tsx tests/session-context.test.tsx tests/session-context-service.test.ts
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  4 passed (4)
+      Tests  47 passed (47)
+   Start at  21:54:41
+   Duration  6.39s (tests 41%, environment 31%, import 16%, transform 12%, worker 1%)
+

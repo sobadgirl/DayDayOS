@@ -1,0 +1,34 @@
+{
+  "all": {
+    "total": 11884,
+    "sources": [
+      "cron",
+      "cron",
+      "cron",
+      "cron",
+      "cron"
+    ]
+  },
+  "excluded": {
+    "total": 6,
+    "sources": [
+      "oneshot",
+      "oneshot",
+      "telegram",
+      "telegram",
+      "telegram"
+    ]
+  },
+  "jobs": [
+    {
+      "id": "55690af8c468",
+      "name": "[bot:diet-supervisor] 每日过一遍",
+      "profile": "diet-supervisor"
+    },
+    {
+      "id": "a078d99d5e11",
+      "name": "Notion 监听（糖糖专属）",
+      "profile": "diet-supervisor"
+    }
+  ]
+}

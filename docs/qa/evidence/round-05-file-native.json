@@ -1,0 +1,7 @@
+{
+  "path": "/private/tmp/hermes-lite-qa-20261116-task2/验证 文档.md",
+  "bytes": 92,
+  "sha256": "401486f1aa9acbeb85993461e3d921d7db920b953de05c842de3934b6d2eab68",
+  "text": "# Hermes Lite 实机验收\n\n真实浏览器保存成功：中文、空格路径、换行。\n",
+  "expectedMatch": true
+}

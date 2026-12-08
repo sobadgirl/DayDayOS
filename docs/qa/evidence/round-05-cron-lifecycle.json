@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-16T23:45:25.358Z",
+  "createdPaused": true,
+  "editedName": "QA_HERMES_LITE_20261116_EDITED",
+  "enabledAfterEdit": false,
+  "delivery": "local",
+  "historyEmpty": true,
+  "runTriggered": false,
+  "deleted": {
+    "status": 200,
+    "testJobAbsent": true
+  }
+}

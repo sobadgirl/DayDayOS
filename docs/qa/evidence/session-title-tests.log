@@ -1,0 +1,16 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  46 passed (46)
+      Tests  494 passed (494)
+   Start at  20:48:38
+   Duration  15.50s (environment 43%, tests 35%, import 18%, transform 3%)
+
+    Isolate  46 workers spawned · ~1.11s startup each (spawn + environment, per file)
+             at least ~6.18s faster with isolate: false — reuses workers across files instead of one per file
+

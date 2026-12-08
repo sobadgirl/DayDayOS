@@ -1,0 +1,19 @@
+{
+  "url": "http://127.0.0.1:5181/#/sessions/default/local-35b4faec11792523d1a032435e150a1cdbe29d8e1958cc7e8f2e590bccab68d6?profile=default",
+  "userRows": [
+    {
+      "id": "history-22817",
+      "chars": 121,
+      "shortInvocation": false
+    },
+    {
+      "id": "history-22821",
+      "chars": 22,
+      "shortInvocation": true
+    }
+  ],
+  "expandedBody": false,
+  "ack": true,
+  "emptyBubbles": 0,
+  "errors": []
+}

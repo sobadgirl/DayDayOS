@@ -1,0 +1,10 @@
+{
+  "url": "#/groups?profile=default",
+  "newButtons": [
+    {
+      "label": "新建单聊",
+      "text": ""
+    }
+  ],
+  "filter": "<select class=\"hl-session-profile-filter\" aria-label=\"筛选 BOT\"><option value=\"\">全部 BOT</option><option value=\"default\">陈斌.mini</option><option value=\"assistant\">贴身助理</option><option value=\"content-ops\">内容运营专员</option><option value=\"content-research\">内容研究专员</option><option value=\"dev-designer\">Dev. 设计师</option><option value=\"dev-engineer\">Dev. 全栈开发工程师</option><option value=\"dev-product-manager\">Dev. 产品经理</option><option value=\"diet-supervisor\">饮食监督员</option><option value=\"fitness\">健身专员</option><option value=\"goals\">目标与绩效负责人</option><option value=\"knowledge\">知识总监</option><option value=\"partnermm\">PartnerMM（Partner 妈妈）</option><option value=\"people\">人事与组织总监</option><option value=\"project\">项目总监</option><option value=\"strategy\">战略总监</option><option value=\"thinking\">思考与决策顾问</option></select>"
+}

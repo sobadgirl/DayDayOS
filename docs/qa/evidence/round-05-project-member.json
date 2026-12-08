@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-16T23:55:00.354Z",
+  "projectUrl": "http://127.0.0.1:5180/#/projects/default/p_ef62a678",
+  "added": "assistant",
+  "memberPage": {
+    "hash": "#/bots/assistant",
+    "text": "✦\nBOT 个人资料\n贴身助理\n\n贴身助理。公司岗位职责见 /Users/bin.chen/hermes-agent/agents/assistant/ROLE.md。\n\n去聊天\n概览\n文件\n工作空间\n技能\n定时任务\n连接管理\nBOT 标识\nassistant\n部门\n未分组\n模型\n未提供\n服务商\n未提供\n拥有的项目\n\n这个 BOT 是以下项目的所有者。\n\n0\n暂无项目\n参与的项目\n\n这个 BOT 作为成员参与的其他项目。\n\n1\n旅居花溪小程序\nHermes project"
+  },
+  "removedAfterTest": true
+}

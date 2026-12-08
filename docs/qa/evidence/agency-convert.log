@@ -1,0 +1,13 @@
+
+The Agency -- Converting agents to tool-specific formats
+  Repo:   /Users/bin.chen/GitHub/hermes-team/tools/agency-agents
+  Output: /Users/bin.chen/GitHub/hermes-team/tools/agency-agents/integrations
+  Tool:   codex
+  Date:   2026-11-16
+  [====================] 1/1
+
+
+Converting: codex (1/1)
+[OK]  Converted 283 agents for codex
+
+[OK]  Done. Total conversions: 283

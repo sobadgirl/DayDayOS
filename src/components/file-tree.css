@@ -1,0 +1,27 @@
+/* 按最长的一行撑开宽度，层级再深也能在外层容器里左右滚动；底部留白用于拖到当前目录。 */
+.hl-file-tree { width: max-content; min-width: 100%; padding-bottom: 28px; border-radius: 7px; }
+.hl-file-tree-list { margin: 0; padding: 0; list-style: none; }
+.hl-file-tree-item { margin: 0; min-width: 0; }
+.hl-file-tree .hl-file-tree-entry { display: flex; flex: 1 0 auto; align-items: center; gap: 6px; min-height: 36px; padding: 6px 8px 6px 6px; border: 0; border-radius: 7px; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.hl-file-tree .hl-file-tree-entry.is-selected { color: var(--accent); font-weight: 600; }
+.hl-file-tree .hl-file-tree-entry:focus-visible, .hl-file-tree-error button:focus-visible { outline: 2px solid var(--accent, var(--accent)); outline-offset: -2px; }
+.hl-file-tree .hl-file-tree-entry:disabled { cursor: default; opacity: .6; }
+.hl-file-tree-disclosure { display: flex; width: 12px; flex: 0 0 12px; margin-right: -2px; color: var(--muted, var(--mute)); }
+.hl-file-tree-icon { display: flex; flex: 0 0 16px; }
+.hl-file-tree-name { white-space: nowrap; }
+.hl-file-tree-children { margin-left: 12px; padding-left: 10px; border-left: 1px solid var(--line); }
+.hl-file-tree-status { display: flex; align-items: center; gap: 6px; padding: 8px; color: var(--muted, var(--mute)); font-size: 13px; }
+.hl-file-tree-error { padding: 7px 8px; color: var(--bad); font-size: 13px; overflow-wrap: anywhere; }
+.hl-file-tree-error button { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 6px; padding: 3px 5px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+
+/* 整行高亮：悬停、键盘聚焦、菜单打开时加底色。 */
+.hl-file-tree-row { display: flex; align-items: center; border-radius: 7px; }
+.hl-file-tree-row:hover, .hl-file-tree-row:focus-within, .hl-file-tree-row[data-state="open"], .hl-file-tree-row:has(.hl-file-tree-menu[data-state="open"]) { background: var(--hover); }
+.hl-file-tree-row.is-selected { background: var(--accent-soft); }
+.hl-file-tree-row.is-drop, .hl-file-tree.is-drop { background: var(--accent-soft); outline: 1.5px dashed var(--accent); outline-offset: -2px; }
+/* 行内按钮贴在可视区域右边，横向滚动时也够得着。 */
+.hl-file-tree-actions { position: sticky; right: 2px; display: flex; flex: 0 0 auto; gap: 4px; margin-right: 2px; opacity: 0; }
+.hl-file-tree .hl-file-tree-menu { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.hl-file-tree .hl-file-tree-menu svg { width: 15px; height: 15px; }
+.hl-file-tree-row:hover > .hl-file-tree-actions, .hl-file-tree-row:focus-within > .hl-file-tree-actions, .hl-file-tree-row[data-state="open"] > .hl-file-tree-actions, .hl-file-tree-actions:has([data-state="open"]) { opacity: 1; }
+@media (hover: none) { .hl-file-tree-actions { opacity: 1; } }

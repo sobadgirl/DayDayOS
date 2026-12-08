@@ -1,0 +1,201 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/task-continuity-scroll.test.tsx --maxWorkers=1 --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/reading-position-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/task-continuity-scroll.test.tsx (11 tests | 9 failed) 246ms
+   ❯ reading continuity when the mounted workspace changes size (11)
+     × keeps the visible message paragraph and draft when earlier paragraphs reflow 109ms
+     × keeps a relative place inside one long paragraph instead of its old pixel offset 14ms
+     × keeps following the latest only when it was already following before the resize 11ms
+     × does not replace a reading anchor with a hidden zero-size scroll or streamed suffix 19ms
+     × handles a layout scroll arriving before ResizeObserver without loading older history 14ms
+     × lets a real wheel after reflow establish the new reading position before the observer runs 14ms
+     ✓ does not double compensate when a prepend and a resize share a render 21ms
+     × clears the old message anchor when the native identity changes 16ms
+     ✓ does not apply an old long-block ratio to replacement content 13ms
+     × keeps a file paragraph nearby after resize even when keyboard focus remains in a chat input 7ms
+     × anchors source by original lines without altering the source text or edit draft 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps the visible message paragraph and draft when earlier paragraphs reflow
+AssertionError: expected 180 to be 580 // Object.is equality
+
+- Expected
++ Received
+
+- 580
++ 180
+
+ ❯ tests/task-continuity-scroll.test.tsx:54:28
+     52|     size.width = 500; size.total = 2600; size.blocks = { 前段: [0, 580],…
+     53|     resized(node)
+     54|     expect(node.scrollTop).toBe(580)
+       |                            ^
+     55|     expect(input).toHaveProperty('value', '尚未发送的问题')
+     56|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps a relative place inside one long paragraph instead of its old pixel offset
+AssertionError: expected 500 to be 900 // Object.is equality
+
+- Expected
++ Received
+
+- 900
++ 500
+
+ ❯ tests/task-continuity-scroll.test.tsx:64:28
+     62|     node.scrollTop = 500; fireEvent.scroll(node)
+     63|     size.width = 500; size.total = 3200; size.blocks = { 长段正文: [100, 2…
+     64|     expect(node.scrollTop).toBe(900)
+       |                            ^
+     65|   })
+     66|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps following the latest only when it was already following before the resize
+AssertionError: expected +0 to be 2450 // Object.is equality
+
+- Expected
++ Received
+
+- 2450
++ 0
+
+ ❯ tests/task-continuity-scroll.test.tsx:71:28
+     69|     const node = screen.getByRole('region', { name: '对话记录' }), size = …
+     70|     size.height = 250; size.total = 2700; resized(node)
+     71|     expect(node.scrollTop).toBe(2450)
+       |                            ^
+     72|     expect(screen.queryByRole('button', { name: '回到最新消息 ↓' })).toBeNul…
+     73|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > does not replace a reading anchor with a hidden zero-size scroll or streamed suffix
+AssertionError: expected +0 to be 580 // Object.is equality
+
+- Expected
++ Received
+
+- 580
++ 0
+
+ ❯ tests/task-continuity-scroll.test.tsx:83:28
+     81|     size.width = 500; size.height = 400; size.blocks = { 前段: [0, 580],…
+     82|     view.rerender(<div><ChatView {...p} /></div>); resized(node)
+     83|     expect(node.scrollTop).toBe(580)
+       |                            ^
+     84|   })
+     85|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > handles a layout scroll arriving before ResizeObserver without loading older history
+AssertionError: expected +0 to be 580 // Object.is equality
+
+- Expected
++ Received
+
+- 580
++ 0
+
+ ❯ tests/task-continuity-scroll.test.tsx:93:28
+     91|     size.width = 500; size.blocks = { 前段: [0, 580], 正在核对的段落: [600, 180…
+     92|     node.scrollTop = 0; fireEvent.scroll(node); resized(node)
+     93|     expect(node.scrollTop).toBe(580)
+       |                            ^
+     94|     expect(onLoadOlder).not.toHaveBeenCalled()
+     95|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > lets a real wheel after reflow establish the new reading position before the observer runs
+AssertionError: expected 280 to be 680 // Object.is equality
+
+- Expected
++ Received
+
+- 680
++ 280
+
+ ❯ tests/task-continuity-scroll.test.tsx:104:28
+    102|     fireEvent.wheel(node, { deltaY: 100 })
+    103|     node.scrollTop += 100; fireEvent.scroll(node); resized(node)
+    104|     expect(node.scrollTop).toBe(680)
+       |                            ^
+    105|   })
+    106|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > clears the old message anchor when the native identity changes
+AssertionError: expected 1800 to be 2300 // Object.is equality
+
+- Expected
++ Received
+
+- 2300
++ 1800
+
+ ❯ tests/task-continuity-scroll.test.tsx:123:28
+    121|     view.rerender(<ChatView {...p} session={{ ...p.session!, id: 'b' }…
+    122|     size.width = 500; size.total = 2700; resized(node)
+    123|     expect(node.scrollTop).toBe(2300)
+       |                            ^
+    124|     expect(screen.queryByRole('button', { name: '回到最新消息 ↓' })).toBeNul…
+    125|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > keeps a file paragraph nearby after resize even when keyboard focus remains in a chat input
+AssertionError: expected 180 to be 580 // Object.is equality
+
+- Expected
++ Received
+
+- 580
++ 180
+
+ ❯ tests/task-continuity-scroll.test.tsx:143:28
+    141|     node.scrollTop = 180; fireEvent.wheel(node, { deltaY: 180 }); fire…
+    142|     size.width = 500; size.blocks = { 前段: [0, 580], 正在核对的段落: [600, 180…
+    143|     expect(node.scrollTop).toBe(580)
+       |                            ^
+    144|     expect(document.activeElement).toBe(input)
+    145|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > anchors source by original lines without altering the source text or edit draft
+AssertionError: expected 180 to be 580 // Object.is equality
+
+- Expected
++ Received
+
+- 580
++ 180
+
+ ❯ tests/task-continuity-scroll.test.tsx:154:28
+    152|     node.scrollTop = 180; fireEvent.scroll(node)
+    153|     size.width = 500; size.blocks = { 前段: [0, 580], 正在核对的源代码: [600, 18…
+    154|     expect(node.scrollTop).toBe(580)
+       |                            ^
+    155|     expect(node.textContent).toBe(text)
+    156|     fireEvent.click(screen.getByRole('button', { name: '编辑文件', exact: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 2 passed (11)
+   Start at  02:00:18
+   Duration  1.48s (environment 44%, import 28%, tests 18%, transform 10%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/reading-position-first.json

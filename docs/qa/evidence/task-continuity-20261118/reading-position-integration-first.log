@@ -1,0 +1,176 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/task-continuity-scroll.test.tsx tests/message-reading-scroll.test.tsx tests/file-reading.test.tsx tests/file-workspace.test.tsx tests/chat-history-scroll.test.tsx tests/ChatView.test.tsx tests/GroupChatView.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/reading-position-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/ChatView.test.tsx (9 tests | 1 failed) 574ms
+   ✓ project chat (3)
+     ✓ keeps the recipient and working directory available without a second session switcher 206ms
+     ✓ switches an immersive project to the selected BOT when two sessions share a stored ID and title 71ms
+     ✓ opens an empty project draft without sending or creating history 28ms
+   ❯ chat composer (5)
+     ✓ does not send the Enter used to confirm Chinese input 43ms
+     ✓ retains the message on rejected submission and retries the same text 57ms
+     ✓ blocks submission while restoring history and forwards stop without clearing content 34ms
+     × preserves the reading position during streaming and resumes following only when requested 46ms
+     ✓ follows incoming text when the user scrolls back near the bottom 35ms
+   ✓ focused conversation (1)
+     ✓ shows the selected history with a working composer and project link without list or file controls 51ms
+ ❯ tests/task-continuity-scroll.test.tsx (16 tests | 1 failed) 692ms
+   ❯ reading continuity when the mounted workspace changes size (16)
+     ✓ keeps the visible message paragraph and draft when earlier paragraphs reflow 216ms
+     ✓ keeps a relative place inside one long paragraph instead of its old pixel offset 28ms
+     ✓ keeps following the latest only when it was already following before the resize 23ms
+     ✓ does not replace a reading anchor with a hidden zero-size scroll or streamed suffix 45ms
+     ✓ handles a layout scroll arriving before ResizeObserver without loading older history 32ms
+     ✓ lets a real wheel after reflow establish the new reading position before the observer runs 27ms
+     ✓ does not double compensate when a prepend and a resize share a render 46ms
+     ✓ clears the old message anchor when the native identity changes 37ms
+     ✓ does not apply an old long-block ratio to replacement content 49ms
+     ✓ does not resume following when resize makes a manual reading position near the new bottom 46ms
+     ✓ keeps a file paragraph nearby after resize even when keyboard focus remains in a chat input 14ms
+     × anchors source by original lines without altering the source text or edit draft 41ms
+     ✓ keeps the file anchor through hidden zero sizes and a layout scroll before observation 10ms
+     ✓ does not restore another file owner or path into the new file 12ms
+     ✓ keeps the active editing caret reachable after resize without changing draft or selection 44ms
+     ✓ does not focus or scroll to the caret of an inactive editor while another task is active 17ms
+ ✓ tests/message-reading-scroll.test.tsx (15 tests) 1257ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1647ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 342ms
+ ❯ tests/GroupChatView.test.tsx (3 tests | 1 failed) 203ms
+   ❯ native group conversation UI (2)
+     × does not scroll for an unchanged poll or drag a reader down when a message arrives 118ms
+     ✓ protects Chinese composition and retains failed messages for explicit retry 58ms
+   ✓ opens the native group history in focused mode and sends into that group 24ms
+ ✓ tests/file-reading.test.tsx (8 tests) 327ms
+ ❯ tests/chat-history-scroll.test.tsx (2 tests | 2 failed) 119ms
+   ❯ latest-first history reading position (2)
+     × loads older on reaching the top and retains the visible message anchor after prepend 96ms
+     × does not consume the prepend anchor when a live suffix arrives before the older page 21ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/ChatView.test.tsx > chat composer > preserves the reading position during streaming and resumes following only when requested
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Object {
+        "behavior": "auto",
+        "top": 1600,
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ tests/ChatView.test.tsx:114:44
+    112|     vi.mocked(Element.prototype.scrollTo).mockClear()
+    113|     rerender(<ChatView {...p} isStreaming messages={[{ ...message, tex…
+    114|     expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+       |                                            ^
+    115|     expect(history.scrollTop).toBe(100)
+    116|     fireEvent.click(screen.getByRole('button', { name: '回到最新消息 ↓' }))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/GroupChatView.test.tsx > native group conversation UI > does not scroll for an unchanged poll or drag a reader down when a message arrives
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      Object {
+        "behavior": "auto",
+        "top": 1800,
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ tests/GroupChatView.test.tsx:29:44
+     27|     fireEvent.scroll(history)
+     28|     rerender(<GroupChatView {...p} messages={[...p.messages, { id: 'ne…
+     29|     expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+       |                                            ^
+     30|     fireEvent.click(screen.getByRole('button', { name: '回到最新消息 ↓' }))
+     31|     expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ top: 180…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/chat-history-scroll.test.tsx > latest-first history reading position > loads older on reaching the top and retains the visible message anchor after prepend
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ tests/chat-history-scroll.test.tsx:16:25
+     14|     fireEvent.scroll(region)
+     15|     fireEvent.scroll(region)
+     16|     expect(onLoadOlder).toHaveBeenCalledTimes(1)
+       |                         ^
+     17|     vi.mocked(Element.prototype.scrollTo).mockClear()
+     18|     Object.defineProperty(region, 'scrollHeight', { configurable: true…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/chat-history-scroll.test.tsx > latest-first history reading position > does not consume the prepend anchor when a live suffix arrives before the older page
+AssertionError: expected 25 to be 725 // Object.is equality
+
+- Expected
++ Received
+
+- 725
++ 25
+
+ ❯ tests/chat-history-scroll.test.tsx:35:30
+     33|     Object.defineProperty(region, 'scrollHeight', { configurable: true…
+     34|     rerender(<ChatView {...p} hasOlder onLoadOlder={onLoadOlder} messa…
+     35|     expect(region.scrollTop).toBe(725)
+       |                              ^
+     36|   })
+     37|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/task-continuity-scroll.test.tsx > reading continuity when the mounted workspace changes size > anchors source by original lines without altering the source text or edit draft
+AssertionError: expected <textarea …(2)></textarea> to have property "value" with value '前段
+正在核对的源代码
+后段
+'
+
+- Expected
++ Received
+
+- 前段
++ 前段
+- 正在核对的源代码
++ 正在核对的源代码
+- 后段
++ 后段
+
+
+ ❯ tests/task-continuity-scroll.test.tsx:169:73
+    167|     expect(node.textContent).toBe(text)
+    168|     fireEvent.click(screen.getByRole('button', { name: '编辑文件', exact: …
+    169|     expect(screen.getByRole('textbox', { name: '编辑文件 /work/read.md' })…
+       |                                                                         ^
+    170|   })
+    171|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  4 failed | 3 passed (7)
+      Tests  5 failed | 75 passed (80)
+   Start at  02:04:41
+   Duration  4.35s (environment 37%, tests 33%, import 24%, transform 5%)
+
+    Isolate  7 workers spawned · ~935ms startup each (spawn + environment, per file)
+             at least ~701ms faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/reading-position-targeted.json

@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/task-continuity-scroll.test.tsx tests/message-reading-scroll.test.tsx tests/file-reading.test.tsx --maxWorkers=3 --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/reading-position-second.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/file-reading.test.tsx (8 tests) 448ms
+ ✓ tests/task-continuity-scroll.test.tsx (11 tests) 499ms
+ ✓ tests/message-reading-scroll.test.tsx (15 tests) 841ms
+
+ Test Files  3 passed (3)
+      Tests  34 passed (34)
+   Start at  02:02:50
+   Duration  2.87s (environment 36%, tests 26%, import 25%, transform 12%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/reading-position-second.json

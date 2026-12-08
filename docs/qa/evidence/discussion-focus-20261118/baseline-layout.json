@@ -1,0 +1,223 @@
+{
+  "recordedAt": "2026-11-18T07:43:42.584268+00:00",
+  "kind": "Archived BROWSER baseline; not a new browser execution",
+  "source": "../task-continuity-20261118/chat-continuity.json",
+  "sourceSha256": "65418eb00daba59ed449d7756ca7de4db2a86f4c3c806f5937374086df83c417",
+  "versionBasis": "212-file pre-change source revalidated unchanged from task-continuity final",
+  "task": "Existing six-row native QA session; long user message expanded, original draft retained; paired file open",
+  "samples": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "chatRect": {
+        "x": 256,
+        "y": 217.890625,
+        "width": 419,
+        "height": 485.015625
+      },
+      "firstReadingBlocks": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.65625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 39.65625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 135.828125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 209.90625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 239.796875
+        }
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。",
+      "expanded": [
+        "true"
+      ],
+      "visiblePanes": [
+        "chat",
+        "files",
+        "editor"
+      ],
+      "overflow": false
+    },
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "chatRect": {
+        "x": 243.1953125,
+        "y": 217.890625,
+        "width": 392.984375,
+        "height": 385.015625
+      },
+      "firstReadingBlocks": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.65625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 39.65625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 157.921875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 232
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 261.890625
+        }
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。",
+      "expanded": [
+        "true"
+      ],
+      "visiblePanes": [
+        "chat",
+        "files",
+        "editor"
+      ],
+      "overflow": false
+    },
+    {
+      "viewport": [
+        1024,
+        640
+      ],
+      "chatRect": {
+        "x": 220,
+        "y": 212,
+        "width": 804,
+        "height": 230.90625
+      },
+      "firstReadingBlocks": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 0.96875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 39.96875
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 91.953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 121.84375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 151.734375
+        }
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。",
+      "expanded": [
+        "true"
+      ],
+      "visiblePanes": [
+        "chat"
+      ],
+      "overflow": false
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "chatRect": {
+        "x": 0,
+        "y": 293,
+        "width": 390,
+        "height": 361.90625
+      },
+      "firstReadingBlocks": [
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "完整消息收起",
+          "offset": 1.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是继续工作流程验收。请仅阅读随消息提供的文件上下文，不调用工具、不写文件、不对外发送消息。只回复文件中的英文验收标记。",
+          "offset": 50.0625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "@file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md",
+          "offset": 124.140625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "--- Attached Context ---",
+          "offset": 176.125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "📄 @file:/private/tmp/hermes-lite-round08-qa/继续工作验收-20261118.md (302 tokens)",
+          "offset": 206.015625
+        }
+      ],
+      "draft": "任务连续性草稿：核对材料后继续讨论。",
+      "expanded": [
+        "true"
+      ],
+      "visiblePanes": [
+        "chat"
+      ],
+      "overflow": false
+    }
+  ],
+  "comparisonLimit": "Compare same route, nav width, file pane, draft and expanded row. Extra pixels alone do not prove task improvement; verify identity/context/management and reading continuation separately."
+}

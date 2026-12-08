@@ -1,0 +1,239 @@
+[
+  {
+    "url": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?profile=default&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BD%93%E9%AA%8C%E9%AA%8C%E6%94%B6.md",
+    "w": 1280,
+    "h": 720,
+    "overflow": false,
+    "bodyHeight": 720,
+    "panes": [
+      {
+        "id": "list",
+        "hidden": false,
+        "box": {
+          "x": 76,
+          "y": 0,
+          "width": 40,
+          "height": 720,
+          "top": 0,
+          "right": 116,
+          "bottom": 720,
+          "left": 76
+        }
+      },
+      {
+        "id": "conversation",
+        "hidden": false,
+        "box": {
+          "x": 116,
+          "y": 0,
+          "width": 1164,
+          "height": 720,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720,
+          "left": 116
+        }
+      },
+      {
+        "id": "chat",
+        "hidden": false,
+        "box": {
+          "x": 116,
+          "y": 0,
+          "width": 529.890625,
+          "height": 720,
+          "top": 0,
+          "right": 645.890625,
+          "bottom": 720,
+          "left": 116
+        }
+      },
+      {
+        "id": "files",
+        "hidden": false,
+        "box": {
+          "x": 645.890625,
+          "y": 0,
+          "width": 210,
+          "height": 720,
+          "top": 0,
+          "right": 855.890625,
+          "bottom": 720,
+          "left": 645.890625
+        }
+      },
+      {
+        "id": "editor",
+        "hidden": false,
+        "box": {
+          "x": 855.890625,
+          "y": 0,
+          "width": 424.109375,
+          "height": 720,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720,
+          "left": 855.890625
+        }
+      }
+    ]
+  },
+  {
+    "url": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?profile=default&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BD%93%E9%AA%8C%E9%AA%8C%E6%94%B6.md",
+    "w": 900,
+    "h": 700,
+    "overflow": false,
+    "bodyHeight": 700,
+    "panes": [
+      {
+        "id": "list",
+        "hidden": true,
+        "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "id": "conversation",
+        "hidden": false,
+        "box": {
+          "x": 76,
+          "y": 51,
+          "width": 824,
+          "height": 649,
+          "top": 51,
+          "right": 900,
+          "bottom": 700,
+          "left": 76
+        }
+      },
+      {
+        "id": "chat",
+        "hidden": true,
+        "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "id": "files",
+        "hidden": true,
+        "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "id": "editor",
+        "hidden": false,
+        "box": {
+          "x": 76,
+          "y": 102,
+          "width": 824,
+          "height": 598,
+          "top": 102,
+          "right": 900,
+          "bottom": 700,
+          "left": 76
+        }
+      }
+    ]
+  },
+  {
+    "url": "#/sessions/default/local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff?profile=default&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BD%93%E9%AA%8C%E9%AA%8C%E6%94%B6.md",
+    "w": 390,
+    "h": 844,
+    "overflow": false,
+    "bodyHeight": 844,
+    "panes": [
+      {
+        "id": "list",
+        "hidden": true,
+        "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "id": "conversation",
+        "hidden": false,
+        "box": {
+          "x": 0,
+          "y": 114,
+          "width": 390,
+          "height": 730,
+          "top": 114,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      },
+      {
+        "id": "chat",
+        "hidden": true,
+        "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "id": "files",
+        "hidden": true,
+        "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "id": "editor",
+        "hidden": false,
+        "box": {
+          "x": 0,
+          "y": 169,
+          "width": 390,
+          "height": 675,
+          "top": 169,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,87 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --reporter=default --reporter=json --outputFile=docs/qa/evidence/round-06-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 1365ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 527ms
+ ✓ tests/SessionsView.test.tsx (15 tests) 1350ms
+   ✓ SessionsView (15)
+     ✓ opens with a persistent filter/list panel and a selection prompt 437ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1392ms
+   ✓ session in-memory drafts (5)
+     ✓ restores a draft after leaving and keeps other conversations and profiles separate 409ms
+ ✓ tests/BotProfileManagement.test.tsx (9 tests) 1413ms
+   ✓ BOT profile management (9)
+     ✓ retains the overview and chat entry, then loads only the selected native management tab 538ms
+ ✓ tests/file-workspace.test.tsx (17 tests) 1502ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 1448ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 924ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 519ms
+ ✓ tests/connections-hosted.test.tsx (8 tests) 605ms
+   ✓ generic Hermes hosted connectors (8)
+     ✓ renders real catalog entries and confirms account removal 345ms
+ ✓ tests/HomeView.test.tsx (2 tests) 328ms
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 569ms
+ ✓ tests/useHashRoute.test.tsx (13 tests) 643ms
+ ✓ tests/bot-automation-ui.test.tsx (9 tests) 741ms
+   ✓ BOT automation flows (9)
+     ✓ creates a real profile-scoped paused task and does not require a local task store 322ms
+ ✓ tests/useSessionIndex.test.tsx (9 tests) 567ms
+ ✓ tests/App.navigation.test.tsx (17 tests) 4865ms
+   ✓ App navigation with backend responses (5)
+     ✓ opens a BOT profile, then its filtered session list without opening or creating a conversation 646ms
+     ✓ opens history beside the persistent list, clears selection from the global Sessions action, and restores with Back 454ms
+     ✓ restores a selected conversation and filters from the URL on remount 402ms
+     ✓ keeps a late session history response scoped to its own profile 404ms
+   ✓ integrated native workspaces (3)
+     ✓ uses native project sessions and exposes the owner and bound board routes 368ms
+   ✓ original project and directory workspace requirements (4)
+     ✓ creates a project chat using the project cwd and retains the chat through immersive entry and exit 313ms
+ ✓ tests/BotsView.test.tsx (1 test) 312ms
+   ✓ groups by native section identity rather than merging departments with the same label 311ms
+ ✓ tests/Sidebar.test.tsx (1 test) 392ms
+   ✓ exposes a named navigation toggle, closes it after selection, and supports Escape focus return 388ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 403ms
+ ✓ tests/ChatView.test.tsx (5 tests) 485ms
+   ✓ chat composer (5)
+     ✓ does not send the Enter used to confirm Chinese input 327ms
+ ✓ tests/FileTree.test.tsx (8 tests) 818ms
+   ✓ native lazy directory tree (8)
+     ✓ expands native directories in place without changing the edited file 444ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 396ms
+   ✓ read-only run details (4)
+     ✓ keeps loaded text on paging failure and retries the same offset without a composer 305ms
+ ✓ tests/session-pagination.test.ts (11 tests) 230ms
+ ✓ tests/domain-api.test.ts (28 tests) 159ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 112ms
+ ✓ tests/App.bot-management.test.tsx (4 tests) 1913ms
+   ✓ App BOT management route and dirty integration (4)
+     ✓ opens a scheduler run as owner-scoped read-only history within the BOT automation route 694ms
+     ✓ retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 487ms
+     ✓ retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 451ms
+ ✓ tests/gateway-client.test.ts (10 tests) 114ms
+ ✓ tests/pending-requests.test.ts (15 tests) 115ms
+ ✓ tests/conversations.test.ts (20 tests) 58ms
+ ✓ tests/auth.test.ts (4 tests) 72ms
+ ✓ tests/routes.test.ts (52 tests) 43ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 26ms
+ ✓ tests/LoginView.test.tsx (5 tests) 424ms
+ ✓ tests/cron-run-records.test.ts (9 tests) 22ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 245ms
+ ✓ tests/project-members.test.ts (4 tests) 22ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 62ms
+
+ Test Files  34 passed (34)
+      Tests  353 passed (353)
+   Start at  19:18:00
+   Duration  12.15s (environment 48%, tests 32%, import 17%, transform 3%)
+
+    Isolate  34 workers spawned · ~1.26s startup each (spawn + environment, per file)
+             at least ~4.84s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/round-06-vitest.json

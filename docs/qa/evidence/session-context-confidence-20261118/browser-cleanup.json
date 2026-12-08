@@ -1,0 +1,14 @@
+{
+  "space": 15,
+  "page": "p1",
+  "draftsCleared": [
+    "default QA session",
+    "project p_ef62a678 assistant draft",
+    "fixed QA directory assistant draft"
+  ],
+  "faultCleared": true,
+  "currentDraft": "",
+  "submittedRename": false,
+  "sentMessages": false,
+  "savedFiles": false
+}

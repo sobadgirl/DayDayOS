@@ -1,0 +1,128 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/session-context-confidence-20261118/full-tests.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.bot-management.test.tsx (6 tests) 1188ms
+   ✓ App BOT management route and dirty integration (6)
+     ✓ retains a group draft when leaving is declined, creates it from the directory, and reads it back after a reload 611ms
+ ✓ tests/App.session-management.test.tsx (8 tests) 1712ms
+   ✓ App persisted session management integration (6)
+     ✓ renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation 688ms
+ ✓ tests/App.file-reference.test.tsx (10 tests) 1727ms
+   ✓ App opened file to native conversation draft (10)
+     ✓ checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending 410ms
+ ✓ tests/ChatComposer.test.tsx (37 tests) 1592ms
+ ✓ tests/DepartmentManager.test.tsx (14 tests) 1614ms
+   ✓ editing groups directly in the BOT directory (14)
+     ✓ creates a group with visible BOT cards, renames it at its heading, then dissolves it without deleting a BOT 512ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1630ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 349ms
+ ✓ tests/HomeView.test.tsx (14 tests) 1586ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 315ms
+ ✓ tests/workspace-continuity.test.tsx (22 tests) 1237ms
+ ✓ tests/App.composer.test.tsx (8 tests) 2343ms
+   ✓ App native composer integration (8)
+     ✓ /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 495ms
+     ✓ expands a skill against the actual runtime owner and shows the original invocation while sending native content 415ms
+     ✓ chooses a model for a new draft without writing config and includes model/provider only when creating its conversation 337ms
+     ✓ cancels an in-flight skill expansion after reconnect identity changes without sending the late result 336ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1218ms
+ ✓ tests/App.navigation.test.tsx (53 tests) 10234ms
+   ✓ section navigation restores the last accepted working location (7)
+     ✓ returns to the project file and selected native chat after visiting its owner BOT 380ms
+     ✓ restores project directory search and collapsed panes after visiting another section 337ms
+   ✓ original project and directory workspace requirements (7)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 477ms
+     ✓ opens a recent conversation globally and carries its exact identity into its project in place of a previously selected chat 422ms
+   ✓ recent conversations open focused native details (11)
+     ✓ returns from detail via primary navigation to the previous filtered browse and restores each chat draft 389ms
+ ✓ tests/message-reading-scroll.test.tsx (15 tests) 1131ms
+ ✓ tests/file-workspace-state.test.tsx (13 tests) 1160ms
+ ✓ tests/SessionsView.test.tsx (19 tests) 902ms
+ ✓ tests/useHashRoute.test.tsx (29 tests) 1001ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 816ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 415ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 400ms
+ ✓ tests/session-context.test.tsx (16 tests) 948ms
+ ✓ tests/connections-catalog-ui.test.tsx (16 tests) 781ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 825ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 303ms
+ ✓ tests/bot-directory-metrics.test.tsx (19 tests) 867ms
+ ✓ tests/SessionActions.test.tsx (11 tests) 731ms
+ ✓ tests/task-continuity-scroll.test.tsx (17 tests) 771ms
+ ✓ tests/discussion-header.test.tsx (11 tests) 720ms
+ ✓ tests/CreateBotDialog.test.tsx (8 tests) 486ms
+ ✓ tests/useSessionIndex.test.tsx (13 tests) 663ms
+ ✓ tests/GroupCreatePanel.test.tsx (6 tests) 536ms
+ ✓ tests/BotSettingsPanel.test.tsx (10 tests) 668ms
+ ✓ tests/BotProfileManagement.test.tsx (11 tests) 904ms
+ ✓ tests/session-title-ui.test.tsx (12 tests) 680ms
+ ✓ tests/user-message-reading.test.tsx (13 tests) 699ms
+ ✓ tests/file-reading.test.tsx (8 tests) 489ms
+ ✓ tests/Sidebar.test.tsx (6 tests) 517ms
+ ✓ tests/FileTree.test.tsx (8 tests) 430ms
+ ✓ tests/ChatView.test.tsx (9 tests) 602ms
+ ✓ tests/ConversationWorkspace.test.tsx (3 tests) 398ms
+ ✓ tests/ChatView.commands.test.tsx (2 tests) 424ms
+   ✓ selects inline, executes only on send, and shows compact confirmation instead of a second picker 369ms
+ ✓ tests/connections-hosted.test.tsx (14 tests) 395ms
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 558ms
+ ✓ tests/page-layout.test.tsx (6 tests) 352ms
+ ✓ tests/recent-conversations.test.tsx (5 tests) 371ms
+ ✓ tests/workspace-wheel-transition.test.tsx (11 tests) 367ms
+ ✓ tests/session-context-header.test.tsx (7 tests) 414ms
+ ✓ tests/Select.test.tsx (9 tests) 345ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 279ms
+ ✓ tests/GroupChatView.test.tsx (3 tests) 314ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 238ms
+ ✓ tests/conversations.test.ts (34 tests) 211ms
+ ✓ tests/LoginView.test.tsx (5 tests) 340ms
+ ✓ tests/file-reference-button.test.tsx (7 tests) 310ms
+ ✓ tests/BotCard.test.tsx (4 tests) 224ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 200ms
+ ✓ tests/bot-departments.test.ts (29 tests) 144ms
+ ✓ tests/create-bot-service.test.ts (11 tests) 131ms
+ ✓ tests/session-pagination.test.ts (11 tests) 112ms
+ ✓ tests/BotsView.test.tsx (1 test) 206ms
+ ✓ tests/session-title-service.test.ts (27 tests) 95ms
+ ✓ tests/session-management-service.test.ts (15 tests) 71ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 204ms
+ ✓ tests/domain-api.test.ts (39 tests) 86ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 59ms
+ ✓ tests/gateway-client.test.ts (10 tests) 51ms
+ ✓ tests/session-context-service.test.ts (10 tests) 50ms
+ ✓ tests/session-command.test.tsx (12 tests) 79ms
+ ✓ tests/connections-catalog-service.test.ts (19 tests) 48ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 42ms
+ ✓ tests/auth.test.ts (4 tests) 37ms
+ ✓ tests/routes.test.ts (64 tests) 24ms
+ ✓ tests/bot-settings-service.test.ts (17 tests) 29ms
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 54ms
+ ✓ tests/chat-composer-model-service.test.ts (12 tests) 25ms
+ ✓ tests/pending-requests.test.ts (15 tests) 21ms
+ ✓ tests/chat-composer-service.test.ts (15 tests) 20ms
+ ✓ tests/conversation-draft-deletion.test.tsx (3 tests) 34ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 23ms
+ ✓ tests/group-creation-service.test.ts (7 tests) 16ms
+ ✓ tests/file-reference.test.ts (32 tests) 17ms
+ ✓ tests/session-context-presentation.test.ts (26 tests) 16ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 20ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 11ms
+ ✓ tests/board-project-context.test.ts (6 tests) 8ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 16ms
+ ✓ tests/project-members.test.ts (4 tests) 7ms
+
+ Test Files  82 passed (82)
+      Tests  1075 passed (1075)
+   Start at  03:27:44
+   Duration  33.54s (tests 43%, environment 36%, import 19%, transform 2%)
+
+    Isolate  82 workers spawned · ~690ms startup each (spawn + environment, per file)
+             at least ~13.45s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/session-context-confidence-20261118/full-tests.json

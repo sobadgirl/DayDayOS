@@ -1,0 +1,772 @@
+{
+  "before": {
+    "label": "wheel-before",
+    "viewport": [
+      1440,
+      900
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": true,
+        "collapsed": "true",
+        "rect": {
+          "x": 0,
+          "y": 42,
+          "width": 40,
+          "height": 858
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 40,
+          "y": 42,
+          "width": 980,
+          "height": 858
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 1020,
+          "y": 42,
+          "width": 420,
+          "height": 858
+        }
+      }
+    ],
+    "chat": {
+      "rect": {
+        "x": 1020,
+        "y": 204.796875,
+        "width": 420,
+        "height": 557.109375
+      },
+      "top": 0,
+      "all": 557,
+      "first": [
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 Hermes Lite 第8轮界面验收专用会话。请勿调用任何工具、读写文件或发送外部消息，仅回复：R8 界面验收连接成功。",
+          "offset": 27
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "R8 界面验收连接成功。",
+          "offset": 126.1953125
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "ping",
+          "offset": 184.59375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "pong",
+          "offset": 242.9921875
+        },
+        {
+          "tag": "BUTTON",
+          "line": null,
+          "text": "消息开头预览展开",
+          "offset": 299.390625
+        }
+      ]
+    },
+    "file": {
+      "rect": {
+        "x": 40,
+        "y": 156.5,
+        "width": 979,
+        "height": 743.5
+      },
+      "top": 0,
+      "all": 8721,
+      "first": [
+        {
+          "tag": "H1",
+          "line": null,
+          "text": "窗口变化后继续当前任务",
+          "offset": 42
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这份专用材料只用于 Hermes Lite 的阅读、源码与编辑状态验收，不包含真实业务数据。",
+          "offset": 106.1171875
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-01：把当前工作接下去",
+          "offset": 170.8359375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-01。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 227.2890625
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-01 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 300.0390625
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "滚动材料后立即缩窄，继续当前任务，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "TEXTAREA",
+      "label": "发送消息给 陈斌.mini",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 1020,
+        "y": 87,
+        "width": 420,
+        "height": 117.796875
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [
+        {
+          "text": "✦陈斌.mini",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 1036,
+            "y": 132.296875,
+            "width": 74.9375,
+            "height": 25
+          }
+        },
+        {
+          "text": "会话操作",
+          "label": "会话操作",
+          "disabled": false,
+          "rect": {
+            "x": 1336,
+            "y": 128.796875,
+            "width": 88,
+            "height": 32
+          }
+        },
+        {
+          "text": "会话详情工作目录 · hermes-lite-round08-qa",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 1036,
+            "y": 166.796875,
+            "width": 321,
+            "height": 30
+          }
+        },
+        {
+          "text": "查看文件",
+          "label": null,
+          "disabled": false,
+          "rect": {
+            "x": 1364,
+            "y": 166.796875,
+            "width": 60,
+            "height": 30
+          }
+        }
+      ],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "发送消息给 陈斌.mini"
+    }
+  },
+  "after": {
+    "label": "wheel-immediate-narrow",
+    "viewport": [
+      390,
+      844
+    ],
+    "hash": "#/files?profile=default&path=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&cwd=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa&file=%2Fprivate%2Ftmp%2Fhermes-lite-round08-qa%2F%E4%BB%BB%E5%8A%A1%E8%BF%9E%E7%BB%AD%E6%80%A7%E9%AA%8C%E6%94%B6-20261118.md&immersive=1&chatProfile=default&chatSession=local-33d8761a8ee7f495b9f2e22f526100e0b661d3218ab1a9830376206ab4217cff",
+    "overflow": false,
+    "workspaces": [
+      {
+        "class": "immersive-workspace wl-workspace wl-immersive-workspace",
+        "compact": "true",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        }
+      }
+    ],
+    "panes": [
+      {
+        "pane": "tree",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "pane": "editor",
+        "visible": true,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 108,
+          "width": 390,
+          "height": 736
+        }
+      },
+      {
+        "pane": "chat",
+        "visible": false,
+        "collapsed": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        }
+      }
+    ],
+    "chat": null,
+    "file": {
+      "rect": {
+        "x": 0,
+        "y": 276.5,
+        "width": 390,
+        "height": 567.5
+      },
+      "top": 2022.5,
+      "all": 10052,
+      "first": [
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-08：把当前工作接下去",
+          "offset": 29.34375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-08。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 82.09375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "这是 TC-08 的第二个阅读线索。目录帮助定位，正文提供依据，对话记录判断。页面不应该因为尺寸变化就把人带到另一个面板或强行滚到最新。",
+          "offset": 175.8828125
+        },
+        {
+          "tag": "H2",
+          "line": null,
+          "text": "段落 TC-09：把当前工作接下去",
+          "offset": 288.0859375
+        },
+        {
+          "tag": "P",
+          "line": null,
+          "text": "段落标记 TC-09。正在核对这段材料时，窗口可以变窄，文字也可以重新换行；用户仍应找到同一段内容，并继续判断与讨论。材料和会话的归属保持不变。",
+          "offset": 340.8359375
+        }
+      ]
+    },
+    "expanded": [
+      "false"
+    ],
+    "draft": "滚动材料后立即缩窄，继续当前任务，不发送。",
+    "editor": null,
+    "focus": {
+      "tag": "SECTION",
+      "label": "文件预览",
+      "hidden": false
+    },
+    "discussion": {
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "title": "Hermes Lite 第8轮界面验收连接",
+      "identity": "✦陈斌.mini",
+      "summary": "工作目录 · hermes-lite-round08-qa",
+      "expanded": "false",
+      "controls": [],
+      "details": {
+        "visible": false,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "text": null
+      },
+      "notices": [],
+      "draft": null,
+      "focus": "文件预览"
+    }
+  },
+  "events": [
+    {
+      "sequence": 0,
+      "at": 280278.2999999523,
+      "type": "installed",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false"
+    },
+    {
+      "sequence": 1,
+      "at": 280279.39999997616,
+      "type": "mark",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "label": "wheel1800-immediate-800-390"
+    },
+    {
+      "sequence": 2,
+      "at": 281257.60000002384,
+      "type": "observer-size",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "width": 1440
+    },
+    {
+      "sequence": 3,
+      "at": 281321.10000002384,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281267.5,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        70.83333587646484,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 4,
+      "at": 281405.60000002384,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281297.89999997616,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        195.8333282470703,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 5,
+      "at": 281439.7999999523,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281365.2999999523,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        295.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 6,
+      "at": 281505.89999997616,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281418.2000000477,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        370.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 7,
+      "at": 281539.39999997616,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281483.2000000477,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        420.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 8,
+      "at": 281604.7999999523,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281517.7999999523,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        445.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 9,
+      "at": 281639.7000000477,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281584.89999997616,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        445.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 10,
+      "at": 281705.89999997616,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281617.2999999523,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        420.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 11,
+      "at": 281738.10000002384,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281686.2000000477,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        370.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 12,
+      "at": 281806.2999999523,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281717.60000002384,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        295.8333435058594,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 13,
+      "at": 281871.5,
+      "type": "wheel",
+      "viewport": [
+        1440,
+        900
+      ],
+      "compact": "false",
+      "eventTime": 281784.2000000477,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ],
+      "delta": [
+        0,
+        195.8333282470703,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 14,
+      "at": 281905.7999999523,
+      "type": "wheel",
+      "viewport": [
+        800,
+        700
+      ],
+      "compact": "false",
+      "eventTime": 281849.89999997616,
+      "trusted": true,
+      "panes": [
+        "chat"
+      ],
+      "delta": [
+        0,
+        70.83333587646484,
+        0
+      ],
+      "ctrl": false,
+      "point": [
+        627,
+        491
+      ]
+    },
+    {
+      "sequence": 15,
+      "at": 281910.10000002384,
+      "type": "focusin",
+      "viewport": [
+        800,
+        700
+      ],
+      "compact": "true",
+      "eventTime": 281910.10000002384,
+      "trusted": true,
+      "panes": [
+        "editor"
+      ]
+    },
+    {
+      "sequence": 16,
+      "at": 281910.39999997616,
+      "type": "attributes",
+      "viewport": [
+        800,
+        700
+      ],
+      "compact": "true",
+      "changes": [
+        {
+          "attribute": "hidden",
+          "pane": null,
+          "value": null
+        },
+        {
+          "attribute": "hidden",
+          "pane": null,
+          "value": null
+        },
+        {
+          "attribute": "data-collapsed",
+          "pane": "tree",
+          "value": "false"
+        },
+        {
+          "attribute": "hidden",
+          "pane": "tree",
+          "value": ""
+        },
+        {
+          "attribute": "hidden",
+          "pane": "chat",
+          "value": ""
+        },
+        {
+          "attribute": "data-compact",
+          "pane": null,
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "sequence": 17,
+      "at": 281911.10000002384,
+      "type": "observer-size",
+      "viewport": [
+        800,
+        700
+      ],
+      "compact": "true",
+      "width": 800
+    },
+    {
+      "sequence": 18,
+      "at": 282973.7000000477,
+      "type": "observer-size",
+      "viewport": [
+        390,
+        844
+      ],
+      "compact": "true",
+      "width": 390
+    }
+  ],
+  "method": "Trusted mouse.wheel 1800, immediately resize800 then390; no quiet wait or intermediate observation. Independent RO and attribute observers are not React callback times."
+}

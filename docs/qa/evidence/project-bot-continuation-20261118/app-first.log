@@ -1,0 +1,106 @@
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ❯ tests/App.navigation.test.tsx (57 tests | 1 failed) 4833ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 256ms
+     ✓ retains a pending group intent on disconnect and requires explicit reopening of a late successful result 136ms
+     ✓ keeps an unknown group creation across a same-identity reconnect and retries the identical native frame 124ms
+   ✓ ordinary conversation native metadata and file context (9)
+     ✓ keeps an unknown cold-link directory distinct, then retains the actual runtime path while metadata is verified 117ms
+     ✓ ends the cold-link title loading state after metadata failure and recovers without replacing its draft 78ms
+     ✓ keeps the known working directory available when only project attribution fails 84ms
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 137ms
+     ✓ switches owner and cwd without retaining the previous file or directory in the URL 107ms
+     ✓ requires explicit discard before changing a session with an edited native file 189ms
+     ✓ preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd 161ms
+     ✓ keeps an ordinary conversation file draft on auth expiry until explicit discard 122ms
+     ✓ waits for a slow reconnect before native project lookup while retaining known context 75ms
+   ✓ App navigation with backend responses (5)
+     ✓ opens a BOT profile, then its filtered session list without opening or creating a conversation 58ms
+     ✓ keeps history on the active Sessions action, uses explicit filters to clear selection, and restores with Back 85ms
+     ✓ restores a selected conversation and filters from the URL on remount 67ms
+     ✓ keeps a late session history response scoped to its own profile 74ms
+     ✓ does not let a late group log overwrite a newly selected group with the same room ID 40ms
+   ✓ starting with another BOT and finding the discussion again from its project (4)
+     ✓ moves a new draft to the chosen BOT without leaving its file, changing ownership or creating a session 95ms
+     ✓ cancels an existing-draft conflict without changing either draft, then restores rather than overwrites 132ms
+     ✓ discovers a first-send conversation after a fresh mount without its old route or recent-list shortcut 349ms
+     ✓ keeps an available directory result selectable when another root fails, with exact profile identity 70ms
+   ✓ section navigation restores the last accepted working location (7)
+     ✓ returns from a BOT-owned project to the same BOT detail instead of the BOT index 33ms
+     ✓ restores the exact BOT tab after switching to a project and does not reset an already selected section 33ms
+     ✓ returns to the project file and selected native chat after visiting its owner BOT 84ms
+     ✓ does not replace the remembered BOT with a rejected shortcut while a project file is dirty 77ms
+     ✓ uses explicit all-BOT and all-project actions to return to their indexes and remembers those choices 49ms
+     ✓ restores the BOT index search after leaving its section and after reloading 29ms
+     ✓ restores project directory search and collapsed panes after visiting another section 88ms
+   ✓ integrated native workspaces (3)
+     ✓ uses native project sessions and exposes the owner and bound board routes 116ms
+     ✓ protects dirty file edits from closing, folder changes and global navigation 70ms
+     ✓ preserves edited content on an external modification conflict without issuing a write 45ms
+   ✓ authentication and first-send recovery (2)
+     ✓ can retry a transient authentication check without reloading the app 23ms
+     ✓ uses the chosen BOT workspace and preserves the first failed message in the created session 105ms
+   ✓ native group send state across navigation (2)
+     ✓ does not allow a second send after leaving and reopening a group whose first send is pending 68ms
+     ✓ marks the exact group list row as failed after its send is rejected 33ms
+   ❯ original project and directory workspace requirements (7)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 104ms
+     ✓ opens a recent conversation globally and carries its exact identity into its project in place of a previously selected chat 88ms
+     ✓ isolates unsent project chats under the same owner and restores the file when choosing its project again 81ms
+     ✓ creates a project chat using the project cwd and retains the chat through immersive entry and exit 75ms
+     × opens a new project draft with its owner after a different BOT conversation without creating an empty record 64ms
+     ✓ opens an ordinary directory in immersive mode and creates its real-profile session there 49ms
+     ✓ restores a directory immersive deep link and exposes reconnect without leaving it 59ms
+   ✓ waits for the file owner directory without promising the different chat BOT default 29ms
+   ✓ identifies a project without a working directory and preserves its draft when starting is refused 39ms
+   ✓ uses the file owner directory when an immersive deep link chooses a different chat profile 93ms
+   ✓ recent conversations open focused native details (11)
+     ✓ opens the same single detail from #/home without a second list or session creation 87ms
+     ✓ opens the same single detail from #/bots/designer without a second list or session creation 86ms
+     ✓ opens the same single detail from #/sessions/default/shared without a second list or session creation 55ms
+     ✓ opens the same single detail from #/projects/default/project without a second list or session creation 50ms
+     ✓ opens the exact owner group detail from #/home 43ms
+     ✓ opens the exact owner group detail from #/bots/designer 53ms
+     ✓ opens the exact owner group detail from #/groups 43ms
+     ✓ opens the exact owner group detail from #/projects/default/project 50ms
+     ✓ returns from detail via primary navigation to the previous filtered browse and restores each chat draft 84ms
+     ✓ protects an unsaved project file when a recent entry leaves the same project for detail 67ms
+     ✓ restores a focused file deep link and keeps its file editor reachable 37ms
+   ✓ guards switching from a focused file back to the same conversation and file in browse layout 86ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.navigation.test.tsx > original project and directory workspace requirements > opens a new project draft with its owner after a different BOT conversation without creating an empty record
+AssertionError: expected { view: 'projects', …(7) } to match object { profile: 'default', …(3) }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "chatProfile": "default",
++   "chatProfile": "designer",
+    "file": "/workspace/a.md",
+    "profile": "default",
+    "projectId": "project",
+  }
+
+ ❯ tests/App.navigation.test.tsx:1035:46
+    1033|     expect(backend.api.createSession).not.toHaveBeenCalled()
+    1034|     fireEvent.click(screen.getByRole('button', { name: '新建项目对话' }))
+    1035|     expect(parseRoute(window.location.hash)).toMatchObject({ profile: …
+       |                                              ^
+    1036|     expect(parseRoute(window.location.hash).chatSession).toBeUndefined…
+    1037|     expect(screen.getByRole('textbox', { name: '发送消息给 开发 BOT' })).toHa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 56 passed (57)
+   Start at  03:54:38
+   Duration  6.54s (tests 76%, environment 11%, import 7%, transform 7%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/project-bot-continuation-20261118/app-first.json

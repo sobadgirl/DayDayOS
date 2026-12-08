@@ -1,0 +1,74 @@
+[
+  {
+    "at": 536.8999999761581,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "正在读取会话…",
+    "summary": "正在核实工作目录…",
+    "status": "项目：项目归属待工作目录核实",
+    "notices": [],
+    "path": null
+  },
+  {
+    "at": 951.2999999523163,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "项目：项目归属尚未核实",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 953,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "项目：正在核实项目…",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 1387.5,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "目录：正在核对项目：正在核实项目…",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 1405.7999999523163,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": "项目：正在核实项目…",
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  },
+  {
+    "at": 1487.6999999284744,
+    "viewport": [
+      390,
+      844
+    ],
+    "title": "Hermes Lite 第8轮界面验收连接",
+    "summary": "工作目录 · hermes-lite-round08-qa",
+    "status": null,
+    "notices": [],
+    "path": "/private/tmp/hermes-lite-round08-qa"
+  }
+]

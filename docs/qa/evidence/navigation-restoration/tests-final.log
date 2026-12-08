@@ -1,0 +1,121 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile.json=docs/qa/evidence/navigation-restoration/vitest-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.navigation.test.tsx (33 tests) 11261ms
+   ✓ native group creation entry and connection fencing (3)
+     ✓ creates a native group from the group plus, with owner separate from its members, without creating a single chat 1801ms
+     ✓ retains a pending group intent on disconnect and requires explicit reopening of a late successful result 760ms
+     ✓ keeps an unknown group creation across a same-identity reconnect and retries the identical native frame 381ms
+   ✓ ordinary conversation native metadata and file context (6)
+     ✓ shows full metadata, opens cwd files in place, and restores the selected file from the deep link 680ms
+     ✓ switches owner and cwd without retaining the previous file or directory in the URL 674ms
+     ✓ requires explicit discard before changing a session with an edited native file 1062ms
+     ✓ preserves an edited conversation file while same-identity reconnect reloads metadata-only cwd 602ms
+     ✓ keeps an ordinary conversation file draft on auth expiry until explicit discard 1101ms
+     ✓ waits for a slow reconnect before native project lookup while retaining known context 492ms
+   ✓ App navigation with backend responses (5)
+     ✓ keeps history on the active Sessions action, uses explicit filters to clear selection, and restores with Back 425ms
+     ✓ restores a selected conversation and filters from the URL on remount 321ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 3191ms
+   ✓ full-height workspace pane lifecycle (6)
+     ✓ keeps the same edited document through project details and native membership actions 657ms
+     ✓ switches compact files panels and viewport size without unmounting an edited file 615ms
+ ✓ tests/connections-catalog-ui.test.tsx (16 tests) 1662ms
+   ✓ MCP directory user journeys (12)
+     ✓ offers unconfigured native services even when hosted application connections are unavailable 715ms
+ ✓ tests/App.bot-management.test.tsx (5 tests) 3326ms
+   ✓ App BOT management route and dirty integration (5)
+     ✓ restores the BOT connector-market subtab through section navigation and reload 1052ms
+     ✓ opens a scheduler run as owner-scoped read-only history within the BOT automation route 650ms
+     ✓ retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 680ms
+     ✓ retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 428ms
+     ✓ retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 508ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 1043ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 369ms
+ ✓ tests/App.composer.test.tsx (8 tests) 2742ms
+   ✓ App native composer integration (8)
+     ✓ /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 572ms
+     ✓ expands a skill against the actual runtime owner and shows the original invocation while sending native content 827ms
+ ✓ tests/HomeView.test.tsx (9 tests) 1266ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 406ms
+ ✓ tests/useHashRoute.test.tsx (24 tests) 852ms
+ ✓ tests/SessionsView.test.tsx (19 tests) 1113ms
+ ✓ tests/ChatComposer.test.tsx (29 tests) 1194ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 781ms
+ ✓ tests/page-layout.test.tsx (6 tests) 802ms
+   ✓ secondary-page layout behavior (4)
+     ✓ keeps navigation, BOT profile and logout actions correctly bound when the desktop rail is collapsed 430ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 838ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 431ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 405ms
+ ✓ tests/session-context.test.tsx (9 tests) 593ms
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 539ms
+ ✓ tests/useSessionIndex.test.tsx (10 tests) 506ms
+ ✓ tests/BotProfileManagement.test.tsx (10 tests) 776ms
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 517ms
+ ✓ tests/LoginView.test.tsx (5 tests) 265ms
+ ✓ tests/GroupCreatePanel.test.tsx (6 tests) 380ms
+ ✓ tests/FileTree.test.tsx (8 tests) 420ms
+ ✓ tests/ChatView.commands.test.tsx (2 tests) 1198ms
+   ✓ selects inline, executes only on send, and shows compact confirmation instead of a second picker 846ms
+   ✓ preserves an existing session command if the runtime is missing after disconnect 348ms
+ ✓ tests/connections-hosted.test.tsx (14 tests) 1078ms
+   ✓ generic Hermes hosted connectors (14)
+     ✓ renders real catalog entries and confirms account removal 391ms
+ ✓ tests/ChatView.test.tsx (5 tests) 545ms
+ ✓ tests/session-title-ui.test.tsx (8 tests) 634ms
+ ✓ tests/Select.test.tsx (9 tests) 863ms
+   ✓ shared Select (9)
+     ✓ portals outside clipping containers, marks the current value, and commits without submitting its form 426ms
+ ✓ tests/conversations.test.ts (27 tests) 281ms
+ ✓ tests/BotsView.test.tsx (1 test) 530ms
+   ✓ groups by native section identity rather than merging departments with the same label 528ms
+ ✓ tests/Sidebar.test.tsx (1 test) 736ms
+   ✓ exposes a named navigation toggle, closes it after selection, and supports Escape focus return 734ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 435ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 424ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 535ms
+   ✓ read-only run details (4)
+     ✓ keeps loaded text on paging failure and retries the same offset without a composer 380ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 901ms
+   ✓ latest-first history reading position (2)
+     ✓ loads older on reaching the top and retains the visible message anchor after prepend 553ms
+     ✓ does not consume the prepend anchor when a live suffix arrives before the older page 346ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 364ms
+ ✓ tests/session-title-service.test.ts (25 tests) 109ms
+ ✓ tests/session-pagination.test.ts (11 tests) 112ms
+ ✓ tests/session-command.test.tsx (12 tests) 80ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 46ms
+ ✓ tests/connections-catalog-service.test.ts (19 tests) 85ms
+ ✓ tests/domain-api.test.ts (29 tests) 85ms
+ ✓ tests/gateway-client.test.ts (10 tests) 57ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 35ms
+ ✓ tests/session-context-service.test.ts (10 tests) 56ms
+ ✓ tests/routes.test.ts (55 tests) 46ms
+ ✓ tests/auth.test.ts (4 tests) 58ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 54ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 35ms
+ ✓ tests/group-creation-service.test.ts (7 tests) 31ms
+ ✓ tests/chat-composer-service.test.ts (15 tests) 33ms
+ ✓ tests/chat-composer-model-service.test.ts (12 tests) 35ms
+ ✓ tests/project-members.test.ts (4 tests) 18ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 18ms
+ ✓ tests/pending-requests.test.ts (15 tests) 18ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 8ms
+ ✓ tests/board-project-context.test.ts (6 tests) 6ms
+
+ Test Files  55 passed (55)
+      Tests  634 passed (634)
+   Start at  23:18:19
+   Duration  132.58s (environment 40%, tests 37%, import 21%, transform 2%)
+
+    Isolate  55 workers spawned · ~1.10s startup each (spawn + environment, per file)
+             at least ~59.34s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/navigation-restoration/vitest-final.json

@@ -1,0 +1,122 @@
+{
+  "fetchedAt": "2026-11-20T17:52:48.711Z",
+  "request": {
+    "method": "GET",
+    "path": "/api/sessions/{stored_session_id}/messages",
+    "profile": "default",
+    "order": "latest",
+    "limit": 50,
+    "offset": 0,
+    "include_compacted": true
+  },
+  "storedSessionId": "local-a64818a09f4aa336f090e3a9eb18805c28e041a67c6e0455b1ebfaa16ba2ac01",
+  "status": 200,
+  "response": {
+    "session_id": "local-a64818a09f4aa336f090e3a9eb18805c28e041a67c6e0455b1ebfaa16ba2ac01",
+    "profile": "default",
+    "messages": [
+      {
+        "id": 22837,
+        "session_id": "local-a64818a09f4aa336f090e3a9eb18805c28e041a67c6e0455b1ebfaa16ba2ac01",
+        "role": "user",
+        "content": "请只核对发送时材料，不要调用任何工具。问题：证明码是什么？ @file:GitHub/hermes-team/hermes-lite/docs/qa/evidence/material-provenance-20261118/reference-fixture.md 请只回复证明码和一句确认。\n\n--- Attached Context ---\n\n📄 @file:GitHub/hermes-team/hermes-lite/docs/qa/evidence/material-provenance-20261118/reference-fixture.md (73 tokens)\n```markdown\n# 发送时材料快照\n\n证明码：CW01B-20261120\n\n这份材料只用于验证 Hermes Lite 能否把用户问题、发送时材料和提示信息可靠分开。它不代表磁盘文件当前版本可以替代历史快照。\n\n```",
+        "tool_call_id": null,
+        "tool_calls": null,
+        "tool_name": null,
+        "timestamp": 1795196514.994666,
+        "token_count": null,
+        "finish_reason": null,
+        "reasoning": null,
+        "reasoning_content": null,
+        "reasoning_details": null,
+        "codex_reasoning_items": null,
+        "codex_message_items": null,
+        "platform_message_id": "b5c6090fc5654182ad7dceccfca69063",
+        "observed": 0,
+        "active": 1,
+        "effect_disposition": null,
+        "compacted": 0,
+        "api_content": null,
+        "display_kind": null,
+        "display_metadata": {
+          "gateway_input_owner": "4464066d-bc49-55a7-b2c5-c680536b1899",
+          "submission_id": "9f181a4e-65d0-4033-8ec9-10ac8422d0d7",
+          "context_references_v1": {
+            "producer": "hermes.context_references",
+            "version": 1,
+            "messageLength": 408,
+            "questionStart": 0,
+            "questionEnd": 147,
+            "warnings": [],
+            "items": [
+              {
+                "raw": "@file:GitHub/hermes-team/hermes-lite/docs/qa/evidence/material-provenance-20261118/reference-fixture.md",
+                "kind": "file",
+                "target": "GitHub/hermes-team/hermes-lite/docs/qa/evidence/material-provenance-20261118/reference-fixture.md",
+                "lineStart": null,
+                "lineEnd": null,
+                "status": "attached",
+                "warning": null,
+                "contentStart": 294,
+                "contentEnd": 408,
+                "tokenEstimate": 107
+              }
+            ],
+            "injectedTokens": 107,
+            "expanded": true,
+            "blocked": false
+          }
+        },
+        "message_uid": "18c9a1b7ddf74b23a304f55c955e95d3",
+        "absorbed_message_uids": null,
+        "tool_call_uids": null,
+        "tool_call_uid": null
+      },
+      {
+        "id": 22838,
+        "session_id": "local-a64818a09f4aa336f090e3a9eb18805c28e041a67c6e0455b1ebfaa16ba2ac01",
+        "role": "assistant",
+        "content": "Your request was not processed. Send it again if you still want me to carry it out.",
+        "tool_call_id": null,
+        "tool_calls": null,
+        "tool_name": null,
+        "timestamp": 1795196520.829609,
+        "token_count": null,
+        "finish_reason": null,
+        "reasoning": null,
+        "reasoning_content": null,
+        "reasoning_details": null,
+        "codex_reasoning_items": null,
+        "codex_message_items": null,
+        "platform_message_id": null,
+        "observed": 0,
+        "active": 1,
+        "effect_disposition": null,
+        "compacted": 0,
+        "api_content": null,
+        "display_kind": "failed_turn",
+        "display_metadata": {
+          "error": "Codex: The 'gpt-6.1-sol' model is not supported when using Codex with a ChatGPT account. (HTTP 400, model_not_found)",
+          "error_surface": {
+            "layer": "provider",
+            "code": "model_not_found",
+            "retryable": false,
+            "provider": "custom",
+            "model": "codex/gpt-6.1-sol",
+            "provider_label": "custom"
+          }
+        },
+        "message_uid": "9b53d15b804549b5865d09bb49eb4af7",
+        "absorbed_message_uids": null,
+        "tool_call_uids": null,
+        "tool_call_uid": null
+      }
+    ],
+    "pagination": {
+      "limit": 50,
+      "offset": 0,
+      "order": "latest",
+      "returned": 2
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "job": {
+    "id": "e0bdc86d6387",
+    "name": "QA_HERMES_LITE_20261116",
+    "prompt": "仅用于界面验收，不需要执行。",
+    "skills": [],
+    "skill": null,
+    "model": null,
+    "provider": null,
+    "base_url": null,
+    "script": null,
+    "no_agent": false,
+    "monitor_script": null,
+    "monitor_url": null,
+    "monitor_state": null,
+    "context_from": null,
+    "schedule": {
+      "kind": "cron",
+      "expr": "0 0 1 1 *",
+      "display": "0 0 1 1 *"
+    },
+    "schedule_display": "0 0 1 1 *",
+    "repeat": {
+      "times": null,
+      "completed": 0
+    },
+    "enabled": false,
+    "state": "paused",
+    "paused_at": "2026-11-17T07:44:12.286739+08:00",
+    "paused_reason": "Created paused; awaiting operator approval.",
+    "created_at": "2026-11-17T07:44:12.286739+08:00",
+    "next_run_at": null,
+    "last_run_at": null,
+    "last_status": null,
+    "last_error": null,
+    "last_delivery_error": null,
+    "last_delivery_unverified": null,
+    "last_failure": null,
+    "failure_streak": 0,
+    "deliver": "local",
+    "origin": null,
+    "enabled_toolsets": null,
+    "workdir": "/private/tmp/hermes-lite-qa-20261116-task2",
+    "latest_execution": null,
+    "live_execution": null,
+    "profile": "default",
+    "profile_name": "default",
+    "hermes_home": "/Users/bin.chen/.hermes",
+    "is_default_profile": true,
+    "scheduler_heartbeat_age_s": 9.234761953353882
+  }
+}

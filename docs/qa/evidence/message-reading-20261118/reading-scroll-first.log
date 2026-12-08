@@ -1,0 +1,18 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/message-reading-scroll.test.tsx tests/chat-history-scroll.test.tsx tests/ChatView.test.tsx tests/GroupChatView.test.tsx --maxWorkers=4 --reporter=default --reporter=json --outputFile=docs/qa/evidence/message-reading-20261118/reading-scroll-first.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/GroupChatView.test.tsx (3 tests) 248ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 219ms
+ ✓ tests/ChatView.test.tsx (9 tests) 440ms
+ ✓ tests/message-reading-scroll.test.tsx (14 tests) 725ms
+
+ Test Files  4 passed (4)
+      Tests  28 passed (28)
+   Start at  01:33:52
+   Duration  2.76s (environment 42%, import 31%, tests 19%, transform 8%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/message-reading-20261118/reading-scroll-first.json

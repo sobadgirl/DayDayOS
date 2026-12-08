@@ -1,0 +1,61 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/workspace-continuity.test.tsx tests/WorkspacePanels.test.tsx tests/ConversationWorkspace.test.tsx tests/page-layout.test.tsx tests/file-workspace.test.tsx --reporter=default --reporter=json --outputFile=docs/qa/evidence/task-continuity-20261118/workspace-final.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/WorkspacePanels.test.tsx (6 tests) 88ms
+ ✓ tests/page-layout.test.tsx (6 tests) 405ms
+ ✓ tests/ConversationWorkspace.test.tsx (3 tests) 464ms
+ ❯ tests/workspace-continuity.test.tsx (22 tests | 1 failed) 989ms
+   ✓ last explicit workspace task across available widths (11)
+     ✓ keeps the initial surface without treating hover, focus, resize or programmatic scrolling as a task 164ms
+     ✓ keeps a clicked or typed conversation, including the same draft DOM, while narrowing and widening 52ms
+     ✓ gives a later file wheel gesture priority over the previously focused conversation 36ms
+     ✓ records Tab arriving in a pane but does not record an ordinary programmatic focus 19ms
+     ✓ lets an explicit file destination win over the source pane pointer capture 41ms
+     ✓ lets an explicit file destination win over the source pane keyboard capture 27ms
+     ✓ keeps interaction temporary and lets a new routed file with the same active value replace it 28ms
+     ✓ honors an explicit collapse across resizing and cannot reopen it via focus or events in the hidden body 31ms
+     ✓ records touch reading without requiring a focused input 15ms
+     ✓ keeps a used automatic directory open through a laptop breakpoint without route writes or repeated layout changes 36ms
+     ✓ keeps untouched automatic defaults and moves any programmatic hidden focus to the visible rail 14ms
+   ✓ keeps outer conversation and inner file selection independent in nested workspaces 30ms
+   ✓ does not replace wide project details or update its controlled route when the chat is used 59ms
+   ✓ moves focus out of a hidden custom project chat without scrolling the file reader 51ms
+   ✓ treats a routed file close as directory intent even while old file content is still present 25ms
+   ✓ keeps a committed immersive directory destination after file removal and later native directory loading 52ms
+   ✓ keeps initial immersive defaults when only a native directory result arrives 21ms
+   ✓ distinguishes committed same-directory navigation from a later explicit close (accepted=true) 33ms
+   ✓ distinguishes committed same-directory navigation from a later explicit close (accepted=false) 39ms
+   ✓ keeps a successfully requested chat through late summary hydration and first durable session identity 132ms
+   ✓ does not force a chat destination from a rejected navigation callback without a recorded interaction 27ms
+   × keeps a real header interaction with the current conversation even when its route does not change 54ms
+ ✓ tests/file-workspace.test.tsx (27 tests) 1253ms
+   ✓ restores reader scroll and the selection, direction and scroll of the same file across immersive transitions 338ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/workspace-continuity.test.tsx > keeps a real header interaction with the current conversation even when its route does not change
+AssertionError: expected "vi.fn()" to be called once with arguments: [ 'same-session' ]
+
+Number of calls: 0
+
+ ❯ tests/workspace-continuity.test.tsx:337:33
+    335|   pointer(chooser); fireEvent.click(chooser)
+    336|   fireEvent.click(screen.getByRole('option', { name: '当前原生会话' }))
+    337|   expect(props.onSessionChange).toHaveBeenCalledExactlyOnceWith(sessio…
+       |                                 ^
+    338|   resize(view.container.querySelector('.immersive-workspace')!, 800)
+    339|   expect((await screen.findByRole('button', { name: '聊天', exact: true …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 63 passed (64)
+   Start at  02:16:45
+   Duration  3.58s (environment 44%, tests 25%, import 25%, transform 5%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/task-continuity-20261118/workspace-final.json

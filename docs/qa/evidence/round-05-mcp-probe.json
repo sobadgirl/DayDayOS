@@ -1,0 +1,9 @@
+{
+  "at": "2026-11-16T23:52:26.099Z",
+  "server": "notion",
+  "uiResult": [
+    "连接测试已返回。",
+    "连接失败，请检查服务器、命令或认证配置。"
+  ],
+  "credentialsChanged": false
+}

@@ -1,0 +1,122 @@
+.native-composer-main .draft-bot-avatar-picker,
+.draft-bot-avatar-picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 4px;
+}
+
+.draft-bot-avatar-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.draft-bot-avatar-trigger:hover:not(:disabled) {
+  transform: scale(1.06);
+  background: transparent;
+}
+
+.bot-avatar.draft-bot-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+
+.draft-bot-avatar-menu {
+  position: fixed;
+  z-index: 1240;
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 14px 36px color-mix(in oklch, var(--ink) 20%, transparent);
+}
+
+.draft-bot-avatar-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+
+.draft-bot-avatar-option:hover {
+  background: var(--hover);
+}
+
+.draft-bot-avatar-option.is-selected {
+  background: var(--purple-light);
+}
+
+.draft-bot-option-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  flex: none;
+}
+
+.draft-bot-option-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.draft-bot-option-copy strong {
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.draft-bot-option-copy small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.draft-bot-more-divider {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--line);
+}
+
+.draft-bot-more-trigger {
+  justify-content: space-between;
+  color: var(--ink-2);
+}
+
+.draft-bot-more-trigger.is-open {
+  background: var(--hover);
+}
+
+.draft-bot-more-menu {
+  max-height: 320px;
+}
+
+.draft-bot-option-check {
+  flex: none;
+  color: var(--purple);
+}

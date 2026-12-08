@@ -1,0 +1,128 @@
+{
+  "auditedAt": "2026-11-18T07:59:46.961306+00:00",
+  "method": "Independent read-only audit of recorded test assertions, frozen source bytes and static preview responses. No tests or build rerun; no authentication or native user API accessed.",
+  "workspace": "/Users/bin.chen/GitHub/hermes-team/hermes-lite",
+  "versionControl": "No .git; SHA256 snapshot, not a commit",
+  "source": {
+    "manifest": "source-manifest.json",
+    "manifestSha256": "686d108ffd0a82d51c7a0a4d30e3c6aa8ab5d150a1ccda5a0c1df83a5f9f7beb",
+    "recordedFiles": 216,
+    "checkedFiles": 216,
+    "uniquePaths": 216,
+    "missing": [],
+    "mismatches": [],
+    "unlistedCurrentSourceTestConfigFiles": [],
+    "manifestPathsNotInSourceTestConfigUniverse": [],
+    "allMatch": true
+  },
+  "changesFromPreviousRound": {
+    "baseline": "../task-continuity-20261118/source-manifest.json",
+    "changed": 9,
+    "added": 4,
+    "removed": 0,
+    "changedPaths": [
+      "src/app/App.tsx",
+      "src/components/ChatView.tsx",
+      "src/components/GroupChatView.tsx",
+      "src/components/ImmersiveWorkspaceView.tsx",
+      "src/components/WorkspacePanels.tsx",
+      "src/features/session-title/SessionTitleAction.tsx",
+      "tests/App.navigation.test.tsx",
+      "tests/ChatView.test.tsx",
+      "tests/session-title-ui.test.tsx"
+    ],
+    "addedPaths": [
+      "src/components/DiscussionHeader.tsx",
+      "src/components/discussion-header.css",
+      "tests/discussion-header.test.tsx",
+      "tests/workspace-wheel-transition.test.tsx"
+    ],
+    "removedPaths": [],
+    "totalAffected": 13
+  },
+  "auto": {
+    "json": "full-tests.json",
+    "log": "full-tests.log",
+    "testFiles": 80,
+    "fileStatuses": {
+      "passed": 80
+    },
+    "assertionCount": 1026,
+    "assertionStatuses": {
+      "passed": 1026
+    },
+    "nonPassedOrFailureMessages": [],
+    "reportedTotalTests": 1026,
+    "reportedPassedTests": 1026,
+    "reportSuccess": true,
+    "logConfirms80Files1026Tests": true,
+    "note": "Top-level numTotalTestSuites=181 counts grouped suites; actual result file entries=80. Every assertion inspected."
+  },
+  "typecheck": {
+    "log": "typecheck.log",
+    "command": "tsc -b --pretty false",
+    "logContainsNoDiagnostics": true,
+    "exitStatusEvidence": "Root reported successful completed integrated chain; audit inspects saved log and does not rerun."
+  },
+  "build": {
+    "log": "build.log",
+    "completionMarkerPresent": true,
+    "warning": "Existing minified chunk >500 kB warning retained.",
+    "hasSizeWarning": true
+  },
+  "preview": {
+    "origin": "http://127.0.0.1:5181",
+    "requestedOnlyStaticPaths": true,
+    "responses": [
+      {
+        "path": "/",
+        "distPath": "dist/index.html",
+        "httpStatus": 200,
+        "bytes": 449,
+        "responseBytes": 449,
+        "distSha256": "30d67e8b4c7de813f8ae35358d038498bebb2867ec29e7a4a405e4ab17ae81dc",
+        "previewSha256": "30d67e8b4c7de813f8ae35358d038498bebb2867ec29e7a4a405e4ab17ae81dc",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-CR7jC6Bb.js",
+        "distPath": "dist/assets/index-CR7jC6Bb.js",
+        "httpStatus": 200,
+        "bytes": 822292,
+        "responseBytes": 822292,
+        "distSha256": "ad5a91e39f0a33f5886c0c19565e0403e678b79f47cdcc8f5c24851baa0e15ba",
+        "previewSha256": "ad5a91e39f0a33f5886c0c19565e0403e678b79f47cdcc8f5c24851baa0e15ba",
+        "byteEqual": true
+      },
+      {
+        "path": "/assets/index-G4abt6pV.css",
+        "distPath": "dist/assets/index-G4abt6pV.css",
+        "httpStatus": 200,
+        "bytes": 150628,
+        "responseBytes": 150628,
+        "distSha256": "ebabd4b66928e7943694860e63d1c7cd5d5a9ecd29679900140ef0c9b28b41b5",
+        "previewSha256": "ebabd4b66928e7943694860e63d1c7cd5d5a9ecd29679900140ef0c9b28b41b5",
+        "byteEqual": true
+      }
+    ],
+    "allByteEqual": true
+  },
+  "evidenceSha256": {
+    "source-manifest.json": "686d108ffd0a82d51c7a0a4d30e3c6aa8ab5d150a1ccda5a0c1df83a5f9f7beb",
+    "full-tests.json": "93595aa795a814ce1edd6d27add23f1b67592a6c6854400b85bc4eea250c3139",
+    "full-tests.log": "a45b57fc55c7c5a7d896733058294be562a9a7cd19e8987c37d88b1b2b4590fe",
+    "typecheck.log": "a5ccc41526d6b1d2543cec933cea38d43c6709a067ad63aa6e13423a6bcd1edf",
+    "build.log": "2b077809a12233b96397259727d15919f2ef1634d9a1e5ec2a504c16b7b70396"
+  },
+  "scopeLimits": [
+    "AUTO is not BROWSER/LIVE/AT.",
+    "MR-02 original overlapping-gesture BROWSER failure remains in the prior evidence; current real overlap repro is separately pending.",
+    "No physical trackpad, every wide-to-wide reflow, or native default scroll suppression claim."
+  ],
+  "pass": true,
+  "handoffCountCorrection": {
+    "reported": "13 changed plus 4 new",
+    "independentResult": "9 changed plus 4 new, 0 removed; 13 total affected",
+    "effect": "Reporting correction only; current frozen source hashes, tests and build/preview byte identity all pass."
+  }
+}

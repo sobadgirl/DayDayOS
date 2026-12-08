@@ -1,0 +1,114 @@
+{
+  "at": "2026-11-17T05:39:52.254Z",
+  "profiles": [
+    {
+      "name": "default",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "assistant",
+      "meta": {
+        "sectionId": null,
+        "sectionName": null
+      },
+      "revision": 3
+    },
+    {
+      "name": "content-ops",
+      "meta": {
+        "sectionId": "sec-11bbeea0-f591-404c-b875-56ecd3d5ad63",
+        "sectionName": "验收临时部门 A 已改名"
+      },
+      "revision": 2
+    },
+    {
+      "name": "content-research",
+      "meta": {
+        "sectionId": "sec-9574cf59-916a-418d-aea8-3954a25f218d",
+        "sectionName": "验收临时部门 B"
+      },
+      "revision": 1
+    },
+    {
+      "name": "dev-designer",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "dev-engineer",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "dev-product-manager",
+      "meta": {
+        "groups": [
+          "旅居花溪小程序重构"
+        ],
+        "group": "旅居花溪小程序重构"
+      },
+      "revision": 4
+    },
+    {
+      "name": "diet-supervisor",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "fitness",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "goals",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "knowledge",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "partnermm",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "people",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "project",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "strategy",
+      "meta": null,
+      "revision": 0
+    },
+    {
+      "name": "thinking",
+      "meta": null,
+      "revision": 0
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+--- tests/App.session-management.test.tsx before probe
++++ diagnostic probe only
+@@ -175,7 +175,16 @@
+     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+     window.history.replaceState(null, '', `#/sessions/designer/shared?profile=designer&file=${encodeURIComponent(filePath)}`)
+     render(<App />)
+-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
++    const button = await screen.findByRole('button', { name: '编辑文件', exact: true })
++    let nativeClicks = 0
++    button.addEventListener('click', () => { nativeClicks++ })
++    const before = { connected: button.isConnected, current: button === screen.queryByRole('button', { name: '编辑文件', exact: true }), fileBusy: button.closest('[aria-busy]')?.getAttribute('aria-busy') }
++    fireEvent.click(button)
++    const immediate = screen.queryByRole('textbox', { name: `编辑文件 ${filePath}` })
++    const after = { connected: button.isConnected, nativeClicks, inputPresent: Boolean(immediate), cancelPresent: Boolean(screen.queryByRole('button', { name: '取消编辑' })) }
++    const eventual = immediate ?? await screen.findByRole('textbox', { name: `编辑文件 ${filePath}` }).catch(() => null)
++    console.log('EDITOR_TIMING_PROBE', JSON.stringify({ before, after, eventuallyPresent: Boolean(eventual) }))
++    expect(immediate).not.toBeNull()
+     fireEvent.change(field(`编辑文件 ${filePath}`), { target: { value: '必须保留的草稿' } })
+     await rename('保留文件的会话')
+     const unload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(unload); expect(unload.defaultPrevented).toBe(true)

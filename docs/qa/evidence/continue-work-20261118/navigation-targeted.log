@@ -1,0 +1,13 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/App.navigation.test.tsx tests/routes.test.ts tests/useHashRoute.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  3 passed (3)
+      Tests  141 passed (141)
+   Start at  01:06:15
+   Duration  6.47s (tests 68%, environment 17%, import 8%, transform 7%)
+

@@ -1,0 +1,15 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx --maxWorkers=1 --reporter=default --reporter=json --outputFile=docs/qa/evidence/message-reading-20261118/navigation-targeted.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/App.navigation.test.tsx (48 tests) 3768ms
+
+ Test Files  1 passed (1)
+      Tests  48 passed (48)
+   Start at  01:41:14
+   Duration  5.17s (tests 75%, environment 11%, import 8%, transform 6%)
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/message-reading-20261118/navigation-targeted.json

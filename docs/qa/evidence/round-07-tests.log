@@ -1,0 +1,99 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --reporter=default --reporter=json --outputFile=docs/qa/evidence/round-07-vitest.json
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+ ✓ tests/bot-automation-ui.test.tsx (10 tests) 954ms
+ ✓ tests/BotProfileManagement.test.tsx (9 tests) 1036ms
+   ✓ BOT profile management (9)
+     ✓ retains the overview and chat entry, then loads only the selected native management tab 393ms
+ ✓ tests/SessionsView.test.tsx (15 tests) 1226ms
+   ✓ SessionsView (15)
+     ✓ opens with a persistent filter/list panel and a selection prompt 350ms
+ ✓ tests/file-workspace.test.tsx (17 tests) 1295ms
+ ✓ tests/App.bot-management.test.tsx (4 tests) 1956ms
+   ✓ App BOT management route and dirty integration (4)
+     ✓ opens a scheduler run as owner-scoped read-only history within the BOT automation route 707ms
+     ✓ retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 371ms
+     ✓ retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 508ms
+     ✓ retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation 368ms
+ ✓ tests/App.composer.test.tsx (6 tests) 2635ms
+   ✓ App native composer integration (6)
+     ✓ /new opens a draft in the same BOT/filter without creating or submitting a backend conversation 753ms
+     ✓ expands a skill against the actual runtime owner and shows the original invocation while sending native content 431ms
+     ✓ retains the typed skill on native expansion refusal and never sends it as an ordinary prompt 328ms
+     ✓ chooses a model for a new draft without writing config and includes model/provider only when creating its conversation 348ms
+     ✓ keeps a first skill draft in the created session if native expansion fails, then retries the same runtime 445ms
+     ✓ cancels an in-flight skill expansion after reconnect identity changes without sending the late result 328ms
+ ✓ tests/connections-mcp-ui.test.tsx (11 tests) 1033ms
+   ✓ MCP native management UI (11)
+     ✓ uses a masked credential input and sends the chosen profile once 380ms
+ ✓ tests/ChatComposer.test.tsx (18 tests) 1487ms
+   ✓ native chat composer (18)
+     ✓ loads live inventory, inserts a native skill while retaining draft, and submits a skill intent 410ms
+ ✓ tests/useHashRoute.test.tsx (13 tests) 625ms
+ ✓ tests/App.lifecycle.test.tsx (2 tests) 1438ms
+   ✓ App authentication lifecycle and unsaved work (2)
+     ✓ retains a dirty file through auth expiry until the user explicitly cancels editing 895ms
+     ✓ cancels a first send whose workspace lookup resolves after logout and a new login 541ms
+ ✓ tests/HomeView.test.tsx (8 tests) 1402ms
+   ✓ does not carry the previous BOT default directory into a new BOT conversation 412ms
+ ✓ tests/App.navigation.test.tsx (17 tests) 5161ms
+   ✓ App navigation with backend responses (5)
+     ✓ opens a BOT profile, then its filtered session list without opening or creating a conversation 698ms
+     ✓ opens history beside the persistent list, clears selection from the global Sessions action, and restores with Back 487ms
+     ✓ restores a selected conversation and filters from the URL on remount 443ms
+     ✓ keeps a late session history response scoped to its own profile 307ms
+     ✓ does not let a late group log overwrite a newly selected group with the same room ID 331ms
+   ✓ integrated native workspaces (3)
+     ✓ uses native project sessions and exposes the owner and bound board routes 306ms
+   ✓ native group send state across navigation (2)
+     ✓ does not allow a second send after leaving and reopening a group whose first send is pending 311ms
+   ✓ original project and directory workspace requirements (4)
+     ✓ switches project chat in place without losing the selected file or its unsaved draft 368ms
+     ✓ creates a project chat using the project cwd and retains the chat through immersive entry and exit 462ms
+ ✓ tests/chat-composer-model-ui.test.tsx (7 tests) 764ms
+   ✓ model picker UX (7)
+     ✓ filters by initial query, supports keyboard focus/Escape and stages new-session choice without native writes 353ms
+ ✓ tests/FileTree.test.tsx (8 tests) 732ms
+ ✓ tests/connections-hosted.test.tsx (8 tests) 521ms
+ ✓ tests/ChatView.test.tsx (5 tests) 405ms
+ ✓ tests/file-workspace-state.test.tsx (6 tests) 585ms
+ ✓ tests/useSessionIndex.test.tsx (9 tests) 574ms
+ ✓ tests/LoginView.test.tsx (5 tests) 423ms
+ ✓ tests/conversation-drafts.test.tsx (18 tests) 1126ms
+ ✓ tests/CronRunDetails.test.tsx (4 tests) 400ms
+ ✓ tests/PendingRequestsPanel.test.tsx (4 tests) 331ms
+ ✓ tests/session-pagination.test.ts (11 tests) 118ms
+ ✓ tests/Sidebar.test.tsx (1 test) 287ms
+ ✓ tests/conversations.test.ts (27 tests) 203ms
+ ✓ tests/gateway-client.test.ts (10 tests) 57ms
+ ✓ tests/bot-profile-api.test.ts (16 tests) 145ms
+ ✓ tests/chat-history-scroll.test.tsx (2 tests) 326ms
+ ✓ tests/pending-requests.test.ts (15 tests) 33ms
+ ✓ tests/domain-api.test.ts (28 tests) 267ms
+ ✓ tests/BotsView.test.tsx (1 test) 269ms
+ ✓ tests/routes.test.ts (52 tests) 82ms
+ ✓ tests/auth.test.ts (4 tests) 44ms
+ ✓ tests/chat-history-pages.test.ts (3 tests) 87ms
+ ✓ tests/GroupChatView.test.tsx (2 tests) 328ms
+ ✓ tests/chat-composer-model-service.test.ts (8 tests) 20ms
+ ✓ tests/chat-composer-service.test.ts (13 tests) 24ms
+ ✓ tests/chat-message-projection.test.ts (4 tests) 9ms
+ ✓ tests/connections-mcp-service.test.ts (7 tests) 21ms
+ ✓ tests/bot-automation-service.test.ts (7 tests) 31ms
+ ✓ tests/cron-run-records.test.ts (10 tests) 27ms
+ ✓ tests/chat-message-renderer.test.tsx (3 tests) 204ms
+ ✓ tests/project-members.test.ts (4 tests) 15ms
+
+ Test Files  43 passed (43)
+      Tests  432 passed (432)
+   Start at  20:02:42
+   Duration  14.43s (environment 45%, tests 33%, import 19%, transform 3%)
+
+    Isolate  43 workers spawned · ~1.15s startup each (spawn + environment, per file)
+             at least ~5.93s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /Users/bin.chen/GitHub/hermes-team/hermes-lite/docs/qa/evidence/round-07-vitest.json

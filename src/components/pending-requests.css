@@ -1,0 +1,11 @@
+.pending-requests { width:100%; box-sizing:border-box; max-height:50dvh; overflow:auto; margin:0 0 10px; padding:14px; border:1px solid var(--accent-line); border-radius:14px; background:var(--panel); }
+.pending-requests h2 { margin:0 0 12px; font-size:17px; color:var(--accent); }
+.pending-request-card { padding:14px 0; border-top:1px solid var(--hover); }
+.pending-request-card header { display:grid; gap:6px; }.pending-request-card small { color:var(--ink-2); font-size:12px; }
+.pending-request-card p,.pending-request-card legend { font-size:14px; line-height:1.6; }
+.pending-request-card pre { max-height:180px; overflow:auto; padding:12px; background:var(--raise); font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.pending-request-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.pending-request-card fieldset { padding:10px; margin:12px 0; border:1px solid var(--line-2); border-radius:9px; }
+.pending-choice { display:flex; align-items:center; gap:7px; font-size:14px; margin-bottom:8px; }
+.pending-request-card textarea { width:100%; box-sizing:border-box; padding:8px; border:1px solid var(--faint); border-radius:6px; }
+.pending-request-error { color:var(--bad); }.pending-requests button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

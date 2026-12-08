@@ -1,0 +1,29 @@
+{
+  "viewport": 390,
+  "documentWidth": 390,
+  "bodyWidth": 390,
+  "composer": [
+    {
+      "width": 296,
+      "x": 27
+    }
+  ],
+  "tools": 1,
+  "emptyBubbles": 0,
+  "errors": [],
+  "commandMenu": {
+    "width": 390,
+    "options": [
+      "/model\n选择当前会话或新会话的模型；参数仅支持模型/服务商关键词。\n/model [模型关键词] · 打开可用模型选择器",
+      "/oo-create-skill\n⚡ Create, adopt, review, or update local AI agent skills, including ordinary knowledge or workflow skills and skills powered by oo connectors or hosted capabilities. Use when the user asks to create or improve a skill, turn existing files or scripts into a skill, check a skill against modern authoring practices, or build a reusable skill that calls oo at runtime.\n/oo-create-skill [任务说明] · 使用当前 BOT 的原生技能",
+      "/ego-browser\n⚡ When you need a browser, read this Skill by default. Use it to open and operate websites, fill forms, click buttons, take screenshots, extract page data, sign in, and perform other browser automation tasks, as well as web app testing, dogfooding, QA, bug investigation, and app-quality review. ego-browser (ego-lite) is a Chromium browser designed for both human users and AI Agents. Agents can use the user's logged-in websites and personal context to complete tasks and collaborate smoothly with the user through the browser interface. Therefore, prefer ego-browser over built-in browsers or other web tools.\n/ego-browser [任务说明] · 使用当前 BOT 的原生技能",
+      "/oo\n⚡ For connected accounts, APIs, hosted AI, Flow, OOMOL ops. Covers email, calendar, drive, chat, notes, issue trackers, code hosts, CRM, and storage; OOMOL billing, usage, teams, members, Connections, and permissions; OCR, translation, transcription, TTS, image generation, subtitles, and long-document understanding; persistent Open Flow creation, editing, checking, running, publishing, opening, and n8n workflow or template conversion; and OOMOL OpenAI-compatible LLM setup for local code. Match intent across languages. Excludes local implementations, repo edits, shell glue, and text-only work needing no hosted capability.\n/oo [任务说明] · 使用当前 BOT 的原生技能",
+      "/oo-find-skills\n⚡ Find, compare, and install published OOMOL/oo skills. Use when the user asks to find, search for, discover, recommend, compare, choose, or install an existing skill for a task; asks whether there is a skill that can do something; or explicitly mentions the OOMOL/oo skill catalog. Do not use for creating or editing local skills, generic skill design, or non-OOMOL skill catalogs.\n/oo-find-skills [任务说明] · 使用当前 BOT 的原生技能",
+      "/oo-publish-skill\n⚡ Publish, release, upload, or submit an existing AI agent skill directory with SKILL.md to the OOMOL registry by running oo skills publish, or generate a share prompt for a published skill by running oo skills share, including temporary shares for private packages. Use when the user asks to publish a skill, share a published skill, make a skill available in the OOMOL skill catalog, release a registry skill package, resolve publish visibility, version, package-name, or overwrite prompts, or publish from a local, registry-installed, or path-based skill source. Do not use for finding, installing, creating, or editing skills unless the final goal is publication or sharing.\n/oo-publish-skill [任务说明] · 使用当前 BOT 的原生技能"
+    ]
+  },
+  "keyboard": {
+    "value": "/oo-create-skill ",
+    "menuOpen": false
+  }
+}

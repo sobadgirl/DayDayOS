@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/page-layout.test.tsx tests/BotProfileManagement.test.tsx tests/file-workspace.test.tsx tests/file-workspace-state.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  4 passed (4)
+      Tests  48 passed (48)
+   Start at  21:55:46
+   Duration  2.45s (environment 42%, tests 32%, import 17%, transform 9%)
+
+
+> hermes-lite@0.1.0 typecheck
+> tsc -b --pretty false
+

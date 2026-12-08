@@ -1,0 +1,17 @@
+
+> hermes-lite@0.1.0 test
+> vitest run --run tests/board-project-context.test.ts tests/page-layout.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  22:00:57
+   Duration  1.16s (environment 53%, import 20%, tests 18%, transform 9%, worker 1%)
+
+
+> hermes-lite@0.1.0 typecheck
+> tsc -b --pretty false
+

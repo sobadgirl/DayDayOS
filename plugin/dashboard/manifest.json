@@ -1,0 +1,9 @@
+{
+  "name": "daydayos",
+  "label": "DayDayOS",
+  "description": "Serves the DayDayOS web client from the gateway at /dashboard-plugins/daydayos/app/index.html",
+  "version": "0.1.0",
+  "tab": { "path": "/daydayos", "hidden": true },
+  "entry": "noop.js",
+  "api": "plugin_api.py"
+}

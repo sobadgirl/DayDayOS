@@ -1,0 +1,46 @@
+{
+  "recordedAt": "2026-11-18T08:07:21.236712+00:00",
+  "samples": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "beforeChatHeight": 485.015625,
+      "afterChatHeight": 540.109375,
+      "delta": 55.09375,
+      "overflow": false
+    },
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "beforeChatHeight": 385.015625,
+      "afterChatHeight": 440.109375,
+      "delta": 55.09375,
+      "overflow": false
+    },
+    {
+      "viewport": [
+        1024,
+        640
+      ],
+      "beforeChatHeight": 230.90625,
+      "afterChatHeight": 258.90625,
+      "delta": 28.0,
+      "overflow": false
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "beforeChatHeight": 361.90625,
+      "afterChatHeight": 379.109375,
+      "delta": 17.203125,
+      "overflow": false
+    }
+  ],
+  "limit": "Same route, native messages, expanded state, draft, navigation and file arrangement. First visible message differs in the baseline/current overview samples. Height is auxiliary; context-task separately records same long message before/after details and actual continuation."
+}

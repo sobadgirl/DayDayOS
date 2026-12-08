@@ -1,0 +1,16 @@
+
+> hermes-lite@0.1.0 test
+> vitest run tests/App.navigation.test.tsx tests/App.lifecycle.test.tsx tests/useHashRoute.test.tsx tests/routes.test.ts tests/useSessionIndex.test.tsx tests/session-pagination.test.ts tests/domain-api.test.ts tests/BotProfileManagement.test.tsx tests/bot-automation-ui.test.tsx tests/connections-mcp-ui.test.tsx tests/connections-hosted.test.tsx
+
+
+ RUN  v5.1.0 /Users/bin.chen/GitHub/hermes-team/hermes-lite
+
+
+ Test Files  11 passed (11)
+      Tests  161 passed (161)
+   Start at  18:49:04
+   Duration  10.57s (environment 43%, tests 38%, import 13%, transform 6%)
+
+    Isolate  11 workers spawned · ~2.66s startup each (spawn + environment, per file)
+             at least ~1.52s faster with isolate: false — reuses workers across files instead of one per file
+
