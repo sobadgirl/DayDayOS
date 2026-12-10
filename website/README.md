@@ -1,6 +1,6 @@
 # DayDayOS 官网
 
-官网 https://daydayos.com 的源码。推送到 main 后由 `.github/workflows/pages.yml` 自动生成并发布到 GitHub Pages。
+官网 https://daydayos.ai 的源码。推送到 main 后由 `.github/workflows/pages.yml` 自动生成并发布到 GitHub Pages。
 
 纯静态网站，中文在根目录，英文在 `/en/`。不依赖任何框架，生成脚本只用 Python 3 标准库。
 
@@ -35,11 +35,11 @@ python3 src/build.py --preview  # 生成 preview/
 | 安装后欢迎页 | `/welcome/` | `/en/welcome/` | 否（noindex） |
 | 404 | `/404.html` | 同一页 | 否 |
 
-客户端安装后可以打开 `https://daydayos.com/welcome/`（英文 `/en/welcome/`）。
+客户端安装后可以打开 `https://daydayos.ai/welcome/`（英文 `/en/welcome/`）。
 
 ## SEO
 
-每页有独立的 title、description、canonical、hreflang、Open Graph 和 Twitter 卡片；首页有 SoftwareApplication 与 FAQPage 结构化数据；`sitemap.xml` 和 `robots.txt` 已生成。主域名按方案定为 `https://daydayos.com`（在 `build.py` 顶部的 `SITE` 修改）。
+每页有独立的 title、description、canonical、hreflang、Open Graph 和 Twitter 卡片；首页有 SoftwareApplication 与 FAQPage 结构化数据；`sitemap.xml` 和 `robots.txt` 已生成。主域名为 `https://daydayos.ai`（在 `build.py` 顶部的 `SITE` 修改），`daydayos.com` 在 GoDaddy 用 301 转发到 `daydayos.ai`。
 
 ## 待确认的占位
 

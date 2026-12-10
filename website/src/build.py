@@ -14,7 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 
-SITE = "https://daydayos.com"
+SITE = "https://daydayos.ai"
 GITHUB = "https://github.com/sobadgirl/DayDayOS"
 GUIDE = GITHUB + "/blob/main/docs/USER-GUIDE.md"
 ROOT = Path(__file__).resolve().parent.parent
@@ -298,7 +298,7 @@ def footer(lang, key):
       <div><h4>{f['community']}</h4><ul><li><a href="{GITHUB}">GitHub</a></li><li><a href="#wechat">{f['wechat']}</a></li></ul></div>
       <div class="qr" id="wechat"><img src="{asset(lang, key, 'img/wechat.webp')}" alt="{f['qr_alt']}" width="96" height="105" loading="lazy"><p>{f['qr']}</p></div>
     </div>
-    <div class="bottom"><span>© 2026 DayDayOS · daydayos.com</span><a href="{link(lang, key, t['other'], key if key in PAGES else 'home')}" style="color:var(--mut)">{t['other_label']}</a></div>
+    <div class="bottom"><span>© 2026 DayDayOS · daydayos.ai</span><a href="{link(lang, key, t['other'], key if key in PAGES else 'home')}" style="color:var(--mut)">{t['other_label']}</a></div>
   </div>
 </footer>
 <script src="{asset(lang, key, 'js/site.js')}" defer></script>
