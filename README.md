@@ -8,6 +8,16 @@
 
 **把 AI 助手、日常对话、项目管理与 Notion 般顺滑的文件编辑体验，收拢进你每天都会打开的工作台。**
 
+<p>
+  <a href="https://github.com/sobadgirl/DayDayOS/stargazers"><img src="https://img.shields.io/github/stars/sobadgirl/DayDayOS?style=flat&logo=github" alt="GitHub stars" /></a>
+  <a href="https://github.com/NousResearch/hermes-agent"><img src="https://img.shields.io/badge/built%20for-Hermes%20Agent-6f42c1" alt="Built for Hermes Agent" /></a>
+  <a href="https://daydayos.ai"><img src="https://img.shields.io/badge/website-daydayos.ai-ea580c" alt="Website" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue" alt="License: PolyForm Noncommercial 1.0.0" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D22.12-339933?logo=node.js&logoColor=white" alt="Node >= 22.12" />
+</p>
+
+<p><strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="https://daydayos.ai">官网</a></p>
+
 <p><sub>喜欢这个方向的话，欢迎点亮右上角 ⭐ <strong>Star</strong> 关注后续更新 · <a href="#核心功能亮点">查看截图</a> · <a href="#安装与启动">4 步安装</a> · <a href="#交流与反馈">交流群</a></sub></p>
 
 </div>
@@ -16,7 +26,7 @@
 
 ## DayDayOS 是什么？
 
-**DayDayOS** 是为 **Hermes Agent** 打造的日常工作客户端（以 Hermes 插件形式安装，打开浏览器即可使用），直连本机或远程 Hermes 后端。它的核心不是堆叠功能，而是**大幅降低 Hermes 的上手门槛，并专门针对每天高频使用场景做了大量体验优化**——不用反复折腾终端命令或手改配置文件，打开就能顺手用起来：
+**DayDayOS** 是为 **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**（Nous Research 开源的 AI Agent）打造的日常工作客户端（以 Hermes 插件形式安装，打开浏览器即可使用），直连本机或远程 Hermes 后端。它的核心不是堆叠功能，而是**大幅降低 Hermes 的上手门槛，并专门针对每天高频使用场景做了大量体验优化**——不用反复折腾终端命令或手改配置文件，打开就能顺手用起来：
 
 - **更低门槛，开箱即用**：挑选 BOT、调整人设与记忆、启停技能、设置定时任务与外部连接全部可视化点选完成；首页选好目录即可一句话开始工作。
 - **为每天的连续工作而打磨**：把项目文件、团队成员与上下文对话放在一起，常用项目固定在左侧「快速访问」，随时回到昨天的讨论接着干，不再跨窗口来回翻找和复制粘贴。
@@ -170,3 +180,11 @@ hermes daydayos webapp
   <br />
   <sub>▲ 微信扫码交流，加入交流群，请备注：<strong>DayDayOS</strong></sub>
 </p>
+
+---
+
+## 许可证
+
+DayDayOS 采用 [PolyForm Noncommercial 1.0.0](./LICENSE) 许可证：**个人使用、学习、研究和非营利用途免费**，可以修改和分享，但**不允许用于商业目的**。如需商用授权，请通过上方交流方式联系作者。
+
+`vendor/hermes-shared/` 与 `src/vendor/hermes-desktop/` 是从 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 复制的官方代码，仍按其自带的 MIT 许可证（Copyright (c) 2025 Nous Research）提供，不受上述限制。
