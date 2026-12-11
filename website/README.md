@@ -37,6 +37,10 @@ python3 src/build.py --preview  # 生成 preview/
 
 客户端安装后可以打开 `https://daydayos.ai/welcome/`（英文 `/en/welcome/`）。
 
+## GitHub 入口
+
+导航栏右侧有 GitHub 按钮，首页和下载页的下载区下方有「在 GitHub 上 Star」按钮，页脚“社区”栏和底栏都有仓库链接，欢迎页也有入口。Star 数由 `site.js` 在浏览器里请求 GitHub API 获取，并在 localStorage 缓存 1 小时；请求失败或被限流时只显示 GitHub 图标，不显示数字。仓库地址在 `build.py` 顶部的 `GITHUB`。
+
 ## SEO
 
 每页有独立的 title、description、canonical、hreflang、Open Graph 和 Twitter 卡片；首页有 SoftwareApplication 与 FAQPage 结构化数据；`sitemap.xml` 和 `robots.txt` 已生成。主域名为 `https://daydayos.ai`（在 `build.py` 顶部的 `SITE` 修改），`daydayos.com` 在 GoDaddy 用 301 转发到 `daydayos.ai`。

@@ -108,6 +108,7 @@ T = {
         "w_steps": [("选一个 BOT", "在首页挑一个 BOT，再选好要工作的文件夹。"), ("说第一句话", "告诉它今天要做什么，比如“帮我整理这周的会议纪要”。"), ("固定常用项目", "把常做的项目固定到左侧，明天打开就能接着干。")],
         "w_guide": "查看使用说明", "w_qr": "加入微信交流群<br>扫码请备注 DayDayOS",
         "nf_h": "这一页不见了。", "nf_link": "回到首页",
+        "gh_aria": "在 GitHub 上查看 DayDayOS", "gh_star": "在 GitHub 上 Star", "gh_star_p": "喜欢 DayDayOS？在 GitHub 上点个 Star，第一时间收到更新。", "gh_stars": "Star 数",
     },
     "en": {
         "lang": "en", "og_locale": "en_US", "other": "zh", "other_label": "中文",
@@ -183,6 +184,7 @@ T = {
         "w_steps": [("Pick a BOT", "On the home screen, choose a BOT and the folder to work in."), ("Say hello", "Tell it what you need today, like “Tidy up this week’s meeting notes.”"), ("Pin your projects", "Pin the ones you use most, so tomorrow you can pick up right away.")],
         "w_guide": "Read the user guide", "w_qr": "Join our WeChat group<br>Mention “DayDayOS” when you scan",
         "nf_h": "This page wandered off.", "nf_link": "Back to home",
+        "gh_aria": "View DayDayOS on GitHub", "gh_star": "Star on GitHub", "gh_star_p": "Like DayDayOS? Star it on GitHub to follow along.", "gh_stars": "stars",
     },
 }
 
@@ -224,6 +226,15 @@ ICONS = {
 }
 GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>'
 APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>'
+GH = '<svg class="gh-i" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
+STAR = '<svg class="gh-s" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>'
+
+
+def stars(lang):
+    """Star 数占位：由 site.js 从 GitHub API 取数后填入，取不到时保持隐藏，只剩图标。"""
+    return f'<span class="gh-n" data-stars hidden>{STAR}<span></span><span class="vh"> {T[lang]["gh_stars"]}</span></span>'
+
+
 WIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.4 4.5v7H3zM11.4 4.3 21 3v8.5h-9.6zM3 12.5h7.4v7L3 18.5zM11.4 12.5H21V21l-9.6-1.3z"/></svg>'
 
 
@@ -281,7 +292,7 @@ def nav(lang, key):
     return f"""<header class="nav">
   <a class="brand" href="{L('home')}"><img src="{asset(lang, key, 'img/logo.svg')}" alt="" width="26" height="26">DayDayOS</a>
   <nav class="links" aria-label="{t['nav_aria']}"><a href="{L('home')}">{n[0]}</a><a href="{L('features')}">{n[1]}</a><a href="{L('download')}">{n[2]}</a><a href="{L('home', '#faq')}">{n[3]}</a></nav>
-  <div class="nav-r"><a class="lang" href="{link(lang, key, t['other'], key if key in PAGES else 'home')}" hreflang="{T[t['other']]['lang']}">{t['other_label']}</a><a class="btn pri sm" href="{L('download')}">{t['nav_cta']}</a></div>
+  <div class="nav-r"><a class="gh" href="{GITHUB}" aria-label="{t['gh_aria']}" title="GitHub">{GH}{stars(lang)}</a><a class="lang" href="{link(lang, key, t['other'], key if key in PAGES else 'home')}" hreflang="{T[t['other']]['lang']}">{t['other_label']}</a><a class="btn pri sm" href="{L('download')}">{t['nav_cta']}</a></div>
 </header>
 """
 
@@ -295,10 +306,10 @@ def footer(lang, key):
       <div><a class="brand" href="{L('home')}"><img src="{asset(lang, key, 'img/logo.svg')}" alt="" width="26" height="26">DayDayOS</a><p>{t['tagline']}</p></div>
       <div><h4>{f['product']}</h4><ul><li><a href="{L('features')}">{t['nav'][1]}</a></li><li><a href="{L('download')}">{t['nav'][2]}</a></li></ul></div>
       <div><h4>{f['help']}</h4><ul><li><a href="{L('download', '#setup')}">{f['steps']}</a></li><li><a href="{GUIDE}">{f['guide']}</a></li><li><a href="{L('home', '#faq')}">{t['nav'][3]}</a></li></ul></div>
-      <div><h4>{f['community']}</h4><ul><li><a href="{GITHUB}">GitHub</a></li><li><a href="#wechat">{f['wechat']}</a></li></ul></div>
+      <div><h4>{f['community']}</h4><ul><li><a class="gh-f" href="{GITHUB}">{GH}GitHub</a></li><li><a href="#wechat">{f['wechat']}</a></li></ul></div>
       <div class="qr" id="wechat"><img src="{asset(lang, key, 'img/wechat.webp')}" alt="{f['qr_alt']}" width="96" height="105" loading="lazy"><p>{f['qr']}</p></div>
     </div>
-    <div class="bottom"><span>© 2026 DayDayOS · daydayos.ai</span><a href="{link(lang, key, t['other'], key if key in PAGES else 'home')}" style="color:var(--mut)">{t['other_label']}</a></div>
+    <div class="bottom"><span>© 2026 DayDayOS · daydayos.ai</span><span class="bottom-r"><a class="gh-f" href="{GITHUB}" aria-label="{t['gh_aria']}">{GH}sobadgirl/DayDayOS</a><a href="{link(lang, key, t['other'], key if key in PAGES else 'home')}">{t['other_label']}</a></span></div>
   </div>
 </footer>
 <script src="{asset(lang, key, 'js/site.js')}" defer></script>
@@ -328,6 +339,7 @@ def download_block(lang, key, with_h=True):
         <div class="opt">{WIN}<h3>Windows</h3><p>{t['win_p']}</p><span class="btn soon">{t['soon']}</span></div>
       </div>
       <p class="fine">{t['dl_fine']}</p>
+      <div class="star-cta rise"><p>{t['gh_star_p']}</p><a class="btn ghost" href="{GITHUB}">{GH}{t['gh_star']}{stars(lang)}</a></div>
     </div>
   </section>
 """
@@ -472,7 +484,7 @@ def welcome(lang):
     <p class="sub">{t['w_sub']}</p>
     <ol class="wsteps">{steps}</ol>
     <div class="wfoot">
-      <a href="{GUIDE}">{t['w_guide']}</a>
+      <span class="wlinks"><a href="{GUIDE}">{t['w_guide']}</a><a href="{GITHUB}">{t['gh_star']}</a></span>
       <div class="wqr"><img src="{asset(lang, k, 'img/wechat.webp')}" alt="{t['foot']['qr_alt']}" width="64" height="70"><span>{t['w_qr']}</span></div>
     </div>
   </div>

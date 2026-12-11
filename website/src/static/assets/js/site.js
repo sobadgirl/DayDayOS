@@ -60,3 +60,26 @@
     onScroll();
   }
 }
+
+// GitHub Star 数：从 GitHub API 取数，缓存 1 小时；取不到时保持隐藏，只显示图标
+{
+  const els = document.querySelectorAll('[data-stars]');
+  const KEY = 'ddos-gh-stars';
+  const fmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n);
+  const fill = n => els.forEach(el => { el.firstElementChild.nextElementSibling.textContent = fmt(n); el.hidden = false; });
+  if (els.length) {
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (cached && typeof cached.n === 'number') fill(cached.n);
+    if (!cached || Date.now() - cached.t > 36e5) {
+      fetch('https://api.github.com/repos/sobadgirl/DayDayOS', { headers: { Accept: 'application/vnd.github+json' } })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(d => {
+          if (typeof d.stargazers_count !== 'number') return;
+          fill(d.stargazers_count);
+          try { localStorage.setItem(KEY, JSON.stringify({ n: d.stargazers_count, t: Date.now() })); } catch (e) {}
+        })
+        .catch(() => {});
+    }
+  }
+}
