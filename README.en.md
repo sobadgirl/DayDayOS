@@ -12,6 +12,7 @@
   <a href="https://github.com/sobadgirl/DayDayOS/stargazers"><img src="https://img.shields.io/github/stars/sobadgirl/DayDayOS?style=flat&logo=github" alt="GitHub stars" /></a>
   <a href="https://github.com/NousResearch/hermes-agent"><img src="https://img.shields.io/badge/built%20for-Hermes%20Agent-6f42c1" alt="Built for Hermes Agent" /></a>
   <a href="https://daydayos.ai/en/"><img src="https://img.shields.io/badge/website-daydayos.ai-ea580c" alt="Website" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue" alt="License: PolyForm Noncommercial 1.0.0" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.12-339933?logo=node.js&logoColor=white" alt="Node >= 22.12" />
 </p>
 
@@ -122,3 +123,11 @@ Or open `http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html` direct
 ## Feedback
 
 Issues and ideas are welcome in [GitHub Issues](https://github.com/sobadgirl/DayDayOS/issues). Chinese-speaking users can also join the WeChat group (see the [Chinese README](./README.md#交流与反馈)).
+
+---
+
+## License
+
+DayDayOS is licensed under the [PolyForm Noncommercial License 1.0.0](./LICENSE). You may use, modify and share it for personal use, study, research and other noncommercial purposes. Commercial use is not permitted; open an issue to ask about a commercial license.
+
+Code under `vendor/hermes-shared/` and `src/vendor/hermes-desktop/` is copied from [Hermes Agent](https://github.com/NousResearch/hermes-agent) and stays under its own MIT License (Copyright (c) 2025 Nous Research).

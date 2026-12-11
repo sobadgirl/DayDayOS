@@ -12,6 +12,7 @@
   <a href="https://github.com/sobadgirl/DayDayOS/stargazers"><img src="https://img.shields.io/github/stars/sobadgirl/DayDayOS?style=flat&logo=github" alt="GitHub stars" /></a>
   <a href="https://github.com/NousResearch/hermes-agent"><img src="https://img.shields.io/badge/built%20for-Hermes%20Agent-6f42c1" alt="Built for Hermes Agent" /></a>
   <a href="https://daydayos.ai"><img src="https://img.shields.io/badge/website-daydayos.ai-ea580c" alt="Website" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue" alt="License: PolyForm Noncommercial 1.0.0" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.12-339933?logo=node.js&logoColor=white" alt="Node >= 22.12" />
 </p>
 
@@ -179,3 +180,11 @@ hermes daydayos webapp
   <br />
   <sub>▲ 微信扫码交流，加入交流群，请备注：<strong>DayDayOS</strong></sub>
 </p>
+
+---
+
+## 许可证
+
+DayDayOS 采用 [PolyForm Noncommercial 1.0.0](./LICENSE) 许可证：**个人使用、学习、研究和非营利用途免费**，可以修改和分享，但**不允许用于商业目的**。如需商用授权，请通过上方交流方式联系作者。
+
+`vendor/hermes-shared/` 与 `src/vendor/hermes-desktop/` 是从 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 复制的官方代码，仍按其自带的 MIT 许可证（Copyright (c) 2025 Nous Research）提供，不受上述限制。
