@@ -6,6 +6,7 @@ if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
     pickFolder: initial => ipcRenderer.invoke('desktop:pick-folder', initial),
     getApiOrigin: () => ipcRenderer.invoke('desktop:api-origin'),
     connectApi: url => ipcRenderer.invoke('desktop:connect-api', url),
+    openConnectionChooser: () => ipcRenderer.invoke('desktop:open-connection-chooser'),
     revealInFolder: filePath => ipcRenderer.invoke('desktop:reveal-in-folder', filePath),
     openPath: filePath => ipcRenderer.invoke('desktop:open-path', filePath),
     openWithApp: filePath => ipcRenderer.invoke('desktop:open-with', filePath),

@@ -39,9 +39,9 @@ _id: 01MA13XN8FNMMVYP
 
 | ID | 功能 | 实现状态 | 当前证据 / 待验证 |
 | --- | --- | --- | --- |
-| AUTH-01 | 原生密码登录、身份提供商读取、当前用户检查；支持在登录页切换远程 Hermes 地址 | 已实现 | auth适配与LoginView测试；支持密码/外部provider共存、方式读取重试、远程地址切换；真实登录/跳转待验证 |
-| AUTH-02 | Cookie + 一次性Gateway ticket、连接状态和重连 | 已实现 | `auth.ts`、`client.ts`、App接线；实际过期/断线恢复待验证 |
-| AUTH-03 | 原生退出，失败不假报成功 | 已实现 | auth用例覆盖成功/500；实际认证cookie退出待验证 |
+| AUTH-01 | 原生 Webapp 认证（账号密码 / 外部 provider）、免认证 loopback 识别；通过弹窗按需触发并支持随时切换后台 | 已实现 | 2026-12-24 取消开机登录墙，改为打开直接进首页，认证入口收敛到 `HermesAuthDialog` 与左下角 `HermesStatusPopover`；`auth.ts`、`hermes-health.ts`、`plugin-health.ts`、`LoginView`、`hermes-connection` 单元覆盖，真实远程 Webapp OAuth/登录待验证 |
+| AUTH-02 | `/api/health` + `/api/plugins/daydayos/health` 健康探测、Cookie + 一次性 Gateway ticket、重启/断线自动退避重连及切换后台弹窗 | 已实现 | 区分 `connecting/connected/restarting/auth_required/plugin_missing/error` 六态；401 不再误报插件缺失，502/503/504 自动退避探测恢复；真实后端重启过程与跨环境代理切换待浏览器验证 |
+| AUTH-03 | 原生退出后端认证（仅非 loopback Webapp 认证会话显示），失败不假报成功 | 已实现 | `HermesStatusPopover` 按 `identity.provider !== 'loopback'` 控制显隐；auth 用例与生命周期回归覆盖，实际认证 cookie 退出待验证 |
 | NAV-01 | Hash路由、刷新/深链/前进后退、非法地址反馈 | 已实现 | routes/useHashRoute/App导航测试；真实浏览器行为待验证 |
 | NAV-02 | 搜索替换历史、实体选择进入历史 | 已实现 | 路由测试覆盖，避免每输入一字增加历史 |
 | NAV-03 | 桌面主导航折叠、窄窗口导航菜单 | 已实现 | 保留名称/当前页语义；菜单和面板焦点有定向回归；本轮尺寸证据见第8轮，完整辅助技术仍待验 |

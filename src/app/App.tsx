@@ -27,7 +27,9 @@ import { BotsView } from '../components/BotsView'
 import { BotProfileView } from '../components/BotProfileView'
 import { BoardsView } from '../components/BoardsView'
 import { HubsView } from '../components/HubsView'
-import { LoginView } from '../components/LoginView'
+import { BackendSwitchDialog } from '../components/BackendSwitchDialog'
+import { HermesAuthDialog } from '../components/HermesAuthDialog'
+import { hermesPhaseLabel, type HermesStatusSnapshot } from '../components/HermesStatusPopover'
 import { ProjectFileEditorState, createFileEditorState } from '../components/file-editor-state'
 import { ProjectWorkspaceView } from '../components/ProjectWorkspaceView'
 import { Sidebar, type SidebarProjectAction, type SidebarSessionAction } from '../components/Sidebar'
@@ -48,7 +50,9 @@ import { ProjectActionDialog, type ProjectDialogAction } from '../components/Pro
 import { ProjectCreateDialog } from '../components/ProjectCreateDialog'
 import { quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../features/project-pins'
 import { SessionsView } from '../components/SessionsView'
-import { HermesAuthError, connectHermesApi, currentHermesUser, listAuthProviders, logoutHermes, passwordLogin, syncSavedHermesApiOrigin, type HermesAuthProvider } from '../services/auth'
+import { HermesAuthError, connectHermesApi, currentHermesIdentity, currentHermesUser, getSavedHermesApiOrigin, listAuthProviders, logoutHermes, passwordLogin, resolveActiveHermesOrigin, syncSavedHermesApiOrigin, type HermesAuthProvider, type HermesIdentity } from '../services/auth'
+import { desktopBridge } from '../services/desktop'
+import { probeHermesHealth, type HermesConnectionPhase } from '../services/hermes-health'
 import { useHashRoute } from './routing/useHashRoute'
 import { routeHref, parseRoute, type AppRoute } from './routing/routes'
 import { conversationKey, useConversations } from './hooks/useConversations'
@@ -64,7 +68,7 @@ import { useProjectDirectoryConversations } from './hooks/useProjectDirectoryCon
 import { useAggregatedSessions } from './hooks/useAggregatedSessions'
 import { useSessionIndex } from './hooks/useSessionIndex'
 import { useBotDirectoryMetrics } from '../features/bot-directory/useBotDirectoryMetrics'
-import { checkPluginHealth, PluginMissingError } from '../services/plugin-health'
+import { checkPluginHealth, PluginMissingError, PluginTransientError } from '../services/plugin-health'
 import { BotSettingsPanel } from '../features/bot-directory/BotSettingsPanel'
 import { BOT_PROFILE_TABS, type BotProfileTab } from '../features/bot-directory/types'
 import { SessionActions } from '../features/session-management/SessionActions'
@@ -177,12 +181,27 @@ export function App() {
   const [groupListLoading, setGroupListLoading] = useState(false)
   const [projectMembers, setProjectMembers] = useState<Record<string, ProjectMember[]>>({})
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const [hermesPhase, setHermesPhase] = useState<HermesConnectionPhase>('connecting')
+  const [hermesOrigin, setHermesOrigin] = useState<string>(() => getSavedHermesApiOrigin())
+  const [hermesVersion, setHermesVersion] = useState<string | undefined>(undefined)
+  const [pluginVersion, setPluginVersion] = useState<string | undefined>(undefined)
+  const [hermesAuthRequired, setHermesAuthRequired] = useState<boolean | undefined>(undefined)
+  const [hermesIdentity, setHermesIdentity] = useState<HermesIdentity | null>(null)
+  const [lastCheckedAt, setLastCheckedAt] = useState<number | undefined>(undefined)
+  const [reconnectAttempt, setReconnectAttempt] = useState(0)
+  const [authDialogOpen, setAuthDialogOpen] = useState(false)
+  const [switchDialogOpen, setSwitchDialogOpen] = useState(false)
+  const hermesPhaseRef = useRef<HermesConnectionPhase>('connecting')
+  hermesPhaseRef.current = hermesPhase
+  const hadConnectedRef = useRef(false)
+  const reconnectAttemptRef = useRef(0)
+  const authenticatedRef = useRef(Boolean(config.wsUrl))
   const boardDigest = useBoardDigest(api, boards, status === 'connected')
   const blockedTasks = boardDigest.tasks
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
-  const [authChecked, setAuthChecked] = useState(Boolean(config.wsUrl))
   const [authenticated, setAuthenticated] = useState(Boolean(config.wsUrl))
+  authenticatedRef.current = authenticated
   const [authProviders, setAuthProviders] = useState<HermesAuthProvider[]>([
     { name: 'basic', displayName: 'Username & Password', supportsPassword: true }
   ])
@@ -291,6 +310,16 @@ export function App() {
   const conversations = useConversations(api, gateway, refreshSessions)
   const pendingRequests = usePendingRequests(gateway)
   const backgroundWork = useBackgroundWork(api, gateway)
+  const conversationsRef = useRef(conversations)
+  conversationsRef.current = conversations
+  const pendingRequestsRef = useRef(pendingRequests)
+  pendingRequestsRef.current = pendingRequests
+  const backgroundWorkRef = useRef(backgroundWork)
+  backgroundWorkRef.current = backgroundWork
+  const clearSectionHistoryRef = useRef(clearSectionHistory)
+  clearSectionHistoryRef.current = clearSectionHistory
+  const rememberCurrentSectionRef = useRef(rememberCurrentSection)
+  rememberCurrentSectionRef.current = rememberCurrentSection
   useEffect(() => {
     for (const thread of Object.values(conversations.threads)) {
       if (thread.profile && thread.runtimeSessionId && thread.pendingPrompts) pendingRequests.hydrate(thread.profile, thread.runtimeSessionId, thread.pendingPrompts)
@@ -298,15 +327,49 @@ export function App() {
     backgroundWork.syncThreads(conversations.threads)
   }, [conversations.threads, pendingRequests.hydrate, backgroundWork.syncThreads])
 
+  const clearSessionState = useCallback(() => {
+    gateway.close()
+    conversationsRef.current.reset()
+    pendingRequestsRef.current.reset()
+    backgroundWorkRef.current.reset()
+    clearConversationDrafts()
+    clearGroupCreationIntents()
+    clearSectionHistoryRef.current()
+    projectLocations.current.clear()
+    setProjects([])
+    setBots([])
+    setGroups([])
+    setBoards([])
+    setProjectMembers({})
+    setProjectErrors({})
+    setCreatingProject(false)
+    ++authIdentityEpoch.current
+    createLock.current = null
+    setCreating(null)
+    groupSendLocks.current.clear()
+    setGroupSendStates({})
+    skillSendLocks.current.clear()
+    setPreparingSkills({})
+    setReady(false)
+    setGroupThreads({})
+    setHermesIdentity(null)
+    invalidateDirectorySessionCache(api)
+    clearAllLiveFileDrafts()
+  }, [])
+
   const loadGatewayData = useCallback((): Promise<void> => {
     if (bootTask.current) return bootTask.current
     const epoch = ++bootEpoch.current
     skillSendLocks.current.clear(); setPreparingSkills({})
-    setStatus('connecting'); setError('')
+    setStatus('connecting')
+    setHermesPhase(hadConnectedRef.current ? 'restarting' : 'connecting')
+    setLastCheckedAt(Date.now())
+    setError('')
     const task = (async () => {
       try {
         await gateway.connect()
-        await checkPluginHealth()
+        const plugin = await checkPluginHealth()
+        setPluginVersion(plugin.version)
         const nextBots = await api.listBots()
         if (!nextBots.length) throw new Error('Hermes 没有返回任何 profile。')
         const defaultCwdProfile = nextBots.find(bot => bot.id === 'default')?.id ?? nextBots[0].id
@@ -356,56 +419,97 @@ export function App() {
         if (workspaceResult.status === 'fulfilled') setDefaultCwd(workspaceResult.value.cwd)
         if (boardResult.status === 'fulfilled') setBoards(boardResult.value)
         if (failureMessages.length) setError(`部分数据未能载入：${failureMessages.join('；')}`)
-        setReady(true); setStatus('connected')
+        hadConnectedRef.current = true
+        reconnectAttemptRef.current = 0
+        setReconnectAttempt(0)
+        setReady(true)
+        setStatus('connected')
+        setHermesPhase('connected')
+        setLastCheckedAt(Date.now())
         // Authentication reset discards the old identity's positions. Seed only the
         // currently opened URL after its new Hermes context has actually loaded.
-        rememberCurrentSection()
+        rememberCurrentSectionRef.current()
       } catch (cause) {
         if (epoch !== bootEpoch.current) return
-        setStatus('error'); setError(messageOf(cause))
-        if (!config.wsUrl && (cause instanceof PluginMissingError || (cause instanceof HermesAuthError && (cause.status === 401 || cause.status === 403)))) {
+        setLastCheckedAt(Date.now())
+        setStatus('error')
+        setError(messageOf(cause))
+        if (!config.wsUrl && cause instanceof HermesAuthError && (cause.status === 401 || cause.status === 403)) {
+          setHermesAuthRequired(true)
+          setHermesPhase('auth_required')
           if (fileDirtyRef.current || sessionActionDirtyRef.current) {
-            setError('Hermes 登录已过期，未保存的修改仍保留在本页。如需保留修改，请先复制草稿；然后取消编辑，再点击重新连接完成登录。')
+            setError('Hermes 认证已过期，未保存的修改仍保留在本页。如需保留修改，请先复制草稿；然后取消编辑，再完成 Hermes 后端认证。')
             return
           }
-          gateway.close(); conversations.reset(); pendingRequests.reset(); backgroundWork.reset(); clearConversationDrafts()
-          clearGroupCreationIntents()
-          clearSectionHistory()
-          projectLocations.current.clear()
-          setProjects([]); setBots([]); setProjectMembers({}); setProjectErrors({}); setCreatingProject(false)
-          ++authIdentityEpoch.current
-          createLock.current = null; setCreating(null); groupSendLocks.current.clear(); setGroupSendStates({})
-          setAuthenticated(false); setReady(false); setGroupThreads({})
-          if (routeRef.current.view !== 'login') {
-            const target = routeHref(routeRef.current)
-            navigate({ view: 'login', ...(target && target !== '#/home' ? { redirect: target } : {}) }, true)
-          }
-          try { setAuthProviders(await listAuthProviders()) } catch { /* Keep the original authentication error and a retry action. */ }
+          clearSessionState()
+          setAuthenticated(false)
+          try { setAuthProviders(await listAuthProviders()) } catch { /* Keep the auth error and retry action. */ }
+          return
         }
+        if (cause instanceof PluginMissingError) {
+          setPluginVersion(undefined)
+          setHermesPhase('plugin_missing')
+          return
+        }
+        setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
       }
     })().finally(() => { if (bootTask.current === task) bootTask.current = null })
     bootTask.current = task
     return task
-  }, [])
+  }, [clearSessionState])
 
   const checkAuthentication = useCallback((remoteUrl?: string): Promise<void> => {
     if (authTask.current) return authTask.current
-    setAuthChecked(false); setError('')
+    setLastCheckedAt(Date.now())
+    setHermesPhase(hadConnectedRef.current ? 'restarting' : 'connecting')
+    setError('')
     const task = (async () => {
       try {
         syncSavedHermesApiOrigin()
-        if (remoteUrl) await connectHermesApi(remoteUrl)
+        if (remoteUrl) {
+          const connected = await connectHermesApi(remoteUrl)
+          setHermesOrigin(connected)
+        } else {
+          void resolveActiveHermesOrigin().then(setHermesOrigin).catch(() => undefined)
+        }
+        const health = await probeHermesHealth()
+        if (health.status === 'ok') {
+          setHermesVersion(health.info.displayVersion || health.info.version)
+          setHermesAuthRequired(health.info.authRequired)
+        } else if (health.status === 'unreachable') {
+          setStatus('error')
+          setError(health.reason)
+          setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
+          return
+        }
         if (config.wsUrl || await currentHermesUser()) {
+          if (!config.wsUrl && health.status === 'ok') {
+            void currentHermesIdentity().then(identity => { if (identity) setHermesIdentity(identity) }).catch(() => undefined)
+          }
           try {
-            await checkPluginHealth()
+            const plugin = await checkPluginHealth()
+            setPluginVersion(plugin.version)
           } catch (pluginError) {
-            if (!config.wsUrl && pluginError instanceof PluginMissingError) {
+            if (!config.wsUrl && pluginError instanceof HermesAuthError && (pluginError.status === 401 || pluginError.status === 403)) {
               setAuthenticated(false)
+              setHermesAuthRequired(true)
+              setHermesPhase('auth_required')
+              setStatus('error')
+              setError(messageOf(pluginError))
               setAuthProviders(await listAuthProviders().catch(() => [{ name: 'basic', displayName: 'Username & Password', supportsPassword: true }]))
-              if (routeRef.current.view !== 'login') {
-                const target = routeHref(routeRef.current)
-                navigate({ view: 'login', ...(target && target !== '#/home' ? { redirect: target } : {}) }, true)
-              }
+              return
+            }
+            if (pluginError instanceof PluginMissingError) {
+              setPluginVersion(undefined)
+              setHermesPhase('plugin_missing')
+              setStatus('error')
+              setError(messageOf(pluginError))
+              return
+            }
+            if (pluginError instanceof PluginTransientError) {
+              setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
+              setStatus('error')
+              setError(messageOf(pluginError))
               return
             }
             throw pluginError
@@ -413,16 +517,21 @@ export function App() {
           setAuthenticated(true)
           await loadGatewayData()
         } else {
-          clearSectionHistory()
+          clearSectionHistoryRef.current()
           setAuthenticated(false)
-          setAuthProviders(await listAuthProviders())
-          if (routeRef.current.view !== 'login') {
-            const target = routeHref(routeRef.current)
-            navigate({ view: 'login', ...(target && target !== '#/home' ? { redirect: target } : {}) }, true)
-          }
+          setHermesIdentity(null)
+          setHermesAuthRequired(true)
+          setHermesPhase('auth_required')
+          setStatus('error')
+          setAuthProviders(await listAuthProviders().catch(() => []))
         }
-      } catch (cause) { setError(messageOf(cause)); setStatus('error') }
-      finally { setAuthChecked(true) }
+      } catch (cause) {
+        setError(messageOf(cause))
+        setStatus('error')
+        setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
+      } finally {
+        setLastCheckedAt(Date.now())
+      }
     })().finally(() => { if (authTask.current === task) authTask.current = null })
     authTask.current = task
     return task
@@ -430,9 +539,18 @@ export function App() {
 
   useEffect(() => {
     const stopState = gateway.onState(state => {
-      if (state === 'open') setStatus('connected')
+      if (state === 'open') {
+        setStatus('connected')
+        reconnectAttemptRef.current = 0
+        setReconnectAttempt(0)
+        setHermesPhase(current => current === 'restarting' ? 'connected' : current)
+      }
       if (state === 'closed' || state === 'error') {
-        setStatus('error'); setError('Hermes 连接已断开，请重新连接。')
+        setStatus('error')
+        if (hermesPhaseRef.current !== 'auth_required' && hermesPhaseRef.current !== 'plugin_missing') {
+          setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
+          setError(hadConnectedRef.current ? 'Hermes 连接已中断，可能正在重启，正在自动重连…' : 'Hermes 连接已断开，请重新连接。')
+        }
         groupSendLocks.current.clear()
         setGroupSendStates(current => Object.fromEntries(Object.entries(current).map(([key, value]) => [key, value.sending ? { sending: false, error: '连接中断，发送结果尚未确认。请先查看群聊记录，再决定是否重试。' } : value])))
       }
@@ -442,57 +560,126 @@ export function App() {
         invalidateSessionsFromEvent(event.profile)
       }
     })
-    if (routeRef.current.view === 'login' && !config.wsUrl) {
-      syncSavedHermesApiOrigin()
-      setAuthenticated(false)
-      setAuthChecked(true)
-    } else {
-      void checkAuthentication()
-    }
+    void checkAuthentication()
     return () => { stopState(); stopEvents(); invalidateDirectorySessionCache(api) }
   }, [checkAuthentication, invalidateSessionsFromEvent])
 
   useEffect(() => {
+    if (hermesPhase !== 'restarting') return
+    const delays = [2000, 3000, 5000, 8000, 10000]
+    let cancelled = false
+    const delay = delays[Math.min(reconnectAttemptRef.current, delays.length - 1)]
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        if (cancelled) return
+        const attempt = reconnectAttemptRef.current + 1
+        reconnectAttemptRef.current = attempt
+        setReconnectAttempt(attempt)
+        setLastCheckedAt(Date.now())
+        const health = await probeHermesHealth()
+        if (cancelled) return
+        if (health.status === 'unreachable') {
+          setError(health.reason)
+          setLastCheckedAt(Date.now())
+          return
+        }
+        if (health.status === 'ok') {
+          setHermesVersion(health.info.displayVersion || health.info.version)
+          setHermesAuthRequired(health.info.authRequired)
+        }
+        if (authenticatedRef.current || config.wsUrl) await loadGatewayData()
+        else await checkAuthentication()
+      })()
+    }, delay)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [hermesPhase, reconnectAttempt, loadGatewayData, checkAuthentication])
+
+  useEffect(() => {
     if (authenticated && route.view === 'login') {
+      setAuthDialogOpen(false)
       navigate(route.redirect ? parseRoute(route.redirect) : { view: 'home' }, true)
-    } else if (authChecked && !authenticated && !config.wsUrl && route.view !== 'login') {
-      const target = routeHref(route)
-      navigate({ view: 'login', ...(target && target !== '#/home' ? { redirect: target } : {}) }, true)
     }
-  }, [authChecked, authenticated, route, navigate])
+  }, [authenticated, route, navigate])
 
   const handleLogin = async (provider: string, username: string, password: string, remoteUrl?: string) => {
-    if (remoteUrl) await connectHermesApi(remoteUrl)
+    if (remoteUrl) {
+      const connected = await connectHermesApi(remoteUrl)
+      setHermesOrigin(connected)
+    }
     await passwordLogin(provider, username, password)
-    await checkPluginHealth()
+    const plugin = await checkPluginHealth()
+    setPluginVersion(plugin.version)
     clearSectionHistory()
     ++authIdentityEpoch.current
     invalidateDirectorySessionCache(api)
     clearAllLiveFileDrafts()
     clearGroupCreationIntents()
     setAuthenticated(true)
+    setAuthDialogOpen(false)
     if (routeRef.current.view === 'login') {
       navigate(routeRef.current.redirect ? parseRoute(routeRef.current.redirect) : { view: 'home' }, true)
+    }
+    const health = await probeHermesHealth()
+    if (health.status === 'ok') {
+      setHermesVersion(health.info.displayVersion || health.info.version)
+      setHermesAuthRequired(health.info.authRequired)
+      void currentHermesIdentity().then(identity => { if (identity) setHermesIdentity(identity) }).catch(() => undefined)
     }
     await loadGatewayData()
   }
   const handleLogout = async () => {
-    if ((fileDirty || sessionActionDirty) && !window.confirm('有未保存的修改。确定放弃修改并退出登录吗？')) return
+    if ((fileDirty || sessionActionDirty) && !window.confirm('有未保存的修改。确定放弃修改并退出 Hermes 后端认证吗？')) return
     try {
       await logoutHermes()
-      clearSectionHistory()
-      ++bootEpoch.current; bootTask.current = null; sessionIndex.reset(); archivedIndex.reset(); globalSessions.reset(); filteredSessions.reset(); archivedAggregated.reset(); createLock.current = null; setCreating(null); groupSendLocks.current.clear(); setGroupSendStates({})
-      skillSendLocks.current.clear(); setPreparingSkills({})
-      gateway.close(); conversations.reset(); pendingRequests.reset(); backgroundWork.reset(); clearConversationDrafts(); setReady(false); setAuthenticated(false)
-      clearGroupCreationIntents()
-      navigate({ view: 'login' }, true)
-      ++authIdentityEpoch.current
-      invalidateDirectorySessionCache(api)
-      clearAllLiveFileDrafts()
-      projectLocations.current.clear(); setProjectErrors({}); setProjectMembers({})
-      setBots([]); setProjects([]); setGroups([]); setGroupThreads({}); setBoards([]); setError(''); setCreatingProject(false)
-      setAuthProviders(await listAuthProviders())
+      ++bootEpoch.current; bootTask.current = null
+      sessionIndex.reset(); archivedIndex.reset(); globalSessions.reset(); filteredSessions.reset(); archivedAggregated.reset()
+      clearSessionState()
+      hadConnectedRef.current = false
+      setAuthenticated(false)
+      setHermesAuthRequired(true)
+      setHermesPhase('auth_required')
+      setStatus('error')
+      setError('')
+      setAuthProviders(await listAuthProviders().catch(() => []))
     } catch (cause) { setError(messageOf(cause)) }
+  }
+  const handleReconnect = useCallback(() => {
+    if (hermesPhaseRef.current === 'auth_required' && !authenticatedRef.current && !config.wsUrl) {
+      void checkAuthentication()
+      return
+    }
+    if (!authenticatedRef.current && !config.wsUrl) {
+      void checkAuthentication()
+      return
+    }
+    void loadGatewayData()
+  }, [checkAuthentication, loadGatewayData])
+  const handleSwitchBackend = async (nextOrigin: string) => {
+    if ((fileDirtyRef.current || sessionActionDirtyRef.current) && !window.confirm('切换后台会清空当前未保存的修改。确定继续吗？')) return
+    const connected = await connectHermesApi(nextOrigin)
+    ++bootEpoch.current; bootTask.current = null
+    sessionIndex.reset(); archivedIndex.reset(); globalSessions.reset(); filteredSessions.reset(); archivedAggregated.reset()
+    clearSessionState()
+    hadConnectedRef.current = false
+    reconnectAttemptRef.current = 0
+    setReconnectAttempt(0)
+    setHermesOrigin(connected)
+    setHermesVersion(undefined)
+    setPluginVersion(undefined)
+    setHermesAuthRequired(undefined)
+    setAuthenticated(Boolean(config.wsUrl))
+    setError('')
+    await checkAuthentication()
+  }
+  const handleOpenAuthDialog = () => {
+    setAuthDialogOpen(true)
+    void listAuthProviders().then(setAuthProviders).catch(() => undefined)
+  }
+  const handleCloseAuthDialog = () => {
+    setAuthDialogOpen(false)
+    if (routeRef.current.view === 'login') {
+      navigate(routeRef.current.redirect ? parseRoute(routeRef.current.redirect) : { view: 'home' }, true)
+    }
   }
 
   const defaultBot = bots.find(bot => bot.id === 'default') ?? bots[0]
@@ -1449,7 +1636,7 @@ export function App() {
         <button type="button" className="ghost-action" onClick={() => window.history.back()}>返回上一页</button>
       </div>
     </section>
-    if (route.view === 'home') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} attention={blockedTasks.map(task => ({ key: task.key, title: task.title, detail: [task.boardName, task.assignee ? task.assignee + ' 受阻' : '受阻'].join('，'), onOpen: () => navigate({ view: 'boards', boardId: task.boardId }) }))} />
+    if (route.view === 'home' || route.view === 'login') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} attention={blockedTasks.map(task => ({ key: task.key, title: task.title, detail: [task.boardName, task.assignee ? task.assignee + ' 受阻' : '受阻'].join('，'), onOpen: () => navigate({ view: 'boards', boardId: task.boardId }) }))} />
     if (route.view === 'bots') return route.botId ? detailBot ? <BotProfileView key={authIdentityEpoch.current} onAllBots={allBots} bot={detailBot} managementApi={botManagementApi} activeTab={route.botTab ?? 'soul'} onTabChange={tab => {
       if (BOT_PROFILE_TABS.includes(tab as BotProfileTab)) navigate({ ...route, botTab: tab as BotProfileTab })
     }} onDirtyChange={setFileDirty} onOpenWorkspace={path => navigate({ view: 'files', profile: detailBot.id, path })} extraTabs={[
@@ -1531,9 +1718,29 @@ export function App() {
     if (route.view === 'hubs') return <HubsView localProjects={projects} onOpenLocalProject={project => openProject(project)} />
   }
 
-  if (route.view === 'login' && !config.wsUrl) return <LoginView providers={authProviders} initialError={error} onLogin={handleLogin} />
-  if (!authChecked) return <div className="app-shell"><main className="main-shell">{empty('正在确认 Hermes 登录状态…')}</main></div>
-  if (!authenticated && !config.wsUrl) return <LoginView providers={authProviders} initialError={error} onLogin={handleLogin} />
+  const desktopChooser = desktopBridge()?.openConnectionChooser
+  const hermesStatus: HermesStatusSnapshot = {
+    phase: hermesPhase,
+    origin: hermesOrigin,
+    hermesVersion,
+    pluginVersion,
+    authRequired: hermesAuthRequired,
+    identity: hermesIdentity,
+    error,
+    lastCheckedAt,
+    reconnectAttempt,
+  }
+  const showAuthDialog = !config.wsUrl && (authDialogOpen || route.view === 'login')
+  const showStatusBanner = hermesPhase !== 'connected'
+  const statusBannerText = hermesPhase === 'auth_required'
+    ? (error || '当前 Hermes 后端需要 Webapp 认证，请完成后继续使用。')
+    : hermesPhase === 'restarting'
+      ? (error || (reconnectAttempt ? `Hermes 可能正在重启，正在自动重连（第 ${reconnectAttempt} 次）…` : 'Hermes 可能正在重启或连接中断，正在自动重连…'))
+      : hermesPhase === 'plugin_missing'
+        ? (error || '已连上 Hermes，但未检测到 DayDayOS 后端插件。')
+        : hermesPhase === 'connecting'
+          ? '正在连接 Hermes 后端…'
+          : (error || '无法连接 Hermes 后端。')
   let immersiveWorkspace = null
   let createDialog = null
   const createWorkspace = route.view === 'projects' ? projectWorkspace : fileWorkspace
@@ -1697,6 +1904,12 @@ export function App() {
       initialAction={sidebarDialog.action} onClose={() => setSidebarDialog(undefined)}
       deleteDisabledReason={fileDirty && chatProfile === sidebarDialog.item.bot.id && chatSessionId === sidebarDialog.item.session.id ? '请先保存或放弃文件修改，再删除此会话。' : undefined}
       onDirtyChange={reportSessionActionDirty} onChanged={result => applySessionChange(result, sidebarDialog.item.session)} />}
-    onLogout={() => void handleLogout()} connected={status === 'connected' && ready} />{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name}
-      onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={bots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div><div className={`top-status ${status === 'connected' ? 'is-connected' : ''}`}><span className="connection-pill"><span className={`status-pulse ${status === 'connected' ? 'gateway' : ''}`} />{status === 'connected' ? '已连接 Hermes' : status === 'connecting' ? '正在连接 Hermes…' : '连接已断开'}</span>{status === 'error' && <button className="ghost-action" onClick={() => void loadGatewayData()}>重新连接</button>}</div>{!ready ? <section className="connection-gate page-width"><h1>{status === 'error' ? '连接 Hermes' : '正在读取你的工作空间'}</h1><p>{error || '正在读取 BOT、会话和项目…'}</p>{status === 'error' && <button className="primary-action" onClick={() => void loadGatewayData()}>重新连接</button>}</section> : renderView()}{error && ready && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
+    onLogout={authenticated && !config.wsUrl ? () => void handleLogout() : undefined}
+    onReconnect={handleReconnect}
+    onOpenAuth={!config.wsUrl ? handleOpenAuthDialog : undefined}
+    onSwitchBackend={() => setSwitchDialogOpen(true)}
+    onOpenConnectionChooser={desktopChooser ? () => void desktopChooser() : undefined}
+    hermesStatus={hermesStatus}
+    connected={status === 'connected' && ready} />{showAuthDialog && <HermesAuthDialog providers={authProviders} currentOrigin={hermesOrigin} initialError={hermesPhase === 'auth_required' ? error : undefined} onLogin={handleLogin} onSwitchBackend={() => { setAuthDialogOpen(false); setSwitchDialogOpen(true) }} onClose={handleCloseAuthDialog} />}{switchDialogOpen && <BackendSwitchDialog currentOrigin={hermesOrigin} hasDesktopChooser={Boolean(desktopChooser)} onSwitch={handleSwitchBackend} onOpenChooser={desktopChooser ? () => void desktopChooser() : undefined} onClose={() => setSwitchDialogOpen(false)} />}{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name}
+      onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={bots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div>{showStatusBanner && <div className={`hermes-status-banner is-${hermesPhase}`} role={hermesPhase === 'error' || hermesPhase === 'plugin_missing' ? 'alert' : 'status'}><div className="hermes-status-banner-main"><span className={`hs-dot is-${hermesPhase}`} aria-hidden="true" /><strong>{hermesPhaseLabel(hermesPhase)}</strong><span>{statusBannerText}</span></div><div className="hermes-status-banner-actions">{hermesPhase === 'auth_required' && !config.wsUrl && <button type="button" className="primary-action" onClick={handleOpenAuthDialog}>认证 Hermes 后端</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={handleReconnect}>{hermesPhase === 'plugin_missing' ? '重新检查' : '重新连接'}</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={() => setSwitchDialogOpen(true)}>切换后台</button>}</div></div>}{!ready && route.view !== 'home' && route.view !== 'login' ? (hermesPhase === 'connecting' ? empty('正在读取你的工作空间…') : renderView()) : renderView()}{error && ready && hermesPhase === 'connected' && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
 }

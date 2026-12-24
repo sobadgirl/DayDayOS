@@ -14,7 +14,7 @@ function credentials() {
 describe('Hermes login view', () => {
   it('shows password and external providers together without changing the external return route', () => {
     render(<LoginView providers={[password, oauth]} onLogin={vi.fn()} />)
-    expect(screen.getByRole('heading', { name: '登录你的工作空间' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '认证当前 Hermes 后端' })).toBeTruthy()
     expect(screen.getByLabelText('用户名')).toBeTruthy()
     expect(screen.getByRole('link', { name: '使用 公司账号 登录' }).getAttribute('href')).toBe('/auth/login?provider=company%2Fsso&next=%2F')
     expect(screen.queryByText(/HttpOnly/)).toBeNull()

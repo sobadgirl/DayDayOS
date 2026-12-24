@@ -147,6 +147,10 @@ function registerFolderPicker() {
     assertAppSender(event)
     return target
   })
+  ipcMain.handle('desktop:open-connection-chooser', event => {
+    assertAppSender(event)
+    void BrowserWindow.fromWebContents(event.sender)?.loadFile(chooser)
+  })
   ipcMain.handle('desktop:connect-api', async (event, input) => {
     assertAppSender(event)
     try {

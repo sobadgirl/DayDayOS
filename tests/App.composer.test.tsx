@@ -33,7 +33,7 @@ function deferred<T>() { let resolve!: (value: T) => void; const promise = new P
 function input() { return screen.getByRole('textbox', { name: '发送消息给 设计 BOT' }) as HTMLTextAreaElement }
 async function open(hash = '#/sessions/designer/shared?profile=designer&q=登录') {
   window.history.replaceState(null, '', hash); render(<App />)
-  await screen.findByText('已连接 Hermes', { selector: '.connection-pill' })
+  await screen.findByRole('button', { name: '已连接 Hermes' })
   await waitFor(() => expect(input().disabled).toBe(false))
   await waitFor(() => expect(backend.gateway.request).toHaveBeenCalledWith('commands.catalog', expect.objectContaining({ profile: 'designer' })))
 }
@@ -147,7 +147,7 @@ describe('App native composer integration', () => {
     await waitFor(() => expect(backend.gateway.request.mock.calls.some(call => call[0] === 'command.dispatch')).toBe(true))
     act(() => { for (const fn of backend.states) fn('closed') })
     fireEvent.click(await screen.findByRole('button', { name: '重新连接', exact: true }))
-    await screen.findByText('已连接 Hermes', { selector: '.connection-pill' })
+    await screen.findByRole('button', { name: '已连接 Hermes' })
     await act(async () => expansion.resolve(nativeResponse('command.dispatch')))
     await screen.findByText('登录或连接已变化，本次发送已取消。')
     expect(backend.api.submit).not.toHaveBeenCalled(); expect(input().value).toBe('/design-review 审阅首页')

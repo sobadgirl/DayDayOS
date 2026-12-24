@@ -44,7 +44,7 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done }); return { resolve, promise } }
 async function open(hash = projectHash('designer'), profile = 'designer') {
   window.history.replaceState(null, '', hash); render(<App />)
-  if (!hash.includes('immersive=1')) await screen.findByText('已连接 Hermes', { selector: '.connection-pill' })
+  if (!hash.includes('immersive=1')) await screen.findByRole('button', { name: '已连接 Hermes' })
   // 会话文件区按只读打开，沉浸工作区默认可编辑，均由 CodeMirror 按需加载。
   await waitFor(() => expect(screen.queryByRole('textbox', { name: /^(查看|编辑)文件 .*资料 方案\.md$/ })).not.toBeNull(), { timeout: 5000 })
   await waitFor(() => expect(draft(profile).disabled).toBe(false))

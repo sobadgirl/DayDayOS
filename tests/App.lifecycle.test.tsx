@@ -22,7 +22,7 @@ const backend = vi.hoisted(() => {
     onState: vi.fn((callback: (state: string) => void) => { stateHandlers.add(callback); return () => stateHandlers.delete(callback) }),
     close: vi.fn(), request: vi.fn(),
   }
-  return { api, gateway, currentUser: vi.fn(), eventHandlers, stateHandlers }
+  return { api, gateway, currentUser: vi.fn(), pluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })), eventHandlers, stateHandlers }
 })
 vi.mock('../src/services/gateway/client', () => ({
   gatewayConfigFromEnv: () => ({}),
@@ -39,7 +39,7 @@ vi.mock('../src/services/auth', async importOriginal => ({
 }))
 vi.mock('../src/services/plugin-health', async importOriginal => ({
   ...(await importOriginal<typeof import('../src/services/plugin-health')>()),
-  checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })),
+  checkPluginHealth: backend.pluginHealth,
 }))
 import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
@@ -65,7 +65,7 @@ function deferred<T>() {
   const promise = new Promise<T>(complete => { resolve = complete })
   return { promise, resolve }
 }
-async function ready() { await screen.findByText('已连接 Hermes', { selector: '.connection-pill' }) }
+async function ready() { await screen.findByRole('button', { name: '已连接 Hermes' }) }
 function list() { return screen.getByRole('complementary', { name: '会话列表与筛选' }) }
 
 beforeEach(() => {
@@ -73,6 +73,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '#/bots')
   Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: vi.fn() })
   backend.currentUser.mockResolvedValue(true)
+  backend.pluginHealth.mockResolvedValue({ ok: true, plugin: 'daydayos', version: '1.0.0' })
   backend.api.listBots.mockResolvedValue(bots)
   backend.api.listSessions.mockImplementation(async (profile: keyof typeof sessionRows) => sessionRows[profile] ?? [])
   backend.api.listSessionPage.mockImplementation(async (profile: keyof typeof sessionRows) => { const sessions = await backend.api.listSessions(profile); return { sessions, total: sessions.length } })
@@ -121,6 +122,7 @@ afterEach(() => { cleanup(); clearConversationDrafts(); vi.restoreAllMocks() })
 
 import { EditorView } from '@codemirror/view'
 import { HermesAuthError } from '../src/services/auth'
+import { PluginMissingError } from '../src/services/plugin-health'
 
 Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
@@ -138,15 +140,15 @@ describe('App authentication lifecycle and unsaved work', () => {
     act(() => { for (const callback of backend.stateHandlers) callback('error') })
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true })) })
-    expect(screen.queryByRole('heading', { name: '登录你的工作空间' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '认证当前 Hermes 后端' })).toBeNull()
     expect(view.state.doc.toString()).toBe('未保存但必须保留的草稿')
     expect(backend.api.writeFile).toHaveBeenCalledTimes(1)
-    // Once the failed draft is saved on retry, dirty clears and auth expiry redirects to login.
+    // Once the failed draft is saved on retry, dirty clears and auth expiry enters auth_required on the shell.
     fireEvent.click(screen.getByRole('button', { name: '立即重试' }))
     await screen.findByText(/已自动保存/)
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
-    await screen.findByRole('heading', { name: '登录你的工作空间' })
+    await screen.findByRole('button', { name: '认证 Hermes 后端' })
   })
 
   it('cancels a first send whose workspace lookup resolves after logout and a new login', async () => {
@@ -158,13 +160,16 @@ describe('App authentication lifecycle and unsaved work', () => {
     fireEvent.change(input, { target: { value: '旧登录发起的消息' } })
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(backend.api.getWorkspacePath).toHaveBeenCalledWith('designer'))
-    fireEvent.click(screen.getAllByRole('button', { name: '退出登录', exact: true })[0])
-    await screen.findByRole('heading', { name: '登录你的工作空间' })
+    fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
+    fireEvent.click(await screen.findByRole('button', { name: '退出后端认证' }))
+    const authBtn = await screen.findByRole('button', { name: '认证 Hermes 后端' })
     expect(backend.api.createSession).not.toHaveBeenCalled()
+    fireEvent.click(authBtn)
+    await screen.findByRole('heading', { name: '认证当前 Hermes 后端' })
     fireEvent.change(screen.getByLabelText('用户名'), { target: { value: 'alice' } })
     fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: '登录 Hermes' }))
-    await screen.findByText('已连接 Hermes', { selector: '.connection-pill' })
+    await ready()
     window.history.replaceState(null, '', '#/sessions/designer/new?profile=designer')
     await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')) })
     await screen.findByRole('textbox', { name: '发送消息给 设计 BOT' })
@@ -178,5 +183,26 @@ describe('App authentication lifecycle and unsaved work', () => {
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(backend.api.submit).toHaveBeenCalledExactlyOnceWith('designer', 'runtime-created', '新登录确认发送的消息'))
     expect(backend.api.createSession).toHaveBeenCalledExactlyOnceWith('designer', { cwd: '/designer/workspace' })
+  })
+
+  it('lands directly on home when webapp auth is required instead of blocking with a plugin login screen', async () => {
+    backend.currentUser.mockResolvedValueOnce(false)
+    window.history.replaceState(null, '', '#/home')
+    render(<App />)
+    await screen.findByRole('heading', { name: /今天做点什么/ })
+    await screen.findByRole('button', { name: 'Hermes 需要认证' })
+    expect(screen.queryByRole('heading', { name: '认证当前 Hermes 后端' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '认证 Hermes 后端' }))
+    await screen.findByRole('heading', { name: '认证当前 Hermes 后端' })
+    expect(screen.getByRole('button', { name: '暂不认证，返回首页' })).toBeTruthy()
+  })
+
+  it('reports plugin missing without redirecting to authentication', async () => {
+    backend.pluginHealth.mockRejectedValueOnce(new PluginMissingError())
+    window.history.replaceState(null, '', '#/home')
+    render(<App />)
+    await screen.findByRole('heading', { name: /今天做点什么/ })
+    await screen.findByRole('button', { name: '插件未就绪' })
+    expect(screen.queryByRole('button', { name: '认证 Hermes 后端' })).toBeNull()
   })
 })

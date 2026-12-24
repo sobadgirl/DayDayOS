@@ -10,6 +10,13 @@ export type HermesAuthProvider = {
   supportsPassword: boolean
 }
 
+export type HermesIdentity = {
+  userId: string
+  displayName: string
+  email?: string
+  provider: string
+}
+
 type ProviderPayload = {
   name?: string
   display_name?: string
@@ -155,6 +162,48 @@ export async function listAuthProviders(): Promise<HermesAuthProvider[]> {
     displayName: provider.display_name || provider.name,
     supportsPassword: Boolean(provider.supports_password)
   }] : [])
+}
+
+export function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin)
+    return /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(url.hostname)
+  } catch {
+    return false
+  }
+}
+
+export async function resolveActiveHermesOrigin(): Promise<string> {
+  const bridge = desktopBridge()
+  if (bridge?.getApiOrigin) {
+    try {
+      const origin = await bridge.getApiOrigin()
+      if (origin) return normalizeHermesApiOrigin(origin)
+    } catch { /* fall through to saved origin */ }
+  }
+  return getSavedHermesApiOrigin()
+}
+
+export async function currentHermesIdentity(): Promise<HermesIdentity | null> {
+  const response = await fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+  if (response.ok) {
+    try {
+      const payload = await response.json() as Record<string, unknown>
+      const userId = typeof payload.user_id === 'string' ? payload.user_id : 'user'
+      const provider = typeof payload.provider === 'string' ? payload.provider : ''
+      const displayName = typeof payload.display_name === 'string' && payload.display_name ? payload.display_name : userId
+      return {
+        userId,
+        displayName,
+        email: typeof payload.email === 'string' && payload.email ? payload.email : undefined,
+        provider,
+      }
+    } catch {
+      return { userId: 'user', displayName: '已认证用户', provider: '' }
+    }
+  }
+  if (response.status === 401 || response.status === 403) return null
+  throw new HermesAuthError(await readError(response, '无法确认 Hermes 认证状态'), response.status)
 }
 
 export async function currentHermesUser(): Promise<boolean> {

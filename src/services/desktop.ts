@@ -6,6 +6,7 @@ export type DesktopBridge = {
   pickFolder: (initial?: string) => Promise<{ native: boolean; path?: string }>
   getApiOrigin?: () => Promise<string>
   connectApi?: (url: string) => Promise<{ ok?: boolean; url?: string; error?: string }>
+  openConnectionChooser?: () => Promise<void>
   revealInFolder?: (filePath: string) => Promise<DesktopActionResult>
   openPath?: (filePath: string) => Promise<DesktopActionResult>
   openWithApp?: (filePath: string) => Promise<DesktopActionResult>
