@@ -41,7 +41,7 @@ export function VaultImage({ source, from, className }: { source: string; from: 
 function FileLink({ path, label }: { path: string | null; label: string }) {
   const { openFile } = useBase()
   return path
-    ? <button type="button" className="base-link" title={path} onClick={event => { event.stopPropagation(); openFile(path) }}>{label}</button>
+    ? <button type="button" className="base-link" title={path} onClick={event => { event.stopPropagation(); openFile(path, event.altKey || event.shiftKey ? { newTab: true } : undefined) }}>{label}</button>
     : <span className="base-link is-missing" title="找不到链接目标">{label}</span>
 }
 

@@ -72,7 +72,7 @@ function TreeSettingsDialog({
       onCancel={event => { event.preventDefault(); onClose() }}
       onClick={event => { if (event.target === dialog.current) onClose() }}>
       <form method="dialog" onSubmit={event => { event.preventDefault(); onClose() }}>
-        <header><h2>目录设置</h2></header>
+        <header><h2>目录设置</h2><button type="button" className="icon-button" aria-label="关闭目录设置" onClick={onClose}>×</button></header>
         <div className="fw-tree-settings-list">
           <label className="fw-tree-setting-item">
             <input type="checkbox" checked={nestDocFolders} onChange={event => onToggleNestDocFolders(event.target.checked)} />
@@ -110,6 +110,8 @@ export type FileWorkspacePanelProps = {
   files: FileItem[]
   path?: string
   roots?: FileRoot[]
+  /** 所属项目的根目录列表；传入后文件头从项目根目录名开始显示，悬停保留完整路径。 */
+  displayRoots?: readonly FileRoot[]
   selectedFilePath?: string | null
   fileContent?: FileContent | null
   loadFolder?: (path: string) => Promise<FileItem[]>
@@ -179,7 +181,7 @@ export type FileWorkspacePanelProps = {
  * owners and persistence; this component owns browsing, selection, responsive panes and dirty handoff.
  */
 export function FileWorkspacePanel({
-  contextKey, files, path, roots, selectedFilePath, fileContent, loadFolder,
+  contextKey, files, path, roots, displayRoots, selectedFilePath, fileContent, loadFolder,
   onOpenFile, canOpenInNewTab = false, onOpenFolder, onNavigatePath, live, treeRefreshSignal, onDirtyChange, onCloseFile,
   loading = false, error, onRetry, fileLoading = false, fileError, onRetryFile,
   treeExtras, treeLead, fileActions, defaultView, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, editorTop, editorContent, emptyFileMessage, treeLabel = '文件目录', editorLabel = '文件预览',
@@ -380,6 +382,7 @@ export function FileWorkspacePanel({
           previewFullscreen={previewFullscreen}
           onPreviewFullscreenChange={onPreviewFullscreenChange}
           defaultView={defaultView}
+          displayRoots={displayRoots}
           emptyMessage={emptyFileMessage}
           onOpenLink={onOpenLink && ((target, options) => {
             const item: FileItem = { name: target.split('/').filter(Boolean).at(-1) ?? target, path: target, kind: 'file', meta: '', color: 'var(--mute)' }

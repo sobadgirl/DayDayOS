@@ -40,8 +40,8 @@ export function SourceEditPrompt({ name, onView, onEdit }: { name: string; onVie
       编辑 {type} 文件时不再提示
     </label>
     <footer>
-      <button type="button" className="is-plain" autoFocus onClick={onView}>仅预览</button>
-      <button type="button" className="primary-action" onClick={() => { if (quiet) rememberEdit(type); onEdit() }}>仍要编辑</button>
+      <button type="button" className="is-secondary-danger" onClick={() => { if (quiet) rememberEdit(type); onEdit() }}>仍要直接编辑</button>
+      <button type="button" className="primary-action" autoFocus onClick={onView}>返回安全模式</button>
     </footer>
   </dialog>, document.body)
 }

@@ -1,4 +1,4 @@
-import { syntaxTree } from '@codemirror/language'
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { StateField, type EditorState, type Extension, type Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { decodePercent, insideRoot, readLocalImage } from '../features/file-links/file-links'
@@ -10,8 +10,10 @@ import { linkHover } from './markdown-live-hover'
 import { editingFrontmatter, focusField, FrontmatterWidget, previewFocus } from './markdown-live-frontmatter'
 import { editingMath, mathSource, MathWidget } from './markdown-live-math'
 import { frontMatterEnd, isFileReference, markdownLiveEditing } from './markdown-live-editing'
+import { openImageLightbox, type LightboxImage } from './markdown-lightbox'
 import { markdownBlockHandle } from './markdown-block-handle'
 import { markdownLists } from './markdown-lists'
+import { mediaRow, mediaRowDrag } from './markdown-media-row'
 import { tableKeymap, tableSelection, TableWidget, type TableHooks } from './markdown-live-table'
 import { markdownSyntax } from './markdown-syntax'
 import { BaseEmbedWidget, wikiScopeChanged, type WikiHost, type WikiImageCache } from './markdown-live-wiki'
@@ -190,7 +192,13 @@ class ImageWidget extends WidgetType {
       if (controller.signal.aborted) return
       const image = document.createElement('img')
       image.alt = this.alt
-      image.onload = () => view.requestMeasure()
+      // 拖动由图片分栏处理，不要浏览器自带的拖图。
+      image.draggable = false
+      image.onload = () => {
+        // 同一排里按宽高比分配宽度，使各图等高；单独一行时不受影响。
+        if (image.naturalHeight) wrap.style.flexGrow = String(image.naturalWidth / image.naturalHeight)
+        view.requestMeasure()
+      }
       image.onerror = () => {
         if (controller.signal.aborted) return
         this.images.delete(key)
@@ -493,8 +501,43 @@ function buildInline(view: EditorView, wiki: WikiHost, images: WikiImageCache, p
   for (let number = doc.lineAt(viewFrom).number; number <= doc.lineAt(viewTo).number; number++) {
     const line = doc.line(number)
     if (!line.text.trim() && line.from >= skip && !inFence(state, line.from)) ranges.push(lineClass('cm-md-blank').range(line.from))
+    else if (line.from >= skip && (mediaRow(state, number)?.length ?? 0) > 1) ranges.push(lineClass('cm-md-media-row').range(line.from))
   }
   return Decoration.set(ranges, true)
+}
+
+/** 本文里能直接显示的图片，按出现顺序；网络图片、目录外图片和 `.dbase` 嵌入不算。 */
+function documentImages(state: EditorState, wiki: WikiHost, path: string | undefined, cache: WikiImageCache) {
+  const found: (LightboxImage & { from: number })[] = []
+  const scope = wiki.scope()
+  if (!path || !scope) return found
+  const skip = frontMatterEnd(state)
+  ;(ensureSyntaxTree(state, state.doc.length, 500) ?? syntaxTree(state)).iterate({
+    enter: ref => {
+      if (ref.name !== 'Image' || ref.from < skip) return
+      const url = ref.node.getChild('URL')
+      const marks = ref.node.getChildren('LinkMark')
+      if (!url || marks.length < 2) return false
+      const src = textOf(state, url).replace(/^<|>$/g, '')
+      const target = markdownLinkTarget(src, path)
+      if (target?.kind !== 'file' || !insideRoot(scope, target.path) || /\.dbase$/i.test(target.path)) return false
+      const key = JSON.stringify([scope.profile, scope.root, target.path])
+      found.push({
+        from: ref.from,
+        alt: state.sliceDoc(marks[0].to, marks[1].from),
+        load: () => {
+          let source = cache.get(key)
+          if (!source) {
+            cache.set(key, source = readLocalImage(scope, target.path))
+            source.catch(() => cache.delete(key))
+          }
+          return source
+        },
+      })
+      return false
+    },
+  })
+  return found
 }
 
 const inlinePreview = (wiki: WikiHost, path?: string) => ViewPlugin.fromClass(class {
@@ -515,6 +558,18 @@ const inlinePreview = (wiki: WikiHost, path?: string) => ViewPlugin.fromClass(cl
   }
 }, {
   decorations: plugin => plugin.decorations,
+  eventHandlers: {
+    dblclick(event, view) {
+      const element = event.target instanceof Element ? event.target.closest('.cm-md-embed:not(.base-embed-slot)') : null
+      if (!element) return false
+      const images = documentImages(view.state, wiki, path, this.images)
+      const start = images.findIndex(image => image.from === view.posAtDOM(element))
+      if (start < 0) return false
+      event.preventDefault()
+      openImageLightbox(images, start)
+      return true
+    },
+  },
   // 光标整体跨过隐藏的标记，不停在中间。
   provide: plugin => EditorView.atomicRanges.of(view => view.plugin(plugin)?.atomic ?? Decoration.none),
 })
@@ -587,8 +642,8 @@ function previewEvents(options: MarkdownLivePreviewOptions) {
         view.focus()
         return true
       }
-      const open = event.button === 0 && !event.shiftKey
-      const newTab = open && event.altKey
+      const open = event.button === 0
+      const newTab = open && (event.altKey || event.shiftKey)
       const openOptions = newTab ? { newTab: true } : undefined
       const modOpen = open && (event.metaKey || event.ctrlKey)
       const link = open ? target?.closest('[data-md-href]') : null
@@ -630,6 +685,7 @@ export function markdownLivePreview(options: MarkdownLivePreviewOptions): Extens
       tableKeymap,
       tableSelection,
       markdownBlockHandle(),
+      mediaRowDrag,
     ],
     markdownLiveEditing(focusField),
     previewEvents(options),

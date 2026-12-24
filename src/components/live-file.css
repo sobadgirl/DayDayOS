@@ -160,6 +160,22 @@
 .cm-editor.cm-md-live .cm-md-embed { display: inline-block; max-width: 100%; vertical-align: top; }
 .cm-editor.cm-md-live .cm-md-embed.base-embed-slot { display: block; width: 100%; min-width: 0; }
 .cm-editor.cm-md-live .cm-md-embed:not(.base-embed-slot) img { display: block; max-width: 100%; height: auto; }
+/* 图片分栏：只含图片的一行并排铺满；行内的空格在 flex 里不占位。 */
+.cm-editor.cm-md-live .cm-md-media-row { display: flex; align-items: flex-start; column-gap: 0; }
+.cm-editor.cm-md-live .cm-md-media-row > .cm-md-embed { flex: 1 1 0; min-width: 0; margin-right: 8px; }
+.cm-editor.cm-md-live .cm-md-media-row > .cm-md-embed:last-of-type { margin-right: 0; }
+.cm-editor.cm-md-live .cm-md-media-row > .cm-md-embed img { width: 100%; }
+.cm-editor.cm-md-live .cm-md-embed.is-dragging { opacity: .4; }
+.cm-editor.cm-md-live .cm-content[contenteditable="true"] .cm-md-embed:not(.base-embed-slot) img { cursor: grab; }
+/* 层级要高过弹窗（.peek-layer 1070），否则在弹窗里拖动看不到缩略图和提示杠。 */
+.md-media-drop-indicator { position: fixed; z-index: 1095; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.md-media-drag-ghost { position: fixed; z-index: 1096; width: 200px; overflow: hidden; border-radius: 8px; opacity: .85; box-shadow: 0 8px 24px rgb(0 0 0 / 28%); pointer-events: none; }
+.md-media-drag-ghost img { display: block; width: 100%; max-height: 220px; object-fit: cover; }
+body.md-media-dragging, body.md-media-dragging * { cursor: grabbing !important; }
+@media (max-width: 640px) {
+  .cm-editor.cm-md-live .cm-md-media-row { flex-direction: column; row-gap: 8px; }
+  .cm-editor.cm-md-live .cm-md-media-row > .cm-md-embed { flex: none; width: 100%; margin-right: 0; }
+}
 .cm-editor.cm-md-live .cm-md-toolbar { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); box-shadow: 0 4px 14px rgb(0 0 0 / 14%); font: 13px/1.4 var(--font); }
 .cm-editor.cm-md-live .cm-md-toolbar button { min-width: 28px; padding: 3px 8px; border: 0; border-radius: 5px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
 .cm-editor.cm-md-live .cm-md-toolbar button:hover { background: var(--hover); }

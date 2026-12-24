@@ -26,7 +26,7 @@
 .main-shell > .hl-profile-view.pl-profile-view,
 .hl-profile-view.pl-profile-view { position: relative; display: flex; flex: 1; flex-direction: column; width: 100%; max-width: none; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 .pl-profile-page { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--panel); }
-.hl-profile-shell { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 780px; margin: 0 auto; padding: 36px 32px 56px; min-width: 0; box-sizing: border-box; }
+.hl-profile-shell { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 1120px; margin: 0 auto; padding: 36px 32px 56px; min-width: 0; box-sizing: border-box; }
 .hl-profile-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
 .hl-profile-topbar-right { display: inline-flex; align-items: center; gap: 10px; }
 .hl-profile-id { color: var(--faint); font-family: var(--mono); font-size: 12px; }

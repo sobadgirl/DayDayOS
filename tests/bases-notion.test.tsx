@@ -2010,4 +2010,184 @@ views:
     fireEvent.click(screen.getByRole('button', { name: '上一条记录' }))
     await screen.findByRole('dialog', { name: '记录 02-乙' })
   })
+
+  it('切换视图时设置浮层跟随当前视图，画廊支持分组展示且卡片宽度不串视图', async () => {
+    const dbText = [
+      '_id: 01VIEWSETTINGS00',
+      'filters:',
+      '  and:',
+      '  - file.folder == "课程"',
+      'schema:',
+      '  version: 1',
+      '  properties:',
+      '  - name: 科目',
+      '    type: select',
+      '    options: [{ name: 数学, color: blue }, { name: 综合, color: green }]',
+      '  - name: 状态',
+      '    type: status',
+      '    options: [{ name: 整理中, color: gray, group: todo }, { name: 在开课, color: green, group: done }]',
+      'views:',
+      '- type: table',
+      '  name: 全部课程',
+      '  id: v_table',
+      '  groupBy: { property: 科目, direction: ASC }',
+      '  order: [file.name, 科目, 状态]',
+      '- type: kanban',
+      '  name: 按状态看',
+      '  id: v_kanban',
+      '  groupBy: { property: 状态, direction: ASC }',
+      '  order: [file.name, 科目]',
+      '- type: cards',
+      '  name: 课程卡片',
+      '  id: v_cards_1',
+      '  cardSize: 300',
+      '  groupBy: { property: 科目, direction: ASC }',
+      '  order: [file.name, 状态]',
+      '- type: cards',
+      '  name: 紧凑卡片',
+      '  id: v_cards_2',
+      '  cardSize: 180',
+      '  order: [file.name, 状态]',
+      '- type: list',
+      '  name: 课程列表',
+      '  id: v_list',
+      '  groupBy: { property: 科目, direction: ASC }',
+      '  order: [file.name, 状态]',
+    ].join('\n')
+    const records: ScanFile[] = [
+      { path: '课程/数学衔接.md', name: '数学衔接.md', size: 40, ctime: 1, mtime: 2, frontmatter: '_id: 01COURSE00000001\n科目: 数学\n状态: 整理中\n' },
+      { path: '课程/综合衔接.md', name: '综合衔接.md', size: 40, ctime: 1, mtime: 2, frontmatter: '_id: 01COURSE00000002\n科目: 综合\n状态: 在开课\n' },
+    ]
+    const reply = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as Response
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/scan')) return reply({ root: '/proj', files: records, truncated: false, unread: 0 })
+      if (url.endsWith('/dbase/query')) return reply(mockDbaseQuery(records.map(r => [r.path, `---\n${r.frontmatter}---\n`])))
+      if (url.endsWith('/docs/dbase/ensure')) return reply({ configDir: '/proj/.课程_dbase_config', configRel: '.课程_dbase_config', id: '01VIEWSETTINGS00', action: 'ok', migratedOrders: [], configKeyUpdated: false })
+      if (url.endsWith('/docs/dbase/templates')) return reply({ configDir: '/proj/.课程_dbase_config', templates: [] })
+      if (url.endsWith('/docs/view-order')) return reply({ groups: [], ids: {} })
+      if (url.endsWith('/docs/children')) return reply({ children: [], order: [] })
+      return reply({})
+    }))
+    render(<BaseScope.Provider value={{ projectId: 'p', owner: 'default' }}>
+      <BaseView text={dbText} path="/proj/课程.dbase" onChange={vi.fn()} />
+    </BaseScope.Provider>)
+
+    // 表格视图：标明当前视图，并展示分组设置。
+    fireEvent.click(await screen.findByRole('button', { name: '设置' }))
+    let dialog = await screen.findByRole('dialog', { name: '设置' })
+    expect(within(dialog).getByText('视图设置 · 全部课程（表格）')).toBeTruthy()
+    expect((within(dialog).getByLabelText('分组') as HTMLSelectElement).value).toBe('科目')
+    expect(within(dialog).getByLabelText('分组顺序')).toBeTruthy()
+
+    // 切到看板视图：关闭原浮层，重新打开显示看板的分组设置。
+    fireEvent.click(screen.getByRole('tab', { name: '按状态看' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '设置' })).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: '设置' }))
+    dialog = await screen.findByRole('dialog', { name: '设置' })
+    expect(within(dialog).getByText('视图设置 · 按状态看（看板）')).toBeTruthy()
+    expect((within(dialog).getByLabelText('分组') as HTMLSelectElement).value).toBe('状态')
+    expect(within(dialog).getByLabelText('隐藏空分组')).toBeTruthy()
+
+    // 切到画廊视图（带 groupBy）：按科目分组渲染，设置里显示分组=科目且卡片宽度为 300。
+    fireEvent.click(screen.getByRole('tab', { name: '课程卡片' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '设置' })).toBeNull())
+    const mathGroup = await screen.findByRole('button', { name: '数学1' })
+    const generalGroup = screen.getByRole('button', { name: '综合1' })
+    expect(mathGroup.getAttribute('aria-expanded')).toBe('true')
+    expect(generalGroup.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(mathGroup)
+    expect(mathGroup.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(mathGroup)
+    expect(mathGroup.getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: '设置' }))
+    dialog = await screen.findByRole('dialog', { name: '设置' })
+    expect(within(dialog).getByText('视图设置 · 课程卡片（画廊）')).toBeTruthy()
+    expect((within(dialog).getByLabelText('分组') as HTMLSelectElement).value).toBe('科目')
+    expect(within(dialog).getByLabelText('分组顺序')).toBeTruthy()
+    expect((within(dialog).getByLabelText('卡片宽度') as HTMLInputElement).value).toBe('300')
+    expect(within(dialog).getByLabelText('显示字段名')).toBeTruthy()
+
+    // 切到另一张画廊视图（无 groupBy）：不渲染分组头，卡片宽度更新为 180，分组下拉为不分组。
+    fireEvent.click(screen.getByRole('tab', { name: '紧凑卡片' }))
+    expect(screen.queryByRole('button', { name: '数学1' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '设置' }))
+    dialog = await screen.findByRole('dialog', { name: '设置' })
+    expect(within(dialog).getByText('视图设置 · 紧凑卡片（画廊）')).toBeTruthy()
+    expect((within(dialog).getByLabelText('分组') as HTMLSelectElement).value).toBe('')
+    expect((within(dialog).getByLabelText('卡片宽度') as HTMLInputElement).value).toBe('180')
+
+    // 切到列表视图（即使文件里残留 groupBy）：同样不显示无效分组选项。
+    fireEvent.click(screen.getByRole('tab', { name: '课程列表' }))
+    fireEvent.click(screen.getByRole('button', { name: '设置' }))
+    dialog = await screen.findByRole('dialog', { name: '设置' })
+    expect(within(dialog).getByText('视图设置 · 课程列表（列表）')).toBeTruthy()
+    expect(within(dialog).queryByLabelText('分组')).toBeNull()
+  })
+
+  it('画廊和看板卡片始终渲染视图配置的全部字段，空值显示占位符不跳过', async () => {
+    const dbText = [
+      '_id: 01CARDFIELDS0000',
+      'filters:',
+      '  and:',
+      '  - file.folder == "试卷"',
+      'schema:',
+      '  version: 1',
+      '  properties:',
+      '  - name: 科目',
+      '    type: select',
+      '    options: [{ name: 英语, color: green }, { name: 语文, color: orange }]',
+      '  - name: 满分',
+      '    type: number',
+      '  - name: 时长',
+      '    type: number',
+      '  - name: 有答案',
+      '    type: checkbox',
+      'views:',
+      '- type: cards',
+      '  name: 画廊',
+      '  id: v_cards',
+      '  order: [file.name, 科目, 满分, 时长, 有答案]',
+      '- type: kanban',
+      '  name: 看板',
+      '  id: v_kanban',
+      '  groupBy: { property: 科目, direction: ASC }',
+      '  order: [file.name, 满分, 时长, 有答案]',
+    ].join('\n')
+    const records: ScanFile[] = [
+      { path: '试卷/英语.md', name: '英语.md', size: 40, ctime: 1, mtime: 2, frontmatter: '_id: 01PAPER000000001\n科目: 英语\n满分: 60\n时长: 90\n有答案: true\n' },
+      { path: '试卷/语文.md', name: '语文.md', size: 40, ctime: 1, mtime: 2, frontmatter: '_id: 01PAPER000000002\n科目: 语文\n有答案: false\n' },
+    ]
+    const reply = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as Response
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/scan')) return reply({ root: '/proj', files: records, truncated: false, unread: 0 })
+      if (url.endsWith('/dbase/query')) return reply(mockDbaseQuery(records.map(r => [r.path, `---\n${r.frontmatter}---\n`])))
+      if (url.endsWith('/docs/dbase/ensure')) return reply({ configDir: '/proj/.试卷_dbase_config', configRel: '.试卷_dbase_config', id: '01CARDFIELDS0000', action: 'ok', migratedOrders: [], configKeyUpdated: false })
+      if (url.endsWith('/docs/dbase/templates')) return reply({ configDir: '/proj/.试卷_dbase_config', templates: [] })
+      if (url.endsWith('/docs/view-order')) return reply({ groups: [], ids: {} })
+      if (url.endsWith('/docs/children')) return reply({ children: [], order: [] })
+      return reply({})
+    }))
+    render(<BaseScope.Provider value={{ projectId: 'p', owner: 'default' }}>
+      <BaseView text={dbText} path="/proj/试卷.dbase" onChange={vi.fn()} />
+    </BaseScope.Provider>)
+
+    const labelsOf = (card: Element) =>
+      [...card.querySelectorAll('.base-card-field-label')].map(el => el.textContent)
+
+    await waitFor(() => expect(document.querySelectorAll('.base-card')).toHaveLength(2))
+    const cards = [...document.querySelectorAll('.base-card')]
+    const chineseCard = cards.find(card => card.textContent?.includes('语文'))!
+    const englishCard = cards.find(card => card.textContent?.includes('英语'))!
+    expect(labelsOf(englishCard)).toEqual(['科目', '满分', '时长', '有答案'])
+    expect(labelsOf(chineseCard)).toEqual(['科目', '满分', '时长', '有答案'])
+    const chineseEmptyPlaceholders = [...chineseCard.querySelectorAll('.base-placeholder')].map(el => el.textContent)
+    expect(chineseEmptyPlaceholders).toEqual(['—', '—'])
+
+    fireEvent.click(screen.getByRole('tab', { name: '看板' }))
+    await waitFor(() => expect(document.querySelectorAll('.base-card')).toHaveLength(2))
+    for (const card of document.querySelectorAll('.base-card')) {
+      expect(labelsOf(card)).toEqual(['满分', '时长', '有答案'])
+    }
+  })
 })

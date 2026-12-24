@@ -16,10 +16,10 @@ describe('native file references from an opened file', () => {
     const result = await prepareFileReference(gateway, source)
     expect(gateway.completeReferences).toHaveBeenCalledExactlyOnceWith(
       { profile: 'writer', sessionId: 'runtime', cwd: '/work' }, '@file:/work/资料/设计 稿.md')
-    expect(result).toMatchObject({ status: 'ready', verification: 'native-listing', token: '@file:`/work/资料/设计 稿.md`' })
+    expect(result).toMatchObject({ status: 'ready', verification: 'native-listing', token: '@file:`资料/设计 稿.md`' })
     if (result.status !== 'ready') throw new Error('Expected a prepared reference')
-    expect(appendFileReference('请检查我的思路\n  保留缩进', result)).toBe('请检查我的思路\n  保留缩进\n\n@file:`/work/资料/设计 稿.md` ')
-    expect(appendFileReference('', result)).toBe('@file:`/work/资料/设计 稿.md` ')
+    expect(appendFileReference('请检查我的思路\n  保留缩进', result)).toBe('请检查我的思路\n  保留缩进\n\n@file:`资料/设计 稿.md` ')
+    expect(appendFileReference('', result)).toBe('@file:`资料/设计 稿.md` ')
     expect(result.notice).toContain('发送时')
   })
 
@@ -77,18 +77,23 @@ describe('native file references from an opened file', () => {
     expect(gateway.completeReferences).not.toHaveBeenCalled()
   })
 
-  it.each(['/work/name:12', '/work/name.', '/work/name,', '/work/中文.md'])('quotes special filenames so native parsing preserves the actual file: %s', async path => {
+  it.each([
+    ['/work/name:12', 'name:12'],
+    ['/work/name.', 'name.'],
+    ['/work/name,', 'name,'],
+    ['/work/中文.md', '中文.md'],
+  ])('quotes special filenames as cwd-relative paths so native parsing preserves the actual file: %s', async (path, relative) => {
     const source = input(), gateway = api()
     source.file.path = path
     source.chat = { profile: 'writer', cwd: '/work', cwdIsFixed: true }
-    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'ready', token: `@file:\`${path}\`` })
+    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'ready', token: `@file:\`${relative}\`` })
   })
 
   it('selects a native quote delimiter without backslash escaping the path', async () => {
     const source = input(), gateway = api()
     source.file.path = '/work/a`b.md'
     source.chat = { profile: 'writer', cwd: '/work', cwdIsFixed: true }
-    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'ready', token: '@file:"/work/a`b.md"' })
+    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'ready', token: '@file:"a`b.md"' })
   })
 
   it.each([

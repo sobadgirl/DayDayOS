@@ -11,7 +11,7 @@
 /* The shared file workspace owns its own directory/editor split; chat remains an outer pane. */
 .wl-immersive-workspace[data-compact="false"] .wl-pane { width: auto; border-right: 1px solid var(--wl-border); }
 .wl-immersive-workspace[data-compact="false"] .wl-immersive-files { flex: 1 1 0; min-width: 0; }
-.wl-immersive-workspace[data-compact="false"] .wl-chat { flex: 0 0 clamp(340px, 32vw, 420px); min-width: 340px; border-right: 0; }
+.wl-immersive-workspace[data-compact="false"] .wl-chat { flex: 0 0 clamp(300px, 26vw, 380px); min-width: 300px; border-right: 0; }
 .wl-immersive-workspace[data-compact="false"] .wl-pane[data-collapsed="true"] { flex: 0 0 40px; min-width: 40px; }
 .wl-immersive-workspace[data-compact="true"] .wl-pane { flex: 1 1 100%; width: 100%; min-width: 0; border: 0; }
 .wl-immersive-workspace[data-compact="true"] .wl-panel-tabs > button { min-height: 40px; }

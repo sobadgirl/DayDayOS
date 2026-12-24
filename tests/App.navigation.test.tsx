@@ -470,7 +470,7 @@ describe('App navigation with backend responses', () => {
     expect(screen.getByRole('heading', { name: '设计 BOT', exact: true })).toBeTruthy()
     expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['人设与记忆', '技能与连接', '定时任务', '工作区与项目'])
     expect(screen.getByRole('tab', { name: '人设与记忆', exact: true }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('button', { name: 'SOUL', exact: true }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('button', { name: '人设与准则', exact: true }).getAttribute('aria-current')).toBe('page')
     expect(screen.queryByRole('tab', { name: '概览', exact: true })).toBeNull()
     expect(backend.api.resumeSession).not.toHaveBeenCalled()
     expect(backend.api.createSession).not.toHaveBeenCalled()

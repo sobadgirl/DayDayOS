@@ -41,7 +41,11 @@ export function LoginView({ providers, initialError, initialRemoteUrl, onLogin }
     try {
       await (showRemoteUrl ? onLogin(provider, username, password, remoteUrl.trim()) : onLogin(provider, username, password))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Hermes 登录失败')
+      if (cause instanceof TypeError && /fetch|network/i.test(cause.message)) {
+        setError('无法连接到 Hermes 服务，请检查网络或确认网关已启动。')
+      } else {
+        setError(cause instanceof Error && cause.message ? cause.message : 'Hermes 登录失败（未知错误，请稍后重试）。')
+      }
     } finally {
       pending.current = false
       setIsSubmitting(false)

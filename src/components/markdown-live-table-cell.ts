@@ -124,8 +124,8 @@ function appendCellLink(parent: HTMLElement, parsed: ParsedLink, options: CellRe
   const fileRef = kind !== null && kind !== 'url'
   const canInvokeOpen = Boolean(options.onOpenLink)
   link.addEventListener('mousedown', event => {
-    const open = event.button === 0 && !event.shiftKey
-    const newTab = open && event.altKey
+    const open = event.button === 0
+    const newTab = open && (event.altKey || event.shiftKey)
     const modOpen = open && (event.metaKey || event.ctrlKey)
     if (!open || !(options.readOnly || modOpen || newTab || fileRef)) return
     if (isMail || (isWeb && !canInvokeOpen)) {
@@ -143,8 +143,8 @@ function appendCellLink(parent: HTMLElement, parsed: ParsedLink, options: CellRe
       event.stopPropagation()
       return
     }
-    const open = event.button === 0 && !event.shiftKey
-    const newTab = open && event.altKey
+    const open = event.button === 0
+    const newTab = open && (event.altKey || event.shiftKey)
     const modOpen = open && (event.metaKey || event.ctrlKey)
     if (isWeb && canInvokeOpen && open && (options.readOnly || modOpen || newTab)) {
       event.preventDefault()

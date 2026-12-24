@@ -188,6 +188,7 @@ export function TrashManagerDialog({ target, onChanged, onClose }: { target: Doc
   }
 
   const remove = async (item?: TrashEntry) => {
+    if (!item && !window.confirm(`确定要彻底清空回收站中的全部 ${items.length} 项吗？此操作无法撤销。`)) return
     const key = item ? item.trashPath : '__all__'
     setBusy(key); setError('')
     try {
@@ -202,8 +203,8 @@ export function TrashManagerDialog({ target, onChanged, onClose }: { target: Doc
     onCancel={event => { event.preventDefault(); if (!busy) onClose() }}
     onClick={event => { if (event.target === dialog.current && !busy) onClose() }}>
     <form method="dialog" onSubmit={event => { event.preventDefault(); if (!busy) onClose() }}>
-      <header><h2>回收站</h2></header>
-      <p className="fm-note">已回收的文件保存在所在目录的 <code>.trash</code> 中，点“恢复”会放回原目录。</p>
+      <header><h2>回收站</h2><button type="button" className="icon-button" aria-label="关闭回收站" disabled={Boolean(busy)} onClick={onClose}>×</button></header>
+      <p className="fm-note">已删除的文件会暂存此处，点“恢复”可放回原位置；彻底删除后无法找回。</p>
       {error && <p role="alert" className="sm-error">{error}</p>}
       {loading
         ? <p className="fm-note">正在读取回收站…</p>
@@ -231,9 +232,9 @@ export function TrashManagerDialog({ target, onChanged, onClose }: { target: Doc
                 </li>
               ))}
             </ul>}
-      <footer>
-        {items.length > 0 && <button type="button" className="primary-action is-danger" disabled={Boolean(busy)} onClick={() => void remove()}>清空回收站</button>}
-        <button type="submit" className="primary-action" disabled={Boolean(busy)}>关闭</button>
+      <footer style={{ justifyContent: items.length > 0 ? 'space-between' : 'flex-end' }}>
+        {items.length > 0 && <button type="button" className="ghost-action is-danger" disabled={Boolean(busy)} onClick={() => void remove()}>清空回收站</button>}
+        <button type="submit" className="ghost-action" disabled={Boolean(busy)}>关闭</button>
       </footer>
     </form>
   </dialog>

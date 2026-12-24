@@ -12,7 +12,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback, useContext } from 'react'
+import { modifiedClick, PopupLayer } from '../../peek/popup-layer'
 import { RowScope } from '@type32/obsidian-bases-parser'
 import { ProjectFileEditorState } from '../../../components/file-editor-state'
 import { createStatusChannel, PanelStatus } from '../../../components/EmbeddedStatus'
@@ -55,7 +56,9 @@ function propertyIconFor(property: string, kind: string) {
   return propertyIcon(property, kind)
 }
 
-export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose: () => void; onExpand: () => void }) {
+export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose: () => void; onExpand: (options?: { newTab?: boolean }) => void }) {
+  const closeOuter = useContext(PopupLayer)
+  const closeAll = useCallback(() => { onClose(); closeOuter?.() }, [onClose, closeOuter])
   const { base, view, result, catalog, vault, editable, locked, movable, sourceFolders, sourceOf, moveToSource, addField, update, syncFrontmatter, getWriteVersion, rename, trash, duplicate, openRecord, openFile, owner, recordName } = useBase()
   const [showHidden, setShowHidden] = useState(false)
   const [propsCollapsed, setPropsCollapsed] = useState(false)
@@ -72,7 +75,7 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
     onFrontmatter: (frontmatter, startedAt) => syncRef.current.syncFrontmatter?.(syncRef.current.path, frontmatter, startedAt),
   }), [owner, fullPath])
   const bodySource = useMemo(() => ({ io: bodyIo }), [bodyIo])
-  const openAbsolute = (target: string) => openFile(target.startsWith(`${vault.root}/`) ? target.slice(vault.root.length + 1) : target)
+  const openAbsolute = (target: string, options?: { newTab?: boolean }) => openFile(target.startsWith(`${vault.root}/`) ? target.slice(vault.root.length + 1) : target, options)
   const extraRelink = useRef(null)
   const extraLinks = useLinkRepair(fullPath, openAbsolute, extraRelink)
   const [bodyState, setBodyState] = useState<{ path: string; text?: string; error?: string }>()
@@ -162,7 +165,11 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
           <ChevronRight size={15} aria-hidden="true" />
         </button>
         <span className="base-panel-bar-divider" aria-hidden="true" />
-        <button type="button" className="base-icon-button" aria-label="打开正文" title="打开完整页面" onClick={() => { onClose(); onExpand() }}><Maximize2 size={15} /></button>
+        <button type="button" className="base-icon-button" aria-label="打开正文" title={closeOuter ? '在新标签打开完整页面' : '打开完整页面（按住 Shift、⌘ 或 Alt 在新标签打开）'} onClick={event => {
+          // 二级弹窗里放大一律开新标签；连外层弹窗一起关掉，免得盖住新标签。
+          if (closeOuter || modifiedClick(event)) { closeAll(); onExpand({ newTab: true }) }
+          else { onClose(); onExpand() }
+        }}><Maximize2 size={15} /></button>
         <button type="button" className="base-icon-button" aria-label="关闭" onClick={onClose}><X size={15} /></button>
       </div>
     </div>
@@ -313,6 +320,6 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
   ) : undefined
   // 弹窗挂在 body 上，补上数据库样式依赖的两层容器。
   return popup
-    ? <PeekModal label={`记录 ${displayName}`} onClose={onClose} sideActions={sideNav}><div className="file-editor-panel base-peek"><div className="base-view">{panel}</div></div></PeekModal>
+    ? <PeekModal label={`记录 ${displayName}`} onClose={onClose} sideActions={sideNav}><div className="file-editor-panel base-peek"><div className="base-view"><PopupLayer.Provider value={closeAll}>{panel}</PopupLayer.Provider></div></div></PeekModal>
     : panel
 }

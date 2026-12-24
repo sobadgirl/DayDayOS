@@ -112,6 +112,6 @@ export function FilterMenu() {
   const save = (next: FilterGroup) => configure(value => setFilters(value, view.name, next.items.length ? fromFilterGroup(next) : null))
   return <div className="base-filter">
     <GroupEditor group={group} depth={1} properties={properties} kindOf={kindOf} onChange={save} />
-    {Boolean(base.filters) && <p className="base-menu-note">另有对所有视图生效的条件，请在源码里修改。</p>}
+    {Boolean(base.filters) && <p className="base-menu-note">当前表另有对所有视图生效的全局筛选条件，可在视图配置的高级规则中查看或调整。</p>}
   </div>
 }

@@ -21,7 +21,7 @@ function useRecordLinkOpener(recordPath: string) {
   const { vault, openFile } = useBase()
   const root = vault.root.replace(/\/+$/, '')
   const absRecordPath = `${root}/${recordPath}`
-  const open = useCallback((href: string, _id?: string, _options?: { newTab?: boolean }) => {
+  const open = useCallback((href: string, _id?: string, options?: { newTab?: boolean }) => {
     const target = markdownLinkTarget(href, absRecordPath)
     if (!target) return
     if (target.kind === 'web') {
@@ -29,7 +29,7 @@ function useRecordLinkOpener(recordPath: string) {
       return
     }
     const prefix = `${root}/`
-    if (target.path.startsWith(prefix)) openFile(target.path.slice(prefix.length))
+    if (target.path.startsWith(prefix)) openFile(target.path.slice(prefix.length), options)
   }, [absRecordPath, openFile, root])
   return { absRecordPath, open }
 }
@@ -296,9 +296,9 @@ function InlineMarkdownEditor({
             openLink: (href, id, options) => openRef.current(href, id, options),
             wiki: {
               scope: () => wikiScopeRef.current,
-              openFile: target => {
+              openFile: (target, options) => {
                 const prefix = `${root}/`
-                if (target.startsWith(prefix)) openFileRef.current(target.slice(prefix.length))
+                if (target.startsWith(prefix)) openFileRef.current(target.slice(prefix.length), options)
               },
             },
             docs: () => docsRef.current,

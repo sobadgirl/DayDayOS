@@ -21,7 +21,7 @@ import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
 
 const path = '/workspace/资料 方案.md'
-const reference = '@file:`/workspace/资料 方案.md` '
+const reference = '@file:`资料 方案.md` '
 const project = { id: 'project', ownerProfile: 'default', name: '原生项目', primaryPath: '/workspace', folders: 1, sessions: 2, description: '', color: '' }
 const rows = ['default', 'designer'].map(profile => ({ id: 'shared', profile, title: `${profile} 的项目讨论`, preview: '', cwd: '/workspace', lastActive: 100, messageCount: 1 }))
 // 项目详情只做展示；文件引用到对话的流程在项目工作区（沉浸模式）中进行。
@@ -124,6 +124,9 @@ describe('App opened file to native conversation draft', () => {
     await open()
     fireEvent.change(draft(), { target: { value: '请核对材料中的结论' } }); clickReference()
     await waitFor(() => expect(draft().value).toBe(`请核对材料中的结论\n\n${reference}`))
+    const chip = draft().querySelector<HTMLElement>('[data-ref-kind="file"]')
+    expect(chip?.dataset.refId).toBe('资料 方案.md')
+    expect(chip?.textContent).toBe('资料 方案.md')
     expect(backend.gateway.request).toHaveBeenCalledWith('complete.path', { profile: 'designer', session_id: 'runtime-designer-shared', cwd: '/workspace', word: `@file:${path}` })
     expect(backend.api.readFileContent).toHaveBeenCalledWith(path, 'default')
     expect(draft().value).not.toContain('正文仍在磁盘文件中')
@@ -206,7 +209,7 @@ describe('App opened file to native conversation draft', () => {
   it('isolates new directory drafts from another directory and ordinary new chat, restoring each on return', async () => {
     await open(directoryHash('/work/A'), 'default')
     fireEvent.change(draft('default'), { target: { value: '目录 A 的问题' } }); clickReference()
-    const expectedA = '目录 A 的问题\n\n@file:`/work/A/资料 方案.md` '
+    const expectedA = '目录 A 的问题\n\n@file:`资料 方案.md` '
     await waitFor(() => expect(draft('default').value).toBe(expectedA))
     await navigate(directoryHash('/work/B'))
     await waitFor(() => expect(draft('default').value).toBe(''))
@@ -240,7 +243,7 @@ describe('App opened file to native conversation draft', () => {
     backend.api.submit.mockRejectedValueOnce(new Error('原生发送暂时失败'))
     await open(directoryHash('/work/A'), 'default')
     fireEvent.change(draft('default'), { target: { value: '按目录 A 材料继续' } }); clickReference()
-    const expected = '按目录 A 材料继续\n\n@file:`/work/A/资料 方案.md` '
+    const expected = '按目录 A 材料继续\n\n@file:`资料 方案.md` '
     await waitFor(() => expect(draft('default').value).toBe(expected))
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(window.location.hash).toContain('chatSession=created'))

@@ -159,6 +159,20 @@ export function quickAccessGroups(
       return 0
     })
   }
-  const rest = other.length ? [{ key: 'other', label: '其他对话', items: [...other].sort((a, b) => activity(b) - activity(a)) }] : []
+  const itemKey = (item: RecentConversation) => item.kind === 'group'
+    ? `group:${item.group.ownerProfile}:${item.group.roomId}`
+    : `session:${item.bot.id}:${item.session.id}`
+  const pinnedItemKeys = new Set<string>()
+  for (const group of allPinned) {
+    for (const item of group.items) pinnedItemKeys.add(itemKey(item))
+  }
+  const seenOtherKeys = new Set<string>()
+  const uniqueOther = other.filter(item => {
+    const key = itemKey(item)
+    if (pinnedItemKeys.has(key) || seenOtherKeys.has(key)) return false
+    seenOtherKeys.add(key)
+    return true
+  })
+  const rest = uniqueOther.length ? [{ key: 'other', label: '其他对话', items: [...uniqueOther].sort((a, b) => activity(b) - activity(a)) }] : []
   return [...nonProjectLeading, ...allPinned, ...pending, ...rest]
 }

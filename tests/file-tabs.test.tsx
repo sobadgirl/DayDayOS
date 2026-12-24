@@ -2,8 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatProjectFilePath } from '../src/components/FileEditor'
+import { FileDisplayRootsContext, formatProjectFilePath } from '../src/components/FileEditor'
 import { ImmersiveWorkspaceView, type ImmersiveWorkspaceViewProps } from '../src/components/ImmersiveWorkspaceView'
+import { ProjectWorkspaceView, type ProjectWorkspaceViewProps } from '../src/components/ProjectWorkspaceView'
+import FilePeek from '../src/features/peek/FilePeek'
 import { useLiveFile, type LiveFileSource } from '../src/features/live-file/useLiveFile'
 import {
   FILE_TABS_STORAGE_KEY,
@@ -463,6 +465,94 @@ describe('ImmersiveWorkspaceView file tabs integration', () => {
     const paneDir = container.querySelector<HTMLElement>(`[data-tab-path="${projectFile}"]`)!
     expect(paneDir.querySelector('header strong')!.textContent).toBe(projectFile)
     expect(paneDir.querySelector('header strong')!.getAttribute('title')).toBe(projectFile)
+  })
+
+  it('引用文件弹窗与项目文件预览沿用与主编辑区一致的文件头路径格式', async () => {
+    const projectRoot = '/Users/bin.chen/workspace/personal-assistant'
+    const projectFile = `${projectRoot}/陈斌的个人商业/AI+OPT 提效/独立教师工作台(演示版)/06 学生管理/初三 沈知远/专项练习/沈知远 - 二次函数图象与标点专项练习题.md`
+    const outsideFile = '/tmp/outside-note.md'
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), 'http://localhost')
+      const target = url.searchParams.get('path') ?? ''
+      return new Response(JSON.stringify({ path: target, text: '# 专项练习\n\n正文内容', truncated: false, binary: false }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      // 1) 在项目作用域内通过 FilePeek 打开项目内文件：与主标签页一致，从项目根目录名开始显示，悬停保留完整路径。
+      const peekView = render(
+        <FileDisplayRootsContext.Provider value={[{ path: projectRoot }]}>
+          <FilePeek path={projectFile} profile="teacher" onExpand={vi.fn()} onClose={vi.fn()} />
+        </FileDisplayRootsContext.Provider>,
+      )
+      const dialog = await screen.findByRole('dialog', { name: '文件 沈知远 - 二次函数图象与标点专项练习题.md' })
+      await within(dialog).findByRole('textbox', { name: `编辑文件 ${projectFile}` }, { timeout: 3000 })
+      const peekHeaderPath = dialog.querySelector('.peek-file header strong')!
+      expect(peekHeaderPath.textContent).toBe(
+        'personal-assistant/陈斌的个人商业/AI+OPT 提效/独立教师工作台(演示版)/06 学生管理/初三 沈知远/专项练习/沈知远 - 二次函数图象与标点专项练习题.md',
+      )
+      expect(peekHeaderPath.getAttribute('title')).toBe(projectFile)
+      peekView.unmount()
+
+      // 2) 项目作用域内弹窗打开项目外文件，以及无项目根目录作用域时打开文件：回退为完整路径。
+      const outsidePeek = render(
+        <FileDisplayRootsContext.Provider value={[{ path: projectRoot }]}>
+          <FilePeek path={outsideFile} profile="teacher" onExpand={vi.fn()} onClose={vi.fn()} />
+        </FileDisplayRootsContext.Provider>,
+      )
+      const outsideDialog = await screen.findByRole('dialog', { name: '文件 outside-note.md' })
+      await within(outsideDialog).findByRole('textbox', { name: `编辑文件 ${outsideFile}` }, { timeout: 3000 })
+      expect(outsideDialog.querySelector('.peek-file header strong')!.textContent).toBe(outsideFile)
+      outsidePeek.unmount()
+
+      const plainPeek = render(
+        <FilePeek path={projectFile} profile="teacher" onExpand={vi.fn()} onClose={vi.fn()} />,
+      )
+      const plainDialog = await screen.findByRole('dialog', { name: '文件 沈知远 - 二次函数图象与标点专项练习题.md' })
+      await within(plainDialog).findByRole('textbox', { name: `编辑文件 ${projectFile}` }, { timeout: 3000 })
+      expect(plainDialog.querySelector('.peek-file header strong')!.textContent).toBe(projectFile)
+      plainPeek.unmount()
+
+      // 3) 非沉浸项目文件预览同样从项目根目录名开始显示，悬停保留完整路径。
+      const projectProps: ProjectWorkspaceViewProps = {
+        projects: [],
+        selectedProject: {
+          id: 'p1',
+          name: '独立教师工作台',
+          ownerProfile: 'teacher',
+          color: '#6858e2',
+          description: '',
+          folders: 1,
+          sessions: 0,
+          folderPaths: [projectRoot],
+        },
+        members: [],
+        bots: [testBot],
+        files: [fileItem(projectFile)],
+        path: projectRoot,
+        roots: [{ path: projectRoot }],
+        selectedFilePath: projectFile,
+        fileContent: fileDoc(projectFile, '# 专项练习'),
+        onSelectProject: vi.fn(),
+        onOpenFile: vi.fn(),
+        onOpenFolder: vi.fn(),
+        onCloseFile: vi.fn(),
+        onEnterImmersive: vi.fn(),
+        onAddMember: vi.fn(),
+        onRemoveMember: vi.fn(),
+      }
+      const { container: projectContainer } = render(<ProjectWorkspaceView {...projectProps} />)
+      await screen.findByRole('textbox', { name: `查看文件 ${projectFile}` }, { timeout: 3000 })
+      const projectPreviewPath = projectContainer.querySelector('.prj-file-workspace .fw-file-editor header strong')!
+      expect(projectPreviewPath.textContent).toBe(
+        'personal-assistant/陈斌的个人商业/AI+OPT 提效/独立教师工作台(演示版)/06 学生管理/初三 沈知远/专项练习/沈知远 - 二次函数图象与标点专项练习题.md',
+      )
+      expect(projectPreviewPath.getAttribute('title')).toBe(projectFile)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('closeFileTabs 和 reorderFileTab 正确处理左侧、右侧、其他与拖动重排', () => {

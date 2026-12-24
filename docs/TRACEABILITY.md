@@ -88,6 +88,9 @@ _id: 01MA13XN8TM57K8A
 | FEATURE:FILE-24：更多文件类型 | R-FILE-07、R-UX-02 | F11 | 未新增自动化测试；浏览器样例核对见[记录](qa/customer-acceptance/file-types-20261130.md) |
 | FEATURE:FILE-25：列表缩进与分层标记 | R-FILE-07、R-UX-02 | F11 | 未新增回归测试（按用户要求） |
 | FEATURE:FILE-29：Notion 风格块手柄（`+` 插入与 `⋮⋮` 拖动/菜单） | R-FILE-08、R-UX-02 | F11 | [块识别与操作测试](../tests/markdown-blocks.test.ts)（7 项：front matter 保护、列表父子整体识别与拖动、代码块/表格/引用识别、副本/删除、实时预览挂载与只读隐藏）；真实浏览器拖拽视觉待验 |
+| FEATURE:FILE-34：Markdown 图片分栏与拖动排版 | R-FILE-08、R-UX-02 | F11 | [图片分栏测试](../tests/markdown-media-row.test.ts)（6 项：适用范围、合并、换序、拆行、空行整理、无变化不写）；2026-12-24 用临时独立页面在 ego lite 里核对拖动合并/换序/拆行/撤销/只点不拖/500px 窄屏（图片为页面内生成数据）；真实项目写盘、真实后端图片、触屏未验 |
+| FEATURE:FILE-35：图片双击看大图 | R-FILE-08、R-UX-02 | F11 | [大图测试](../tests/markdown-lightbox.test.ts)（3 项：张数与切换、Esc 不传给下层、缩放/比例菜单/换图复位）；2026-12-24 独立页面核对按钮位置固定、滚轮缩放、拖动、菜单、复位；真实项目图片、触控板捏合、触屏未验 |
+| FEATURE:FILE-30（2026-12-24 追加）：弹窗放大与 Shift 点击开新标签 | R-FILE-07、R-UX-02 | F11 | [弹窗放大测试](../tests/popup-new-tab.test.tsx)（6 项：一级直接/带修饰键、二级并关闭外层）；Shift 点链接、记录弹窗放大、弹窗内拖图层级未做自动化与浏览器验收 |
 | FEATURE:FILE-32：HTML 渲染预览（PC 端 / 移动端切换与 URL 同步 PC 全屏查看） | R-FILE-07、R-UX-02 | F11 | [HTML 预览测试](../tests/html-preview.test.tsx)、[路由测试](../tests/routes.test.ts)（沙箱隔离、全屏按钮位置与移动端禁用、PC/移动端切换保活、1280px 缩放与宽屏铺满、URL `fullscreen=1` 往返/刷新保持/返回退出/切源码清除、PC 全屏门户/刷新/`Esc` 含 `iframe` 转发/焦点归还、非 HTML 不误清 URL、`.htm` 与 SVG 边界）；浏览器实测待验 |
 | FEATURE:FILE-33：沉浸式阅读激光笔与通用阅读视图全屏 | R-FILE-07、R-UX-02 | F11 | [激光笔与全屏测试](../tests/laser-pointer-and-fullscreen.test.tsx)（非沉浸不展示、未开启时悬停限定 `Space` 开启并忽略聊天栏/输入框、开启后单层全屏覆盖整屏且跨栏可用/单击按钮直接关闭/聊天区 `Space` 关闭、切编辑与卸载自动退出、`@excalidraw/laser-pointer` 二次贝塞尔曲线、双击派发单击、`Esc` 先退激光再退全屏、`.excalidraw`/`.canvas`/`.mmd`/`.csv` 原位全屏不重挂载、`.svg`/`.pdf` 全屏及二进制激光笔）；BROWSER / LIVE 待验收 |
 | FEATURE:FILE-26：阅读排版主题 | R-FILE-07、R-UX-02 | F11 | 未新增测试；浏览器样例核对 |

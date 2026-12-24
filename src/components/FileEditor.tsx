@@ -1,5 +1,5 @@
 import { ArrowUp, Folder, LoaderCircle, Maximize2, RotateCcw } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FileContent } from '../domain/types'
 import { LaserPointerButton } from '../features/laser-pointer/LaserPointerButton'
 import { useLaserAvailabilitySync, useLaserPointer } from '../features/laser-pointer/LaserPointerContext'
@@ -18,6 +18,8 @@ const BINARY_FULLSCREEN_META: Partial<Record<NonNullable<ReturnType<typeof binar
 }
 
 export type FileRoot = { path: string; label?: string | null }
+/** 透传当前工作区的文件头路径根目录（供引用弹窗 `FilePeek`、嵌入数据库等下层编辑器复用）。 */
+export const FileDisplayRootsContext = createContext<readonly FileRoot[] | undefined>(undefined)
 export type FileEditorProps = {
   file: FileContent | null
   /** 读写通道。提供时编辑自动写盘并同步外部修改；不提供则只读。 */
@@ -53,8 +55,10 @@ export type FileEditorProps = {
 export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading = false, error, onRetry, className = '', headerActions, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, defaultView, emptyMessage = '从文件列表选择一个文件。', displayRoots, active = true }: FileEditorProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const laser = useLaserPointer()
+  const inheritedDisplayRoots = useContext(FileDisplayRootsContext)
+  const effectiveDisplayRoots = displayRoots ?? inheritedDisplayRoots
   const visual = file && previewProfile ? binaryVisualKind(file.path) : null
-  const displayPath = file ? formatProjectFilePath(file.path, displayRoots) : ''
+  const displayPath = file ? formatProjectFilePath(file.path, effectiveDisplayRoots) : ''
   const name = file ? file.path.split(/[\\/]/).at(-1)! : ''
   const binaryFullscreenMeta = visual ? BINARY_FULLSCREEN_META[visual] : undefined
   const canFullscreenBinary = Boolean(binaryFullscreenMeta)
@@ -143,7 +147,9 @@ export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading
           </div>
         ) : <div className="file-editor-empty">这是二进制文件，不能直接编辑为文本。</div>}
       </>
-      : <LiveFileSession key={`${contextKey}:${file.path}:${editable}`} file={file} source={editable ? live : undefined} headerActions={headerActions} onDirtyChange={onDirtyChange} onOpenLink={onOpenLink} defaultView={defaultView} profile={previewProfile} displayPath={displayPath} previewFullscreen={previewFullscreen} onPreviewFullscreenChange={onPreviewFullscreenChange} active={active} scopeRef={sectionRef} />}
+      : <FileDisplayRootsContext.Provider value={effectiveDisplayRoots}>
+        <LiveFileSession key={`${contextKey}:${file.path}:${editable}`} file={file} source={editable ? live : undefined} headerActions={headerActions} onDirtyChange={onDirtyChange} onOpenLink={onOpenLink} defaultView={defaultView} profile={previewProfile} displayPath={displayPath} previewFullscreen={previewFullscreen} onPreviewFullscreenChange={onPreviewFullscreenChange} active={active} scopeRef={sectionRef} />
+      </FileDisplayRootsContext.Provider>}
   </section>
 }
 

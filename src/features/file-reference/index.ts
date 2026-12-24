@@ -60,6 +60,10 @@ function candidatePath(value: string, cwd: string): string | undefined {
   return absolutePath(value.startsWith('/') ? value : `${cwd}/${value}`)
 }
 
+function relativeToCwd(path: string, cwd: string): string {
+  return cwd === '/' ? path.slice(1) : path.slice(cwd.length + 1)
+}
+
 function fileToken(path: string): string | undefined {
   // Native parsing has no quote escaping. Always quote, including names ending in
   // punctuation or :12 (otherwise parsed as punctuation / a line range).
@@ -85,13 +89,16 @@ export async function prepareFileReference(
   if (file.dirty) return unavailable('unsaved', '请先保存文件，再加入引用。Hermes 会在发送时读取磁盘上的内容。')
   if (file.binary || file.truncated) return unavailable('incomplete', '当前文件不是完整文本，暂不支持从这里加入引用。请在 Hermes 中处理该文件。')
   const path = absolutePath(file.path)
-  const token = path && fileToken(path)
-  if (!path || !token) return unavailable('path', '这个路径无法准确转换成原生文件引用。请在 Hermes 中直接选择文件。')
+  if (!path) return unavailable('path', '这个路径无法准确转换成原生文件引用。请在 Hermes 中直接选择文件。')
   const cwd = chat.cwd && absolutePath(chat.cwd)
   if (!cwd) return unavailable('cwd', '尚未确认对话的工作目录，请先选择项目或固定工作目录。')
   if (path === cwd || !path.startsWith(cwd === '/' ? '/' : `${cwd}/`)) {
     return unavailable('outside-cwd', '文件不在当前对话的工作目录内。请在文件所属项目或目录中新建对话，再引用此文件。')
   }
+  // 与 `@` 补全及 Desktop 一致，使用相对当前会话 cwd 的路径，避免标签展开为冗长绝对路径。
+  const relative = relativeToCwd(path, cwd)
+  const token = fileToken(relative)
+  if (!token) return unavailable('path', '这个路径无法准确转换成原生文件引用。请在 Hermes 中直接选择文件。')
   const notice = '已加入输入；发送时由 Hermes 读取已保存文件。'
   if (!chat.sessionId && !chat.runtimeSessionId) {
     if (!chat.cwdIsFixed) return unavailable('cwd', '新对话尚未固定工作目录。请先选择项目或工作目录，再加入引用。')

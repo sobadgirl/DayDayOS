@@ -256,15 +256,19 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
   const argStageEmpty = Boolean(!manual && !reference && !modelMode && !reasoningMode && catalog && trigger && isSupported(catalog, trigger.text) && /\s/.test(trigger.text.trimStart()) && !menuLoading && !options.length && !catalogError && !menuError)
   const showMenu = open && !argStageEmpty
   const selected = !menuLoading && !catalogError && !menuError ? options[active] : undefined
-  const menuNote = menuLoading ? '补全加载中 · Enter 不会发送 · Esc 关闭 · 点击发送执行'
-    : catalogError || menuError ? '补全暂不可用 · Enter 不会发送 · Esc 关闭 · 点击发送执行'
-    : !selected ? '没有可选建议 · Enter 不会发送 · Esc 关闭 · 点击发送执行'
+  const menuNote = menuLoading ? '补全加载中 · Enter 不会发送 · Esc 关闭'
+    : catalogError || menuError ? '补全暂不可用 · Enter 不会发送 · Esc 关闭'
+    : !selected ? '没有可选建议 · Enter 不会发送 · Esc 关闭'
     : selected.unavailable ? '此项暂不可用 · ↑ ↓ 选择其他项 · Esc 关闭'
     : '↑ ↓ 选择 · Enter 补全 · Esc 关闭 · 点击发送执行'
   useEffect(() => {
     if (showMenu) suggestions.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
   }, [showMenu, active, menu])
-  const renderOption = (item: NativeCompletion, index: number) => <li role="presentation" key={`${item.text}-${index}`}><button type="button" id={`${id}-option-${index}`} role="option" aria-selected={index === active} onMouseEnter={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} disabled={item.unavailable}><span><strong>{item.display || (reference ? item.text : item.text.startsWith('/') || (menu.replaceFrom ?? 0) > 1 ? item.text : `/${item.text}`)}</strong>{item.meta && <small>{item.meta}</small>}{item.current && <em className="native-composer-current">当前模型</em>}</span>{catalog && !reference && !menu.kind && <small>{commandUsage(catalog, (menu.replaceFrom ?? 0) > 1 ? queryText : item.text)}</small>}</button></li>
+  const renderOption = (item: NativeCompletion, index: number) => {
+    const usage = catalog && !reference && !menu.kind ? commandUsage(catalog, (menu.replaceFrom ?? 0) > 1 ? queryText : item.text) : undefined
+    const showUsage = Boolean(usage && usage.trim() !== (item.meta ?? '').trim())
+    return <li role="presentation" key={`${item.text}-${index}`}><button type="button" id={`${id}-option-${index}`} role="option" aria-selected={index === active} onMouseEnter={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} disabled={item.unavailable}><span><strong>{item.display || (reference ? item.text : item.text.startsWith('/') || (menu.replaceFrom ?? 0) > 1 ? item.text : `/${item.text}`)}</strong>{item.meta && <small>{item.meta}</small>}{item.current && <em className="native-composer-current">当前模型</em>}</span>{showUsage && <small>{usage}</small>}</button></li>
+  }
   const tools = <div className="native-composer-tools" aria-label="输入辅助">
       <AddMenu disabled={blocked} canAttach={Boolean(onAttachmentsChange)} onFiles={addFiles} onError={setError}
         onInsert={insertAtEnd} onUrl={insertUrl} />
@@ -336,7 +340,7 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
         <RichInput className={onOpenReference ? 'opens-refs' : ''} onClick={event => {
         const chip = (event.target as Element).closest<HTMLElement>('[data-ref-kind]')
         if (chip) {
-          if (event.altKey) onOpenReference?.(chip.dataset.refKind!, chip.dataset.refId ?? '', { newTab: true })
+          if (event.altKey || event.shiftKey) onOpenReference?.(chip.dataset.refKind!, chip.dataset.refId ?? '', { newTab: true })
           else onOpenReference?.(chip.dataset.refKind!, chip.dataset.refId ?? '')
         }
       }} inputRef={textarea} value={value} disabled={blocked} aria-label={ariaLabel} placeholder={placeholder} aria-autocomplete="list" aria-expanded={showMenu} aria-controls={showMenu ? `${id}-options` : undefined} aria-activedescendant={showMenu && selected ? `${id}-option-${active}` : undefined} onValueChange={(next, position) => { onChange(next); setCaret(position); setSuppressed(null); setError(''); historyCursor.current = null }} onPaste={event => {

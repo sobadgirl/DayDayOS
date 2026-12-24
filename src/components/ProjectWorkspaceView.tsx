@@ -531,6 +531,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
             files={files}
             path={path}
             roots={roots}
+            displayRoots={roots}
             selectedFilePath={filePath ?? null}
             fileContent={fileContent ?? null}
             previewProfile={selectedProject.ownerProfile}

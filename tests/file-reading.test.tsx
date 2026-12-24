@@ -101,7 +101,7 @@ describe('file reading and verification', () => {
     expect(screen.queryByRole('heading')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '编辑', exact: true }))
     expect(await screen.findByRole('dialog', { name: '编辑前确认' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '仅预览' }))
+    fireEvent.click(screen.getByRole('button', { name: '返回安全模式' }))
     expect(viewer.getAttribute('aria-readonly')).toBe('true')
   })
 

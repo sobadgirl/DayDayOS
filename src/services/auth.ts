@@ -23,13 +23,45 @@ export class HermesAuthError extends Error {
   }
 }
 
-async function readError(response: Response, fallback: string): Promise<string> {
-  try {
-    const payload = await response.json() as { detail?: string; error?: string }
-    return payload.detail || payload.error || fallback
-  } catch {
-    return fallback
+export function describeAuthFailure(status: number | undefined, rawMessage: string | undefined, fallback: string): string {
+  const detail = (rawMessage ?? '').trim()
+  const lower = detail.toLowerCase()
+  if (lower.includes('gateway_not_ready') || status === 503) {
+    return '服务正在启动或暂不可用，请稍候几秒再重试（HTTP 503）。'
   }
+  if (status === 401 || lower.includes('invalid credential') || lower.includes('invalid username') || lower.includes('wrong password')) {
+    return '用户名或密码错误，请核对后重试（HTTP 401）。'
+  }
+  if (status === 403) {
+    return detail && detail !== fallback ? `无权执行此操作：${detail}（HTTP 403）` : '无权登录或账号被限制，请检查权限（HTTP 403）。'
+  }
+  if (status === 429) {
+    return '尝试过于频繁，请稍后再试（HTTP 429）。'
+  }
+  if (status === 502 || status === 504) {
+    return `无法连接到 Hermes 网关，请确认后端服务已启动（HTTP ${status}）。`
+  }
+  if (status === 404) {
+    return '接口不存在，请确认 Hermes 服务地址与版本（HTTP 404）。'
+  }
+  if (detail) {
+    return status ? `${detail}（HTTP ${status}）` : detail
+  }
+  return status ? `${fallback}（HTTP ${status}）` : fallback
+}
+
+async function readError(response: Response, fallback: string): Promise<string> {
+  let raw = ''
+  try {
+    const payload = await response.json() as { detail?: string; error?: string; message?: string; state?: string }
+    raw = payload.detail || payload.error || payload.message || ''
+    if (raw === 'gateway_not_ready' && payload.state === 'starting') {
+      return '服务正在启动中，请稍候几秒再重试（HTTP 503）。'
+    }
+  } catch {
+    try { raw = (await response.text()).slice(0, 120) } catch { raw = '' }
+  }
+  return describeAuthFailure(response.status, raw, fallback)
 }
 
 export function normalizeHermesApiOrigin(input: string): string {

@@ -65,7 +65,7 @@ function Chip({ type, raw }: { type: string; raw: string }) {
   if (!action) return <span className="ref" data-ref={type} title={id}>{body}</span>
   return 'href' in action
     ? <a className="ref" data-ref={type} href={action.href} title={id} {...(action.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{body}</a>
-    : <button type="button" className="ref" data-ref={type} title={type === 'file' ? `打开 ${id}（按住 Alt/Option 在新标签打开）` : `打开 ${id}`} onClick={event => event.altKey ? action.open({ newTab: true }) : action.open()}>{body}</button>
+    : <button type="button" className="ref" data-ref={type} title={type === 'file' ? `打开 ${id}（按住 Shift 或 Alt 在新标签打开）` : `打开 ${id}`} onClick={event => event.altKey || event.shiftKey ? action.open({ newTab: true }) : action.open()}>{body}</button>
 }
 
 /** `pattern` matches become nodes; everything between them goes to `rest`. */

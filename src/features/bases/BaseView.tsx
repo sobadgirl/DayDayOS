@@ -63,9 +63,9 @@ type Props = {
   /** 数据库文件的内容和绝对路径。 */
   text: string
   path: string
-  onOpenLink?: (path: string) => void
+  onOpenLink?: (path: string, options?: { newTab?: boolean }) => void
   /** 记录弹窗里“打开完整页面”用的整页打开；没给就用 `onOpenLink`。 */
-  onExpandLink?: (path: string) => void
+  onExpandLink?: (path: string, options?: { newTab?: boolean }) => void
   /** 保存改过的数据库文件；提供时数据库可编辑（沉浸工作区），否则只读。 */
   onChange?: (text: string) => void
   /** 嵌入时指定打开的视图。 */
@@ -806,7 +806,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         setRecord(current => current === file ? undefined : current)
       }),
       openRecord: setRecord,
-      openFile: relative => onOpenLink?.(absolute(relative)),
+      openFile: (relative, options) => { if (options?.newTab) { setRecord(undefined); onOpenLink?.(absolute(relative), options) } else onOpenLink?.(absolute(relative)) },
       recordName: noteTitle,
     }
     // `steps` 变化时刷新撤销、重做按钮的可用状态。
@@ -836,8 +836,10 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
   }, [active, session, docTarget, templates, path, reloadTemplates])
 
   const closeRecord = useCallback(() => setRecord(undefined), [])
-  const expandRecord = useCallback(() => {
-    if (record && session) onExpandLink?.(`${session.vault.root}/${record}`)
+  const expandRecord = useCallback((options?: { newTab?: boolean }) => {
+    if (!record || !session) return
+    const target = `${session.vault.root}/${record}`
+    if (options?.newTab) onExpandLink?.(target, options); else onExpandLink?.(target)
   }, [record, session, onExpandLink])
 
   if (!scope?.projectId && !scope?.root) return <p className="base-empty">这里读不到所在目录，可以切到“源码”查看内容。</p>

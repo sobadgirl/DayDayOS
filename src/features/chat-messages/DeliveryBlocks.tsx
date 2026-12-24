@@ -36,7 +36,7 @@ function FileCard({ path, files, note, children }: { path: string; files?: ChatF
     <FileText size={18} aria-hidden="true" />
     <span><strong>{fileName(path)}</strong>{note && <small>{note}</small>}</span>
     {children}
-    {files?.onOpen && <button type="button" title="打开（按住 Alt/Option 在新标签打开）" onClick={event => event.altKey ? files.onOpen!(full, { newTab: true }) : files.onOpen!(full)}><PanelRight size={14} />打开</button>}
+    {files?.onOpen && <button type="button" title="打开（按住 Shift 或 Alt 在新标签打开）" onClick={event => event.altKey || event.shiftKey ? files.onOpen!(full, { newTab: true }) : files.onOpen!(full)}><PanelRight size={14} />打开</button>}
     {files && <a href={`/api/fs/download${query(full, files.profile)}`} download={fileName(path)}><Download size={14} />下载</a>}
   </div>
 }

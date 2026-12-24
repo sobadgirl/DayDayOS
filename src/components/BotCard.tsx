@@ -1,5 +1,5 @@
 import { ArrowUpRight, Loader2, MessageSquare, Mic, RotateCcw } from 'lucide-react'
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { BotAvatar } from './BotAvatar'
 import { BotCardHubMark, BotCardHubUpdatePill } from './HubVersionBadge'
 import type { HubProfileManagedStatus } from '../features/hub/service'
@@ -25,6 +25,12 @@ export type BotCardProps = {
 }
 
 function StatSpinner() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4500)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (slow) return <b title="统计读取较慢，可点击刷新重试" style={{ color: 'var(--mute)' }}>—</b>
   return <Loader2 size={13} className="bd-stat-spinner" aria-label="读取中" />
 }
 

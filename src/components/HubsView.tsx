@@ -490,13 +490,13 @@ export function HubsView({ localProjects, onOpenLocalProject }: HubsViewProps) {
     <header className="hub-header">
       <div>
         <h1>{offline ? <CloudOff size={20} aria-hidden="true" /> : <Cloud size={20} aria-hidden="true" />}DayDayOS Hub</h1>
-        <p>通过多个 Hub 区分不同组织与协作空间；不登录也可 100% 离线使用本地项目。凭据仅存本机 ~/.daydayos-hub/providers.json。</p>
+        <p>在团队或不同协作空间间同步共享项目、助手、技能与知识库；不登录也能离线使用全部本地项目。</p>
       </div>
       {session.loggedIn && <div className="hub-account-bar">
         <span>@{session.user?.username ?? '已登录'}</span>
-        <span className="hub-pill">{session.endpoint}</span>
+        <span className="hub-pill" title={`连接地址：${session.endpoint}`}>{session.endpoint}</span>
         <button type="button" className="ghost-action" onClick={() => void refreshHubs()} disabled={busy || loading} aria-label="刷新 Hub"><RefreshCw size={14} /></button>
-        <button type="button" className="ghost-action" onClick={() => void handleLogout()} disabled={busy}><LogOut size={14} />退出登录</button>
+        <button type="button" className="ghost-action" onClick={() => void handleLogout()} disabled={busy}><LogOut size={14} />退出 Hub</button>
       </div>}
     </header>
 

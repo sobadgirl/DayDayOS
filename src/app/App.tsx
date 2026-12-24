@@ -199,6 +199,8 @@ export function App() {
   }
   useEffect(() => {
     setNavigationFocus(current => current && (current.identity !== authIdentityEpoch.current || current.destination !== routeHref(route)) ? null : current)
+    setCreatingProject(false)
+    setProjectDialog(undefined)
   }, [route, authenticated])
   const bootTask = useRef<Promise<void> | null>(null)
   const authTask = useRef<Promise<void> | null>(null)
@@ -1439,7 +1441,14 @@ export function App() {
     </ConversationWorkspace></WikiScope.Provider>
   }
   const renderView = () => {
-    if (route.notFound) return empty('找不到这个页面，请从左侧导航重新选择。')
+    if (route.notFound) return <section className="page-width route-not-found" aria-label="页面不存在" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: '12px', minHeight: '60vh' }}>
+      <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 650 }}>页面不存在（404）</h1>
+      <p style={{ margin: 0, color: 'var(--mute)', fontSize: '14px' }}>链接可能已失效或地址有误，你可以返回首页继续操作。</p>
+      <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+        <button type="button" className="primary-action" onClick={() => navigate({ view: 'home' })}>返回首页</button>
+        <button type="button" className="ghost-action" onClick={() => window.history.back()}>返回上一页</button>
+      </div>
+    </section>
     if (route.view === 'home') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} attention={blockedTasks.map(task => ({ key: task.key, title: task.title, detail: [task.boardName, task.assignee ? task.assignee + ' 受阻' : '受阻'].join('，'), onOpen: () => navigate({ view: 'boards', boardId: task.boardId }) }))} />
     if (route.view === 'bots') return route.botId ? detailBot ? <BotProfileView key={authIdentityEpoch.current} onAllBots={allBots} bot={detailBot} managementApi={botManagementApi} activeTab={route.botTab ?? 'soul'} onTabChange={tab => {
       if (BOT_PROFILE_TABS.includes(tab as BotProfileTab)) navigate({ ...route, botTab: tab as BotProfileTab })
@@ -1657,7 +1666,7 @@ export function App() {
     {route.view === 'projects' && selectedProject?.ownerProfile && <DocSync key={selectedProjectKey} target={{ projectId: selectedProject.id, owner: selectedProject.ownerProfile }} roots={projectRoots.map(item => item.path)} onChanged={projectWorkspace.refreshDirectory} />}
     {moveTarget && route.view === 'projects' && selectedProject?.ownerProfile && moveTarget.key === selectedProjectKey && <MoveDialog key={JSON.stringify(moveTarget)} rename={moveTarget.rename} into={moveTarget.into} projectId={selectedProject.id} owner={selectedProject.ownerProfile} roots={projectRoots.map(item => item.path)} source={moveTarget.path}
       blocked={fileDirty ? '打开的文件还有未处理的修改，请先保存或处理冲突。' : undefined} onMoved={finishMove} onClose={() => setMoveTarget(undefined)} />}
-    <div className="app-shell" hidden={Boolean(immersiveWorkspace)} style={immersiveWorkspace ? { display: 'none' } : undefined}><Sidebar key={authIdentityEpoch.current} activeView={route.view === 'sessions' && route.layout === 'detail' ? undefined : route.view} autoCollapse={route.view === 'sessions' && route.layout !== 'detail'}
+    <div className="app-shell" hidden={Boolean(immersiveWorkspace)} style={immersiveWorkspace ? { display: 'none' } : undefined}><Sidebar key={authIdentityEpoch.current} activeView={route.notFound || (route.view === 'sessions' && route.layout === 'detail') ? undefined : route.view} autoCollapse={route.view === 'sessions' && route.layout !== 'detail'}
     recentGroups={quickAccessGroups(recents.groups, projects, projectPins.pins ?? new Set(), projectPins.order, pinnedProjectSessions.byKey)} recentsLoading={status !== 'error' && (!ready || recents.loading || recentIndexLoading || groupListLoading)}
     recentsError={recents.error || (recentSourcesFailed ? '部分快速访问暂未载入。' : '') || projectPins.error}
     onReorderQuickAccess={status === 'connected' ? (order) => void projectPins.reorder(order) : undefined}

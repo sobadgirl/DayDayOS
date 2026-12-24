@@ -116,6 +116,8 @@ flowchart TD
 | `src/features/file-reference`、`src/components/FileReferenceButton.tsx` | 路径/身份/完整性校验，原生候选核对，捕获草稿生命周期后追加引用并聚焦目标 | 读取待发送文件正文、自动发送、创建session或附件关系 |
 | `src/components/ConversationDetail.tsx` | 独立详情外壳与返回完整浏览入口，共用原ChatView/GroupChatView | 另一套会话身份、完整搜索列表 |
 | `src/components/FileEditor.tsx`、`FileViewer.tsx`、`LiveCodeEditor.tsx` | CodeMirror 查看与编辑，阅读为只读状态；按当前文件共享内存显示方式；`FileEditor`由`FileWorkspacePanel`组合 | 业务页面绕过组合直接装配编辑器、所见即所得、抓取远程图片或执行HTML |
+| `src/components/markdown-media-row.ts` | 图片分栏：按语法树识别只含图片的行，拖动结果算成一次 CodeMirror 文本改动 | 引入分栏专用语法、另存版面数据 |
+| `src/components/markdown-lightbox.ts` | 图片大图层：只读，接收图片读取函数列表 | 写盘、另建图片索引 |
 | `src/components/WorkspacePanels.tsx` | ResizeObserver测量容器、媒体默认收起与用户手动选择、隐藏面板保持挂载 | 持久化业务状态或根据窗口改变cwd |
 | `src/components` | BOT 资料、会话清单、聊天、项目、文件、看板、登录等界面 | 直接拼装 Gateway 业务协议 |
 | `src/domain/types.ts` | 页面使用的归一化数据类型 | 复制整个 Hermes 领域模型 |

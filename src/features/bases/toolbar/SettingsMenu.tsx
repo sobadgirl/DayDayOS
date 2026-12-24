@@ -11,11 +11,13 @@ import {
   defaultCardFieldLayout,
   defaultMaxLinesOf,
   layoutOf,
+  LAYOUT_LABELS,
   MAX_LINE_OPTIONS,
   moveColumn,
   setCardFieldOption,
   setOptions,
   toggleColumn,
+  viewOrderKey,
 } from '../model/config'
 import { bare, labelOf, sameProperty } from '../model/properties'
 import { dateFields } from '../model/schedule'
@@ -41,6 +43,9 @@ export function SettingsMenu() {
   const properties = useSortableProperties()
   const columns = columnsOf(view)
   const layout = layoutOf(view)
+  const supportsGrouping = layout === 'table' || layout === 'kanban' || layout === 'cards'
+  const viewKey = viewOrderKey(view)
+  const cardSize = Number(view.cardSize) || 220
   const dates = properties.filter(property => ['date', 'datetime'].includes(catalog.resultKind(property)) || property === 'file.ctime' || property === 'file.mtime')
   const colorProperties = properties.filter(property => ['select', 'status', 'multi_select'].includes(catalog.kind(property)))
   const fields = dateFields(view, catalog)
@@ -49,15 +54,18 @@ export function SettingsMenu() {
   const ordered = [...columns.map(bare), ...properties.filter(property => !columns.some(column => sameProperty(column, property)))]
 
   // 锁定时只留数据库级的操作（解锁、导出）。
-  if (locked) return <div className="base-settings"><p className="base-menu-note">数据库已锁定，视图设置暂不能改。</p><DatabaseSettings /></div>
+  if (locked) return <div className="base-settings"><p className="base-menu-note">数据库已锁定，视图“{view.name}”设置暂不能改。</p><DatabaseSettings /></div>
 
   return <div className="base-settings">
-    <PropertySelect label="分组" empty="不分组" value={view.groupBy ? bare(view.groupBy.property) : ''} options={properties}
-      onChange={property => configure(value => setGroupBy(value, view.name, property ? { property, direction: view.groupBy?.direction ?? 'ASC' } : null))} />
-    {view.groupBy && <label className="base-field">分组顺序<select value={view.groupBy.direction} onChange={event => configure(value => setGroupBy(value, view.name, { ...view.groupBy!, direction: event.target.value as 'ASC' | 'DESC' }))}>
-      <option value="ASC">升序</option><option value="DESC">降序</option>
-    </select></label>}
-    <GroupOptions />
+    <p className="base-menu-note">视图设置 · {view.name}（{LAYOUT_LABELS[layout]}）</p>
+    {supportsGrouping && <>
+      <PropertySelect label="分组" empty="不分组" value={view.groupBy ? bare(view.groupBy.property) : ''} options={properties}
+        onChange={property => configure(value => setGroupBy(value, view.name, property ? { property, direction: view.groupBy?.direction ?? 'ASC' } : null))} />
+      {view.groupBy && <label className="base-field">分组顺序<select value={view.groupBy.direction} onChange={event => configure(value => setGroupBy(value, view.name, { ...view.groupBy!, direction: event.target.value as 'ASC' | 'DESC' }))}>
+        <option value="ASC">升序</option><option value="DESC">降序</option>
+      </select></label>}
+      <GroupOptions />
+    </>}
     {(layout === 'table' || layout === 'kanban') && view.groupBy && <PropertySelect label="二级分组" empty="无" value={typeof view.subGroupBy === 'string' ? view.subGroupBy : ''} options={properties}
       onChange={property => configure(setOptions(view.name, { subGroupBy: property || undefined }))} />}
     {layout === 'kanban' && <label className="base-field">隐藏空分组<input type="checkbox" checked={view.hideEmpty === true} onChange={event => configure(setOptions(view.name, { hideEmpty: event.target.checked || undefined }))} /></label>}
@@ -77,7 +85,7 @@ export function SettingsMenu() {
       <PropertySelect label="结束日期" empty="无" value={fields.end ?? ''} options={dates} onChange={end => configure(setOptions(view.name, { end: end || undefined }))} />
       {layout === 'calendar' && <PropertySelect label="颜色按" empty="自动" value={typeof view.colorBy === 'string' ? view.colorBy : ''} options={colorProperties} onChange={colorBy => configure(setOptions(view.name, { colorBy: colorBy || undefined }))} />}
     </>}
-    {layout === 'cards' && <label className="base-field">卡片宽度<input type="range" min={140} max={420} step={20} defaultValue={Number(view.cardSize) || 220}
+    {layout === 'cards' && <label className="base-field">卡片宽度<input key={`${viewKey}:${cardSize}`} type="range" min={140} max={420} step={20} defaultValue={cardSize}
       onPointerUp={event => configure(setOptions(view.name, { cardSize: Number(event.currentTarget.value) }))} onKeyUp={event => configure(setOptions(view.name, { cardSize: Number(event.currentTarget.value) }))} /></label>}
     {(layout === 'cards' || layout === 'kanban') && <label className="base-field">显示字段名<input type="checkbox" checked={cardShowLabelsDefault(view)}
       onChange={event => configure(setOptions(view.name, { cardShowLabels: event.target.checked ? undefined : false }))} /></label>}

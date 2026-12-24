@@ -164,7 +164,7 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
     </div>
     {feedback}
     {editorForm}
-    {!loading && !error && !servers.length && <p className="plugin-muted">这个 BOT 尚未添加自定义或插件 MCP。可点击“添加自定义 MCP”配置 HTTP / OAuth 或本机 stdio 服务，或在“发现”中连接官方托管应用。</p>}
+    {!loading && !error && !servers.length && <p className="plugin-muted">暂未连接外部工具。点击右上角“添加自定义 MCP”即可接入 HTTP / OAuth 或本机命令服务。</p>}
     {Boolean(servers.length && !visible.length) && <p className="plugin-muted">没有匹配的 MCP。</p>}
     {groups.map(group => <div className="plugin-group" key={group.title}><h3>{group.title}<span>{group.rows.length}</span></h3><div className="plugin-list">{group.rows.map(server => {
       const state = status(server)

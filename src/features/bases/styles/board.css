@@ -6,6 +6,8 @@
 .base-column-head small { color: var(--mute); }
 .base-column-add input { padding: 5px 8px; border: 1px dashed var(--line-2); border-radius: 8px; background: none; color: var(--ink); font: inherit; }
 .base-cards { display: grid; gap: 12px; padding-top: 4px; }
+.base-cards > [data-drop] { display: flex; flex-direction: column; }
+.base-cards .base-card { height: 100%; box-sizing: border-box; }
 .base-card { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; }
 .base-card:hover { background: var(--raise); }
 .base-card-cover { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--raise); }

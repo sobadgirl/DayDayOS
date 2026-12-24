@@ -35,6 +35,8 @@ export function DirectoryPicker({ browse, initial, onSelect, onCancel }: { brows
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
+  const [showHidden, setShowHidden] = useState(false)
+  const [filter, setFilter] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const node = dialog.current
@@ -52,11 +54,17 @@ export function DirectoryPicker({ browse, initial, onSelect, onCancel }: { brows
   }, [target, attempt])
   const shown = error ? target : listing?.path
   const parent = shown ? parentDirectory(shown) : null
+  const term = filter.trim().toLocaleLowerCase()
+  const visibleFolders = (listing?.folders ?? []).filter(folder => {
+    if (!showHidden && folder.name.startsWith('.')) return false
+    if (term && !folder.name.toLocaleLowerCase().includes(term)) return false
+    return true
+  })
   return <dialog ref={dialog} className="sm-dialog sm-native prj-dir-picker" aria-label="选择文件夹"
     // React bubbles `cancel` through the tree; Esc here must not also close the dialog underneath.
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel() }}>
-    <header><h2>选择文件夹</h2></header>
-    <p className="prj-dir-note">Hermes 所在机器上的文件夹</p>
+    <header><h2>选择文件夹</h2><button type="button" className="icon-button" aria-label="关闭选择文件夹" onClick={onCancel}>×</button></header>
+    <p className="prj-dir-note">选择这台电脑上的项目文件夹（不会移动原有文件）</p>
     <div className="prj-dir-bar">
       <button type="button" className="ghost-action" disabled={loading || !parent} onClick={() => parent && setTarget(parent)}><ChevronUp size={14} />上一级</button>
       <nav aria-label="当前位置" title={shown}>{shown ? crumbs(shown).map((crumb, index, all) => <span key={crumb.path}>
@@ -64,16 +72,20 @@ export function DirectoryPicker({ browse, initial, onSelect, onCancel }: { brows
         <button type="button" aria-current={index === all.length - 1 ? 'location' : undefined} disabled={loading} onClick={() => setTarget(crumb.path)}>{crumb.name}</button>
       </span>) : <span>工作目录</span>}</nav>
     </div>
+    <div className="prj-dir-filter">
+      <input type="search" aria-label="筛选文件夹" placeholder="输入关键词筛选当前目录…" value={filter} onChange={event => setFilter(event.target.value)} />
+      <label className="prj-dir-hidden-toggle"><input type="checkbox" checked={showHidden} onChange={event => setShowHidden(event.target.checked)} />显示隐藏文件夹</label>
+    </div>
     <div className="prj-dir-list">
       {loading ? <p role="status">正在读取…</p>
         : error ? <div><p role="alert">{error}</p><button type="button" className="ghost-action" onClick={() => setAttempt(value => value + 1)}><RotateCcw size={13} />重试</button>
           <button type="button" className="ghost-action" onClick={() => { setTarget(undefined); setAttempt(value => value + 1) }}>回到工作目录</button></div>
-        : listing?.folders.length ? <ul>{listing.folders.map(folder => <li key={folder.path}><button type="button" onClick={() => setTarget(folder.path)}><Folder size={16} aria-hidden="true" /><span>{folder.name}</span><ChevronRight size={14} aria-hidden="true" /></button></li>)}</ul>
-        : <p>这个文件夹里没有子文件夹。</p>}
+        : visibleFolders.length ? <ul>{visibleFolders.map(folder => <li key={folder.path}><button type="button" onClick={() => { setFilter(''); setTarget(folder.path) }}><Folder size={16} aria-hidden="true" /><span>{folder.name}</span><ChevronRight size={14} aria-hidden="true" /></button></li>)}</ul>
+        : <p>{listing?.folders.length ? '没有符合条件的子文件夹。' : '这个文件夹里没有子文件夹。'}</p>}
     </div>
     <footer>
+      <button type="button" className="ghost-action" onClick={onCancel}>取消</button>
       <button type="button" className="primary-action" disabled={loading || Boolean(error) || !listing} onClick={() => listing && onSelect(listing.path)}>选择当前文件夹</button>
-      <button type="button" className="ghost-action" onClick={onCancel}>返回</button>
     </footer>
   </dialog>
 }

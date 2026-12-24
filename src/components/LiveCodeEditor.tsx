@@ -7,6 +7,7 @@ import { Annotation, Compartment, EditorState, Prec, Transaction, type Extension
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers } from '@codemirror/view'
 import { memo, useContext, useEffect, useRef } from 'react'
 import { BaseScope } from '../features/bases/context'
+import { FileDisplayRootsContext } from './FileEditor'
 import { commentCommands, docComments, type CommentCommand } from '../features/doc-comments/editor'
 import type { DocTarget } from '../features/doc-store/service'
 import { EditorAssetContext } from '../features/editor-assets/service'
@@ -165,6 +166,9 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
   const wikiScope = useContext(WikiScope)
   const wikiScopeRef = useRef(wikiScope)
   wikiScopeRef.current = wikiScope
+  const displayRoots = useContext(FileDisplayRootsContext)
+  const displayRootsRef = useRef(displayRoots)
+  displayRootsRef.current = displayRoots
   // 项目里引用文档时补上编号；文件视图没有项目，不补。
   const assetTarget = useContext(EditorAssetContext)
   const docsRef = useRef<DocTarget | undefined>(undefined)
@@ -176,6 +180,7 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
     wiki: {
       scope: () => wikiScopeRef.current,
       base: () => baseScopeRef.current,
+      displayRoots: () => displayRootsRef.current,
       openFile: onOpenLink ? (target, options) => {
         if (options?.newTab) openLinkRef.current?.(target, undefined, options)
         else openLinkRef.current?.(target)

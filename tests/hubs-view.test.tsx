@@ -43,7 +43,7 @@ describe('HubsView', () => {
     })
 
     render(<HubsView localProjects={localProjects} />)
-    expect(await screen.findByText(/不登录也可 100% 离线使用本地项目/)).toBeTruthy()
+    expect(await screen.findByText(/不登录也能离线使用全部本地项目/)).toBeTruthy()
     expect(screen.getByRole('button', { name: '登录 DayDayOS Hub' })).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(localStorage.length).toBe(0)
@@ -163,7 +163,7 @@ describe('HubsView', () => {
     expect(localStorage.length).toBe(0)
 
     // Logout shows safe retention notice.
-    fireEvent.click(screen.getByRole('button', { name: '退出登录' }))
+    fireEvent.click(screen.getByRole('button', { name: '退出 Hub' }))
     expect(await screen.findByText(/所有本地项目与文件均已保留/)).toBeTruthy()
   })
 

@@ -67,12 +67,12 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
   const extraById = new Map(extraTabs.map(item => [item.id, item]))
   const settingsTab = extraById.get('settings')
   useEffect(() => {
-    if (activeTab === 'settings') setSettingsOpen(true)
+    setSettingsOpen(activeTab === 'settings')
   }, [activeTab])
   const knownGroupedIds = new Set(['soul', 'memories', 'journal', 'settings', 'skills', 'mcp', 'automation', 'projects', 'workspace', 'files'])
   const identitySubTabs = [
     ...(managementApi ? [
-      { id: 'soul', label: 'SOUL' },
+      { id: 'soul', label: '人设与准则' },
       { id: 'memories', label: '记忆' },
       { id: 'journal', label: '日记' },
     ] : []),
@@ -188,7 +188,10 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
               </div>
             </div>
           </div>
-          <button type="button" className="hl-profile-chat-button" onClick={onChat}><MessageSquare size={14} />去聊天</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            {settingsTab && <button type="button" className="ghost-action" onClick={() => setSettingsOpen(true)}>基本设置</button>}
+            <button type="button" className="hl-profile-chat-button" onClick={onChat}><MessageSquare size={14} />去聊天</button>
+          </div>
         </header>
 
         {groups.length > 1 && <nav className="hl-bot-tabs" role="tablist" aria-label="BOT 详情栏目" onKeyDown={event => {

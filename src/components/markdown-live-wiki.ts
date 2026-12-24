@@ -2,6 +2,7 @@ import { StateEffect } from '@codemirror/state'
 import { type EditorView, WidgetType } from '@codemirror/view'
 import type { BaseScopeValue } from '../features/bases/context'
 import type { WikiScopeValue } from '../features/wiki-links/wiki-links'
+import type { FileRoot } from './FileEditor'
 
 /*
  * 实时预览里的工作区范围与 `.dbase` 嵌入小部件。
@@ -15,6 +16,8 @@ export type WikiHost = {
   openFile: ((path: string, options?: { newTab?: boolean }) => void) | undefined
   /** 嵌入数据库需要的访问范围。 */
   base?: () => BaseScopeValue | undefined
+  /** 文件头路径展示所用的项目根目录列表（供嵌入数据库内弹窗继承）。 */
+  displayRoots?: () => readonly FileRoot[] | undefined
 }
 
 /** 查找范围变化后让装饰重建。 */
@@ -59,7 +62,7 @@ export class BaseEmbedWidget extends WidgetType {
     // 打开 .dbase 时才下载数据库代码。
     void import('../features/bases/embed').then(({ mountBaseEmbed }) => {
       if (!this.destroyed) {
-        this.unmount = mountBaseEmbed(wrap, { path: targetPath, view: this.view || undefined, wiki, scope, onOpenLink: this.host.openFile })
+        this.unmount = mountBaseEmbed(wrap, { path: targetPath, view: this.view || undefined, wiki, scope, displayRoots: this.host.displayRoots?.(), onOpenLink: this.host.openFile })
         view.requestMeasure()
       }
     })

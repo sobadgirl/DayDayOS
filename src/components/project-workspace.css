@@ -511,3 +511,7 @@
 .prj-dir-list li button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .prj-dir-list li button:hover, .prj-dir-list li button:focus-visible { background: var(--line); }
 .prj-dir-list p { margin: 8px 10px; color: var(--mute); }
+.prj-dir-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.prj-dir-filter input[type="search"] { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; }
+.prj-dir-hidden-toggle { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 12px; color: var(--mute); white-space: nowrap; cursor: pointer; }
+.prj-dir-hidden-toggle input { width: auto; margin: 0; accent-color: var(--accent); }

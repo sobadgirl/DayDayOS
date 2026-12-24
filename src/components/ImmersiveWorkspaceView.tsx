@@ -124,8 +124,8 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
   const directoryTarget = routePath === undefined ? path : routePath
   const previousRoute = useRef({ directoryTarget, routeFile })
   const acceptedDirectory = useRef<string | null>(null)
-  const panels = useWorkspacePanels('files', { containerRef: workspaceRef, compactWidth: 900,
-    compactQuery: '(max-width: 900px)',
+  const panels = useWorkspacePanels('files', { containerRef: workspaceRef, compactWidth: 1100,
+    compactQuery: '(max-width: 1100px)',
     continuityKey: JSON.stringify([fileContextKey, directoryTarget, routeFile]), availablePanels: ['files', 'chat'],
     storageKey: 'hermes.lite.immersive.panels',
   })

@@ -45,6 +45,28 @@ export function buildSchedule({ frequency, time, weekday, date, custom }: Schedu
   return `${minute} ${hour} * * ${frequency === 'daily' ? '*' : frequency === 'weekdays' ? '1-5' : weekday}`
 }
 
+function describeExtendedCron(expr: string): string | null {
+  const monthly = /^(\d{1,2}) (\d{1,2}) (\d{1,2}) \* \*$/.exec(expr.trim())
+  if (monthly) {
+    const [, minute, hour, dom] = monthly
+    if (Number(minute) <= 59 && Number(hour) <= 23 && Number(dom) >= 1 && Number(dom) <= 31) {
+      return `每月 ${Number(dom)} 日 ${pad(Number(hour))}:${pad(Number(minute))}`
+    }
+  }
+  const byMonths = /^(\d{1,2}) (\d{1,2}) (\d{1,2}) ([\d,]+) \*$/.exec(expr.trim())
+  if (byMonths) {
+    const [, minute, hour, dom, months] = byMonths
+    if (Number(minute) <= 59 && Number(hour) <= 23 && Number(dom) >= 1 && Number(dom) <= 31) {
+      const list = months.split(',').map(Number).filter(m => m >= 1 && m <= 12)
+      const isQuarter = list.length === 4 && list.join(',') === '1,4,7,10'
+      const time = `${pad(Number(hour))}:${pad(Number(minute))}`
+      if (isQuarter) return `每季度首月（1/4/7/10 月）${Number(dom)} 日 ${time}`
+      if (list.length) return `每年 ${list.join('/')} 月 ${Number(dom)} 日 ${time}`
+    }
+  }
+  return null
+}
+
 export function describeSchedule(job: CronJob): string {
   const expr = rawSchedule(job)
   const parsed = parseCron(expr)
@@ -53,6 +75,8 @@ export function describeSchedule(job: CronJob): string {
     const prefix = parsed.frequency === 'daily' ? '每天' : parsed.frequency === 'weekdays' ? '工作日' : `每${weekdayNames[Number(parsed.weekday)]}`
     return `${prefix} ${parsed.time}`
   }
+  const extended = describeExtendedCron(expr)
+  if (extended) return extended
   return job.schedule_display || job.schedule?.display || expr || '未提供执行时间'
 }
 

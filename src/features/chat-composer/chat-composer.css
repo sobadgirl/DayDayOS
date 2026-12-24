@@ -23,7 +23,7 @@
 .native-composer-menu-head button { display: flex; border: 0; background: transparent; padding: 4px; cursor: pointer; }
 .native-composer-menu > input { width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 7px; border: 1px solid var(--border, var(--line-2)); border-radius: 7px; }
 .native-composer-menu ul { padding: 0; margin: 0; list-style: none; }
-.native-composer-menu > ul { max-height: min(340px, 40vh); overflow-y: auto; scroll-padding-top: 32px; }
+.native-composer-menu > ul { max-height: min(260px, 34dvh); overflow-y: auto; scroll-padding-top: 32px; }
 .native-composer-group + .native-composer-group { border-top: 1px solid var(--border, var(--line-2)); margin-top: 8px; padding-top: 8px; }
 .native-composer-group-title { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 9px; box-sizing: border-box; background: var(--surface-solid, var(--panel)); color: var(--text-secondary, var(--ink-2)); font-size: 13px; font-weight: 600; }
 .native-composer-group-title small { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 400; }

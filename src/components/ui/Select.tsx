@@ -112,9 +112,21 @@ export function Select({ value, onChange, options, 'aria-label': label, 'aria-de
       const target = event.target
       if (target instanceof Node && !popup.current?.contains(target) && !trigger.current?.contains(target)) close()
     }
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault()
+        event.stopPropagation()
+        close(true)
+      }
+    }
     document.addEventListener('pointerdown', outside, true)
     document.addEventListener('focusin', outside)
-    return () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('focusin', outside) }
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', onKey, true)
+    }
   }, [open])
 
   const keyboard = (event: KeyboardEvent<HTMLElement>) => {

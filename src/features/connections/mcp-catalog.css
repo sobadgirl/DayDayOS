@@ -60,7 +60,8 @@ button.plugin-row-main:hover { background: var(--hover); }
 .plugin-tools code { font-family: var(--mono); font-size: 12px; }
 .plugin-tools span { color: var(--mute); line-height: 1.6; }
 .plugin-expanded { padding: 4px 12px 12px 56px; }
-.connection-management-tabs > button span { margin-left: 6px; color: var(--faint); font-size: 12px; font-weight: 400; }
+.connection-management-tabs > button span { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--hover); color: var(--mute); font-size: 11px; font-weight: 500; }
+.connection-management-tabs > button[aria-selected="true"] span { background: color-mix(in oklch, var(--accent) 16%, var(--panel)); color: var(--accent); }
 .mcp-catalog-more { display: flex; justify-content: center; margin-top: 12px; }
 .mcp-catalog-form { margin: 14px 0; padding: 16px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); }
 .mcp-catalog-form h3 { margin: 0; font-size: 15px; }
@@ -72,9 +73,10 @@ button.plugin-row-main:hover { background: var(--hover); }
 .mcp-catalog-install-details a { display: inline-flex; margin-right: 12px; color: var(--purple); }
 .mcp-catalog-diagnostics { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; margin: 12px 0; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); background: var(--warn-soft); font-size: 13px; }
 .mcp-catalog-success { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.connection-management-tabs { display: flex; flex: 0 0 auto; gap: 6px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
-.connection-management-tabs > button { min-width: 128px; min-height: 40px; padding: 9px 16px; border-radius: 8px; color: var(--ink-2); font-size: 14px; background: transparent; }
-.connection-management-tabs > button[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.connection-management-tabs { display: flex; flex: 0 0 auto; gap: 6px; padding: 4px; border-radius: 10px; background: var(--raise); border: 1px solid var(--line); width: fit-content; max-width: 100%; }
+.connection-management-tabs > button { display: inline-flex; align-items: center; justify-content: center; min-width: 112px; min-height: 36px; padding: 6px 14px; border: 1px solid transparent; border-radius: 8px; color: var(--ink-2); font-size: 14px; font-weight: 500; background: transparent; cursor: pointer; }
+.connection-management-tabs > button:hover { color: var(--ink); background: color-mix(in oklch, var(--panel) 60%, transparent); }
+.connection-management-tabs > button[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--panel); border-color: var(--line-2); box-shadow: 0 1px 3px color-mix(in oklch, var(--ink) 8%, transparent); }
 .connection-management-tabs > button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .connection-management-tabpanel { display: grid; gap: 16px; min-width: 0; }
 .connection-management-tabpanel > [hidden] { display: none !important; }

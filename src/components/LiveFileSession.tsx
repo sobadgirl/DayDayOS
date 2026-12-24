@@ -204,6 +204,9 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const inConflict = status === 'conflict'
   const [otherView, setOtherView] = useState<'reading' | 'live' | 'source'>('reading')
   const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (!active && asking) setAsking(false)
+  }, [active, asking])
   const [htmlDevice, setHtmlDevice] = useState<HtmlPreviewDevice>('pc')
   const [innerHtmlFullscreen, setInnerHtmlFullscreen] = useState(false)
   const [htmlReloadKey, setHtmlReloadKey] = useState(0)
@@ -728,7 +731,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
     {file.truncated && <p className="file-editor-empty live-file-note" role="note">预览已截断，不能直接编辑。请用支持完整文件的编辑器打开。</p>}
     {!file.truncated && hasDecodeLoss(file.text) && <p className="file-editor-empty live-file-note" role="note">这个文件不是 UTF-8 编码（例如 GBK），为避免写坏原文件，只读显示。</p>}
     {!locked && file.exists === false && state?.savedAt === undefined && <p className="file-editor-empty live-file-note" role="note">这个文件尚未创建，输入内容后会自动创建。</p>}
-    {asking && <SourceEditPrompt name={name}
+    {active && asking && <SourceEditPrompt name={name}
       onView={() => { setAsking(false); setOtherView('reading') }}
       onEdit={() => { setAsking(false); if (htmlFullscreen) setHtmlFullscreen(false); setOtherView('live') }} />}
     {links.panel}

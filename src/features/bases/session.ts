@@ -83,7 +83,7 @@ export type BaseSession = {
   trash: (path: string) => Promise<void>
   /** 打开记录侧栏。 */
   openRecord: (path: string) => void
-  openFile: (path: string) => void
+  openFile: (path: string, options?: { newTab?: boolean }) => void
   /** 记录的显示标题（文件名，不含 `.md`）。 */
   recordName: (path: string) => string
 }
