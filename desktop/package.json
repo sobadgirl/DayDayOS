@@ -2,6 +2,7 @@
   "name": "daydayos-desktop",
   "productName": "DayDayOS",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "0.1.0",
   "description": "Electron shell for the DayDayOS web client",
   "author": "DayDayOS",
