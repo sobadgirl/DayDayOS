@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { BrandMark } from '../src/components/BrandMark'
-import { LoginView } from '../src/components/LoginView'
+import { HermesAuthForm } from '../src/components/HermesAuthDialog'
 import { Sidebar } from '../src/components/Sidebar'
 
 afterEach(cleanup)
@@ -28,7 +28,7 @@ describe('DayDayOS brand mark', () => {
     expect(container.querySelectorAll('path[mask]')[1].getAttribute('mask')).toBe(`url(#${masks[1].id})`)
   })
 
-  it('displays DayDayOS branding in Sidebar and LoginView', () => {
+  it('displays DayDayOS branding in Sidebar and HermesAuthForm', () => {
     const sidebar = render(
       <Sidebar
         activeView="home"
@@ -48,8 +48,8 @@ describe('DayDayOS brand mark', () => {
     expect(sidebar.container.querySelector('.ps-brand strong')?.textContent).toBe('DayDayOS')
 
     cleanup()
-    const login = render(<LoginView providers={[]} onLogin={async () => {}} />)
-    expect(login.getByLabelText('DayDayOS')).toBeTruthy()
-    expect(login.getByText('DayDayOS')).toBeTruthy()
+    const auth = render(<HermesAuthForm providers={[]} onLogin={async () => {}} />)
+    expect(auth.getByLabelText('DayDayOS')).toBeTruthy()
+    expect(auth.getByText(/DayDayOS 本身没有账号/)).toBeTruthy()
   })
 })

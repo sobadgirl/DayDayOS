@@ -54,7 +54,7 @@ import { HermesAuthError, connectHermesApi, currentHermesIdentity, currentHermes
 import { desktopBridge } from '../services/desktop'
 import { probeHermesHealth, type HermesConnectionPhase } from '../services/hermes-health'
 import { useHashRoute } from './routing/useHashRoute'
-import { routeHref, parseRoute, type AppRoute } from './routing/routes'
+import { routeHref, type AppRoute } from './routing/routes'
 import { conversationKey, useConversations } from './hooks/useConversations'
 import { useBackgroundWork, useBackgroundWorkPolling } from './hooks/useBackgroundWork'
 import { usePendingRequests } from './hooks/usePendingRequests'
@@ -594,18 +594,7 @@ export function App() {
     return () => { cancelled = true; window.clearTimeout(timer) }
   }, [hermesPhase, reconnectAttempt, loadGatewayData, checkAuthentication])
 
-  useEffect(() => {
-    if (authenticated && route.view === 'login') {
-      setAuthDialogOpen(false)
-      navigate(route.redirect ? parseRoute(route.redirect) : { view: 'home' }, true)
-    }
-  }, [authenticated, route, navigate])
-
-  const handleLogin = async (provider: string, username: string, password: string, remoteUrl?: string) => {
-    if (remoteUrl) {
-      const connected = await connectHermesApi(remoteUrl)
-      setHermesOrigin(connected)
-    }
+  const handleLogin = async (provider: string, username: string, password: string) => {
     await passwordLogin(provider, username, password)
     const plugin = await checkPluginHealth()
     setPluginVersion(plugin.version)
@@ -616,9 +605,6 @@ export function App() {
     clearGroupCreationIntents()
     setAuthenticated(true)
     setAuthDialogOpen(false)
-    if (routeRef.current.view === 'login') {
-      navigate(routeRef.current.redirect ? parseRoute(routeRef.current.redirect) : { view: 'home' }, true)
-    }
     const health = await probeHermesHealth()
     if (health.status === 'ok') {
       setHermesVersion(health.info.displayVersion || health.info.version)
@@ -677,9 +663,6 @@ export function App() {
   }
   const handleCloseAuthDialog = () => {
     setAuthDialogOpen(false)
-    if (routeRef.current.view === 'login') {
-      navigate(routeRef.current.redirect ? parseRoute(routeRef.current.redirect) : { view: 'home' }, true)
-    }
   }
 
   const defaultBot = bots.find(bot => bot.id === 'default') ?? bots[0]
@@ -1636,7 +1619,7 @@ export function App() {
         <button type="button" className="ghost-action" onClick={() => window.history.back()}>返回上一页</button>
       </div>
     </section>
-    if (route.view === 'home' || route.view === 'login') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} attention={blockedTasks.map(task => ({ key: task.key, title: task.title, detail: [task.boardName, task.assignee ? task.assignee + ' 受阻' : '受阻'].join('，'), onOpen: () => navigate({ view: 'boards', boardId: task.boardId }) }))} />
+    if (route.view === 'home') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} attention={blockedTasks.map(task => ({ key: task.key, title: task.title, detail: [task.boardName, task.assignee ? task.assignee + ' 受阻' : '受阻'].join('，'), onOpen: () => navigate({ view: 'boards', boardId: task.boardId }) }))} />
     if (route.view === 'bots') return route.botId ? detailBot ? <BotProfileView key={authIdentityEpoch.current} onAllBots={allBots} bot={detailBot} managementApi={botManagementApi} activeTab={route.botTab ?? 'soul'} onTabChange={tab => {
       if (BOT_PROFILE_TABS.includes(tab as BotProfileTab)) navigate({ ...route, botTab: tab as BotProfileTab })
     }} onDirtyChange={setFileDirty} onOpenWorkspace={path => navigate({ view: 'files', profile: detailBot.id, path })} extraTabs={[
@@ -1730,7 +1713,7 @@ export function App() {
     lastCheckedAt,
     reconnectAttempt,
   }
-  const showAuthDialog = !config.wsUrl && (authDialogOpen || route.view === 'login')
+  const showAuthDialog = !config.wsUrl && authDialogOpen
   const showStatusBanner = hermesPhase !== 'connected'
   const statusBannerText = hermesPhase === 'auth_required'
     ? (error || '当前 Hermes 后端需要 Webapp 认证，请完成后继续使用。')
@@ -1911,5 +1894,5 @@ export function App() {
     onOpenConnectionChooser={desktopChooser ? () => void desktopChooser() : undefined}
     hermesStatus={hermesStatus}
     connected={status === 'connected' && ready} />{showAuthDialog && <HermesAuthDialog providers={authProviders} currentOrigin={hermesOrigin} initialError={hermesPhase === 'auth_required' ? error : undefined} onLogin={handleLogin} onSwitchBackend={() => { setAuthDialogOpen(false); setSwitchDialogOpen(true) }} onClose={handleCloseAuthDialog} />}{switchDialogOpen && <BackendSwitchDialog currentOrigin={hermesOrigin} hasDesktopChooser={Boolean(desktopChooser)} onSwitch={handleSwitchBackend} onOpenChooser={desktopChooser ? () => void desktopChooser() : undefined} onClose={() => setSwitchDialogOpen(false)} />}{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name}
-      onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={bots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div>{showStatusBanner && <div className={`hermes-status-banner is-${hermesPhase}`} role={hermesPhase === 'error' || hermesPhase === 'plugin_missing' ? 'alert' : 'status'}><div className="hermes-status-banner-main"><span className={`hs-dot is-${hermesPhase}`} aria-hidden="true" /><strong>{hermesPhaseLabel(hermesPhase)}</strong><span>{statusBannerText}</span></div><div className="hermes-status-banner-actions">{hermesPhase === 'auth_required' && !config.wsUrl && <button type="button" className="primary-action" onClick={handleOpenAuthDialog}>认证 Hermes 后端</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={handleReconnect}>{hermesPhase === 'plugin_missing' ? '重新检查' : '重新连接'}</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={() => setSwitchDialogOpen(true)}>切换后台</button>}</div></div>}{!ready && route.view !== 'home' && route.view !== 'login' ? (hermesPhase === 'connecting' ? empty('正在读取你的工作空间…') : renderView()) : renderView()}{error && ready && hermesPhase === 'connected' && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
+      onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={bots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div>{showStatusBanner && <div className={`hermes-status-banner is-${hermesPhase}`} role={hermesPhase === 'error' || hermesPhase === 'plugin_missing' ? 'alert' : 'status'}><div className="hermes-status-banner-main"><span className={`hs-dot is-${hermesPhase}`} aria-hidden="true" /><strong>{hermesPhaseLabel(hermesPhase)}</strong><span>{statusBannerText}</span></div><div className="hermes-status-banner-actions">{hermesPhase === 'auth_required' && !config.wsUrl && <button type="button" className="primary-action" onClick={handleOpenAuthDialog}>认证 Hermes 后端</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={handleReconnect}>{hermesPhase === 'plugin_missing' ? '重新检查' : '重新连接'}</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={() => setSwitchDialogOpen(true)}>切换后台</button>}</div></div>}{!ready && route.view !== 'home' ? (hermesPhase === 'connecting' ? empty('正在读取你的工作空间…') : renderView()) : renderView()}{error && ready && hermesPhase === 'connected' && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
 }

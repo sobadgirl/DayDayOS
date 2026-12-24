@@ -104,7 +104,7 @@ flowchart TD
 | `src/services/gateway/client.ts` | 官方共享 JSON-RPC 客户端包装、ticket、连接与事件/请求 | 解释项目和成员业务关系 |
 | `src/services/gateway/domain-api.ts` | 原生响应归一化、分页、领域类型、文件与看板 HTTP 调用 | 用假数据替代后端失败 |
 | `src/services/auth.ts`、`src/services/hermes-health.ts`、`src/services/plugin-health.ts` | 原生 `/api/health` 探测（`auth_required`、版本）、`/api/plugins/daydayos/health` 分类（401 鉴权 / 502 瞬态重启 / 404 插件缺失）、Webapp 认证 provider / 身份 / 密码登录 / 退出、`connectHermesApi` 目标切换 | 保存密码、另造 DayDayOS 账号、把插件缺失或重启误判为登录失败 |
-| `src/components/HermesStatusPopover.tsx`、`src/components/BackendSwitchDialog.tsx`、`src/components/HermesAuthDialog.tsx` | 左下角常驻 Hermes 状态入口与浮层详情、切换后台地址弹窗（桌面端可跳连接向导）、按需 Webapp 认证弹窗（复用 `LoginView`） | 强行拦截首页、在 loopback 模式下展示退出登录 |
+| `src/components/HermesStatusPopover.tsx`、`src/components/BackendSwitchDialog.tsx`、`src/components/HermesAuthDialog.tsx` | 左下角常驻 Hermes 状态入口与浮层详情、切换后台地址弹窗（桌面端可跳连接向导）、按需 Webapp 认证弹窗（无独立登录页或 `#/login` 路由） | 强行拦截首页、在 loopback 模式下展示退出登录 |
 | `src/features/bot-directory` | BOT 创建、真实统计、行内分组编辑与基本设置，共用原生协议适配器 | 本地分组数据库、Desktop 空组/排序同步、BOT 删除/克隆 |
 | `src/features/session-management` | 手动标题、归档/恢复、删除及同次操作核对；由 App 更新会话清单和当前路由 | 复制会话历史、把未知回执当失败后另发写入 |
 | `src/services/bot-profile-api.ts`、`src/features/bot-profile` | BOT Markdown、默认工作目录、已安装技能，原生HTTP适配与独立tab | 复制profile配置库、显示原始凭据、技能市场 |

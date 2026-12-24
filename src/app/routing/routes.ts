@@ -30,7 +30,6 @@ export type AppRoute = {
   collapsedPanels?: string[]
   chatProfile?: string
   chatSession?: string
-  redirect?: string
   notFound?: boolean
 }
 const enc = encodeURIComponent
@@ -45,10 +44,6 @@ export function parseRoute(hash: string): AppRoute {
     const filter = q.get('profile') || ''
     const query = q.get('q') || ''
     if (page === 'home' && parts.length === 1) return { view: 'home' }
-    if (page === 'login' && parts.length === 1) {
-      const redirect = q.get('redirect')
-      return { view: 'login', ...(redirect && redirect.startsWith('#/') && !redirect.startsWith('#/login') ? { redirect } : {}) }
-    }
     if (page === 'bots' && parts.length <= 2) {
       const tab = q.get('tab')
       const tags = !owner ? [...new Set(q.getAll('tag').map(tag => tag.trim()).filter(Boolean))] : []
@@ -91,9 +86,6 @@ export function parseRoute(hash: string): AppRoute {
 export function routeHref(route: AppRoute): string {
   const q = new URLSearchParams()
   let path = `/${route.view}`
-  if (route.view === 'login' && route.redirect?.startsWith('#/') && !route.redirect.startsWith('#/login')) {
-    q.set('redirect', route.redirect)
-  }
   if (route.view === 'bots' && route.botId) {
     path += `/${enc(route.botId)}`
     if (route.botTab) q.set('tab', route.botTab)

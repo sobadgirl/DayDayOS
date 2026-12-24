@@ -338,5 +338,5 @@ export type LiveWorkRosterEntry = {
   tasks: LiveWorkRosterTask[]
 }
 
-export type AppView = 'home' | 'bots' | 'sessions' | 'projects' | 'boards' | 'hubs' | 'files' | 'login'
+export type AppView = 'home' | 'bots' | 'sessions' | 'projects' | 'boards' | 'hubs' | 'files'
 

@@ -341,7 +341,7 @@
   margin-left: auto;
 }
 
-/* 认证弹窗复用 LoginView 卡片内容时去外层全屏居中与重阴影 */
+/* 认证弹窗容器 */
 .hs-auth-dialog {
   width: min(440px, calc(100vw - 28px));
   padding: 0;
@@ -352,15 +352,6 @@
   overflow: visible;
 }
 .hs-auth-dialog::backdrop { background: var(--scrim); }
-.hs-auth-dialog .login-page {
-  min-height: auto;
-  padding: 0;
-  background: transparent;
-}
 .hs-auth-dialog .login-card {
   width: 100%;
-  padding: 28px;
-  border-radius: 18px;
-  background: var(--panel);
-  box-shadow: var(--sheet-shadow);
 }

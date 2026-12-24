@@ -21,7 +21,7 @@ _id: 01MA13XN8TM57K8A
 
 | 功能 ID / 范围 | 需求 ID | 客户场景 ID | 自动化入口 |
 | --- | --- | --- | --- |
-| FEATURE:AUTH-01、FEATURE:AUTH-02、FEATURE:AUTH-03：首页直达、左下角状态与后台切换、Webapp 认证与退出 | R-AUTH-01、R-NAV-02、R-FILE-02 | A01、A02、A03、A04 | [认证](../tests/auth.test.ts)、[连接状态与切换](../tests/hermes-connection.test.tsx)、[Gateway](../tests/gateway-client.test.ts)、[认证弹窗/视图](../tests/LoginView.test.tsx)、[身份与未保存内容](../tests/App.lifecycle.test.tsx)、[布局与导航](../tests/page-layout.test.tsx) |
+| FEATURE:AUTH-01、FEATURE:AUTH-02、FEATURE:AUTH-03：首页直达、左下角状态与后台切换、Webapp 认证与退出 | R-AUTH-01、R-NAV-02、R-FILE-02 | A01、A02、A03、A04 | [认证](../tests/auth.test.ts)、[连接状态与切换](../tests/hermes-connection.test.tsx)、[Gateway](../tests/gateway-client.test.ts)、[认证弹窗](../tests/HermesAuthDialog.test.tsx)、[身份与未保存内容](../tests/App.lifecycle.test.tsx)、[布局与导航](../tests/page-layout.test.tsx) |
 | FEATURE:NAV-01、FEATURE:NAV-02：路由、历史与搜索 | R-NAV-01 | N01、N03 | [路由解析](../tests/routes.test.ts)、[Hash 历史](../tests/useHashRoute.test.tsx)、[App 导航](../tests/App.navigation.test.tsx) |
 | FEATURE:NAV-03：折叠与窄屏主导航 | R-UX-01、R-UX-02 | X01、X02 | [Sidebar](../tests/Sidebar.test.tsx)、[页面布局](../tests/page-layout.test.tsx) |
 | FEATURE:NAV-04：恢复各模块位置 | R-NAV-02、R-NAV-01 | N02、N03、A04 | [App 导航恢复](../tests/App.navigation.test.tsx)、[身份清理](../tests/App.lifecycle.test.tsx) |
