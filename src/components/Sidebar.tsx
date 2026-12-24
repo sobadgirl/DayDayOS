@@ -1,9 +1,10 @@
-import { Archive, Bot as BotIcon, ChevronDown, ChevronRight, Cloud, Columns3, Copy, ExternalLink, Folder, FolderKanban, House, LogOut, Mail, MailOpen, Maximize2, Menu, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, Settings, Trash2, X } from 'lucide-react'
+import { Archive, Bot as BotIcon, ChevronDown, ChevronRight, Cloud, Columns3, Copy, ExternalLink, Folder, FolderKanban, House, Mail, MailOpen, Maximize2, Menu, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, Settings, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { RecentConversation, RecentConversationGroup } from '../app/hooks/useRecentConversations'
 import type { AppView, ProjectItem } from '../domain/types'
 import { projectPinKey } from '../features/project-pins'
 import { BrandMark } from './BrandMark'
+import { HermesStatusPopover, type HermesStatusSnapshot } from './HermesStatusPopover'
 import './project-sidebar.css'
 import { RowContextMenu, RowMenu, type MenuAction } from './SidebarMenu'
 
@@ -22,6 +23,11 @@ type SidebarProps = {
   onOpenRecent: (item: RecentConversation, project?: ProjectItem) => boolean | void
   onViewChange: (view: AppView) => boolean | void
   onLogout?: () => void
+  onReconnect?: () => void
+  onOpenAuth?: () => void
+  onSwitchBackend?: () => void
+  onOpenConnectionChooser?: () => void
+  hermesStatus?: HermesStatusSnapshot
   connected: boolean
   onProjectAction: (project: ProjectItem, action: SidebarProjectAction) => boolean | void
   onSessionAction: (item: Extract<RecentConversation, { kind: 'session' }>, action: SidebarSessionAction) => void
@@ -177,7 +183,7 @@ function RecentGroup({ group, label, activeConversation, onOpenRecent, onProject
   </div>
 }
 
-export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onLogout, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost }: SidebarProps) {
+export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onLogout, onReconnect, onOpenAuth, onSwitchBackend, onOpenConnectionChooser, hermesStatus, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost }: SidebarProps) {
   const shouldCollapse = autoCollapse ?? (activeView === 'sessions')
   const [copyError, setCopyError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -312,8 +318,15 @@ export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading
           })}
         </section>
       </div>
-      <footer className="ps-footer"><div className="backend-status" role="status" aria-label={connected ? '已连接 Hermes' : 'Hermes 未连接'} title={connected ? '已连接 Hermes' : 'Hermes 未连接'}><span className={'status-pulse' + (connected ? ' gateway' : '')} /><span className="ps-status-label">{connected ? '已连接 Hermes' : 'Hermes 未连接'}</span></div>
-        {onLogout && <button type="button" className="sidebar-settings" aria-label="退出登录" title="退出登录" onClick={onLogout}><LogOut /><span>退出登录</span></button>}
+      <footer className="ps-footer">
+        <HermesStatusPopover
+          status={hermesStatus ?? { phase: connected ? 'connected' : 'error' }}
+          onReconnect={onReconnect}
+          onOpenAuth={onOpenAuth}
+          onSwitchBackend={onSwitchBackend}
+          onOpenConnectionChooser={onOpenConnectionChooser}
+          onLogout={onLogout}
+        />
       </footer>
     </div>
   </aside>
