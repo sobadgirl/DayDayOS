@@ -17,3 +17,15 @@ desktop/release/
 # 构建时从依赖复制的字体
 public/excalidraw-assets/
 public/pdfjs-assets/
+# DayDayOS 本地缓存、索引与项目运行元数据
+.files.jsonl
+.files.index.jsonl
+.index.jsonl
+.trash.index.jsonl
+.daydayos/
+.daydayos-hub.yaml
+.trash/
+.config.yaml
+_config.yaml
+.*_dbase_config/
+.assets/
