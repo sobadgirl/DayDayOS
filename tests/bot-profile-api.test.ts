@@ -106,7 +106,7 @@ describe('native BOT profile management adapter', () => {
     vi.stubGlobal('fetch', fetcher)
     await api.saveDocument('设计 师', document, 'my edits', baseline)
     expect(new URL(fetcher.mock.calls[0][0], 'http://local').searchParams.get('path')).toBe(document.path)
-    expect(fetcher.mock.calls[1]).toEqual(['/api/fs/write-text?profile=%E8%AE%BE%E8%AE%A1+%E5%B8%88', expect.objectContaining({ method: 'POST', body: JSON.stringify({ path: document.path, content: 'my edits' }) })])
+    expect(fetcher.mock.calls[1]).toEqual(['/api/plugins/daydayos/files/write-text', expect.objectContaining({ method: 'POST', body: JSON.stringify({ path: document.path, content: 'my edits', owner: '设计 师' }) })])
   })
 
   it('refuses changed, binary, truncated or mismatched documents without a write', async () => {
@@ -120,13 +120,22 @@ describe('native BOT profile management adapter', () => {
     expect(fetcher.mock.calls.every(([, options]) => options.method === 'GET')).toBe(true)
   })
 
+  it('saves through the native route when the plugin has no write route', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(response(baseline)).mockResolvedValueOnce(response({ detail: 'Not Found' }, 404))
+      .mockResolvedValueOnce(response({ path: document.path }))
+    vi.stubGlobal('fetch', fetcher)
+    await api.saveDocument('designer', document, 'saved', baseline)
+    expect(fetcher.mock.calls[2][0]).toBe('/api/fs/write-text?profile=designer')
+    expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({ path: document.path, content: 'saved' })
+  })
+
   it('allows a canonicalized file path while rejecting a changed symlink target', async () => {
     const canonical = { ...baseline, path: '/shared/USER.md' }
     const fetcher = vi.fn().mockResolvedValueOnce(response(canonical)).mockResolvedValueOnce(response({ ok: true }))
       .mockResolvedValueOnce(response({ ...canonical, path: '/another/USER.md' }))
     vi.stubGlobal('fetch', fetcher)
     await api.saveDocument('designer', document, 'saved', canonical)
-    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ path: document.path, content: 'saved' })
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ path: document.path, content: 'saved', owner: 'designer' })
     await expect(api.saveDocument('designer', document, 'draft', canonical)).rejects.toThrow('不一致')
     expect(fetcher).toHaveBeenCalledTimes(3)
   })
@@ -186,12 +195,13 @@ describe('native BOT profile management adapter', () => {
     expect(skill.file.path).toBe(canonical)
     await api.saveDocument('设计 师', skill.document, 'updated skill', skill.file)
     expect(fetcher.mock.calls.map(([url]) => new URL(url, 'http://local').pathname)).toEqual([
-      '/api/skills/content', '/api/profiles', '/api/fs/read-text', '/api/fs/read-text', '/api/fs/write-text'
+      '/api/skills/content', '/api/profiles', '/api/fs/read-text', '/api/fs/read-text', '/api/plugins/daydayos/files/write-text'
     ])
     expect(new URL(fetcher.mock.calls[0][0], 'http://local').searchParams.get('name')).toBe('apple/apple-notes')
     expect(new URL(fetcher.mock.calls[2][0], 'http://local').searchParams.get('path')).toBe(path)
-    expect(JSON.parse(fetcher.mock.calls[4][1].body)).toEqual({ path, content: 'updated skill' })
-    expect(fetcher.mock.calls.every(([url]) => new URL(url, 'http://local').searchParams.get('profile') === '设计 师')).toBe(true)
+    expect(JSON.parse(fetcher.mock.calls[4][1].body)).toEqual({ path, content: 'updated skill', owner: '设计 师' })
+    // The plugin write names its owner in the body instead of the query.
+    expect(fetcher.mock.calls.slice(0, 4).every(([url]) => new URL(url, 'http://local').searchParams.get('profile') === '设计 师')).toBe(true)
   })
 
   it('does not guess skill basenames, allow traversal or bypass non-404 native failures', async () => {

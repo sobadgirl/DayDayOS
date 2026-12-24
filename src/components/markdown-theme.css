@@ -4,12 +4,12 @@
  */
 .cm-editor.cm-md-live {
   --md-font: var(--font);
-  --md-size: 15.5px;
-  --md-leading: 1.7;
+  --md-size: var(--editor-font-size);
+  --md-leading: 1.55;
   --md-width: 760px;
-  --md-gutter: 32px;
+  --md-gutter: 56px;
   --md-top: 24px;
-  --md-blank-leading: .95;
+  --md-blank-leading: .7;
   --md-h1: 1.95em; --md-h2: 1.5em; --md-h3: 1.22em;
   --md-heading-space: .75em;
   /* base：第一层相对正文往里缩多少；step：序号占的宽度，也是每层再缩的距离。 */
@@ -21,8 +21,8 @@
 }
 .cm-editor.cm-md-live .cm-scroller { font-family: var(--md-font); font-size: var(--md-size); line-height: var(--md-leading); }
 .cm-editor.cm-md-live .cm-gutters { display: none; }
-.cm-editor.cm-md-live .cm-content { box-sizing: border-box; max-width: calc(var(--md-width) + 2 * var(--md-gutter)); margin: 0 auto; padding: var(--md-top) 0 max(200px, 60vh); }
-.cm-editor.cm-md-live .cm-line { padding: 1px var(--md-gutter); }
+.cm-editor.cm-md-live .cm-content { box-sizing: border-box; min-width: 0; max-width: calc(var(--md-width) + 2 * var(--md-gutter)); margin: 0 auto; padding: var(--md-top) 0 max(200px, 60vh); }
+.cm-editor.cm-md-live .cm-line { padding: 4px var(--md-gutter); }
 .cm-editor.cm-md-live .cm-activeLine { background-color: transparent; }
 /* 空行只占半行左右：段落之间不显得太空；显示 placeholder 时不改变行高，避免页面跳动。 */
 .cm-editor.cm-md-live .cm-line.cm-md-blank { line-height: var(--md-blank-leading); padding-block: 0; }
@@ -37,7 +37,7 @@
 
 /* 列表：固定层级缩进，换行后文字与首行文字对齐。 */
 .cm-editor.cm-md-live .cm-line.cm-md-li,
-.cm-editor.cm-md-live .cm-line.cm-md-li-more { padding-left: calc(var(--md-gutter) + var(--md-list-base) + (var(--md-depth) + 1) * var(--md-list-step)); }
+.cm-editor.cm-md-live .cm-line.cm-md-li-more { padding-block: 2px; padding-left: calc(var(--md-gutter) + var(--md-list-base) + (var(--md-depth) + 1) * var(--md-list-step)); }
 .cm-editor.cm-md-live .cm-line.cm-md-li { text-indent: calc(-1 * var(--md-list-step)); }
 .cm-editor.cm-md-live .cm-md-li * { text-indent: 0; }
 .cm-editor.cm-md-live .cm-md-bullet,
@@ -54,7 +54,7 @@
 .cm-editor.cm-md-live .cm-md-task-canceled { color: var(--mute); text-decoration: line-through; }
 
 /* 引用与提示块。 */
-.cm-editor.cm-md-live .cm-line.cm-md-quote { margin-left: var(--md-gutter); border-left: 3px solid var(--md-quote-bar); padding-left: 14px; }
+.cm-editor.cm-md-live .cm-line.cm-md-quote { margin-left: var(--md-gutter); border-left: 3px solid var(--md-quote-bar); padding-block: 2px; padding-left: 14px; }
 .cm-editor.cm-md-live .cm-line.cm-md-callout { margin-inline: var(--md-gutter); padding: 1px 16px; border-left: 0; background: var(--md-callout, var(--md-block-bg)); color: var(--ink); }
 .cm-editor.cm-md-live .cm-line.cm-md-callout-start { padding-top: 9px; border-radius: var(--md-radius) var(--md-radius) 0 0; }
 .cm-editor.cm-md-live .cm-line.cm-md-callout-end { padding-bottom: 9px; border-radius: 0 0 var(--md-radius) var(--md-radius); }
@@ -85,6 +85,8 @@
 
 /* Front matter 属性卡片：外层用 padding 留白，避免块级 widget 的垂直 margin 导致 CodeMirror 行高坐标偏移。 */
 .cm-editor.cm-md-live .cm-md-frontmatter-wrap { padding: 4px var(--md-gutter) 14px; }
+/* 只有 _id 这类程序维护的属性时整块不占位置。 */
+.cm-editor.cm-md-live .cm-md-frontmatter-wrap.is-hidden { padding: 0; height: 0; overflow: hidden; }
 .cm-editor.cm-md-live .cm-md-frontmatter-card { border: 1px solid var(--line); border-radius: var(--md-radius); background: var(--md-block-bg); overflow: hidden; font-size: 13.5px; line-height: 1.5; }
 .cm-editor.cm-md-live .cm-md-frontmatter-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid var(--line); background: color-mix(in oklab, var(--panel) 55%, var(--md-block-bg)); }
 .cm-editor.cm-md-live .cm-md-frontmatter-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--mute); }
@@ -106,11 +108,18 @@
 .cm-editor.cm-md-live .cm-line.cm-md-placeholder { position: relative; }
 .cm-editor.cm-md-live .cm-line.cm-md-placeholder::before { content: attr(data-placeholder); position: absolute; left: var(--md-gutter); top: 50%; transform: translateY(-50%); line-height: 1; font-size: .92em; color: var(--faint); pointer-events: none; white-space: nowrap; }
 
-/* 表格与公式：上下不留大块空白。 */
-.cm-editor.cm-md-live .cm-md-table { padding: 4px var(--md-gutter) 22px; }
+/* 表格与公式：上下留足行列手柄与添加按钮空间，避免横向滚动派生竖向滚动条。 */
+.cm-editor.cm-md-live .cm-md-table { padding: 10px var(--md-gutter) 28px; }
 .cm-editor.cm-md-live .cm-md-math.is-block { padding: 2px var(--md-gutter); }
 .cm-editor.cm-md-live .cm-md-math.is-block .katex-display { margin: .35em 0; }
 
+/* 面板窄于 640px 时按编辑面板自身宽度收窄左右留白（优先级保持在 (0,2,0)，不覆盖嵌入编辑器与单元格的 --md-gutter）。 */
+@container md-editor (max-width: 640px) {
+  .cm-editor.cm-md-live { --md-gutter: 20px; }
+}
+@media (max-width: 640px) { .cm-editor.cm-md-live { --md-gutter: 20px; } }
+
 /* 嵌入式查看器（悬停预览、记录正文）保持紧凑。 */
 .embedded-viewer .cm-editor.cm-md-live { --md-gutter: 8px; --md-size: 13.5px; --md-top: 4px; }
+.embedded-viewer .cm-editor.cm-md-live .cm-line { padding-block: 1px; }
 .embedded-viewer .cm-editor.cm-md-live .cm-content { padding-bottom: 4px; }

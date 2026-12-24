@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, Braces, CheckCircle2, ChevronRight, LockKeyhole, Power, Search, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, BookOpen, Braces, CheckCircle2, ChevronRight, CloudUpload, LockKeyhole, Power, Search, ShieldCheck } from 'lucide-react'
 import { SkillFileWorkspace } from './SkillFileWorkspace'
+import { HubPublishDialog } from '../../components/HubPublishDialog'
+import { HubVersionPopoverButton, skillPopoverProps } from '../../components/HubVersionBadge'
+import type { HubManagedSkillStatus } from '../hub/service'
 import type { BotProfileManagementApi, BotSkill } from './types'
 import { messageOf, useResource } from './useResource'
 
@@ -11,7 +14,7 @@ function SkillMark({ skill }: { skill: BotSkill }) {
   return <span className="hl-bot-skill-mark" aria-hidden="true"><Braces size={21} /><small>{skillTitle(skill.name).slice(0, 2).toLocaleUpperCase()}</small></span>
 }
 
-function SkillDetail({ api, profile, skill, canDiscard, onDirtyChange }: { api: BotProfileManagementApi; profile: string; skill: BotSkill; canDiscard: () => boolean; onDirtyChange: (dirty: boolean) => void }) {
+function SkillDetail({ api, profile, skill, canDiscard, onDirtyChange, hubSkill, hubLoggedIn, hubOffline, onHubRefresh, onPublish }: { api: BotProfileManagementApi; profile: string; skill: BotSkill; canDiscard: () => boolean; onDirtyChange: (dirty: boolean) => void; hubSkill?: HubManagedSkillStatus; hubLoggedIn?: boolean; hubOffline?: boolean; onHubRefresh?: () => Promise<void> | void; onPublish: (skill: BotSkill) => void }) {
   const load = useCallback(() => api.getSkillDocument(profile, skill.name), [api, profile, skill.name])
   const resource = useResource(`${profile}:${skill.name}`, load)
   return <div className="hl-bot-skill-detail">
@@ -26,6 +29,17 @@ function SkillDetail({ api, profile, skill, canDiscard, onDirtyChange }: { api: 
           {skill.category && <span>{skill.category}</span>}
           {skill.provenance && <span>{sourceLabels[skill.provenance]}</span>}
           {skill.usage !== undefined && <span>活动 {skill.usage} 次</span>}
+          {hubSkill && <HubVersionPopoverButton {...skillPopoverProps(profile, hubSkill, { loggedIn: hubLoggedIn, offline: hubOffline, onRefresh: onHubRefresh })} />}
+          <button
+            type="button"
+            className="hb-publish-btn"
+            disabled={!hubLoggedIn}
+            title={!hubLoggedIn ? '请先在左侧 Hub 页面登录账号' : (hubSkill?.asset_id ? '发布技能新版本到 Hub' : '选择或新建 Hub 并同步此技能')}
+            onClick={() => onPublish(skill)}
+          >
+            <CloudUpload size={11} aria-hidden="true" />
+            <span>同步到 Hub</span>
+          </button>
         </div>
       </div>
     </header>
@@ -41,8 +55,9 @@ function SkillDetail({ api, profile, skill, canDiscard, onDirtyChange }: { api: 
   </div>
 }
 
-export function BotSkillsPanel({ api, profile, canDiscard, onDirtyChange }: {
+export function BotSkillsPanel({ api, profile, canDiscard, onDirtyChange, hubSkills, hubLoggedIn, hubOffline, onHubRefresh }: {
   api: BotProfileManagementApi; profile: string; canDiscard: () => boolean; onDirtyChange: (dirty: boolean) => void
+  hubSkills?: Record<string, HubManagedSkillStatus>; hubLoggedIn?: boolean; hubOffline?: boolean; onHubRefresh?: () => Promise<void> | void
 }) {
   const load = useCallback(() => api.listSkills(profile), [api, profile])
   const resource = useResource(profile, load)
@@ -52,6 +67,7 @@ export function BotSkillsPanel({ api, profile, canDiscard, onDirtyChange }: {
   const [overrides, setOverrides] = useState<Record<string, Partial<BotSkill>>>({})
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
+  const [publishTarget, setPublishTarget] = useState<BotSkill | null>(null)
   const mounted = useRef(false)
   const busy = useRef(false)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -96,7 +112,7 @@ export function BotSkillsPanel({ api, profile, canDiscard, onDirtyChange }: {
                 {flagActions(skill)}
               </article>)}{!filtered.length && <p>没有匹配的技能。</p>}</div>
             </aside>
-            <SkillDetail key={`${profile}:${selected.name}`} api={api} profile={profile} skill={selected} canDiscard={canDiscard} onDirtyChange={onDirtyChange} />
+            <SkillDetail key={`${profile}:${selected.name}`} api={api} profile={profile} skill={selected} canDiscard={canDiscard} onDirtyChange={onDirtyChange} hubSkill={hubSkills?.[selected.name]} hubLoggedIn={hubLoggedIn} hubOffline={hubOffline} onHubRefresh={onHubRefresh} onPublish={setPublishTarget} />
           </div>
         : <div className="hl-bot-skill-cards" aria-label="技能清单">
             {filtered.map(skill => <article key={skill.name} className="hl-bot-skill-card">
@@ -110,12 +126,37 @@ export function BotSkillsPanel({ api, profile, canDiscard, onDirtyChange }: {
                 <span><BookOpen size={13} />{skill.category || '未分类'}</span>
                 {skill.provenance && <span>{sourceLabels[skill.provenance]}</span>}
                 {skill.usage !== undefined && <span>{skill.usage} 次使用</span>}
+                {hubSkills?.[skill.name] && <HubVersionPopoverButton {...skillPopoverProps(profile, hubSkills[skill.name], { loggedIn: hubLoggedIn, offline: hubOffline, onRefresh: onHubRefresh })} compact />}
               </div>
               <footer>
                 {flagActions(skill)}
+                <button
+                  type="button"
+                  className="hb-skill-publish-btn"
+                  aria-label={`同步技能 ${skill.name} 到 Hub`}
+                  disabled={!hubLoggedIn}
+                  title={!hubLoggedIn ? '请先在左侧 Hub 页面登录账号' : (hubSkills?.[skill.name]?.asset_id ? '发布技能新版本到 Hub' : '选择或新建 Hub 并同步此技能')}
+                  onClick={() => setPublishTarget(skill)}
+                >
+                  <CloudUpload size={12} aria-hidden="true" />
+                  <span>同步到 Hub</span>
+                </button>
                 <button type="button" className="hl-bot-skill-details" aria-label={`查看技能 ${skill.name}`} onClick={() => openDetail(skill.name)}>查看详情<ChevronRight size={14} /></button>
               </footer>
             </article>)}{!filtered.length && <p className="hl-bot-skill-empty">{skills.length ? '没有匹配的技能。' : '这个 BOT 暂无已安装技能。'}</p>}
           </div>}
+    {publishTarget && <HubPublishDialog
+      kind="skill"
+      profile={profile}
+      skillName={publishTarget.name}
+      defaultFolder={hubSkills?.[publishTarget.name]?.folder || publishTarget.category || ''}
+      defaultDescription={publishTarget.description || ''}
+      boundHubId={hubSkills?.[publishTarget.name]?.hub_id || undefined}
+      boundAssetId={hubSkills?.[publishTarget.name]?.asset_id || undefined}
+      boundHubLabel={hubSkills?.[publishTarget.name]?.hub_display_name || hubSkills?.[publishTarget.name]?.hub_slug || hubSkills?.[publishTarget.name]?.hub_id || undefined}
+      localVersion={hubSkills?.[publishTarget.name]?.local_version || undefined}
+      onClose={() => setPublishTarget(null)}
+      onPublished={() => onHubRefresh?.()}
+    />}
   </section>
 }

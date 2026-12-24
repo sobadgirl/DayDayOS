@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNYT9QWPZK
+---
 # Markdown 实时预览双链：本轮记录（2026-11-27）
 
 对应 FEATURE:FILE-11，补充[实时预览记录](markdown-live-preview-20261127.md)。用户反馈实时预览里 `[[业务梳理助手 Skill]]` 括号外露、点不开，并要求补上且包含图片嵌入。

@@ -1,9 +1,10 @@
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, findClusterBreak, Prec, StateEffect, StateField, type ChangeSpec, type Extension } from '@codemirror/state'
-import { Decoration, EditorView, keymap, showTooltip, type Command, type Tooltip } from '@codemirror/view'
+import { Decoration, EditorView, closeHoverTooltips, keymap, showTooltip, type Command, type Tooltip } from '@codemirror/view'
+import { linkId } from '../features/doc-store/service'
 import { linkRefKind } from '../features/chat-messages/ref-icon'
+import { decodePercent, normalizeLocalDestination } from '../features/file-links/file-links'
 import { selectProgressively } from './markdown-live-select'
-import { wikiParts } from './markdown-live-wiki'
 
 /*
  * 标记一直隐藏时的编辑规则：删除只删看得见的字，不留下半个标记；
@@ -20,7 +21,7 @@ export const isFileReference = (href: string) => {
   return kind !== null && kind !== 'url'
 }
 
-const formatNames = new Set(['Emphasis', 'StrongEmphasis', 'Strikethrough', 'InlineCode', 'Link', 'Autolink', 'WikiLink', 'Escape'])
+const formatNames = new Set(['Emphasis', 'StrongEmphasis', 'Strikethrough', 'InlineCode', 'Link', 'Autolink', 'Escape'])
 
 function formats(state: EditorState, from: number, to: number): Format[] {
   const found: Format[] = []
@@ -33,12 +34,7 @@ function formats(state: EditorState, from: number, to: number): Format[] {
       let contentFrom = node.from, contentTo = node.to
       let unit = false
       if (ref.name === 'Escape') contentFrom += 1
-      else if (ref.name === 'WikiLink') {
-        const parts = wikiParts(state.sliceDoc(node.from, node.to))
-        contentFrom = node.from + parts.labelFrom
-        contentTo = node.from + parts.labelTo
-        unit = Boolean(parts.target)
-      } else {
+      else {
         const marks = node.getChildren(ref.name === 'InlineCode' ? 'CodeMark' : /Link/.test(ref.name) ? 'LinkMark' : ref.name === 'Strikethrough' ? 'StrikethroughMark' : 'EmphasisMark')
         if (marks.length < 2 || (ref.name === 'Link' && !node.getChild('URL'))) return
         contentFrom = marks[0].to
@@ -500,14 +496,37 @@ export const clearFormats: Command = view => {
   const { from, to } = state.selection.main
   if (state.readOnly) return true
   const marks = formats(state, from, to)
-    .filter(format => !format.unit && format.name !== 'Escape' && format.name !== 'WikiLink' && format.from < to && format.to > from)
+    .filter(format => !format.unit && format.name !== 'Escape' && format.from < to && format.to > from)
     .flatMap(format => [{ from: format.from, to: format.contentFrom }, { from: format.contentTo, to: format.to }])
   if (marks.length) view.dispatch({ changes: state.changes(marks), userEvent: 'input.format' })
   return true
 }
 
+type ParsedLink = Format & { rawLabel: string; label: string; rawUrl: string; url: string; rawTitle: string; id?: string }
+
+const unescapeLinkLabel = (raw: string) => raw.replace(/\\([\\[\]])/g, '$1')
+const escapeLinkLabel = (label: string) => label.replace(/[\\[\]]/g, '\\$&')
+const isExternalUrl = (url: string) => /^(?:https?:\/\/|mailto:)/i.test(url)
+
+/** 链接显示文字留空时的默认文案：本地文件引用显示解码后的完整文件名（含后缀），网页/锚点保留原地址（解码中文）。 */
+export function defaultLinkLabel(url: string) {
+  const trimmed = url.trim().replace(/^<|>$/g, '')
+  if (!trimmed) return ''
+  if (!isFileReference(trimmed)) return decodePercent(trimmed)
+  const clean = trimmed.split(/[?#]/, 1)[0].replace(/\/+$/, '')
+  const segment = clean.split('/').filter(Boolean).at(-1)
+  const name = segment ? decodePercent(segment) : ''
+  return name && name !== '.' && name !== '..' ? name : decodePercent(trimmed)
+}
+
+function labelPlaceholder(url: string) {
+  const trimmed = url.trim()
+  if (!trimmed) return '留空则显示完整文件名（含后缀）'
+  return isFileReference(trimmed) ? `留空则显示 ${defaultLinkLabel(trimmed)}` : '留空则使用链接地址'
+}
+
 const setLinking = StateEffect.define<Span | null>()
-/** 正在填写链接地址的范围。 */
+/** 正在填写链接地址和显示文字的范围。 */
 const linking = StateField.define<Span | null>({
   create: () => null,
   update: (value, transaction) => {
@@ -516,11 +535,52 @@ const linking = StateField.define<Span | null>({
   },
 })
 
-function linkAt(state: EditorState, span: Span) {
-  const link = formats(state, span.from, span.to).find(format => format.name === 'Link' && format.from <= span.from && format.to >= span.to)
-  if (!link) return null
-  const url = enclosing(state, link.from, 'Link')?.getChild('URL')
-  return { ...link, url: url ? state.sliceDoc(url.from, url.to).replace(/^<|>$/g, '') : '' }
+export const isEditingLink = (state: EditorState) => Boolean(state.field(linking, false))
+
+function linkAt(state: EditorState, span: Span): ParsedLink | null {
+  let node: ReturnType<ReturnType<typeof syntaxTree>['resolveInner']> | null = null
+  syntaxTree(state).iterate({
+    from: Math.max(0, span.from - 1),
+    to: Math.min(state.doc.length, span.to + 1),
+    enter: ref => {
+      if (ref.name !== 'Link' || ref.from > span.from || ref.to < span.to) return
+      const marks = ref.node.getChildren('LinkMark')
+      if (marks.length < 2 || !ref.node.getChild('URL')) return
+      if (marks[1].from <= marks[0].to) return
+      if (!node || ref.to - ref.from < node.to - node.from) node = ref.node
+    },
+  })
+  if (!node) return null
+  const found = node as ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>
+  const marks = found.getChildren('LinkMark')
+  const urlNode = found.getChild('URL')
+  const titleNode = found.getChild('LinkTitle')
+  const contentFrom = marks[0].to, contentTo = marks[1].from
+  const rawLabel = state.sliceDoc(contentFrom, contentTo)
+  const rawUrl = urlNode ? state.sliceDoc(urlNode.from, urlNode.to) : ''
+  const rawTitle = titleNode ? state.sliceDoc(titleNode.from, titleNode.to) : ''
+  return {
+    name: 'Link',
+    from: found.from,
+    to: found.to,
+    contentFrom,
+    contentTo,
+    unit: isFileReference(rawUrl),
+    rawLabel,
+    label: unescapeLinkLabel(rawLabel),
+    rawUrl,
+    url: rawUrl.replace(/^<|>$/g, ''),
+    rawTitle,
+    id: rawTitle ? linkId(rawTitle.slice(1, -1)) : undefined,
+  }
+}
+
+export function openLinkEditor(view: EditorView, span: Span) {
+  if (view.state.readOnly) return
+  if (span.from < 0 || span.to > view.state.doc.length) return
+  const existing = linkAt(view.state, span)
+  const next = existing ? { from: existing.from, to: existing.to } : span
+  view.dispatch({ effects: [setLinking.of(next), closeHoverTooltips] })
 }
 
 const editLink: Command = view => {
@@ -528,17 +588,35 @@ const editLink: Command = view => {
   if (state.readOnly) return true
   const { head, empty } = state.selection.main
   const span = target(state) ?? (empty ? { from: head, to: head } : null)
-  if (span) view.dispatch({ effects: setLinking.of(span) })
+  if (span) openLinkEditor(view, span)
   return true
 }
 
-function saveLink(view: EditorView, span: Span, url: string) {
+function saveLink(view: EditorView, span: Span, nextLabel: string, nextUrl: string) {
   const { state } = view
   const existing = linkAt(state, span)
-  const address = /[\s()]/.test(url) ? `<${url}>` : url
+  const url = nextUrl.trim()
   const from = existing?.from ?? span.from, to = existing?.to ?? span.to
-  const label = existing ? state.sliceDoc(existing.contentFrom, existing.contentTo) : state.sliceDoc(span.from, span.to)
-  const insert = url ? `[${label || url}](${address})` : label
+  const labelUnchanged = Boolean(existing && nextLabel === existing.label)
+  const trimmedLabel = nextLabel.trim()
+  const plainLabel = existing
+    ? (labelUnchanged ? existing.label : trimmedLabel || defaultLinkLabel(existing.url))
+    : (trimmedLabel || state.sliceDoc(span.from, span.to))
+  let insert: string
+  if (!url) {
+    insert = plainLabel
+  } else {
+    const label = existing && labelUnchanged
+      ? existing.rawLabel
+      : escapeLinkLabel(trimmedLabel || defaultLinkLabel(url))
+    const address = isFileReference(url)
+      ? normalizeLocalDestination(url)
+      : (existing && url === existing.url ? existing.rawUrl : (/[\s()]/.test(url) ? `<${url}>` : url))
+    // 保留原有 LinkTitle（如 "id:编号"）；把本地文档引用改成网页地址时丢掉旧的文档编号。
+    const keepTitle = Boolean(existing?.rawTitle && !(existing.id && isExternalUrl(url)))
+    const suffix = keepTitle ? ` ${existing!.rawTitle}` : ''
+    insert = `[${label}](${address}${suffix})`
+  }
   view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, effects: setLinking.of(null), userEvent: 'input.format' })
   view.focus()
 }
@@ -577,27 +655,99 @@ function linkTooltip(state: EditorState, span: Span): Tooltip {
     pos: span.from,
     above: true,
     create: view => {
+      const existing = linkAt(view.state, span)
       const dom = document.createElement('form')
-      dom.className = 'cm-md-toolbar'
-      const input = document.createElement('input')
-      input.value = linkAt(view.state, span)?.url ?? ''
-      input.placeholder = '链接地址，留空则取消链接'
-      input.setAttribute('aria-label', '链接地址')
-      const submit = button('确定', '确定', () => saveLink(view, span, input.value.trim()))
-      dom.append(input, submit)
-      dom.addEventListener('submit', event => { event.preventDefault(); saveLink(view, span, input.value.trim()) })
-      input.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return
-        event.preventDefault()
+      dom.className = 'cm-md-toolbar cm-md-link-editor'
+      dom.setAttribute('aria-label', existing ? '编辑链接' : '插入链接')
+
+      const fieldRow = (labelText: string, value: string, placeholder: string, ariaLabel: string) => {
+        const row = document.createElement('label')
+        row.className = 'cm-md-link-field'
+        const name = document.createElement('span')
+        name.textContent = labelText
+        const input = document.createElement('input')
+        input.type = 'text'
+        input.value = value
+        input.placeholder = placeholder
+        input.setAttribute('aria-label', ariaLabel)
+        row.append(name, input)
+        return { row, input }
+      }
+
+      const initialLabel = existing ? existing.label : state.sliceDoc(span.from, span.to)
+      const initialUrl = existing?.url ?? ''
+      const labelField = fieldRow('文字', initialLabel, labelPlaceholder(initialUrl), '显示文字')
+      const urlField = fieldRow('地址', initialUrl, '链接地址，留空则取消链接', '链接地址')
+      urlField.input.addEventListener('input', () => {
+        labelField.input.placeholder = labelPlaceholder(urlField.input.value)
+      })
+      dom.append(labelField.row, urlField.row)
+
+      if (existing?.id) {
+        const meta = document.createElement('div')
+        meta.className = 'cm-md-link-meta'
+        const name = document.createElement('span')
+        name.textContent = '文档编号'
+        const code = document.createElement('code')
+        code.textContent = existing.id
+        code.title = '文档改名或移动后仍可按编号找回'
+        meta.append(name, code)
+        dom.append(meta)
+      }
+
+      const actions = document.createElement('div')
+      actions.className = 'cm-md-link-actions'
+      const close = () => {
         view.dispatch({ effects: setLinking.of(null) })
         view.focus()
+      }
+      if (existing) {
+        const unlink = button('取消链接', '取消链接', () => saveLink(view, span, labelField.input.value, ''))
+        unlink.className = 'cm-md-link-unlink'
+        actions.append(unlink)
+      }
+      const right = document.createElement('div')
+      right.className = 'cm-md-link-actions-right'
+      const cancel = button('取消', '取消', close)
+      const submit = document.createElement('button')
+      submit.type = 'submit'
+      submit.className = 'cm-md-link-submit'
+      submit.textContent = '确定'
+      submit.title = '确定'
+      submit.setAttribute('aria-label', '确定')
+      submit.addEventListener('mousedown', event => event.preventDefault())
+      right.append(cancel, submit)
+      actions.append(right)
+      dom.append(actions)
+
+      dom.addEventListener('submit', event => {
+        event.preventDefault()
+        saveLink(view, span, labelField.input.value, urlField.input.value)
       })
-      return { dom, mount: () => input.focus() }
+      dom.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          close()
+        } else if (event.key === 'Enter' && event.isComposing) {
+          event.preventDefault()
+        }
+      })
+      return {
+        dom,
+        mount: () => {
+          if (existing) {
+            labelField.input.focus()
+            labelField.input.select()
+          } else {
+            urlField.input.focus()
+          }
+        },
+      }
     },
   }
 }
 
-/** 链接地址输入框。选中文字后的格式菜单见 markdown-selection-menu。 */
+/** 链接显示文字和地址输入框。选中文字后的格式菜单见 markdown-selection-menu。 */
 function tooltipField() {
   type Value = { key: string; tooltip: Tooltip } | null
   const build = (state: EditorState, current: Value): Value => {

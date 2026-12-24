@@ -8,5 +8,7 @@ export type MoveOptions = { rename?: boolean; into?: string }
 export const FileMoveContext = createContext<{
   request: (file: FileItem, options?: MoveOptions) => void
   rename?: (sourcePath: string, nextFileName: string) => Promise<void>
+  /** 目录里的内容在对话框之外被改过（复制、回收、改顺序）：让目录与树重读。 */
+  changed?: () => void
   version: number
 } | null>(null)

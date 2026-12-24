@@ -119,4 +119,71 @@ describe('native lazy directory tree', () => {
     await waitFor(() => expect(screen.getByText('空文件夹')).toBeTruthy())
     expect(loadFolder).toHaveBeenCalledTimes(2)
   })
+
+  it('silently refreshes expanded folders and invalidates collapsed caches when refreshSignal changes', async () => {
+    const loadFolder = vi.fn(async (path: string) => path === '/work/src'
+      ? [file('/work/src/a.md', 'a.md')]
+      : [file('/work/docs/old.md', 'old.md')])
+    const view = render(<FileTree files={[folder(), folder('/work/docs', 'docs')]} contextKey="default:/work" loadFolder={loadFolder} onOpenFile={vi.fn()} refreshSignal={0} />)
+    fireEvent.click(screen.getByRole('button', { name: 'src 文件夹' }))
+    fireEvent.click(screen.getByRole('button', { name: 'docs 文件夹' }))
+    await screen.findByRole('button', { name: 'a.md' })
+    await screen.findByRole('button', { name: 'old.md' })
+    // 收起 docs，只保留 src 展开。
+    fireEvent.click(screen.getByRole('button', { name: 'docs 文件夹' }))
+    expect(screen.queryByRole('button', { name: 'old.md' })).toBeNull()
+
+    loadFolder.mockImplementation(async (path: string) => path === '/work/src'
+      ? [file('/work/src/a.md', 'a.md'), file('/work/src/b.md', 'b.md')]
+      : [file('/work/docs/new.md', 'new.md')])
+    view.rerender(<FileTree files={[folder(), folder('/work/docs', 'docs')]} contextKey="default:/work" loadFolder={loadFolder} onOpenFile={vi.fn()} refreshSignal={1} />)
+
+    await screen.findByRole('button', { name: 'b.md' })
+    // 收起的 docs 不会在后台被重读，直到再次展开才读取最新内容。
+    expect(loadFolder.mock.calls.filter(([path]) => path === '/work/docs')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'docs 文件夹' }))
+    await screen.findByRole('button', { name: 'new.md' })
+    expect(screen.queryByRole('button', { name: 'old.md' })).toBeNull()
+  })
+
+  it('renders folder entries immediately without waiting for doc metadata', async () => {
+    const { EditorAssetContext } = await import('../src/features/editor-assets/service')
+    const fetchSpy = vi.fn(() => new Promise<Response>(() => { /* intentionally stalled docs/children */ }))
+    vi.stubGlobal('fetch', fetchSpy)
+    try {
+      const loadFolder = vi.fn(async () => [file()])
+      render(
+        <EditorAssetContext.Provider value={{ owner: 'default', projectId: 'p1' }}>
+          <FileTree files={[folder()]} contextKey="default:/work" loadFolder={loadFolder} onOpenFile={vi.fn()} />
+        </EditorAssetContext.Provider>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'src 文件夹' }))
+      expect(await screen.findByRole('button', { name: 'a.md' })).toBeTruthy()
+      expect(screen.queryByText(/正在读取 src/)).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('auto-expands ancestor folders to reveal the active document without fighting manual collapse', async () => {
+    const loadFolder = vi.fn(async (path: string) => path === '/work/a'
+      ? [folder('/work/a/b', 'b')]
+      : path === '/work/a/b'
+        ? [file('/work/a/b/target.md', 'target.md')]
+        : [])
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+
+    const view = render(<FileTree files={[folder('/work/a', 'a')]} contextKey="default:/work" selectedPath="/work/a/b/target.md" loadFolder={loadFolder} onOpenFile={vi.fn()} />)
+    const targetButton = await screen.findByRole('button', { name: 'target.md' })
+    expect(targetButton.getAttribute('aria-current')).toBe('page')
+    expect(loadFolder.mock.calls.map(([path]) => path)).toEqual(['/work/a', '/work/a/b'])
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+
+    // 手动收起后，只要 selectedPath 没变就不强制重新展开。
+    fireEvent.click(screen.getByRole('button', { name: 'a 文件夹' }))
+    expect(screen.queryByRole('button', { name: 'target.md' })).toBeNull()
+    view.rerender(<FileTree files={[folder('/work/a', 'a')]} contextKey="default:/work" selectedPath="/work/a/b/target.md" loadFolder={loadFolder} onOpenFile={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'target.md' })).toBeNull()
+  })
 })

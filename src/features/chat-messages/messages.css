@@ -1,4 +1,4 @@
-.message-markdown { overflow-wrap: anywhere; white-space: normal; line-height: 1.7; }
+.message-markdown { overflow-wrap: anywhere; white-space: normal; font-size: var(--chat-font-size); line-height: 1.7; }
 .message-markdown > :first-child { margin-top: 0; }
 .message-markdown > :last-child { margin-bottom: 0; }
 .message-markdown p { margin: .6em 0; }
@@ -16,7 +16,9 @@
 .message-markdown hr { border: 0; border-top: 1px solid var(--hover); margin: 1em 0; }
 .tool-state { margin-left: 12px; flex: none; font-size: 12px; color: var(--mute); }.tool-state.running { color: var(--accent); }
 .message-text + .message-text { margin-top: 10px; }
-.process-block { margin: 0 0 8px; min-width: 0; font-size: 13px; color: var(--mute); }
+.message-row.user.is-refused .message-bubble { opacity: .82; }
+.message-refusal-note { margin: 8px 0 0; font-size: 12px; color: var(--warn); }
+.process-block { margin: 0 0 8px; min-width: 0; font-size: max(11px, calc(var(--chat-font-size) - 1px)); color: var(--mute); }
 .process-block:last-child { margin-bottom: 0; }
 /* A turn with a process block takes a fixed width: sized by its content, the bubble would follow the
    one-line ticker and shift on every reasoning delta. min-width keeps nowrap text from widening it. */

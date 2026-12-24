@@ -26,6 +26,11 @@
   --scrim: oklch(20% .02 50 / .32);
   --font: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* 全局三类字号偏好，由设置弹窗滑块写入 :root */
+  --ui-font-size: 14px;
+  --ui-font-delta: 0px;
+  --chat-font-size: 14px;
+  --editor-font-size: 15.5px;
   /* 代码编辑器语法色 */
   --code-keyword: oklch(47% .17 305);
   --code-string: oklch(48% .12 150);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SessionSummary } from '../../domain/types'
 import type { SessionPage } from '../../services/gateway/domain-api'
+import { sharedBackgroundSessionQueue } from '../../services/gateway/background-session-queue'
 
 export type SessionIndexApi = {
   listSessionPage: (profile: string, offset?: number, signal?: AbortSignal) => Promise<SessionPage>
@@ -14,6 +15,8 @@ export type SessionIndexOptions = {
   /** Zero disables polling/focus refresh; manual refresh remains available. */
   pollIntervalMs?: number
   pollProfiles?: string[]
+  /** 当前正在查看的 BOT 排在共享后台队列前面。 */
+  priorityProfiles?: string[]
 }
 
 export type SessionIndexStatus = {
@@ -42,6 +45,8 @@ export function useSessionIndex(api: SessionIndexApi, options: SessionIndexOptio
   const { enabled, identityKey = '', pollIntervalMs = 0 } = options
   const profilesKey = JSON.stringify([...new Set(options.profiles.filter(Boolean))].sort())
   const pollProfilesKey = JSON.stringify([...new Set((options.pollProfiles ?? options.profiles).filter(Boolean))].sort())
+  const priorityProfilesRef = useRef<Set<string>>(new Set())
+  priorityProfilesRef.current = new Set((options.priorityProfiles ?? []).filter(Boolean))
   const [entries, setEntries] = useState<Record<string, Entry>>({})
   const entriesRef = useRef(entries)
   const allowedProfiles = useRef(new Set<string>())
@@ -60,7 +65,7 @@ export function useSessionIndex(api: SessionIndexApi, options: SessionIndexOptio
     tasks.current.clear()
   }, [])
 
-  const read = useCallback((profile: string, more = false): Promise<void> => {
+  const read = useCallback((profile: string, more = false, explicitPriority?: number): Promise<void> => {
     if (!active.current || !allowedProfiles.current.has(profile)) return Promise.resolve()
     const pending = tasks.current.get(profile)
     if (pending) return pending.promise
@@ -71,12 +76,16 @@ export function useSessionIndex(api: SessionIndexApi, options: SessionIndexOptio
     const task: Task = { controller: new AbortController(), promise: Promise.resolve() }
     tasks.current.set(profile, task)
     const valid = () => active.current && epoch.current === currentEpoch && !task.controller.signal.aborted && allowedProfiles.current.has(profile)
+    const priority = explicitPriority ?? (more ? 20 : priorityProfilesRef.current.has(profile) ? 10 : 0)
     publish({ ...entriesRef.current, [profile]: {
       ...before, loading: !before.loaded, refreshing: before.loaded && !more, loadingMore: more, error: undefined
     } })
     task.promise = (async () => {
       try {
-        const page = await api.listSessionPage(profile, offset, task.controller.signal)
+        const page = await sharedBackgroundSessionQueue.enqueue(
+          signal => api.listSessionPage(profile, offset, signal),
+          { signal: task.controller.signal, priority },
+        )
         if (!valid()) return
         const current = entriesRef.current[profile] ?? emptyEntry()
         if (page.nextOffset !== undefined && (!Number.isSafeInteger(page.nextOffset) || page.nextOffset <= offset)) {
@@ -119,15 +128,20 @@ export function useSessionIndex(api: SessionIndexApi, options: SessionIndexOptio
       return entry ? [[profile, { ...entry, loading: false, refreshing: false, loadingMore: false }]] : []
     })) : {}
     publish(retained)
-    if (enabled) for (const profile of allowedProfiles.current) if (!retained[profile]?.loaded) void read(profile)
+    if (enabled) {
+      const ordered = [...allowedProfiles.current].sort((a, b) =>
+        (priorityProfilesRef.current.has(a) ? -1 : 0) - (priorityProfilesRef.current.has(b) ? -1 : 0),
+      )
+      for (const profile of ordered) if (!retained[profile]?.loaded) void read(profile)
+    }
     return () => { active.current = false; cancel() }
   }, [api, enabled, identityKey, profilesKey, cancel, publish, read])
 
   const refresh = useCallback(async (profile?: string) => {
-    await Promise.all((profile ? [profile] : [...allowedProfiles.current]).map(id => read(id)))
+    await Promise.all((profile ? [profile] : [...allowedProfiles.current]).map(id => read(id, false, profile ? 20 : undefined)))
   }, [read])
   const loadMore = useCallback(async (profile?: string) => {
-    await Promise.all((profile ? [profile] : [...allowedProfiles.current]).map(id => read(id, true)))
+    await Promise.all((profile ? [profile] : [...allowedProfiles.current]).map(id => read(id, true, 20)))
   }, [read])
   const reset = useCallback(() => { cancel(); publish({}) }, [cancel, publish])
   const invalidate = useCallback(async (profile: string) => {
@@ -136,7 +150,7 @@ export function useSessionIndex(api: SessionIndexApi, options: SessionIndexOptio
     const next = { ...entriesRef.current }
     delete next[profile]
     publish(next)
-    await read(profile)
+    await read(profile, false, 20)
   }, [publish, read])
   const updateTitle = useCallback((profile: string, id: string, title: string, fallback?: SessionSummary) => {
     if (!active.current || !allowedProfiles.current.has(profile) || !id || !title.trim()) return
@@ -163,10 +177,16 @@ export function useSessionIndex(api: SessionIndexApi, options: SessionIndexOptio
   useEffect(() => {
     if (!enabled || pollIntervalMs <= 0) return
     const pollProfiles = JSON.parse(pollProfilesKey) as string[]
+    let lastFocusAt = 0
     const update = () => { for (const profile of pollProfiles) void read(profile) }
+    const onFocus = () => {
+      if (Date.now() - lastFocusAt < pollIntervalMs) return
+      lastFocusAt = Date.now()
+      update()
+    }
     const timer = window.setInterval(update, pollIntervalMs)
-    window.addEventListener('focus', update)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', update) }
+    window.addEventListener('focus', onFocus)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus) }
   }, [enabled, identityKey, pollIntervalMs, pollProfilesKey, read])
 
   // A new identity never renders the previous account's rows while effects catch up.

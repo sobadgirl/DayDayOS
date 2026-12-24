@@ -103,11 +103,14 @@ describe('discussion-first information hierarchy', () => {
 
   it('isolates disclosure state for different unsent workspace drafts under the same BOT', () => {
     const p = props(), view = render(<ChatView {...p} session={undefined} workspace draftScope="project-A" />)
-    fireEvent.click(trigger())
+    expect(screen.queryByRole('region', { name: '会话详情' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: '会话详情' }))
+    expect(screen.getByRole('region', { name: '会话详情' })).toBeTruthy()
     view.rerender(<ChatView {...p} session={undefined} workspace draftScope="project-B" />)
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('region', { name: '会话详情' })).toBeNull()
     view.rerender(<ChatView {...p} session={undefined} workspace draftScope="project-A" />)
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('region', { name: '会话详情' })).toBeNull()
   })
 
   it('keeps unavailable context visible and does not invent a known directory or file action', () => {

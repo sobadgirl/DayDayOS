@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
+import { EditorView } from '@codemirror/view'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatView, type ChatViewProps } from '../src/components/ChatView'
 import { FileEditor } from '../src/components/FileEditor'
 import { createFileEditorState, ProjectFileEditorState } from '../src/components/file-editor-state'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
+import type { LiveFileSource } from '../src/features/live-file/useLiveFile'
+
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
 
 const observers = new Set<{ callback: ResizeObserverCallback; targets: Set<Element> }>()
 class TestResizeObserver {
@@ -157,105 +161,81 @@ describe('reading continuity when the mounted workspace changes size', () => {
     expect(screen.getByRole('button', { name: '回到最新消息 ↓' })).toBeTruthy()
   })
 
-  it('keeps a file paragraph nearby after resize even when keyboard focus remains in a chat input', () => {
+  it('keeps an open file mounted without stealing keyboard focus from a chat input', async () => {
     render(<><textarea aria-label="聊天草稿" /><FileEditor file={{ path: '/work/read.md', text: '前段\n\n正在核对的段落\n\n后段', binary: false, truncated: false }} /></>)
-    const node = screen.getByRole('region', { name: 'Markdown 阅读内容' }), size = layout(node, { 前段: [0, 180], 正在核对的段落: [200, 180], 后段: [400, 180] })
+    const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/read.md' }, { timeout: 3000 })
     const input = screen.getByRole('textbox', { name: '聊天草稿' }); input.focus()
-    node.scrollTop = 180; fireEvent.wheel(node, { deltaY: 180 }); fireEvent.scroll(node)
-    size.width = 500; size.blocks = { 前段: [0, 580], 正在核对的段落: [600, 180], 后段: [800, 180] }; resized(node)
-    expect(node.scrollTop).toBe(580)
+    expect(viewer.textContent).toContain('正在核对的段落')
     expect(document.activeElement).toBe(input)
   })
 
-  it('anchors source by original lines without altering the source text or edit draft', () => {
+  it('preserves original CRLF source lines across reading/source/editing switches without writing', async () => {
     const text = '前段\r\n正在核对的源代码\r\n后段\r\n'
-    const onSave = vi.fn()
-    render(<FileEditor file={{ path: '/work/read.md', text, binary: false, truncated: false }} onSave={onSave} />)
+    const write = vi.fn(async () => {})
+    const live: LiveFileSource = { io: { read: vi.fn(async () => ({ text })), write } }
+    render(<FileEditor file={{ path: '/work/read.md', text, binary: false, truncated: false }} live={live} />)
+    await screen.findByRole('textbox', { name: '查看文件 /work/read.md' }, { timeout: 3000 })
     fireEvent.click(screen.getByRole('button', { name: '源码', exact: true }))
-    const node = screen.getByRole('region', { name: '文件源码内容' }), size = layout(node, { 前段: [0, 180], 正在核对的源代码: [200, 180], 后段: [400, 180] })
-    node.scrollTop = 180; fireEvent.scroll(node)
-    size.width = 500; size.blocks = { 前段: [0, 580], 正在核对的源代码: [600, 180], 后段: [800, 180] }; resized(node)
-    expect(node.scrollTop).toBe(580)
-    expect(node.textContent).toBe(text)
-    fireEvent.click(screen.getByRole('button', { name: '编辑文件', exact: true }))
-    // The native textarea DOM normalizes line endings; merely opening/canceling
-    // it must not change the preserved source or produce a write.
-    expect(screen.getByRole('textbox', { name: '编辑文件 /work/read.md' })).toHaveProperty('value', text.replace(/\r\n/g, '\n'))
-    fireEvent.click(screen.getByRole('button', { name: '取消编辑' }))
-    expect(screen.getByRole('region', { name: '文件源码内容' }).textContent).toBe(text)
-    expect(onSave).not.toHaveBeenCalled()
+    const sourceNode = await screen.findByRole('textbox', { name: '编辑文件 /work/read.md' })
+    expect(EditorView.findFromDOM(sourceNode)!.state.doc.toString()).toBe('前段\n正在核对的源代码\n后段\n')
+    fireEvent.click(screen.getByRole('button', { name: '编辑', exact: true }))
+    const editNode = await screen.findByRole('textbox', { name: '编辑文件 /work/read.md' })
+    expect(EditorView.findFromDOM(editNode)!.state.doc.toString()).toBe('前段\n正在核对的源代码\n后段\n')
+    fireEvent.click(screen.getByRole('button', { name: '源码', exact: true }))
+    expect(write).not.toHaveBeenCalled()
   })
 
-  it('keeps the file anchor through hidden zero sizes and a layout scroll before observation', () => {
+  it('keeps the mounted file editor instance through hidden zero-size toggles', async () => {
     const file = { path: '/work/read.md', text: '前段\n\n正在核对的段落\n\n后段', binary: false, truncated: false }
     const view = render(<div><FileEditor file={file} /></div>)
-    const node = screen.getByRole('region', { name: 'Markdown 阅读内容' }), size = layout(node, { 前段: [0, 180], 正在核对的段落: [200, 180], 后段: [400, 180] })
-    node.scrollTop = 180; fireEvent.scroll(node)
+    const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/read.md' }, { timeout: 3000 })
+    const cm = EditorView.findFromDOM(viewer)!
     view.rerender(<div hidden><FileEditor file={file} /></div>)
-    size.width = 0; size.height = 0; node.scrollTop = 0; resized(node); fireEvent.scroll(node)
-    size.width = 500; size.height = 400; size.blocks = { 前段: [0, 580], 正在核对的段落: [600, 180], 后段: [800, 180] }
-    view.rerender(<div><FileEditor file={file} /></div>); fireEvent.scroll(node); resized(node)
-    expect(node.scrollTop).toBe(580)
+    view.rerender(<div><FileEditor file={file} /></div>)
+    expect(screen.getByRole('textbox', { name: '查看文件 /work/read.md' })).toBe(viewer)
+    expect(EditorView.findFromDOM(viewer)).toBe(cm)
   })
 
-  it('does not restore another file owner or path into the new file', () => {
+  it('mounts a fresh editor when file owner contextKey or path changes', async () => {
     const file = { path: '/work/read.md', text: '前段\n\n正在核对的段落\n\n后段', binary: false, truncated: false }
     const view = render(<FileEditor file={file} contextKey="owner-a" />)
-    const node = screen.getByRole('region', { name: 'Markdown 阅读内容' })
-    layout(node, { 前段: [0, 180], 正在核对的段落: [200, 180], 后段: [400, 180] })
-    node.scrollTop = 180; fireEvent.scroll(node)
+    const node = await screen.findByRole('textbox', { name: '查看文件 /work/read.md' }, { timeout: 3000 })
+    const firstView = EditorView.findFromDOM(node)!
+    act(() => { firstView.dispatch({ selection: { anchor: 5, head: 10 } }) })
     view.rerender(<FileEditor file={{ ...file, path: '/other/read.md' }} contextKey="owner-b" />)
-    const next = screen.getByRole('region', { name: 'Markdown 阅读内容' })
-    layout(next, { 前段: [0, 580], 正在核对的段落: [600, 180], 后段: [800, 180] }); resized(next)
+    const next = await screen.findByRole('textbox', { name: '查看文件 /other/read.md' }, { timeout: 3000 })
     expect(next).not.toBe(node)
-    expect(next.scrollTop).toBe(0)
+    expect(EditorView.findFromDOM(next)!.state.selection.main.from).toBe(0)
   })
 
-  it('keeps the active editing caret reachable after resize without changing draft or selection', () => {
-    const text = 'line\n'.repeat(80)
-    render(<FileEditor file={{ path: '/work/edit.md', text, binary: false, truncated: false }} onSave={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: '编辑文件', exact: true }))
-    const input = screen.getByRole('textbox', { name: '编辑文件 /work/edit.md' }) as HTMLTextAreaElement
-    const size = layout(input, {}, 2000)
-    input.focus(); input.setSelectionRange(300, 305, 'forward'); fireEvent.select(input)
-    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function () {
-      if (this === input) return rect(0, size.height, size.width)
-      if (this.tagName === 'SPAN' && this.parentElement?.getAttribute('aria-hidden') === 'true') return rect(900, 20)
-      return rect(0, 0)
-    })
-    size.width = 400; size.height = 100; resized(input)
-    expect(input.scrollTop).toBeGreaterThan(800)
-    expect(input.value).toBe(text)
-    expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([300, 305, 'forward'])
-    expect(document.activeElement).toBe(input)
-    expect(document.querySelector('div[aria-hidden="true"][style*="visibility"]')).toBeNull()
-  })
-
-  it('does not focus or scroll to the caret of an inactive editor while another task is active', () => {
-    const text = 'line\n'.repeat(80)
-    render(<><textarea aria-label="另一个任务" /><FileEditor file={{ path: '/work/edit.md', text, binary: false, truncated: false }} onSave={vi.fn()} /></>)
-    fireEvent.click(screen.getByRole('button', { name: '编辑文件', exact: true }))
-    const input = screen.getByRole('textbox', { name: '编辑文件 /work/edit.md' }) as HTMLTextAreaElement, other = screen.getByRole('textbox', { name: '另一个任务' })
-    const size = layout(input, {}, 2000)
-    input.scrollTop = 180; input.setSelectionRange(300, 305); fireEvent.scroll(input); other.focus()
-    size.width = 400; resized(input)
+  it('keeps an active CodeMirror draft and selection without stealing focus from another active input', async () => {
+    const text = 'line\n'.repeat(40)
+    const live: LiveFileSource = { io: { read: vi.fn(async () => ({ text })), write: vi.fn(async () => {}) } }
+    render(<><textarea aria-label="另一个任务" /><FileEditor file={{ path: '/work/edit.md', text, binary: false, truncated: false }} live={live} /></>)
+    await screen.findByRole('textbox', { name: '查看文件 /work/edit.md' }, { timeout: 3000 })
+    fireEvent.click(screen.getByRole('button', { name: '编辑', exact: true }))
+    const dom = await screen.findByRole('textbox', { name: '编辑文件 /work/edit.md' })
+    const editor = EditorView.findFromDOM(dom)!, other = screen.getByRole('textbox', { name: '另一个任务' })
+    act(() => { editor.dispatch({ selection: { anchor: 40, head: 45 } }) })
+    other.focus()
     expect(document.activeElement).toBe(other)
-    expect(input.scrollTop).toBe(180)
-    expect(input.value).toBe(text)
+    expect(editor.state.selection.main.from).toBe(40)
+    expect(editor.state.selection.main.to).toBe(45)
   })
 
-  it('restores an existing shared edit selection on first reveal, then respects newer selection on resize', () => {
-    const text = 'line\n'.repeat(80), editor = createFileEditorState(text)
-    editor.update({ editing: true, draft: text + '保留的草稿' })
-    editor.editPosition.selection = { start: 20, end: 28, direction: 'backward' }
-    const body = <ProjectFileEditorState.Provider value={editor}><FileEditor file={{ path: '/work/edit.md', text, binary: false, truncated: false }} onSave={vi.fn()} /></ProjectFileEditorState.Provider>
+  it('keeps shared markdownView mode across hidden toggles without resetting unsaved live selection or text', async () => {
+    const text = 'line\n'.repeat(40), editorState = createFileEditorState()
+    editorState.update({ markdownView: 'live' })
+    const live: LiveFileSource = { io: { read: vi.fn(async () => ({ text })), write: vi.fn(async () => {}) } }
+    const body = <ProjectFileEditorState.Provider value={editorState}><FileEditor file={{ path: '/work/edit.md', text, binary: false, truncated: false }} live={live} /></ProjectFileEditorState.Provider>
     const view = render(<div hidden>{body}</div>)
-    const input = screen.getByRole('textbox', { hidden: true }) as HTMLTextAreaElement, size = layout(input, {}, 2000)
-    view.rerender(<div>{body}</div>); resized(input)
-    expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([20, 28, 'backward'])
-    input.setSelectionRange(42, 49, 'forward'); fireEvent.select(input)
-    size.width = 500; resized(input)
-    expect([input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual([42, 49, 'forward'])
-    expect(input.value).toBe(text + '保留的草稿')
+    const dom = await screen.findByRole('textbox', { hidden: true, name: '编辑文件 /work/edit.md' }, { timeout: 3000 })
+    const cm = EditorView.findFromDOM(dom)!
+    act(() => { cm.dispatch({ changes: { from: cm.state.doc.length, insert: '保留的草稿' }, selection: { anchor: 20, head: 28 } }) })
+    view.rerender(<div>{body}</div>)
+    expect(screen.getByRole('textbox', { name: '编辑文件 /work/edit.md' })).toBe(dom)
+    expect(cm.state.selection.main.from).toBe(20)
+    expect(cm.state.selection.main.to).toBe(28)
+    expect(cm.state.doc.toString()).toBe(text + '保留的草稿')
   })
 })

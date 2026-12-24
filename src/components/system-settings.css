@@ -1,0 +1,19 @@
+.sys-settings-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hover); }
+.sys-settings-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.sys-settings-section h3 { margin: 0; font-size: calc(13px + var(--ui-font-delta)); font-weight: 600; color: var(--ink-2); }
+.sys-font-reset { padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink-2); font-size: calc(12px + var(--ui-font-delta)); cursor: pointer; }
+.sys-font-reset:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.sys-font-reset:disabled { opacity: .45; cursor: default; }
+.sys-font-list { display: flex; flex-direction: column; gap: 8px; }
+.sys-font-item { padding: 10px 12px; border: 1px solid var(--hover); border-radius: 9px; background: var(--raise); }
+.sys-font-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sys-font-head label { font-size: calc(13px + var(--ui-font-delta)); font-weight: 600; color: var(--ink); }
+.sys-font-value { font-size: calc(12.5px + var(--ui-font-delta)); font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.sys-font-desc { margin: 2px 0 8px; font-size: calc(12px + var(--ui-font-delta)); color: var(--ink-2); line-height: 1.4; }
+.sys-font-slider-row { display: flex; align-items: center; gap: 8px; }
+.sys-font-slider-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.sys-font-bound { flex: none; min-width: 18px; text-align: center; font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.sys-font-preview { margin: 6px 0 0; padding: 5px 9px; border-radius: 6px; background: var(--panel); border: 1px solid var(--hover); color: var(--ink); line-height: 1.45; }
+.sys-font-preview.is-system { font-size: var(--ui-font-size); }
+.sys-font-preview.is-chat { font-size: var(--chat-font-size); }
+.sys-font-preview.is-editor { font-size: var(--editor-font-size); }

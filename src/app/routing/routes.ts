@@ -23,6 +23,7 @@ export type AppRoute = {
   boardId?: string
   path?: string
   file?: string
+  previewFullscreen?: boolean
   cwd?: string
   immersive?: boolean
   workspacePanel?: string
@@ -60,7 +61,7 @@ export function parseRoute(hash: string): AppRoute {
       view: 'sessions', mode: 'single', filter, query, profile: owner,
       ...(id && q.get('layout') === 'detail' ? { layout: 'detail' as const } : {}),
       ...(q.get('archived') === '1' && id !== 'new' ? { archived: true } : {}),
-      ...(id ? { path: q.get('path') || undefined, file: q.get('file') || undefined } : {}),
+      ...(id ? { path: q.get('path') || undefined, file: q.get('file') || undefined, ...(q.get('file') && q.get('fullscreen') === '1' ? { previewFullscreen: true } : {}) } : {}),
       ...(id === 'new' ? { newSession: true, cwd: q.get('cwd') || undefined } : { sessionId: id })
     }
     if (page === 'groups' && (parts.length === 1 || parts.length === 3)) return {
@@ -70,16 +71,17 @@ export function parseRoute(hash: string): AppRoute {
     }
     if (page === 'projects' && (parts.length === 1 || parts.length === 3)) return {
       view: 'projects', profile: owner, projectId: id, path: q.get('path') || undefined,
-      file: q.get('file') || undefined, immersive: Boolean(id && q.get('immersive') === '1'),
+      file: q.get('file') || undefined, ...(q.get('file') && q.get('fullscreen') === '1' ? { previewFullscreen: true } : {}), immersive: Boolean(id && q.get('immersive') === '1'),
       ...(query ? { query } : {}),
       ...(projectPanels.includes(q.get('panel') ?? '') ? { workspacePanel: q.get('panel')! } : {}),
       ...(q.get('collapsed') ? { collapsedPanels: [...new Set(q.get('collapsed')!.split(',').filter(panel => projectPanels.includes(panel)))] } : {}),
       chatProfile: q.get('chatProfile') || undefined, chatSession: q.get('chatSession') || undefined
     }
     if (page === 'boards' && parts.length <= 2) return { view: 'boards', boardId: owner }
+    if (page === 'hubs' && parts.length === 1) return { view: 'hubs' }
     if (page === 'files' && parts.length === 1) return {
       view: 'files', profile: q.get('profile') || undefined, path: q.get('path') || undefined,
-      file: q.get('file') || undefined, cwd: q.get('cwd') || undefined, immersive: q.get('immersive') === '1',
+      file: q.get('file') || undefined, ...(q.get('file') && q.get('fullscreen') === '1' ? { previewFullscreen: true } : {}), cwd: q.get('cwd') || undefined, immersive: q.get('immersive') === '1',
       chatProfile: q.get('chatProfile') || undefined, chatSession: q.get('chatSession') || undefined
     }
     return { view: 'home', notFound: true }
@@ -134,7 +136,10 @@ export function routeHref(route: AppRoute): string {
   }
   if (route.view === 'projects' || route.view === 'files' || route.view === 'sessions' && route.mode !== 'group' && (route.sessionId || route.newSession)) {
     if (route.path) q.set('path', route.path)
-    if (route.file) q.set('file', route.file)
+    if (route.file) {
+      q.set('file', route.file)
+      if (route.previewFullscreen) q.set('fullscreen', '1')
+    }
   }
   return `#${path}${q.size ? `?${q}` : ''}`
 }

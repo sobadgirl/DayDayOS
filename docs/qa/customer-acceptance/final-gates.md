@@ -1,4 +1,22 @@
+---
+_id: 01MA13XNXJ2SPJ8J
+---
 # 交付检查与历史门槛
+
+## 2026-12-09 Hermes Agent v1.0.0 适配与源码红线门槛
+
+详见 [Hermes v1.0.0 适配说明](../hermes-v1-0-adaptation-20261209.md)：
+
+| 层级 | 门槛结果 |
+| --- | --- |
+| SOURCE RED-LINE | `~/.hermes/hermes-agent` 纯净 `v1.0.0`（`2e0157dd93`，`git status --short` 空）；原 `context_references_v1` 核心补丁已移除，纯净上游下 R-SES-08 退回 R-SES-07（CHAT-21），其 2026-11-20 补丁期 LIVE/BROWSER 证据保留为历史快照 |
+| VENDOR / TYPE / BUILD | `npm run sync:hermes -- --check`（42 files, 0 differ）、`npm run typecheck`、`npm run build`、`npm run plugin` 与 `desktop/*.{mjs,cjs,js}` 语法检查全部 PASS |
+| AUTO / PLUGIN | `npm test` 111 passed / 1 skipped（`DepartmentManager.test.tsx` 14 项历史跳过），1311 passed / 14 skipped，0 失败 / 0 未捕获异常；`npm run test:comments-upstream` 21 files 536 passed；`npm run test:plugin` 10 passed |
+| LIVE / BROWSER | 只读探测 `127.0.0.1:9120/api/health`（`v1.0.0` `2e0157dd93`）与 `/api/plugins/daydayos/health`（`401 Unauthorized` 受鉴权保护）通过；R-CONN-02 对应内置 MCP 目录已在 `v1.0.0` 移除（HTTP 410），改以自定义 MCP 为准；完整登录浏览/聊天/写入端到端本轮未重跑 |
+
+---
+
+以下为此前各界面增量的历史门槛记录，原样保留不改写：
 
 当前界面门槛：**FEATURE:BOT-14 / R-BOT-10 / B11、FEATURE:BOT-12 / R-BOT-08 / B09、FEATURE:NAV-05 / R-NAV-03 / N04与FEATURE:FILE-09 / R-FILE-06 / F09**。BOT工作台默认SOUL；记忆、日记与其它根Markdown独立，核心记忆优先、nested文档为profile-local，日记只收合法日期文件。六个文件入口统一到唯一`FileWorkspacePanel`，业务页不再直接装配`FileTree`/`FileEditor`。测试源码已同步，但按用户要求2026-11-21统一AUTO/TYPE/BUILD/LIVE/BROWSER/AT尚未执行，代码与文档完成不等同于门槛通过。见[BOT文档栏目](bot-document-tabs-20261121.md)、[技能记录](skill-file-workspace-20261121.md)与[快速访问/项目文件记录](quick-access-and-project-files-20261121.md)。
 

@@ -3,7 +3,7 @@ import type { Changes } from '../data/notes'
 import type { Vault } from '../data/vault'
 import { dayKey } from './dates'
 import { linkedRecords } from './relations'
-import type { Field } from './schema'
+import { isComputed, isMultiple, type Action, type Field } from './schema'
 
 /** 新记录要带的系统值。编号取现有最大值加一。 */
 export function systemValues(fields: Field[], vault: Vault, records: string[]): Changes {
@@ -26,16 +26,22 @@ export function missingIds(field: Field, vault: Vault, records: string[]) {
   return [...records].sort().filter(path => !vault.file(path)?.values[field.name]).map(path => ({ path, value: formatId(field, ++number) }))
 }
 
-/** 按钮动作要写的值。`@today` 表示当天，`true`/`false` 按布尔写。 */
-export function buttonChanges(field: Field, target: Field | undefined): Changes | undefined {
-  if (!field.set || !target) return undefined
-  const raw = field.value ?? ''
-  const value = raw === '@today' ? dayKey(new Date())
-    : target.type === 'checkbox' ? raw === 'true'
-      : target.type === 'number' && raw !== '' ? Number(raw)
-        : raw === '' ? undefined
-          : target.type === 'multi_select' || target.type === 'person' ? [raw] : raw
-  return { [target.name]: value }
+/** 按钮和自动化要写的值。`@today` 表示当天、`@now` 表示此刻，复选框用 `true`/`false`，空字符串表示清空。 */
+export function actionChanges(actions: Action[], fieldOf: (name: string) => Field | undefined): Changes | undefined {
+  const changes: Changes = {}
+  for (const action of actions) {
+    const target = fieldOf(action.set)
+    if (!target || isComputed(target.type)) continue
+    const raw = action.value
+    const now = new Date()
+    changes[target.name] = raw === '@today' ? dayKey(now)
+      : raw === '@now' ? `${dayKey(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        : target.type === 'checkbox' ? raw === 'true'
+          : target.type === 'number' && raw !== '' ? Number(raw)
+            : raw === '' ? undefined
+              : isMultiple(target.type) ? [raw] : raw
+  }
+  return Object.keys(changes).length ? changes : undefined
 }
 
 /**
@@ -50,10 +56,7 @@ export function reverseChanges(vault: Vault, path: string, field: Field, before:
     const value = vault.file(target)?.values[reverse]
     return (Array.isArray(value) ? value : value ? [value] : []).map(String)
   }
-  const points = (target: string, link: string) => {
-    const match = /^\[\[([^\]|#]+)/.exec(link)
-    return Boolean(match && vault.host.resolve(match[1], target) === path)
-  }
+  const points = (target: string, link: string) => vault.resolveRef(link, target) === path
   return [
     ...after.filter(target => !before.includes(target) && !linkedRecords(vault, target, reverse).includes(path))
       .map(target => ({ path: target, changes: { [reverse]: [...current(target), self] } as Changes })),

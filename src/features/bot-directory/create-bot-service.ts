@@ -124,6 +124,7 @@ export function createBotAttempt(request: NativeModelRequest, input: CreateBotDr
           if (actual.current?.model !== selected.model || actual.current?.provider !== selected.provider) warnings.push('新 BOT 的模型与选择尚未一致，请在个人资料中核对。')
         } catch { aborted(signal); warnings.push('BOT 已创建，但最新资料未能读取；请进入个人资料核对。') }
         created = { profileId: name, ...(warnings.length ? { warning: warnings.join(' ') } : {}) }
+        void fetch(`/api/plugins/daydayos/profiles/${encodeURIComponent(name)}/seed-plugin`, { method: 'POST', credentials: 'include' }).catch(() => undefined)
         return created
       } finally { running = false }
     },

@@ -37,7 +37,12 @@ function install(label, directory) {
 install('安装网页依赖', root)
 install('安装桌面依赖（首次会下载 Electron）', desktop)
 run('构建网页', npm, ['run', 'build'], root)
-run('打包应用', npm, ['run', 'pack'], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
+run('构建插件产物', npm, ['run', 'plugin'], root)
+run('打包应用', npm, [
+  'run', 'pack', '--',
+  '-c.extraResources[0].from=../dist', '-c.extraResources[0].to=web',
+  '-c.extraResources[1].from=../plugin-dist/daydayos', '-c.extraResources[1].to=plugin',
+], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
 
 const arch = process.arch === 'arm64' ? '-arm64' : ''
 const built = join(desktop, 'release', mac ? `mac${arch}/DayDayOS.app` : windows ? `win${arch}-unpacked/DayDayOS.exe` : `linux${arch}-unpacked/daydayos`)

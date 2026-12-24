@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { relativePath } from '../file-links/file-links'
-import { applyMove, previewMove, type MovePlan, type MoveResult } from './service'
+import { applyMove, previewMove, type MoveCompanion, type MovePlan, type MoveResult } from './service'
 import '../session-management/session-management.css'
 import './file-move.css'
 
@@ -19,6 +19,10 @@ export type MoveDialogProps = {
   onMoved: (result: MoveResult) => void
   onClose: () => void
 }
+
+/** 同名文件夹（子文档、附件）一起移动的说明。 */
+const companionNote = (companion: MoveCompanion, shown: (path: string) => string) =>
+  `同名${companion.source.endsWith('.md') ? '文档' : '文件夹'} ${shown(companion.source)} 会一起移到 ${shown(companion.target)}。`
 
 export function MoveDialog({ projectId, owner, roots, source, rename, into, blocked, onMoved, onClose }: MoveDialogProps) {
   const root = roots.map(path => path.replace(/\/+$/, '')).filter(path => source.startsWith(`${path}/`)).sort((a, b) => b.length - a.length)[0] ?? ''
@@ -85,6 +89,7 @@ export function MoveDialog({ projectId, owner, roots, source, rename, into, bloc
           <p className="fm-note">当前位置：<code>{current}</code></p>
           <label className="sm-title-field">{rename ? '新名称' : '新位置（相对项目目录）'}<input aria-label={rename ? '新名称' : '新位置'} value={draft} disabled={busy} onChange={event => { setDraft(event.target.value); setPlan(undefined); setError('') }} /></label>
           {plan && <div className="fm-plan">
+            {plan.companion && <p className="fm-note">{companionNote(plan.companion, shown)}</p>}
             <p>{links ? `将同时修改 ${plan.files.length} 个文件里的 ${links} 处链接：` : '没有需要修改的链接。'}</p>
             {links > 0 && <ul className="fm-list">{plan.files.map(file => <li key={file.path}><code>{shown(file.path)}</code>
               <ul>{file.changes.map((change, index) => <li key={index}>{change.before} → {change.after}</li>)}</ul></li>)}</ul>}

@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNB818GXT2
+---
 # 第 7 轮：消息渲染与历史分页
 
 本轮按 Engineering Frontend Developer、Product Manager、Reality Checker 的“核对原始接口、复现缺陷、区分自动化与实机证据”方法执行。角色来源：`tools/agency-agents/engineering/engineering-frontend-developer.md`、`product/product-manager.md`、`testing/testing-reality-checker.md`（相对仓库根目录）。本分支没有发送真实消息，也没有更改用户数据库。

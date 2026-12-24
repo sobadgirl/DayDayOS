@@ -15,6 +15,7 @@ const backend = vi.hoisted(() => {
 vi.mock('../src/services/gateway/client', () => ({ gatewayConfigFromEnv: () => ({}), HermesLiteGateway: class { constructor() { return backend.gateway } } }))
 vi.mock('../src/services/gateway/domain-api', () => ({ HermesDomainApi: class { constructor() { return backend.api } } }))
 vi.mock('../src/services/auth', async original => ({ ...await original<typeof import('../src/services/auth')>(), currentHermesUser: vi.fn(async () => true), listAuthProviders: vi.fn(async () => []), logoutHermes: vi.fn(async () => undefined), passwordLogin: vi.fn(async () => undefined) }))
+vi.mock('../src/services/plugin-health', async original => ({ ...await original<typeof import('../src/services/plugin-health')>(), checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })) }))
 import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
 

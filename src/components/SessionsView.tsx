@@ -16,7 +16,7 @@ import './workspace.css'
 import './workspace-layout.css'
 import './sessions-layout.css'
 
-export type SessionRuntimeState = 'sending' | 'running' | 'error' | 'idle' | 'queued' | 'waiting'
+export type SessionRuntimeState = 'sending' | 'running' | 'background' | 'error' | 'idle' | 'queued' | 'waiting'
 
 export type SessionPagination = {
   loading?: boolean
@@ -62,7 +62,7 @@ export type SessionsViewProps = {
 
 function RuntimeBadge({ state = 'idle', endedAt }: { state?: SessionRuntimeState; endedAt?: number | null }) {
   const displayState = state === 'idle' && endedAt ? 'ended' : state
-  const label = displayState === 'waiting' ? '待确认' : displayState === 'queued' ? '等待执行' : displayState === 'sending' ? '发送中' : displayState === 'running' ? '回复中' : displayState === 'error' ? '出错' : displayState === 'ended' ? '已结束' : '可继续'
+  const label = displayState === 'waiting' ? '待确认' : displayState === 'queued' ? '等待执行' : displayState === 'sending' ? '发送中' : displayState === 'running' ? '回复中' : displayState === 'background' ? '后台运行' : displayState === 'error' ? '出错' : displayState === 'ended' ? '已结束' : '可继续'
   return <span className={`hl-session-runtime hl-session-runtime-${displayState}`}><i aria-hidden="true" />{label}</span>
 }
 

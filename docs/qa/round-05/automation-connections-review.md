@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNBG9KTC33
+---
 # 第 5 轮：BOT 定时任务与通用连接管理
 
 本轮交付是 Hermes 原生数据的管理界面。定时任务、官方应用账号连接和 MCP 均不新增本地持久化业务存储，不使用生产 mock，也不引入 Dashboard 页面、前端模块或授权令牌。WebApp 与 Desktop 共用的 HTTP 服务有部分内部文件以 dashboard 命名；本实现采用 Desktop 实际调用的同一接口。

@@ -1,18 +1,109 @@
-import { Database, FilePlus, FolderPlus, LoaderCircle, Plus, RotateCcw, Search, X } from 'lucide-react'
+import { ClipboardCopy, Database, FilePlus, FolderPlus, LoaderCircle, RotateCcw, Search, Settings, Trash2, Type, X } from 'lucide-react'
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { FileContent, FileItem } from '../domain/types'
 import { BaseScope } from '../features/bases/context'
+import { TrashManagerDialog } from '../features/doc-store/DocActions'
+import { EditorAssetContext } from '../features/editor-assets/service'
 import { FileCreateContext } from '../features/file-create/context'
+import { FileMoveContext } from '../features/file-move/context'
 import { FileEditor, FileNavigation, type FileRoot } from './FileEditor'
-import { FileTree } from './FileTree'
+import { buildFolderSortGroups, FileTree } from './FileTree'
+import { isHiddenItem, isSystemItem } from '../features/doc-store/arrange'
+import type { FolderSortMode } from '../features/doc-store/service'
 import { PaneResizer, usePaneWidth } from './PaneResizer'
-import { RowContextMenu, RowMenu, type MenuAction } from './SidebarMenu'
+import { RowContextMenu, type MenuAction } from './SidebarMenu'
+import { FontSizeSettingsSection } from './FontSizeSettings'
 import type { LiveFileSource } from '../features/live-file/useLiveFile'
 import { useWorkspacePanels, WorkspacePane, type WorkspacePanelState } from './WorkspacePanels'
 import './workspace-layout.css'
 import './file-workspace-panel.css'
+import '../features/session-management/session-management.css'
 
 export type { FileRoot } from './FileEditor'
+
+const DOC_SUBFOLDER_STORAGE_KEY = 'daydayos.tree.nestDocFolders'
+const SHOW_HIDDEN_STORAGE_KEY = 'daydayos.tree.showHiddenFiles'
+const SHOW_SYSTEM_STORAGE_KEY = 'daydayos.tree.showSystemFiles'
+
+function readBooleanPreference(key: string, fallback: boolean): boolean {
+  try {
+    const raw = globalThis.localStorage?.getItem(key)
+    if (raw === 'true') return true
+    if (raw === 'false') return false
+    return fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeBooleanPreference(key: string, value: boolean, fallback: boolean) {
+  try {
+    if (value === fallback) globalThis.localStorage?.removeItem(key)
+    else globalThis.localStorage?.setItem(key, String(value))
+  } catch { /* ignore */ }
+}
+
+function TreeSettingsDialog({
+  nestDocFolders,
+  showHiddenFiles,
+  showSystemFiles,
+  onToggleNestDocFolders,
+  onToggleShowHiddenFiles,
+  onToggleShowSystemFiles,
+  onClose,
+}: {
+  nestDocFolders: boolean
+  showHiddenFiles: boolean
+  showSystemFiles: boolean
+  onToggleNestDocFolders: (enabled: boolean) => void
+  onToggleShowHiddenFiles: (enabled: boolean) => void
+  onToggleShowSystemFiles: (enabled: boolean) => void
+  onClose: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current
+    if (!node) return
+    if (typeof node.showModal === 'function') { if (!node.open) node.showModal() }
+    else node.setAttribute('open', '')
+  }, [])
+  return (
+    <dialog ref={dialog} className="sm-dialog sm-native fw-tree-settings-dialog" aria-label="目录设置"
+      onCancel={event => { event.preventDefault(); onClose() }}
+      onClick={event => { if (event.target === dialog.current) onClose() }}>
+      <form method="dialog" onSubmit={event => { event.preventDefault(); onClose() }}>
+        <header><h2>目录设置</h2></header>
+        <div className="fw-tree-settings-list">
+          <label className="fw-tree-setting-item">
+            <input type="checkbox" checked={nestDocFolders} onChange={event => onToggleNestDocFolders(event.target.checked)} />
+            <span>
+              <strong>文档下挂同名文件夹</strong>
+              <small>开启后，与文档同名的文件夹会折叠显示在文档下方；关闭后分开显示，不影响磁盘文件。</small>
+            </span>
+          </label>
+          <label className="fw-tree-setting-item">
+            <input type="checkbox" checked={showHiddenFiles} onChange={event => onToggleShowHiddenFiles(event.target.checked)} />
+            <span>
+              <strong>显示隐藏文件</strong>
+              <small>开启后，显示以 . 开头的隐藏文件和文件夹（如 .gitignore、.obsidian）；不影响磁盘文件。</small>
+            </span>
+          </label>
+          <label className="fw-tree-setting-item">
+            <input type="checkbox" checked={showSystemFiles} onChange={event => onToggleShowSystemFiles(event.target.checked)} />
+            <span>
+              <strong>显示系统配置文件</strong>
+              <small>开启后，显示应用维护的系统目录与配置文件（如 .trash、.daydayos、.config.yaml、.*_dbase_config、.files.jsonl、.trash.index.jsonl、*_order.jsonl）。</small>
+            </span>
+          </label>
+        </div>
+        <FontSizeSettingsSection />
+        <footer>
+          <button type="submit" className="primary-action">完成</button>
+        </footer>
+      </form>
+    </dialog>
+  )
+}
 
 export type FileWorkspacePanelProps = {
   contextKey: string
@@ -23,7 +114,9 @@ export type FileWorkspacePanelProps = {
   fileContent?: FileContent | null
   loadFolder?: (path: string) => Promise<FileItem[]>
   /** Return false when a dirty guard or owner change refuses the selection. */
-  onOpenFile: (file: FileItem) => boolean | void
+  onOpenFile: (file: FileItem, options?: { newTab?: boolean }) => boolean | void
+  /** 开启标签栏时，向目录树菜单暴露「在新标签打开」。 */
+  canOpenInNewTab?: boolean
   onOpenFolder?: (file: FileItem) => void
   onNavigatePath?: (path: string) => boolean | void
   /** 打开文件的读写通道；不提供则只读。 */
@@ -45,10 +138,18 @@ export type FileWorkspacePanelProps = {
   treeLead?: ReactNode
   fileActions?: ReactNode
   previewProfile?: string
+  previewFullscreen?: boolean
+  onPreviewFullscreenChange?: (fullscreen: boolean) => void
   /** Markdown 打开时的默认显示，默认阅读；沉浸模式传 live。 */
   defaultView?: 'reading' | 'live'
   /** Opt in to following Markdown links between local files. */
-  onOpenLink?: (file: FileItem) => boolean | void
+  onOpenLink?: (file: FileItem, options?: { newTab?: boolean }) => boolean | void
+  /** 渲染在编辑区顶部的控件（例如沉浸式文件标签栏）。 */
+  editorTop?: ReactNode
+  /** 自定义编辑区内容（例如沉浸式常驻多标签编辑容器）；不传时渲染单个 FileEditor。 */
+  editorContent?: ReactNode
+  /** 编辑区未打开文件时的提示文案。 */
+  emptyFileMessage?: string
   treeLabel?: string
   editorLabel?: string
   panelTabsLabel?: string
@@ -79,9 +180,9 @@ export type FileWorkspacePanelProps = {
  */
 export function FileWorkspacePanel({
   contextKey, files, path, roots, selectedFilePath, fileContent, loadFolder,
-  onOpenFile, onOpenFolder, onNavigatePath, live, treeRefreshSignal, onDirtyChange, onCloseFile,
+  onOpenFile, canOpenInNewTab = false, onOpenFolder, onNavigatePath, live, treeRefreshSignal, onDirtyChange, onCloseFile,
   loading = false, error, onRetry, fileLoading = false, fileError, onRetryFile,
-  treeExtras, treeLead, fileActions, defaultView, previewProfile, onOpenLink, treeLabel = '文件目录', editorLabel = '文件预览',
+  treeExtras, treeLead, fileActions, defaultView, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, editorTop, editorContent, emptyFileMessage, treeLabel = '文件目录', editorLabel = '文件预览',
   panelTabsLabel = '工作区面板', closeFileLabel = '关闭文件',
   searchPlaceholder = '搜索当前目录', emptyMessage = '这个目录目前没有文件。',
   searchable = true, query: controlledQuery, onQueryChange, treeVisible = true, autoShowFile = true, forceCompact = false, surface,
@@ -112,14 +213,38 @@ export function FileWorkspacePanel({
     : forceCompact
     ? { ...panels, compact: true, active: panels.active === 'editor' ? 'editor' : 'tree' }
     : panels
-  // 以 . 开头的隐藏项默认折叠；搜索时不折叠，避免漏掉匹配。
-  const [showHidden, setShowHidden] = useState(false)
-  const hiddenCount = useMemo(() => files.filter(file => file.name.startsWith('.')).length, [files])
+  // 普通隐藏项与系统配置文件默认折叠；搜索时不折叠，避免漏掉匹配。
+  const [showHidden, setShowHidden] = useState(() => readBooleanPreference(SHOW_HIDDEN_STORAGE_KEY, false))
+  const [showSystemFiles, setShowSystemFiles] = useState(() => readBooleanPreference(SHOW_SYSTEM_STORAGE_KEY, false))
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [trashOpen, setTrashOpen] = useState(false)
+  const [nestDocFolders, setNestDocFolders] = useState(() => readBooleanPreference(DOC_SUBFOLDER_STORAGE_KEY, true))
+  const [rootSort, setRootSort] = useState<{ mix: boolean; sort: FolderSortMode }>({ mix: false, sort: 'name_asc' })
+  const [treeActionError, setTreeActionError] = useState('')
+  const rootSortRef = useRef<((patch: { mix?: boolean; sort?: FolderSortMode }) => void) | null>(null)
+  const updateNestDocFolders = (enabled: boolean) => {
+    setNestDocFolders(enabled)
+    writeBooleanPreference(DOC_SUBFOLDER_STORAGE_KEY, enabled, true)
+  }
+  const updateShowHiddenFiles = (enabled: boolean) => {
+    setShowHidden(enabled)
+    writeBooleanPreference(SHOW_HIDDEN_STORAGE_KEY, enabled, false)
+  }
+  const updateShowSystemFiles = (enabled: boolean) => {
+    setShowSystemFiles(enabled)
+    writeBooleanPreference(SHOW_SYSTEM_STORAGE_KEY, enabled, false)
+  }
+  const hiddenCount = useMemo(() => files.filter(file => isHiddenItem(file)).length, [files])
   const visibleFiles = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
     if (needle) return files.filter(file => file.name.toLocaleLowerCase().includes(needle))
-    return showHidden ? files : files.filter(file => !file.name.startsWith('.') || file.path === selectedFilePath)
-  }, [files, query, showHidden, selectedFilePath])
+    return files.filter(file => {
+      if (file.path === selectedFilePath) return true
+      if (isSystemItem(file)) return showSystemFiles
+      if (isHiddenItem(file)) return showHidden
+      return true
+    })
+  }, [files, query, showHidden, showSystemFiles, selectedFilePath])
 
   useEffect(() => {
     const controlledPanel = panelState?.active
@@ -135,8 +260,9 @@ export function FileWorkspacePanel({
     if (controlledPanel === 'tree' && previousSelected && !selectedFilePath) panels.show('tree')
   }, [autoShowFile, panelState?.active, panels.show, selectedFilePath])
 
-  const openFile = (file: FileItem) => {
-    if (onOpenFile(file) !== false) panels.show('editor')
+  const openFile = (file: FileItem, options?: { newTab?: boolean }) => {
+    const accepted = options?.newTab ? onOpenFile(file, options) : onOpenFile(file)
+    if (accepted !== false) panels.show('editor')
   }
   const closeFile = () => {
     const result = onCloseFile?.()
@@ -154,21 +280,34 @@ export function FileWorkspacePanel({
     : null
   const hasTreeLead = treeLead !== undefined && treeLead !== null && treeLead !== false
   const create = useContext(FileCreateContext)
+  const move = useContext(FileMoveContext)
   const baseAvailable = Boolean(useContext(BaseScope))
+  const docsContext = useContext(EditorAssetContext)
+  const docsTarget = docsContext?.projectId ? { projectId: docsContext.projectId, owner: docsContext.owner } : undefined
+  const hasDocTree = Boolean(docsTarget)
   const currentFolderPath = path || roots?.[0]?.path
   const currentFolderItem: FileItem | null = currentFolderPath
     ? { name: currentFolderPath.split('/').filter(Boolean).at(-1) ?? currentFolderPath, path: currentFolderPath, kind: 'folder', meta: '', color: 'var(--mute)' }
     : null
+  const copyRoot = (text: string) => {
+    setTreeActionError('')
+    void Promise.resolve().then(() => navigator.clipboard.writeText(text))
+      .catch(() => setTreeActionError('复制失败，请检查浏览器剪贴板权限。'))
+  }
   const createMenuActions: MenuAction[] = create && currentFolderItem ? [
     { label: '新建文档', icon: FilePlus, opensDialog: true, onSelect: () => create.request(currentFolderItem, 'document') },
     ...create.canCreateFolder ? [{ label: '新建文件夹', icon: FolderPlus, opensDialog: true, onSelect: () => create.request(currentFolderItem, 'folder') }] : [],
     ...baseAvailable ? [{ label: '新建数据库', icon: Database, opensDialog: true, onSelect: () => create.request(currentFolderItem, 'base') }] : [],
   ] : []
-  const treeCreateButton = createMenuActions.length === 1
-    ? <button type="button" className="fw-tree-create" aria-label="新建文档" title="新建文档" onClick={() => create!.request(currentFolderItem!, 'document')}><Plus size={15} aria-hidden="true" /></button>
-    : createMenuActions.length > 1
-      ? <RowMenu label="新建" title="新建" groups={[createMenuActions]} icon={Plus} className="fw-tree-create" />
-      : undefined
+  const rootMenuGroups: MenuAction[][] = [
+    createMenuActions,
+    hasDocTree && currentFolderItem?.path ? buildFolderSortGroups(rootSort.mix, rootSort.sort, patch => rootSortRef.current?.(patch)) : [],
+    currentFolderItem?.path ? [
+      { label: '复制路径', icon: ClipboardCopy, onSelect: () => copyRoot(currentFolderItem.path!) },
+      { label: '复制名称', icon: Type, onSelect: () => copyRoot(currentFolderItem.name) },
+    ] : [],
+  ]
+  const hasRootMenu = rootMenuGroups.some(group => group.length > 0)
   const treeScroll = <div className="wl-scroll">
     {treeLead}
     {hasTreeLead && navigation}
@@ -182,12 +321,19 @@ export function FileWorkspacePanel({
               contextKey={JSON.stringify([contextKey, path])}
               selectedPath={selectedFilePath}
               onOpenFile={openFile}
+              canOpenInNewTab={canOpenInNewTab}
               onOpenFolder={onOpenFolder}
               loadFolder={loadFolder}
               refreshSignal={treeRefreshSignal}
+              nestDocFolders={nestDocFolders}
+              showHidden={showHidden}
+              showSystem={showSystemFiles}
+              onRootSortState={setRootSort}
+              rootSortRef={rootSortRef}
+              onError={setTreeActionError}
             />
           : <div className="fw-empty">{query.trim() ? '当前目录没有符合条件的文件。' : emptyMessage}</div>}
-    {hiddenCount > 0 && !query.trim() && !loading && !error && <button type="button" className="fw-hidden-toggle" aria-pressed={showHidden} onClick={() => setShowHidden(value => !value)}>{showHidden ? '收起' : '显示'} {hiddenCount} 个隐藏项</button>}
+    {!hasDocTree && hiddenCount > 0 && !query.trim() && !loading && !error && <button type="button" className="fw-hidden-toggle" aria-pressed={showHidden} onClick={() => updateShowHiddenFiles(!showHidden)}>{showHidden ? '收起' : '显示'} {hiddenCount} 个隐藏项</button>}
   </div>
 
   return <section ref={root} data-tree-resized={resized || undefined} style={resized ? { '--wl-tree-width': `${treeWidth}px` } as CSSProperties : undefined} data-compact={effectivePanels.compact} data-tree-visible={treeVisible} className={`file-workspace-panel ${treeVisible ? '' : 'is-editor-only'} ${className}`} aria-label="文件浏览与编辑">
@@ -197,16 +343,30 @@ export function FileWorkspacePanel({
       <button type="button" aria-pressed={effectivePanels.active === 'editor'} aria-controls={panels.panelId('editor')} onClick={() => panels.show('editor')}>文件</button>
     </nav>}
     <div className="wl-columns">
-      {treeVisible && <WorkspacePane panels={effectivePanels} id="tree" label={treeLabel} className="fw-tree" collapsible lead={!effectivePanels.compact && lead} actions={treeCreateButton}>
+      {treeVisible && <WorkspacePane panels={effectivePanels} id="tree" label={treeLabel} className="fw-tree" collapsible lead={!effectivePanels.compact && lead}>
         {treeExtras}
         {!hasTreeLead && navigation}
         {searchable && <label className="fw-search"><Search size={14} /><input aria-label={searchPlaceholder} value={query} onChange={event => setQuery(event.target.value)} placeholder={searchPlaceholder} /></label>}
         {searchable && query.trim() && <p className="fw-search-note">仅筛选当前列表中的名称。</p>}
-        {createMenuActions.length ? <RowContextMenu groups={[createMenuActions]}>{treeScroll}</RowContextMenu> : treeScroll}
+        {treeActionError && <div className="fw-tree-error" role="alert">{treeActionError}</div>}
+        {hasRootMenu ? <RowContextMenu groups={rootMenuGroups}>{treeScroll}</RowContextMenu> : treeScroll}
+        {hasDocTree && (
+          <div className="fw-tree-footer">
+            <button type="button" className="fw-tree-settings-btn" onClick={() => setSettingsOpen(true)}>
+              <Settings size={15} aria-hidden="true" />
+              <span>设置</span>
+            </button>
+            <button type="button" className="fw-tree-settings-btn" onClick={() => setTrashOpen(true)}>
+              <Trash2 size={15} aria-hidden="true" />
+              <span>回收站</span>
+            </button>
+          </div>
+        )}
       </WorkspacePane>}
       {resizableTree && treeVisible && !effectivePanels.compact && !effectivePanels.collapsed.tree && <PaneResizer label="调整目录栏宽度" side="before" min={160} reserve={320} onResize={setTreeWidth} />}
       <WorkspacePane panels={effectivePanels} id="editor" label={editorLabel} className="fw-editor" heading={false}>
-        <FileEditor
+        {editorTop}
+        {editorContent ?? <FileEditor
           file={fileContent ?? null}
           live={live}
           onDirtyChange={onDirtyChange}
@@ -217,12 +377,35 @@ export function FileWorkspacePanel({
           className="fw-file-editor"
           headerActions={actions}
           previewProfile={previewProfile}
+          previewFullscreen={previewFullscreen}
+          onPreviewFullscreenChange={onPreviewFullscreenChange}
           defaultView={defaultView}
-          onOpenLink={onOpenLink && (target => {
-            if (onOpenLink({ name: target.split('/').filter(Boolean).at(-1) ?? target, path: target, kind: 'file', meta: '', color: 'var(--mute)' }) !== false) panels.show('editor')
+          emptyMessage={emptyFileMessage}
+          onOpenLink={onOpenLink && ((target, options) => {
+            const item: FileItem = { name: target.split('/').filter(Boolean).at(-1) ?? target, path: target, kind: 'file', meta: '', color: 'var(--mute)' }
+            const accepted = options?.newTab ? onOpenLink(item, options) : onOpenLink(item)
+            if (accepted !== false) panels.show('editor')
           })}
-        />
+        />}
       </WorkspacePane>
     </div>
+    {hasDocTree && settingsOpen && (
+      <TreeSettingsDialog
+        nestDocFolders={nestDocFolders}
+        showHiddenFiles={showHidden}
+        showSystemFiles={showSystemFiles}
+        onToggleNestDocFolders={updateNestDocFolders}
+        onToggleShowHiddenFiles={updateShowHiddenFiles}
+        onToggleShowSystemFiles={updateShowSystemFiles}
+        onClose={() => setSettingsOpen(false)}
+      />
+    )}
+    {docsTarget && trashOpen && (
+      <TrashManagerDialog
+        target={docsTarget}
+        onChanged={() => move?.changed?.()}
+        onClose={() => setTrashOpen(false)}
+      />
+    )}
   </section>
 }

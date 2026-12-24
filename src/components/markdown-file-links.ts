@@ -1,11 +1,12 @@
 import { acceptCompletion, autocompletion, completionStatus, startCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { Prec, type EditorState, type Extension } from '@codemirror/state'
-import { Decoration, keymap, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
-import { baseName, isImagePath, linkDestination, markdownFileLink, relativePath, searchFiles, searchFolders } from '../features/file-links/file-links'
+import { Decoration, keymap, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from '@codemirror/view'
+import { makeDocLink, type DocTarget } from '../features/doc-store/service'
+import { baseName, decodePercent, isImagePath, linkDestination, markdownFileLink, relativePath, searchFiles, searchFolders } from '../features/file-links/file-links'
 import type { WikiScopeValue } from '../features/wiki-links/wiki-links'
 import { linkedFile } from './markdown-link-target'
-import { slashSource, type SlashOption } from './markdown-slash'
+import { createSlashSource, type SlashOption, type SubPageRequest, type UploadRequest } from './markdown-slash'
 
 function inCode(state: EditorState, pos: number) {
   for (let node: ReturnType<ReturnType<typeof syntaxTree>['resolveInner']> | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
@@ -57,7 +58,7 @@ const mentionPill = ViewPlugin.fromClass(class {
 }, { decorations: plugin => plugin.decorations })
 
 /** 输入 `@` 后按文件名引用工作目录里的文件。邮箱地址和代码里的 `@` 不触发。 */
-export function fileMentionSource(path: string, scope: () => WikiScopeValue | undefined) {
+export function fileMentionSource(path: string, scope: () => WikiScopeValue | undefined, docs?: () => DocTarget | undefined) {
   return async (context: CompletionContext): Promise<CompletionResult | null> => {
     const match = context.matchBefore(MENTION)
     const current = scope()
@@ -81,7 +82,7 @@ export function fileMentionSource(path: string, scope: () => WikiScopeValue | un
       },
     }))
     const options: MentionOption[] = files.filter(file => file.path !== path).map(file => ({
-      label: baseName(file.relative).replace(/\.(md|markdown)$/i, ''),
+      label: baseName(file.relative),
       detail: location(file.relative, current.root),
       section: PAGES,
       kind: isImagePath(file.relative) ? 'image' : 'file',
@@ -91,6 +92,8 @@ export function fileMentionSource(path: string, scope: () => WikiScopeValue | un
         // 后面补一个空格好继续写；本来就有空格时只把光标移过去。
         const spaced = view.state.sliceDoc(to, to + 1) === ' '
         view.dispatch({ changes: { from, to, insert: spaced ? link : `${link} ` }, selection: { anchor: from + link.length + 1 }, userEvent: 'input.complete' })
+        const target = docs?.()
+        if (target && /\.(md|markdown)$/i.test(file.path)) void withDocumentId(view, from, link, target, path, file.path)
       },
     }))
     // 后端已经按输入过滤和排序。
@@ -99,10 +102,23 @@ export function fileMentionSource(path: string, scope: () => WikiScopeValue | un
   }
 }
 
-export function fileMention(path: string, scope: () => WikiScopeValue | undefined): Extension {
+/**
+ * 引用 Markdown 文档时再补上它的编号：`[文件名.md](路径 "id:编号")`，改名或移动后仍能找到。
+ * 先写普通链接，不让输入等网络；编号回来时链接还在原处、原样没动才替换，否则放弃（链接照常可用）。
+ */
+async function withDocumentId(view: EditorView, from: number, written: string, target: DocTarget, source: string, to: string) {
+  try {
+    const label = baseName(to)
+    const upgraded = await makeDocLink(target, source, to, label)
+    if (!view.dom.isConnected || upgraded === written || view.state.sliceDoc(from, from + written.length) !== written) return
+    view.dispatch({ changes: { from, to: from + written.length, insert: upgraded }, userEvent: 'input.complete' })
+  } catch { /* 没有编号也是有效链接；整理时可以补 */ }
+}
+
+export function fileMention(path: string, scope: () => WikiScopeValue | undefined, onUpload?: () => UploadRequest | undefined, docs?: () => DocTarget | undefined, onSubPage?: () => SubPageRequest | undefined, options?: { inline?: boolean }): Extension {
   return [
     autocompletion({
-      override: [fileMentionSource(path, scope), slashSource],
+      override: [fileMentionSource(path, scope, docs), createSlashSource(onUpload, onSubPage, options)],
       icons: false,
       tooltipClass: () => 'cm-mention-menu',
       addToOptions: [{ position: 20, render: icon }],
@@ -112,9 +128,15 @@ export function fileMention(path: string, scope: () => WikiScopeValue | undefine
   ]
 }
 
-/** 把文档里指向 `missing` 的链接改指向 `next`，返回要做的改动。 */
+const unescapeLabel = (raw: string) => raw.replace(/\\([\\[\]])/g, '$1')
+const escapeLabel = (label: string) => label.replace(/[\\[\]]/g, '\\$&')
+const mdStem = (name: string) => name.replace(/\.(md|markdown)$/i, '')
+
+/** 把文档里指向 `missing` 的链接改指向 `next`（使用原始中文路径；显示文字与旧文件名一致时同步更新），返回要做的改动。 */
 export function relinkChanges(state: EditorState, document: string, missing: string, next: string) {
   const changes: { from: number; to: number; insert: string }[] = []
+  const oldName = baseName(missing), newName = baseName(next)
+  const oldStem = mdStem(oldName), newStem = mdStem(newName)
   ;(ensureSyntaxTree(state, state.doc.length, 5000) ?? syntaxTree(state)).iterate({
     enter: node => {
       if (node.name !== 'URL') return
@@ -122,9 +144,21 @@ export function relinkChanges(state: EditorState, document: string, missing: str
       const angled = written.startsWith('<') && written.endsWith('>')
       const raw = angled ? written.slice(1, -1) : written
       if (linkedFile(raw, document) !== missing) return
-      const fragment = raw.includes('#') ? raw.slice(raw.indexOf('#')) : ''
+      if (oldName !== newName && node.node.parent?.name === 'Link') {
+        const marks = node.node.parent.getChildren('LinkMark')
+        if (marks.length >= 2 && marks[1].from > marks[0].to) {
+          const label = unescapeLabel(state.sliceDoc(marks[0].to, marks[1].from))
+          const renamed = label === oldName ? newName : label === oldStem ? newStem : null
+          if (renamed !== null && renamed !== label) {
+            changes.push({ from: marks[0].to, to: marks[1].from, insert: escapeLabel(renamed) })
+          }
+        }
+      }
+      const fragment = raw.includes('#') ? decodePercent(raw.slice(raw.indexOf('#'))) : ''
       const relative = relativePath(document, next)
-      const insert = angled ? `<${relative}${fragment}>` : `${linkDestination(relative)}${fragment}`
+      const insert = angled
+        ? `<${relative.replace(/[<>#]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`).replace(/%(?=[0-9A-Fa-f]{2})/g, '%25')}${fragment}>`
+        : linkDestination(relative, fragment)
       changes.push({ from: node.from, to: node.to, insert })
     },
   })

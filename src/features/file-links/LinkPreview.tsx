@@ -1,14 +1,14 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { findWikiTarget, WikiScope, type WikiScopeValue } from '../wiki-links/wiki-links'
+import { WikiScope, type WikiScopeValue } from '../wiki-links/wiki-links'
 import { baseName, insideRoot, isImagePath, readLocalImage } from './file-links'
 import './link-preview.css'
 
-/** 悬停预览的目标：本地路径、双链名称或网页地址。 */
+/** 悬停预览的目标：本地路径或网页地址。 */
 // 编辑器里的链接悬停又用到本模块，延迟加载以免成环。
 const FileViewer = lazy(() => import('../../components/FileViewer').then(module => ({ default: module.FileViewer })))
 
-export type PreviewTarget = { path: string } | { wiki: string } | { url: string }
+export type PreviewTarget = { path: string } | { url: string }
 
 export const HOVER_MS = 350
 const TEXT_LIMIT = 3000
@@ -22,7 +22,7 @@ type Content =
   | { kind: 'folder'; path: string; names: string[] }
 
 async function load(scope: WikiScopeValue, target: PreviewTarget, signal: AbortSignal): Promise<Content> {
-  const path = 'path' in target ? target.path.replace(/\/+$/, '') : 'wiki' in target ? await findWikiTarget(scope, target.wiki) : undefined
+  const path = 'path' in target ? target.path.replace(/\/+$/, '') : undefined
   if (!path) return { kind: 'missing' }
   // 悬停会自动读取，只读工作目录内的内容。
   if (!insideRoot(scope, path)) return { kind: 'unavailable' }
@@ -42,7 +42,7 @@ async function load(scope: WikiScopeValue, target: PreviewTarget, signal: AbortS
   return { kind: response.status === 404 ? 'missing' : 'unavailable' }
 }
 
-export function LinkPreview({ scope, target }: { scope?: WikiScopeValue; target: PreviewTarget }) {
+export function LinkPreview({ scope, target, onEdit }: { scope?: WikiScopeValue; target: PreviewTarget; onEdit?: () => void }) {
   const [content, setContent] = useState<Content>({ kind: 'loading' })
   const key = JSON.stringify([scope?.profile, scope?.root, target])
   useEffect(() => {
@@ -60,12 +60,18 @@ export function LinkPreview({ scope, target }: { scope?: WikiScopeValue; target:
   if ('url' in target) return <div className="link-preview">
     <p className="link-preview-url">
       <span>{target.url}</span>
-      <a className="link-preview-open" href={target.url} target="_blank" rel="noopener noreferrer">打开链接 ↗</a>
+      <span className="link-preview-actions">
+        {onEdit && <button type="button" className="link-preview-edit" onMouseDown={event => event.preventDefault()} onClick={onEdit}>编辑</button>}
+        <a className="link-preview-open" href={target.url} target="_blank" rel="noopener noreferrer">打开链接 ↗</a>
+      </span>
     </p>
   </div>
-  const path = 'path' in content ? content.path : 'path' in target ? target.path : target.wiki
+  const path = 'path' in content ? content.path : target.path
   return <div className="link-preview">
-    <header><strong>{baseName(path)}</strong><small>{path}</small></header>
+    <header className={onEdit ? 'has-action' : undefined}>
+      <div className="link-preview-title"><strong>{baseName(path)}</strong><small>{path}</small></div>
+      {onEdit && <button type="button" className="link-preview-edit" onMouseDown={event => event.preventDefault()} onClick={onEdit}>编辑</button>}
+    </header>
     <div className="link-preview-body">
       {content.kind === 'loading' && <p className="link-preview-note">正在读取…</p>}
       {content.kind === 'missing' && <p className="link-preview-note">找不到这个文件，可能已移动或改名。</p>}

@@ -53,6 +53,20 @@ describe('native composer discovery and skill protocol', () => {
     expect((await api.catalog(context)).warning).not.toContain('secret')
     expect(await api.completeSlash(context, '/')).toEqual({ items: [{ text: '/new' }] })
   })
+  it('retains v1.0 retired slash command notices and blocks execution without calling backend dispatch', async () => {
+    const request = vi.fn().mockResolvedValueOnce({
+      ...catalog,
+      retired: { '/set-home': '/set-home is retired; use /sethome instead.' },
+    })
+    const api = new HermesComposerApi(request as ComposerRequest)
+    const loaded = await api.catalog(context)
+    expect(loaded.retired).toEqual({ '/set-home': '/set-home is retired; use /sethome instead.' })
+    await expect(api.runCommand(context, '/set_home')).resolves.toEqual({
+      kind: 'output',
+      text: '/set-home is retired; use /sethome instead.',
+    })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('native completion insertion', () => {

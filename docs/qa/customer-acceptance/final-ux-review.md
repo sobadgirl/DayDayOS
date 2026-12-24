@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNXT8D72DQ
+---
 # 最终独立用户体验验收
 
 日期：2026-11-17。审查者：子 Agent「用户体验专家」。范围严格按 [final-gates.md](final-gates.md) 的 F1–F4；不重开旧有效协议、Desktop 全量 CRUD 或全尺寸组合要求。

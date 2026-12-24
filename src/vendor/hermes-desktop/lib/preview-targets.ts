@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/lib/preview-targets.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/lib/preview-targets.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Whole file. Local changes: import paths only.
  */
 import { fileUrlToNativePath } from '@hermes/shared'

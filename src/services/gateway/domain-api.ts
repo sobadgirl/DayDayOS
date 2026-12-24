@@ -2,6 +2,7 @@ import type { CorrectionResult, CorrectionVerb } from '../../features/chat-compo
 import type { QueuedPrompt } from '../../domain/types'
 import { randomUuid } from '@hermes/shared'
 import type {
+  BackgroundProcess,
   BoardItem,
   BoardTask,
   BoardSnapshot,
@@ -13,6 +14,7 @@ import type {
   FileContent,
   FileItem,
   GroupMessage,
+  LiveWorkRosterEntry,
   ProjectBoard,
   ProjectDetail,
   NewProjectInput,
@@ -34,6 +36,7 @@ import { ProjectMemberStore } from '../state/project-members'
 import { projectTranscript, type NativeTranscriptRow } from '../../features/chat-messages/native-transcript'
 import { readTags, TAG_NAMESPACE } from '../../features/bot-directory/bot-tags'
 import { botAvatarColor } from '../../components/BotAvatar'
+import { readTextContent, writeTextContent } from '../file-text'
 
 type ProfileRow = {
   name?: string
@@ -79,6 +82,32 @@ export type SessionPage = {
   nextOffset?: number
   /** Compatibility limits are visible to the caller; absence of a cursor alone is not completeness. */
   notice?: string
+}
+
+export type AggregatedSessionPage = {
+  unchanged?: true
+  etag?: string
+  sessions: SessionSummary[]
+  total?: number
+  profileTotals?: Record<string, number>
+  hasMore?: boolean
+  nextOffset?: number
+  notice?: string
+  unavailable?: true
+}
+
+export type AggregatedProjectSessionsPage = {
+  sessions: SessionSummary[]
+  total: number
+  hasMore: boolean
+  nextOffset?: number
+}
+
+export type WorkspaceBootstrap = {
+  projects: ProjectItem[]
+  projectErrors: Record<string, string>
+  groups: BotGroup[]
+  groupErrors: Record<string, string>
 }
 
 type ResumeResult = {
@@ -160,9 +189,10 @@ function runtimeStatus(result: ResumeResult, storedSessionId: string): SessionRu
 
 
 const PINNED_PROJECT_PREFIX = 'hermes.desktop.daydayos.pinnedProject.'
+const PINNED_PROJECT_ORDER_KEY = 'hermes.desktop.daydayos.pinnedProjectOrder'
 
 /** `<prefix><profile>.<projectId>` keys to the app's `profile:projectId` identity. Profile names have no dots. */
-function pinnedProjectKeys(snapshot: unknown): Set<string> {
+function pinnedProjectState(snapshot: unknown): { pins: Set<string>; order: string[] } {
   const values = (snapshot as { values?: unknown } | null)?.values
   if (!values || typeof values !== 'object') throw new Error('Hermes 返回的界面偏好格式无效。')
   const keys = new Set<string>()
@@ -171,7 +201,19 @@ function pinnedProjectKeys(snapshot: unknown): Set<string> {
     const rest = key.slice(PINNED_PROJECT_PREFIX.length), dot = rest.indexOf('.')
     if (dot > 0 && dot < rest.length - 1) keys.add(`${rest.slice(0, dot)}:${rest.slice(dot + 1)}`)
   }
-  return keys
+  const rawOrder = (values as Record<string, unknown>)[PINNED_PROJECT_ORDER_KEY]
+  let order: string[] = []
+  if (typeof rawOrder === 'string' && rawOrder.trim()) {
+    try {
+      const parsed = JSON.parse(rawOrder)
+      if (Array.isArray(parsed)) order = parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
+    } catch { /* Ignore corrupted order preference; fall back to default order. */ }
+  }
+  return { pins: keys, order }
+}
+
+function pinnedProjectKeys(snapshot: unknown): Set<string> {
+  return pinnedProjectState(snapshot).pins
 }
 
 export class HermesDomainApi {
@@ -496,16 +538,17 @@ export class HermesDomainApi {
     const query = new URLSearchParams({ profile, limit: String(limit), offset: String(offset), order: 'latest', include_compacted: 'true', inline_images: 'false' })
     const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/messages?${query}`, { credentials: 'include' })
     if (!response.ok) throw await sessionListError(response)
-    const data = await response.json() as { profile?: string; messages?: NativeTranscriptRow[]; pagination?: { returned?: number; offset?: number; limit?: number; order?: string } }
+    const data = await response.json() as { profile?: string; messages?: NativeTranscriptRow[]; pagination?: { returned?: number; offset?: number; limit?: number; order?: string; has_more?: boolean } }
     if (data.profile !== profile) throw new Error('Hermes 返回了其他 BOT 的消息，已拒绝展示。')
     if (!Array.isArray(data.messages)) throw new Error('Hermes 消息分页格式无效')
     const page = data.pagination
     if (page && (page.order !== 'latest' || page.offset !== offset || page.limit !== limit || page.returned !== data.messages.length)) throw new Error('Hermes 消息分页没有按请求返回，已停止加载。')
     if (data.messages.length > limit || data.messages.some(row => !Number.isSafeInteger(row.id ?? row.row_id))) throw new Error('Hermes 消息缺少稳定标识，无法安全分页。')
     const rawCount = data.messages.length
+    const hasMore = typeof page?.has_more === 'boolean' ? page.has_more : rawCount >= limit
     return { messages: projectTranscript(data.messages), rawCount,
       rowIds: data.messages.flatMap(row => typeof row.id === 'number' ? [row.id] : typeof row.row_id === 'number' ? [row.row_id] : []),
-      ...(rawCount >= limit ? { nextOffset: offset + rawCount } : {}) }
+      ...(hasMore ? { nextOffset: offset + rawCount } : {}) }
   }
 
   async history(profile: string, sessionId: string): Promise<ChatMessage[]> {
@@ -550,6 +593,78 @@ export class HermesDomainApi {
     await this.gateway.request('prompt.replace_queued', { profile, session_id: sessionId, admission_id: admissionId, text, submission_id: requestId })
   }
 
+  /** Background processes owned by this session (same contract as official Desktop's status stack). */
+  async listProcesses(profile: string, sessionId: string): Promise<BackgroundProcess[]> {
+    const result = await this.gateway.request<{
+      processes?: Array<{
+        session_id?: string
+        command?: string
+        status?: string
+        exit_code?: number | null
+        output_tail?: string | null
+        output_preview?: string | null
+        uptime_seconds?: number | null
+        pid?: number | null
+      }>
+    }>('process.list', { profile, session_id: sessionId })
+    return (result.processes ?? []).flatMap(entry => {
+      if (!entry.session_id) return []
+      const exitCode = typeof entry.exit_code === 'number' ? entry.exit_code : undefined
+      const exited = entry.status === 'exited'
+      const outputTail = typeof entry.output_tail === 'string' && entry.output_tail
+        ? entry.output_tail
+        : typeof entry.output_preview === 'string' && entry.output_preview
+          ? entry.output_preview
+          : undefined
+      return [{
+        id: entry.session_id,
+        command: typeof entry.command === 'string' ? entry.command : '',
+        status: exited ? (exitCode ? 'failed' : 'done') : 'running',
+        ...(exitCode !== undefined ? { exitCode } : {}),
+        ...(outputTail ? { outputTail } : {}),
+        ...(typeof entry.uptime_seconds === 'number' ? { uptimeSeconds: entry.uptime_seconds } : {}),
+        ...(typeof entry.pid === 'number' ? { pid: entry.pid } : {}),
+      }]
+    })
+  }
+
+  /** Kill one background process scoped to the caller's session. */
+  async killProcess(profile: string, sessionId: string, processId: string): Promise<{ status: 'killed' | 'already_exited' | 'not_found' | 'error'; error?: string }> {
+    const result = await this.gateway.request<{ status?: string; error?: string | null }>('process.kill', {
+      profile, session_id: sessionId, process_id: processId,
+    })
+    if (result.status === 'killed' || result.status === 'already_exited' || result.status === 'not_found') {
+      return { status: result.status }
+    }
+    return { status: 'error', error: typeof result.error === 'string' && result.error ? result.error : undefined }
+  }
+
+  /** Per-conversation counts of live delegated children and running background processes for one profile. */
+  async liveWorkRoster(profile: string): Promise<LiveWorkRosterEntry[]> {
+    const result = await this.gateway.request<{
+      sessions?: Array<{
+        session_id?: string
+        subagents?: number
+        background?: number
+        tasks?: Array<{ subagent_id?: string; goal?: string; status?: string; started_at?: number }>
+      }>
+    }>('subagent.roster', { profile })
+    return (result.sessions ?? []).flatMap(entry => {
+      if (!entry.session_id) return []
+      return [{
+        sessionId: entry.session_id,
+        subagents: typeof entry.subagents === 'number' ? entry.subagents : 0,
+        background: typeof entry.background === 'number' ? entry.background : 0,
+        tasks: (entry.tasks ?? []).flatMap(task => task.subagent_id ? [{
+          subagentId: task.subagent_id,
+          goal: typeof task.goal === 'string' ? task.goal : '',
+          status: typeof task.status === 'string' ? task.status : 'running',
+          startedAt: typeof task.started_at === 'number' ? task.started_at : 0,
+        }] : []),
+      }]
+    })
+  }
+
   async getWorkspacePath(profile?: string): Promise<WorkspacePath> {
     const profileQuery = profile ? `?profile=${encodeURIComponent(profile)}` : ''
     const cwdResponse = await fetch(`/api/fs/default-cwd${profileQuery}`, { credentials: 'include' })
@@ -584,37 +699,11 @@ export class HermesDomainApi {
   }
 
   async readFileContent(path: string, profile?: string): Promise<FileContent> {
-    const query = `?path=${encodeURIComponent(path)}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}`
-    const response = await fetch(`/api/fs/read-text${query}`, { credentials: 'include' })
-    // 带上 HTTP 状态：实时编辑据此区分“文件被删除”(404) 与临时故障。
-    if (!response.ok) throw Object.assign(new Error(response.status === 404 ? '文件不存在或已被移动' : '无法读取这个文件'), { status: response.status })
-    const result = await response.json() as Partial<FileContent>
-    return {
-      path: result.path ?? path,
-      text: result.text ?? '',
-      truncated: Boolean(result.truncated),
-      binary: Boolean(result.binary),
-      byteSize: result.byteSize,
-      language: result.language,
-      mimeType: result.mimeType
-    }
+    return readTextContent(path, profile)
   }
 
   async writeFile(path: string, content: string, profile?: string, sessionId?: string): Promise<{ path: string; byteSize?: number }> {
-    const query = profile ? `?profile=${encodeURIComponent(profile)}` : ''
-    const response = await fetch(`/api/fs/write-text${query}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, content, ...(sessionId ? { session_id: sessionId } : {}) })
-    })
-    if (!response.ok) {
-      const detail = await response.text().catch(() => '')
-      // 带 HTTP 状态表示服务端明确拒绝；网络中断时 fetch 本身抛错、没有状态，写入结果未知。
-      throw Object.assign(new Error(detail || '无法写入这个文件'), { status: response.status })
-    }
-    const result = await response.json() as { path?: string; byteSize?: number }
-    return { path: result.path ?? path, byteSize: result.byteSize }
+    return writeTextContent(path, content, profile, sessionId)
   }
 
   async listProjects(profile?: string): Promise<ProjectItem[]> {
@@ -683,6 +772,12 @@ export class HermesDomainApi {
     return pinnedProjectKeys(await response.json())
   }
 
+  async listPinnedProjectState(): Promise<{ pins: Set<string>; order: string[] }> {
+    const response = await fetch('/api/ui-preferences', { credentials: 'include' })
+    if (!response.ok) throw new Error(`无法读取项目固定状态（HTTP ${response.status}）。`)
+    return pinnedProjectState(await response.json())
+  }
+
   async setProjectPinned(owner: string, id: string, pinned: boolean): Promise<Set<string>> {
     const response = await fetch('/api/ui-preferences', {
       method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
@@ -692,6 +787,15 @@ export class HermesDomainApi {
     const pins = pinnedProjectKeys(await response.json())
     if (pins.has(`${owner}:${id}`) !== pinned) throw new Error('Hermes 返回的固定状态与操作不一致。')
     return pins
+  }
+
+  async setPinnedProjectOrder(order: string[]): Promise<string[]> {
+    const response = await fetch('/api/ui-preferences', {
+      method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values: { [PINNED_PROJECT_ORDER_KEY]: order.length ? JSON.stringify(order) : null } })
+    })
+    if (!response.ok) throw new Error(`Hermes 未保存（HTTP ${response.status}）。`)
+    return pinnedProjectState(await response.json()).order
   }
 
   /** Native project record edits, the same RPCs as Desktop. Folders and files are never touched. */
@@ -753,13 +857,8 @@ export class HermesDomainApi {
     }
   }
 
-  async getProjectBoard(profile: string | undefined, projectId: string, sessionLimit = 5000): Promise<ProjectBoard | null> {
-    const result = await this.gateway.request<{ project?: { id: string; label: string; path?: string | null; sessionCount?: number; lastActive?: number; totalTokens?: number; totalCostUsd?: number; previewSessions?: Array<Record<string, unknown>>; repos?: Array<{ groups?: Array<{ id: string; label: string; path?: string | null; isMain?: boolean; isGit?: boolean; sessions?: Array<Record<string, unknown>> }> }> } | null }>('projects.project_sessions', {
-      ...(profile ? { profile } : {}), project_id: projectId, session_limit: sessionLimit
-    })
-    const project = result.project
-    if (!project) return null
-    const mapSession = (row: Record<string, unknown>): ProjectSession => ({
+  private mapProjectBoardSession(row: Record<string, unknown>): ProjectSession {
+    return {
       id: String(row.id ?? ''),
       title: typeof row.title === 'string' && row.title.trim() ? row.title : '未命名会话',
       preview: typeof row.preview === 'string' ? row.preview : '',
@@ -769,16 +868,24 @@ export class HermesDomainApi {
       source: typeof row.source === 'string' ? row.source : undefined,
       cwd: typeof row.cwd === 'string' ? row.cwd : null,
       profile: typeof row.profile === 'string' ? row.profile : ''
+    }
+  }
+
+  async getProjectBoard(profile: string | undefined, projectId: string, sessionLimit = 5000): Promise<ProjectBoard | null> {
+    const result = await this.gateway.request<{ project?: { id: string; label: string; path?: string | null; sessionCount?: number; lastActive?: number; totalTokens?: number; totalCostUsd?: number; previewSessions?: Array<Record<string, unknown>>; repos?: Array<{ groups?: Array<{ id: string; label: string; path?: string | null; isMain?: boolean; isGit?: boolean; sessions?: Array<Record<string, unknown>> }> }> } | null }>('projects.project_sessions', {
+      ...(profile ? { profile } : {}), project_id: projectId, session_limit: sessionLimit
     })
+    const project = result.project
+    if (!project) return null
     const lanes = (project.repos ?? []).flatMap(repo => (repo.groups ?? []).map(group => ({
       id: group.id,
       label: group.label,
       path: group.path,
       isMain: group.isMain,
       isGit: group.isGit,
-      sessions: (group.sessions ?? []).map(mapSession)
+      sessions: (group.sessions ?? []).map(row => this.mapProjectBoardSession(row))
     })))
-    const previewSessions = (project.previewSessions ?? []).map(mapSession)
+    const previewSessions = (project.previewSessions ?? []).map(row => this.mapProjectBoardSession(row))
     return {
       id: project.id,
       label: project.label,
@@ -789,6 +896,45 @@ export class HermesDomainApi {
       ...(typeof project.totalCostUsd === 'number' ? { totalCostUsd: project.totalCostUsd } : {}),
       lanes,
       previewSessions
+    }
+  }
+
+  /** Uses Hermes paged `projects.project_sessions` (`limit` / `cursor`) so each project loads its own page directly. */
+  async getProjectSessionsPage(profile: string | undefined, projectId: string, limit = 5, cursor?: string): Promise<{
+    sessions: ProjectSession[]
+    hasMore: boolean
+    nextCursor?: string
+    sessionCount: number
+  } | null> {
+    const result = await this.gateway.request<{
+      project?: {
+        id: string
+        sessionCount?: number
+        hasMore?: boolean | null
+        nextCursor?: string | null
+        previewSessions?: Array<Record<string, unknown>>
+        repos?: Array<{ groups?: Array<{ sessions?: Array<Record<string, unknown>> }> }>
+      } | null
+    }>('projects.project_sessions', {
+      ...(profile ? { profile } : {}),
+      project_id: projectId,
+      limit,
+      ...(cursor ? { cursor } : {})
+    })
+    const project = result.project
+    if (!project) return null
+    const laneSessions = (project.repos ?? []).flatMap(repo => (repo.groups ?? []).flatMap(group => (group.sessions ?? []).map(row => this.mapProjectBoardSession(row))))
+    const previewSessions = (project.previewSessions ?? []).map(row => this.mapProjectBoardSession(row))
+    const owner = profile ?? ''
+    const deduped = [...new Map([...laneSessions, ...previewSessions].map(session => {
+      const sessionOwner = session.profile || owner
+      return [JSON.stringify([sessionOwner, session.id]), { ...session, profile: sessionOwner }]
+    })).values()].sort((a, b) => (b.lastActive ?? b.startedAt ?? 0) - (a.lastActive ?? a.startedAt ?? 0))
+    return {
+      sessions: deduped,
+      hasMore: Boolean(project.hasMore),
+      ...(typeof project.nextCursor === 'string' && project.nextCursor ? { nextCursor: project.nextCursor } : {}),
+      sessionCount: typeof project.sessionCount === 'number' ? Math.max(project.sessionCount, deduped.length) : deduped.length
     }
   }
 
@@ -877,6 +1023,179 @@ export class HermesDomainApi {
     if (!response.ok) throw new Error('无法读取 Hermes 看板')
     const result = await response.json() as { columns?: Array<{ name: string; tasks?: BoardTask[] }>; latest_event_id?: number; now?: number }
     return { columns: (result.columns ?? []).map(column => ({ name: column.name, tasks: column.tasks ?? [] })), latestEventId: result.latest_event_id, now: result.now }
+  }
+
+  async listAggregatedSessionsPage(options: {
+    profiles?: string
+    limit?: number
+    offset?: number
+    archived?: 'exclude' | 'only' | 'include'
+    minMessages?: number
+    excludeSources?: string
+    order?: 'recent' | 'created'
+    search?: string
+    cwdPrefix?: string
+    ifNoneMatch?: string
+    signal?: AbortSignal
+  } = {}): Promise<AggregatedSessionPage> {
+    const offset = options.offset ?? 0
+    const limit = options.limit ?? 100
+    if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('会话分页位置无效')
+    options.signal?.throwIfAborted()
+    const params = new URLSearchParams({
+      profiles: options.profiles?.trim() || 'all',
+      limit: String(limit),
+      offset: String(offset),
+      min_messages: String(options.minMessages ?? 0),
+      archived: options.archived ?? 'exclude',
+      order: options.order ?? 'recent',
+      exclude_sources: options.excludeSources ?? 'cron',
+    })
+    if (options.search?.trim()) params.set('search', options.search.trim())
+    if (options.cwdPrefix?.trim()) params.set('cwd_prefix', options.cwdPrefix.trim())
+    const headers: Record<string, string> = {}
+    if (options.ifNoneMatch) headers['If-None-Match'] = options.ifNoneMatch
+    const response = await fetch(`/api/plugins/daydayos/sessions?${params.toString()}`, {
+      credentials: 'include',
+      signal: options.signal,
+      ...(Object.keys(headers).length ? { headers } : {}),
+    })
+    options.signal?.throwIfAborted()
+    const etag = response.headers?.get?.('etag') ?? response.headers?.get?.('ETag') ?? undefined
+    if (response.status === 304) {
+      return { unchanged: true, etag: etag ?? options.ifNoneMatch, sessions: [] }
+    }
+    if (response.status === 404 || response.status === 405) {
+      return { unavailable: true, sessions: [] }
+    }
+    if (!response.ok) throw await sessionListError(response)
+    const body = await response.json() as {
+      sessions?: SessionRow[]
+      total?: number
+      profileTotals?: Record<string, number>
+      hasMore?: boolean
+      nextOffset?: number | null
+      errors?: Array<{ profile?: string; error?: string }>
+      storage?: Record<string, string>
+    }
+    options.signal?.throwIfAborted()
+    const rows = new Map<string, SessionSummary>()
+    for (const row of body.sessions ?? []) {
+      const session = mapSession(row)
+      if (session.id) rows.set(JSON.stringify([session.profile ?? '', session.id]), session)
+    }
+    const notices: string[] = []
+    if (Array.isArray(body.errors) && body.errors.length) {
+      notices.push(body.errors.map(item => `${item.profile ?? '未知'}: ${item.error ?? '读取失败'}`).join('；'))
+    }
+    if (body.storage && typeof body.storage === 'object' && Object.keys(body.storage).length) {
+      notices.push('部分会话存储暂不可用。')
+    }
+    const total = Number.isSafeInteger(body.total) && body.total! >= 0 ? body.total : undefined
+    const nextOffset = typeof body.nextOffset === 'number' && Number.isSafeInteger(body.nextOffset) && body.nextOffset >= 0
+      ? body.nextOffset
+      : undefined
+    const hasMore = typeof body.hasMore === 'boolean' ? body.hasMore : nextOffset !== undefined
+    return {
+      ...(etag ? { etag } : {}),
+      sessions: [...rows.values()],
+      total,
+      profileTotals: body.profileTotals && typeof body.profileTotals === 'object' ? body.profileTotals : undefined,
+      hasMore,
+      nextOffset,
+      ...(notices.length ? { notice: notices.join('；') } : {}),
+    }
+  }
+
+  async getAggregatedProjectSessionsPage(
+    owner: string,
+    projectId: string,
+    options: {
+      offset?: number
+      limit?: number
+      includeDirectory?: boolean
+      minMessages?: number
+      excludeSources?: string[]
+      search?: string
+      signal?: AbortSignal
+    } = {},
+  ): Promise<AggregatedProjectSessionsPage | null> {
+    options.signal?.throwIfAborted()
+    const response = await fetch(`/api/plugins/daydayos/projects/${encodeURIComponent(projectId)}/sessions`, {
+      method: 'POST',
+      credentials: 'include',
+      signal: options.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        owner,
+        offset: options.offset ?? 0,
+        limit: options.limit ?? 5,
+        includeDirectory: options.includeDirectory ?? true,
+        minMessages: options.minMessages ?? 1,
+        excludeSources: options.excludeSources ?? ['cron', 'kanban', 'oneshot'],
+        search: options.search ?? null,
+      }),
+    })
+    options.signal?.throwIfAborted()
+    if (response.status === 404 || response.status === 405) return null
+    if (!response.ok) throw await sessionListError(response)
+    const body = await response.json() as {
+      sessions?: SessionRow[]
+      total?: number
+      hasMore?: boolean
+      nextOffset?: number | null
+    }
+    options.signal?.throwIfAborted()
+    const deduped = new Map<string, SessionSummary>()
+    for (const row of body.sessions ?? []) {
+      const session = mapSession(row, row.profile ?? owner)
+      if (session.id) deduped.set(JSON.stringify([session.profile ?? owner, session.id]), session)
+    }
+    const sessions = [...deduped.values()]
+    const total = Number.isSafeInteger(body.total) && body.total! >= 0 ? body.total! : sessions.length
+    const nextOffset = typeof body.nextOffset === 'number' && Number.isSafeInteger(body.nextOffset) && body.nextOffset >= 0
+      ? body.nextOffset
+      : undefined
+    const hasMore = typeof body.hasMore === 'boolean' ? body.hasMore : nextOffset !== undefined
+    return { sessions, total, hasMore, nextOffset }
+  }
+
+  async getWorkspaceBootstrap(signal?: AbortSignal): Promise<WorkspaceBootstrap | null> {
+    signal?.throwIfAborted()
+    const response = await fetch('/api/plugins/daydayos/workspace/bootstrap', { credentials: 'include', signal })
+    signal?.throwIfAborted()
+    if (response.status === 404 || response.status === 405) return null
+    if (!response.ok) throw await sessionListError(response)
+    const body = await response.json() as {
+      projects?: Array<Partial<ProjectItem> & { id: string; name?: string }>
+      projectErrors?: Record<string, string>
+      groups?: BotGroup[]
+      groupErrors?: Record<string, string>
+    }
+    signal?.throwIfAborted()
+    const projects: ProjectItem[] = (body.projects ?? []).map(project => ({
+      id: project.id,
+      ownerProfile: project.ownerProfile,
+      name: project.name ?? project.id,
+      description: project.description ?? 'Hermes project',
+      color: project.color ?? 'var(--accent)',
+      folders: typeof project.folders === 'number' ? project.folders : (project.folderPaths?.length ?? 0),
+      sessions: typeof project.sessions === 'number' ? project.sessions : 0,
+      slug: project.slug,
+      icon: project.icon,
+      boardSlug: project.boardSlug,
+      primaryPath: project.primaryPath,
+      archived: project.archived,
+      active: project.active,
+      folderPaths: project.folderPaths,
+      ...(typeof project.createdAt === 'number' ? { createdAt: project.createdAt } : {}),
+    }))
+    return {
+      projects,
+      projectErrors: body.projectErrors && typeof body.projectErrors === 'object' ? body.projectErrors : {},
+      groups: Array.isArray(body.groups) ? body.groups : [],
+      groupErrors: body.groupErrors && typeof body.groupErrors === 'object' ? body.groupErrors : {},
+    }
   }
 
   onEvent(handler: Parameters<HermesLiteGateway['onEvent']>[0]): () => void {

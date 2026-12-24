@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
+import { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { GroupMessage, SessionResumeState, SessionSummary } from '../src/domain/types'
@@ -35,9 +36,22 @@ vi.mock('../src/services/gateway/domain-api', () => ({
 vi.mock('../src/services/auth', async importOriginal => ({
   ...(await importOriginal<typeof import('../src/services/auth')>()),
   currentHermesUser: backend.currentUser,
-  listAuthProviders: vi.fn(async () => []),
+  listAuthProviders: vi.fn(async () => [{ name: 'local', displayName: '本地账号', supportsPassword: true }]),
   logoutHermes: vi.fn(async () => undefined), passwordLogin: vi.fn(async () => undefined),
 }))
+vi.mock('../src/services/plugin-health', async importOriginal => ({
+  ...(await importOriginal<typeof import('../src/services/plugin-health')>()),
+  checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })),
+}))
+
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
+Range.prototype.getBoundingClientRect ??= function () { return new DOMRect() }
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
+
+const openCompactDetails = () => {
+  fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+  fireEvent.click(screen.getByRole('menuitem', { name: /^会话详情/ }))
+}
 import { App } from '../src/app/App'
 import { clearConversationDrafts, prepareDraftInsertion } from '../src/app/hooks/useConversationDraft'
 import { clearGroupCreationIntents } from '../src/features/groups'
@@ -70,6 +84,7 @@ function list() { return screen.getByRole('complementary', { name: '会话列表
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.localStorage?.clear()
   backend.gateway.request.mockReset()
   clearGroupCreationIntents()
   window.history.replaceState(null, '', '#/bots')
@@ -361,8 +376,9 @@ describe('ordinary conversation native metadata and file context', () => {
     const file = `${cwd('default')}/default.md`
     window.history.replaceState(null, '', `#/sessions/default/shared?file=${encodeURIComponent(file)}`)
     render(<App />)
+    await screen.findByRole('textbox', { name: `查看文件 ${file}` }, { timeout: 3000 })
     await screen.findByText(`真实文件正文：${file}`)
-    expect(screen.queryByRole('button', { name: '编辑文件' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
     fireEvent.click(within(list()).getByRole('button', { name: /设计登录页面/ }))
     await screen.findByRole('heading', { name: 'designer 的完整标题' })
     expect(window.location.hash).toBe('#/sessions/designer/shared')
@@ -373,34 +389,39 @@ describe('ordinary conversation native metadata and file context', () => {
   it('preserves an edited file on the files page across a same-identity reconnect', async () => {
     window.history.replaceState(null, '', '#/files?profile=default&path=%2Fworkspace&file=%2Fworkspace%2Fa.md')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
-    const editor = () => screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }) as HTMLTextAreaElement
-    fireEvent.change(editor(), { target: { value: '重连期间也不能丢失的草稿' } })
+    fireEvent.click(await screen.findByRole('button', { name: '编辑', exact: true }, { timeout: 3000 }))
+    const editorDom = await screen.findByRole('textbox', { name: '编辑文件 /workspace/a.md' }, { timeout: 3000 })
+    const view = EditorView.findFromDOM(editorDom)!
+    act(() => { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '重连期间也不能丢失的草稿' } }) })
     act(() => { for (const callback of backend.stateHandlers) callback('error') })
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
     await waitFor(() => expect(backend.gateway.connect).toHaveBeenCalledTimes(2))
-    expect(editor().value).toBe('重连期间也不能丢失的草稿')
+    expect(view.state.doc.toString()).toBe('重连期间也不能丢失的草稿')
     expect(backend.api.writeFile).not.toHaveBeenCalled()
   })
 
-  it('keeps a files-page draft on auth expiry until explicit discard', async () => {
+  it('keeps a files-page draft on auth expiry until blocked save resolves', async () => {
+    backend.api.writeFile.mockRejectedValueOnce(Object.assign(new Error('暂时不可写'), { status: 400 })).mockResolvedValueOnce({ path: '/workspace/a.md' })
     window.history.replaceState(null, '', '#/files?profile=default&path=%2Fworkspace&file=%2Fworkspace%2Fa.md')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
-    const editor = () => screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }) as HTMLTextAreaElement
-    fireEvent.change(editor(), { target: { value: '登录失效也要保留的文件草稿' } })
+    fireEvent.click(await screen.findByRole('button', { name: '编辑', exact: true }, { timeout: 3000 }))
+    const editorDom = await screen.findByRole('textbox', { name: '编辑文件 /workspace/a.md' }, { timeout: 3000 })
+    const view = EditorView.findFromDOM(editorDom)!
+    act(() => { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '登录失效也要保留的文件草稿' } }) })
+    await screen.findByRole('button', { name: '立即重试' }, { timeout: 3000 })
     act(() => { for (const callback of backend.stateHandlers) callback('error') })
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
     await screen.findByText(/Hermes 登录已过期，未保存的修改仍保留在本页/)
     expect(screen.queryByRole('heading', { name: '登录你的工作空间' })).toBeNull()
-    expect(editor().value).toBe('登录失效也要保留的文件草稿')
-    expect(backend.api.writeFile).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '取消编辑', exact: true }))
+    expect(view.state.doc.toString()).toBe('登录失效也要保留的文件草稿')
+    expect(backend.api.writeFile).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: '立即重试' }))
+    await screen.findByText(/已自动保存/)
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
     await screen.findByRole('heading', { name: '登录你的工作空间' })
-    expect(backend.api.writeFile).not.toHaveBeenCalled()
+    expect(backend.api.writeFile).toHaveBeenCalledTimes(2)
   })
 
   it('waits for a slow reconnect before native project lookup while retaining known context', async () => {
@@ -447,8 +468,9 @@ describe('App navigation with backend responses', () => {
     fireEvent.click(within(preview).getByRole('button', { name: '查看详情' }))
     await waitFor(() => expect(window.location.hash).toBe('#/bots/designer?tab=soul'))
     expect(screen.getByRole('heading', { name: '设计 BOT', exact: true })).toBeTruthy()
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['SOUL', '记忆', '日记', '文件', '工作空间', '技能', '项目', '基本设置', '定时任务', '连接管理'])
-    expect(screen.getByRole('tab', { name: 'SOUL', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['人设与记忆', '技能与连接', '定时任务', '工作区与项目'])
+    expect(screen.getByRole('tab', { name: '人设与记忆', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: 'SOUL', exact: true }).getAttribute('aria-current')).toBe('page')
     expect(screen.queryByRole('tab', { name: '概览', exact: true })).toBeNull()
     expect(backend.api.resumeSession).not.toHaveBeenCalled()
     expect(backend.api.createSession).not.toHaveBeenCalled()
@@ -547,8 +569,11 @@ describe('App navigation with backend responses', () => {
 const project = { id: 'project', ownerProfile: 'default', name: '原生项目', description: '', folders: 2, sessions: 1, color: '#345678', primaryPath: '/workspace', folderPaths: ['/workspace', '/docs'], boardSlug: 'native-board' }
 
 describe('starting with another BOT and finding the discussion again from its project', () => {
+  const outsideRow: SessionSummary = { id: 'outside', profile: 'default', title: '原生工作树会话', preview: '', cwd: '/outside/project' }
   beforeEach(() => {
     backend.api.listProjects.mockImplementation(async (profile: string) => profile === 'default' ? [project] : [])
+    backend.api.listDirectorySessionsPage.mockImplementation(async (profile: string, root: string) => profile === 'default' && root === '/workspace'
+      ? { sessions: [outsideRow], total: 1 } : { sessions: [], total: 0 })
     // 项目详情只做展示；对话与文件编辑在项目工作区（沉浸模式）中进行。
     window.history.replaceState(null, '', '#/projects/default/project?immersive=1&file=%2Fworkspace%2Fa.md')
     backend.api.loadProjectMembers.mockImplementation(async (owner: string, ids: string[]) => Object.fromEntries(ids.map(id => [`${owner}:${id}`,
@@ -588,7 +613,6 @@ describe('starting with another BOT and finding the discussion again from its pr
     expect(backend.api.createSession).not.toHaveBeenCalled()
     expect(backend.api.submit).not.toHaveBeenCalled()
     expect(backend.api.writeFile).not.toHaveBeenCalled()
-    expect(backend.api.listDirectorySessionsPage).not.toHaveBeenCalled()
   })
 
   it('cancels an existing-draft conflict without changing either draft, then restores rather than overwrites', async () => {
@@ -608,7 +632,6 @@ describe('starting with another BOT and finding the discussion again from its pr
     await chooseRecipient('开发 BOT')
     expect(screen.getByRole('textbox', { name: '发送消息给 开发 BOT' })).toHaveProperty('value', '开发 BOT 当前稿')
     expect(backend.api.createSession).not.toHaveBeenCalled()
-    expect(backend.api.listDirectorySessionsPage).not.toHaveBeenCalled()
   })
 
   it('discovers a first-send conversation after a fresh mount without its old route or recent-list shortcut', async () => {
@@ -617,6 +640,7 @@ describe('starting with another BOT and finding the discussion again from its pr
     backend.api.listSessions.mockImplementation(async (profile: keyof typeof sessionRows) => profile === 'designer' ? initial : sessionRows[profile])
     backend.api.listDirectorySessionsPage.mockImplementation(async (profile: string, root: string, offset = 0) => root === '/docs'
       ? { sessions: [], total: 0 }
+      : profile === 'default' ? { sessions: [outsideRow], total: 1 }
       : offset === 0 ? { sessions: initial, total: 101, nextOffset: 100 } : { sessions: [created], total: 101 })
     const metadata = backend.api.getSessionSummary.getMockImplementation()!
     backend.api.getSessionSummary.mockImplementation(async (profile: string, id: string) => profile === 'designer' && id === created.id ? created : metadata(profile, id))
@@ -639,9 +663,7 @@ describe('starting with another BOT and finding the discussion again from its pr
     expect(screen.queryByText(created.title)).toBeNull()
     fireEvent.click(screen.getByRole('combobox', { name: '切换项目对话' }))
     expect(screen.queryByRole('option', { name: new RegExp(created.title) })).toBeNull()
-    expect(backend.api.listDirectorySessionsPage).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '查找其他BOT对话' }))
-    fireEvent.click(await screen.findByRole('button', { name: /加载更多/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '加载更多对话' }))
     fireEvent.click(await screen.findByRole('option', { name: new RegExp(created.title) }))
     await waitFor(() => expect(backend.api.resumeSession).toHaveBeenCalledWith('designer', 'created'))
     expect(parseRoute(window.location.hash)).toMatchObject({ profile: 'default', projectId: 'project', chatProfile: 'designer', chatSession: 'created' })
@@ -655,16 +677,15 @@ describe('starting with another BOT and finding the discussion again from its pr
 
   it('keeps an available directory result selectable when another root fails, with exact profile identity', async () => {
     const found = { id: 'outside', profile: 'designer', title: '同 ID 的设计讨论', preview: '', cwd: '/workspace' }
-    backend.api.listDirectorySessionsPage.mockImplementation(async (_profile: string, root: string) => {
+    backend.api.listDirectorySessionsPage.mockImplementation(async (profile: string, root: string) => {
       if (root === '/docs') throw new Error('这个材料目录暂时无法读取')
-      return { sessions: [found], total: 1 }
+      return profile === 'default' ? { sessions: [outsideRow], total: 1 } : { sessions: [found], total: 1 }
     })
     const metadata = backend.api.getSessionSummary.getMockImplementation()!
     backend.api.getSessionSummary.mockImplementation(async (profile: string, id: string) => profile === 'designer' && id === found.id ? found : metadata(profile, id))
     render(<App />)
     fireEvent.click(await screen.findByRole('combobox', { name: '切换项目对话' }))
-    fireEvent.click(screen.getByRole('button', { name: '查找其他BOT对话' }))
-    await screen.findByText(/这个材料目录暂时无法读取/)
+    expect((await screen.findAllByText(/这个材料目录暂时无法读取/)).length).toBeGreaterThan(0)
     expect(backend.api.createSession).not.toHaveBeenCalled()
     expect(backend.api.resumeSession).not.toHaveBeenCalled()
     expect(screen.getByRole('option', { name: /原生工作树会话/ })).toBeTruthy()
@@ -717,13 +738,15 @@ describe('section navigation restores the last accepted working location', () =>
     window.history.replaceState(null, '', '#/bots/default?tab=workspace')
     render(<App />)
     await screen.findByRole('heading', { name: '开发 BOT', exact: true })
-    expect(screen.getByRole('tab', { name: '工作空间' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: '工作区与项目' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: '工作空间' }).getAttribute('aria-current')).toBe('page')
     const nav = within(screen.getByRole('navigation', { name: '主导航' }))
     fireEvent.click(nav.getByRole('button', { name: '项目', exact: true }))
     fireEvent.click(await screen.findByRole('button', { name: /原生项目.*workspace/ }))
     fireEvent.click(nav.getByRole('button', { name: 'BOT', exact: true }))
     expect(window.location.hash).toBe('#/bots/default?tab=workspace')
-    expect(screen.getByRole('tab', { name: '工作空间' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: '工作区与项目' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: '工作空间' }).getAttribute('aria-current')).toBe('page')
     const length = window.history.length
     fireEvent.click(nav.getByRole('button', { name: 'BOT', exact: true }))
     expect(window.location.hash).toBe('#/bots/default?tab=workspace')
@@ -734,12 +757,18 @@ describe('section navigation restores the last accepted working location', () =>
     const hash = '#/projects/default/project?chatProfile=default&chatSession=outside&path=%2Fworkspace&file=%2Fworkspace%2Fa.md'
     window.history.replaceState(null, '', hash)
     render(<App />)
-    await screen.findByText('磁盘原文')
+    await screen.findByText('磁盘原文', {}, { timeout: 3000 })
     fireEvent.click(screen.getByRole('button', { name: '项目成员', exact: true }))
     const expectedReturn = routeHref({ ...parseRoute(hash), workspacePanel: 'members' })
     expect(window.location.hash).toBe(expectedReturn)
     fireEvent.click(screen.getByRole('button', { name: '负责人 · 开发 BOT' }))
-    expect(window.location.hash).toBe('#/bots/default?tab=soul')
+    const dialog = await screen.findByRole('dialog', { name: '开发 BOT 详情' })
+    expect(within(dialog).getByRole('heading', { name: '开发 BOT', exact: true })).toBeTruthy()
+    expect(window.location.hash).toBe(expectedReturn)
+    fireEvent.click(within(dialog).getByRole('button', { name: '关闭 BOT 详情' }))
+    expect(screen.getByRole('region', { name: '项目成员面板', exact: true })).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: 'BOT', exact: true }))
+    await screen.findByRole('heading', { name: 'BOT', exact: true })
     const lateFile = deferred<{ path: string; text: string; binary: boolean; truncated: boolean }>()
     backend.api.readFileContent.mockClear()
     backend.api.readFileContent.mockReturnValueOnce(lateFile.promise)
@@ -751,7 +780,7 @@ describe('section navigation restores the last accepted working location', () =>
     expect(window.location.hash).toBe(expectedReturn)
     expect(screen.getByRole('region', { name: '项目成员面板', exact: true })).toBeTruthy()
     expect(screen.queryByRole('region', { name: '文件预览', exact: true })).toBeNull()
-    await screen.findByText('磁盘原文')
+    await screen.findByText('磁盘原文', {}, { timeout: 3000 })
     const length = window.history.length
     fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: '项目', exact: true }))
     expect(window.location.hash).toBe(expectedReturn)
@@ -826,8 +855,9 @@ describe('integrated native workspaces', () => {
     expect(await screen.findByRole('button', { name: /继续上次对话/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '项目成员', exact: true }))
     fireEvent.click(screen.getByRole('button', { name: '负责人 · 开发 BOT' }))
-    expect(window.location.hash).toBe('#/bots/default?tab=soul')
-    act(() => window.history.back())
+    const dialog = await screen.findByRole('dialog', { name: '开发 BOT 详情' })
+    expect(within(dialog).getByRole('heading', { name: '开发 BOT', exact: true })).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: '关闭 BOT 详情' }))
     await screen.findByRole('region', { name: '项目成员面板', exact: true })
     expect(screen.getByRole('heading', { name: '原生项目' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '项目看板', exact: true }))
@@ -838,20 +868,24 @@ describe('integrated native workspaces', () => {
 
   it('protects dirty file edits from closing, folder changes and global navigation', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    backend.api.writeFile.mockRejectedValueOnce(Object.assign(new Error('暂时不可写'), { status: 400 })).mockResolvedValueOnce({ path: '/workspace/a.md' })
     window.history.replaceState(null, '', '#/files?profile=default&path=%2Fworkspace%2Fsub&file=%2Fworkspace%2Fa.md')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
-    fireEvent.change(screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }), { target: { value: '未保存草稿' } })
+    fireEvent.click(await screen.findByRole('button', { name: '编辑', exact: true }, { timeout: 3000 }))
+    const editorDom = await screen.findByRole('textbox', { name: '编辑文件 /workspace/a.md' }, { timeout: 3000 })
+    const view = EditorView.findFromDOM(editorDom)!
+    act(() => { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '未保存草稿' } }) })
+    await screen.findByRole('button', { name: '立即重试' }, { timeout: 3000 })
     const originalHash = window.location.hash
     fireEvent.click(screen.getByRole('button', { name: '关闭文件' }))
     fireEvent.click(screen.getByRole('button', { name: '上一级', exact: true }))
     fireEvent.click(screen.getByRole('button', { name: '项目', exact: true }))
     expect(confirm).toHaveBeenCalledTimes(3)
     expect(window.location.hash).toBe(originalHash)
-    expect((screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }) as HTMLTextAreaElement).value).toBe('未保存草稿')
-    fireEvent.click(screen.getByRole('button', { name: '保存文件', exact: true }))
-    await screen.findByText('已保存')
-    expect(backend.api.writeFile).toHaveBeenCalledExactlyOnceWith('/workspace/a.md', '未保存草稿', 'default')
+    expect(view.state.doc.toString()).toBe('未保存草稿')
+    fireEvent.click(screen.getByRole('button', { name: '立即重试' }))
+    await screen.findByText(/已自动保存/)
+    expect(backend.api.writeFile).toHaveBeenLastCalledWith('/workspace/a.md', '未保存草稿', 'default')
     fireEvent.click(screen.getByRole('button', { name: '关闭文件' }))
     expect(window.location.hash).toBe('#/files?profile=default&path=%2Fworkspace%2Fsub')
     expect(confirm).toHaveBeenCalledTimes(3)
@@ -861,25 +895,28 @@ describe('integrated native workspaces', () => {
   it('preserves edited content on an external modification conflict without issuing a write', async () => {
     window.history.replaceState(null, '', '#/files?profile=default&file=%2Fworkspace%2Fa.md')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
-    fireEvent.change(screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }), { target: { value: '我的草稿' } })
+    fireEvent.click(await screen.findByRole('button', { name: '编辑', exact: true }, { timeout: 3000 }))
+    const editorDom = await screen.findByRole('textbox', { name: '编辑文件 /workspace/a.md' }, { timeout: 3000 })
+    const view = EditorView.findFromDOM(editorDom)!
     backend.api.readFileContent.mockResolvedValue({ path: '/workspace/a.md', text: 'Agent的新内容', binary: false, truncated: false })
-    fireEvent.click(screen.getByRole('button', { name: '保存文件', exact: true }))
-    await screen.findByText(/文件已被其它窗口或 Agent 修改/)
+    act(() => { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '我的草稿' } }) })
+    await screen.findByText(/外部修改和你的修改有/, {}, { timeout: 3000 })
     expect(backend.api.writeFile).not.toHaveBeenCalled()
-    expect((screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }) as HTMLTextAreaElement).value).toBe('我的草稿')
+    expect(view.state.doc.toString()).toBe('我的草稿')
   })
 })
 
 
 describe('authentication and first-send recovery', () => {
-  it('can retry a transient authentication check without reloading the app', async () => {
+  it('can recover from a transient authentication check failure by logging in without reloading the app', async () => {
     backend.currentUser.mockRejectedValueOnce(new Error('服务暂不可用'))
     render(<App />)
     await screen.findByText('服务暂不可用')
-    fireEvent.click(screen.getByRole('button', { name: '重新读取登录方式' }))
+    fireEvent.change(screen.getByLabelText('用户名'), { target: { value: 'alice' } })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'secret' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录 Hermes' }))
     await ready()
-    expect(backend.currentUser).toHaveBeenCalledTimes(2)
+    fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: 'BOT', exact: true }))
     await screen.findByRole('heading', { name: 'BOT', exact: true })
   })
 
@@ -937,6 +974,8 @@ describe('original project and directory workspace requirements', () => {
   it('switches project chat in place without losing the selected file', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     backend.api.getRecentSessionProjects.mockResolvedValue(new Map([['outside', 'project']]))
+    backend.api.listDirectorySessionsPage.mockImplementation(async (profile: string, root: string) => profile === 'default' && root === '/workspace'
+      ? { sessions: [{ id: 'outside', profile: 'default', title: '原生工作树会话', preview: '', lastActive: 400 }], total: 1 } : { sessions: [], total: 0 })
     backend.api.listSessions.mockImplementation(async (profile: keyof typeof sessionRows) => profile === 'default'
       ? [...sessionRows.default, { id: 'outside', profile, title: '原生工作树会话', preview: '', lastActive: 400 }] : sessionRows[profile])
     backend.api.listFiles.mockImplementation(async (_profile: string, path: string) => path === '/workspace/sub'
@@ -969,6 +1008,7 @@ describe('original project and directory workspace requirements', () => {
     await screen.findByText('磁盘原文')
     fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: 'BOT', exact: true }))
     const recents = within(screen.getByRole('region', { name: '快速访问' }))
+    fireEvent.click(await recents.findByRole('button', { name: '原生项目', exact: true }))
     fireEvent.click(await recents.findByRole('button', { name: /实现登录页面/ }))
     await screen.findByRole('heading', { name: '实现登录页面' })
     expect(parseRoute(window.location.hash)).toMatchObject({ view: 'sessions', profile: 'default', sessionId: 'shared' })
@@ -1034,7 +1074,7 @@ describe('original project and directory workspace requirements', () => {
     const beforeDetails = window.location.hash
     const draft = screen.getByRole('textbox', { name: '发送消息给 设计 BOT' })
     fireEvent.change(draft, { target: { value: '核对归属后继续' } })
-    fireEvent.click(screen.getByRole('button', { name: /^会话详情/ }))
+    openCompactDetails()
     const details = screen.getByRole('region', { name: '会话详情' })
     expect(within(details).getByText('项目所属 BOT')).toBeTruthy()
     expect(within(details).getByText('开发 BOT（default）')).toBeTruthy()
@@ -1043,7 +1083,7 @@ describe('original project and directory workspace requirements', () => {
     expect(window.location.hash).toBe(beforeDetails)
     expect(draft).toHaveProperty('value', '核对归属后继续')
     expect(backend.api.createSession).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '新建项目对话' }))
+    fireEvent.click(screen.getByRole('button', { name: '新建对话', exact: true }))
     expect(parseRoute(window.location.hash)).toMatchObject({ profile: 'default', projectId: 'project', chatProfile: 'designer', file: '/workspace/a.md' })
     expect(parseRoute(window.location.hash).chatSession).toBeUndefined()
     expect(screen.getByRole('textbox', { name: '发送消息给 设计 BOT' })).toHaveProperty('value', '')
@@ -1075,6 +1115,62 @@ describe('original project and directory workspace requirements', () => {
     expect(screen.getByRole('region', { name: '文件工作区' })).toBeTruthy()
   })
 
+  it('returns to the origin route when exiting immersive mode entered from project list or quick access', async () => {
+    backend.api.listProjects.mockImplementation(async (profile: string) => profile === 'default'
+      ? [{ id: 'project', ownerProfile: 'default', name: '产品项目', description: '', color: '#345678', primaryPath: '/workspace', folderPaths: ['/workspace'], folders: 1, sessions: 0 }]
+      : [])
+    window.history.replaceState(null, '', '#/projects')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '沉浸式工作：产品项目' }))
+    await screen.findByLabelText('产品项目 沉浸工作区')
+    expect(window.location.hash).toContain('#/projects/default/project?immersive=1')
+    fireEvent.click(screen.getByRole('button', { name: '退出沉浸式工作模式' }))
+    expect(window.location.hash).toBe('#/projects')
+    expect(await screen.findByRole('region', { name: '项目清单' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '首页', exact: true }))
+    await waitFor(() => expect(window.location.hash).toBe('#/home'))
+    fireEvent.click(await screen.findByRole('button', { name: '进入 产品项目 沉浸式工作' }))
+    await screen.findByLabelText('产品项目 沉浸工作区')
+    fireEvent.click(screen.getByRole('button', { name: '退出沉浸式工作模式' }))
+    expect(window.location.hash).toBe('#/home')
+  })
+
+  it('remembers the last opened file per project across reloads', async () => {
+    backend.api.listProjects.mockImplementation(async (profile: string) => profile === 'default'
+      ? [{ id: 'project', ownerProfile: 'default', name: '产品项目', description: '', color: '#345678', primaryPath: '/workspace', folderPaths: ['/workspace'], folders: 1, sessions: 0 }]
+      : [])
+    window.history.replaceState(null, '', '#/projects')
+    const first = render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '沉浸式工作：产品项目' }))
+    await screen.findByLabelText('产品项目 沉浸工作区')
+    fireEvent.click(await screen.findByRole('button', { name: 'a.md' }))
+    await waitFor(() => expect(window.location.hash).toContain('file=%2Fworkspace%2Fa.md'))
+    first.unmount()
+
+    window.history.replaceState(null, '', '#/projects')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '沉浸式工作：产品项目' }))
+    await screen.findByLabelText('产品项目 沉浸工作区')
+    expect(window.location.hash).toContain('file=%2Fworkspace%2Fa.md')
+    expect(await screen.findByText('磁盘原文')).toBeTruthy()
+  })
+
+  it('returns to the conversation when exiting immersive mode entered from a session chat', async () => {
+    backend.api.getSessionSummary.mockResolvedValue({ id: 'shared', profile: 'default', title: '实现登录页面', preview: '开发进展', cwd: '/workspace', lastActive: 100 })
+    backend.api.getProjectForCwd.mockResolvedValue({ id: 'project', ownerProfile: 'default', name: '产品项目', description: '', color: '#345678', primaryPath: '/workspace', folderPaths: ['/workspace'], folders: 1, sessions: 1 })
+    window.history.replaceState(null, '', '#/sessions/default/shared')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '沉浸工作' }))
+    await screen.findByLabelText('产品项目 沉浸工作区')
+    expect(window.location.hash).toContain('#/projects/default/project?immersive=1')
+    fireEvent.click(screen.getByRole('button', { name: '退出沉浸式工作模式' }))
+    expect(window.location.hash).toBe('#/sessions/default/shared')
+    fireEvent.click(screen.getByRole('button', { name: '项目', exact: true }))
+    expect(window.location.hash).toBe('#/projects')
+    expect(await screen.findByRole('region', { name: '项目清单' })).toBeTruthy()
+  })
+
   it('restores a directory immersive deep link and exposes reconnect without leaving it', async () => {
     window.history.replaceState(null, '', '#/files?profile=designer&path=%2Fwork%2Fdesign&cwd=%2Fwork%2Fdesign&immersive=1&chatProfile=designer&chatSession=shared')
     const first = render(<App />)
@@ -1096,14 +1192,13 @@ it('waits for the file owner directory without promising the different chat BOT 
   backend.api.getWorkspacePath.mockResolvedValueOnce({ cwd: '/boot/reference' }).mockReturnValue(workspace.promise)
   window.history.replaceState(null, '', '#/files?profile=default&immersive=1&chatProfile=designer')
   render(<App />)
-  const detailsButton = await screen.findByRole('button', { name: /^会话详情/ })
-  expect(detailsButton.textContent).toContain('正在读取文件工作目录')
-  expect(detailsButton.textContent).not.toContain('发送时使用 BOT 默认目录')
+  const status = await screen.findByText(/正在读取文件工作目录/)
+  expect(status.textContent).not.toContain('发送时使用 BOT 默认目录')
   expect(backend.api.createSession).not.toHaveBeenCalled()
   expect(backend.api.getWorkspacePath).toHaveBeenCalledWith('default')
   expect(backend.api.getWorkspacePath).not.toHaveBeenCalledWith('designer')
   await act(async () => workspace.resolve({ cwd: '/default/workspace' }))
-  fireEvent.click(screen.getByRole('button', { name: /^会话详情/ }))
+  openCompactDetails()
   expect(within(screen.getByRole('region', { name: '会话详情' })).getByText('/default/workspace', { selector: 'code' })).toBeTruthy()
   expect(screen.getByRole('textbox', { name: '发送消息给 设计 BOT' })).toHaveProperty('disabled', false)
   expect(backend.api.createSession).not.toHaveBeenCalled()
@@ -1114,7 +1209,7 @@ it('identifies a project without a working directory and preserves its draft whe
   window.history.replaceState(null, '', '#/projects/default/project?immersive=1')
   render(<App />)
   const draft = await screen.findByRole('textbox', { name: '发送消息给 开发 BOT' })
-  expect(screen.getByRole('button', { name: /^会话详情/ }).textContent).toContain('项目工作目录暂不可用')
+  expect(screen.getByText(/项目工作目录暂不可用/)).toBeTruthy()
   const workspaceReadsBeforeSend = backend.api.getWorkspacePath.mock.calls.length
   fireEvent.change(draft, { target: { value: '补上项目位置后继续' } })
   fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
@@ -1134,7 +1229,7 @@ it('uses the file owner directory when an immersive deep link chooses a differen
   fireEvent.change(composer, { target: { value: '在当前可见的目录工作' } })
   expect(screen.getByText('文件所属 BOT：开发 BOT（default）')).toBeTruthy()
   const beforeDetails = window.location.hash
-  fireEvent.click(screen.getByRole('button', { name: /^会话详情/ }))
+  openCompactDetails()
   const details = screen.getByRole('region', { name: '会话详情' })
   expect(within(details).getByText('文件所属 BOT')).toBeTruthy()
   expect(within(details).getByText('开发 BOT（default）')).toBeTruthy()
@@ -1156,8 +1251,8 @@ describe('recent conversations open focused native details', () => {
     render(<App />)
     await ready()
     const recentList = within(screen.getByRole('region', { name: '快速访问' }))
-    await recentList.findByRole('button', { name: '原生项目', exact: true })
-    fireEvent.click(recentList.getByRole('button', { name: /实现登录页面/ }))
+    fireEvent.click(await recentList.findByRole('button', { name: '原生项目', exact: true }))
+    fireEvent.click(await recentList.findByRole('button', { name: /实现登录页面/ }))
     await screen.findByText('default 的历史消息')
     expect(parseRoute(window.location.hash)).toMatchObject({ view: 'sessions', mode: 'single', layout: 'detail', profile: 'default', sessionId: 'shared' })
     expect(screen.getByRole('region', { name: '独立对话详情' })).toBeTruthy()
@@ -1209,10 +1304,11 @@ describe('recent conversations open focused native details', () => {
     backend.api.getProjectForCwd.mockResolvedValue(project)
     window.history.replaceState(null, '', '#/sessions/default/shared?layout=detail&file=%2Fworkspace%2Fa.md')
     render(<App />)
+    await screen.findByRole('textbox', { name: '查看文件 /workspace/a.md' }, { timeout: 3000 })
     await screen.findByText('磁盘原文')
     expect(screen.getByRole('region', { name: '独立对话详情' })).toBeTruthy()
     expect(screen.queryByRole('complementary', { name: '会话列表与筛选' })).toBeNull()
-    expect(screen.queryByRole('button', { name: '编辑文件' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
     expect(backend.api.readFileContent).toHaveBeenCalled()
   })
 })

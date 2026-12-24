@@ -6,7 +6,7 @@ import { waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { anchorAroundFormats, commentCommands, docComments } from '../src/features/doc-comments/editor'
-import { highlightComments, withoutComments } from '../src/features/doc-comments/reading'
+import { withoutComments } from '../src/features/doc-comments/reading'
 import { setHost } from '../src/features/doc-comments/obsidian/host'
 import { addComment, appendReply, setResolved } from 'document-comments/src/editor/commands'
 import { setDraft, draftField } from 'document-comments/src/editor/draft'
@@ -19,6 +19,7 @@ kyle (2026-06-17T10:00:00.000Z): I thought we agreed Thursday?
 `
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
+  Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
 })
 const views: EditorView[] = []
 const editor = (doc: string) => {
@@ -90,10 +91,17 @@ describe('文内批注适配层', () => {
     expect(document.querySelector('.dc-popover')).toBeNull()
   })
 
-  it('阅读模式给被批注的文字加高亮', () => {
-    const element = document.body.appendChild(document.createElement('article'))
-    element.innerHTML = '<p>We should ship on Friday regardless.</p>'
-    highlightComments(element, sample, '/v/plan.md')
-    expect(element.querySelector('.doc-comment-span')?.textContent).toBe('ship on Friday')
+  it('阅读模式给被批注的文字加高亮', async () => {
+    const readonly = new EditorView({
+      parent: document.body,
+      state: EditorState.create({
+        doc: sample,
+        extensions: [markdown({ base: markdownLanguage }), EditorState.readOnly.of(true), docComments(false)],
+      }),
+    })
+    expect(readonly.contentDOM.querySelector('.doc-comment-span')?.textContent).toBe('ship on Friday')
+    expect(readonly.state.readOnly).toBe(true)
+    await waitFor(() => expect(readonly.dom.querySelectorAll('.doc-comment-card')).toHaveLength(0))
+    readonly.destroy()
   })
 })

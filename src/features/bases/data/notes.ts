@@ -1,8 +1,9 @@
 /*
- * 笔记的写操作。全部走 Hermes：读写用原生 `/api/fs/*`，改名和移入回收站用 daydayos 插件。
- * 原生写入没有条件写，读和写之间仍有极短窗口，不能当作原子事务。
+ * 笔记的写操作。全部走 Hermes：读用原生 `/api/fs/*`，保存、改名和移入回收站用 daydayos 插件。
+ * 写入没有条件写，读和写之间仍有极短窗口，不能当作原子事务。
  */
-import { applyMove, previewMove } from '../../file-move/service'
+import { postWriteText } from '../../../services/write-text'
+import { applyMove, createProjectFolder, previewMove } from '../../file-move/service'
 import { bodyOf, frontmatterOf, setFrontmatter, splitNote } from './frontmatter'
 
 export type NoteScope = { projectId: string; owner: string }
@@ -18,7 +19,7 @@ async function request(url: string, init: RequestInit, unknownOutcome: string) {
   }
 }
 
-async function readNote(owner: string, path: string): Promise<string | null> {
+export async function readNote(owner: string, path: string): Promise<string | null> {
   const response = await request(`/api/fs/read-text?${new URLSearchParams({ path, profile: owner })}`, {}, '无法连接 Hermes，请检查连接后重试。')
   if (response.status === 404) return null
   if (!response.ok) throw new Error('无法读取这篇笔记。')
@@ -29,9 +30,13 @@ async function readNote(owner: string, path: string): Promise<string | null> {
 }
 
 async function writeNote(owner: string, path: string, content: string) {
-  const response = await request(`/api/fs/write-text?${new URLSearchParams({ profile: owner })}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, content }) }, UNKNOWN)
-  if (!response.ok) throw new Error(response.status >= 500 ? UNKNOWN : `写入失败（HTTP ${response.status}）。`)
+  const response = await postWriteText(path, content, owner).catch(() => { throw new Error(UNKNOWN) })
+  if (!response.ok) {
+    if (response.status >= 500) throw new Error(UNKNOWN)
+    const data = await response.json().catch(() => null) as { detail?: unknown } | null
+    const detail = typeof data?.detail === 'string' ? data.detail.trim() : ''
+    throw new Error(detail ? `写入失败（HTTP ${response.status}）：${detail}` : `写入失败（HTTP ${response.status}）。`)
+  }
 }
 
 // 同一篇笔记的读改写排队，避免连续两次编辑互相覆盖。
@@ -68,19 +73,40 @@ export async function createNote(owner: string, folder: string, name: string, ch
   throw new Error('同名笔记太多，请换一个名称。')
 }
 
-/** 复制一篇笔记（含正文），放在同一目录。 */
+export async function ensureProjectFolders(projectId: string, owner: string, vaultRoot: string, relative: string) {
+  let current = vaultRoot.replace(/\/+$/, '')
+  for (const part of relative.split('/').filter(Boolean)) {
+    current = `${current}/${part}`
+    try {
+      await createProjectFolder(projectId, owner, current)
+    } catch (cause) {
+      if (!(cause instanceof Error) || !cause.message.includes('已经存在')) throw cause
+    }
+  }
+}
+
+/** 写一个还不存在的文件；已存在时报错，不覆盖。 */
+export const writeNewFile = (owner: string, path: string, content: string) => enqueue(path, async () => {
+  const response = await request(`/api/fs/read-text?${new URLSearchParams({ path, profile: owner })}`, {}, '无法连接 Hermes，请检查连接后重试。')
+  if (response.ok) throw new Error(`同名文件已经存在：${path.split('/').at(-1)}`)
+  if (response.status !== 404) throw new Error('无法确认目标文件是否存在。')
+  await writeNote(owner, path, content)
+})
+
+/** 复制一篇笔记（含正文），放在同一目录。编号是每篇文档自己的，副本不带，由整理服务另发。 */
 export async function duplicateNote(owner: string, path: string) {
   const text = await readNote(owner, path)
   if (text === null) throw new Error('这篇笔记已被删除或移动。')
+  const copy = setFrontmatter(text, '_id', undefined)
   const stem = path.replace(/\.md$/i, '')
   for (let index = 1; index <= 100; index++) {
     const target = `${stem} 副本${index === 1 ? '' : ` ${index}`}.md`
     const done = await enqueue(target, async () => {
       if (await readNote(owner, target) !== null) return false
-      await writeNote(owner, target, text)
+      await writeNote(owner, target, copy)
       return true
     })
-    if (done) return { path: target, frontmatter: frontmatterOf(text) }
+    if (done) return { path: target, frontmatter: frontmatterOf(copy) }
   }
   throw new Error('副本太多，请先整理。')
 }
@@ -91,12 +117,19 @@ export async function readBody(owner: string, path: string) {
   return text === null ? '' : bodyOf(text)
 }
 
-/** 给实时编辑引擎用的正文读写通道；写入时保留磁盘上最新的 frontmatter。 */
-export function bodyChannel(owner: string, path: string) {
+/** 给实时编辑引擎用的正文读写通道；读取完整原文时顺带回调最新 frontmatter，写入时保留磁盘上最新的 frontmatter。 */
+export function bodyChannel(
+  owner: string,
+  path: string,
+  hooks?: { getVersion?: () => number; onFrontmatter?: (frontmatter: string | null, startedAt: number) => void },
+) {
   return {
     read: async () => {
+      const startedAt = hooks?.getVersion?.() ?? 0
       const text = await readNote(owner, path)
-      return text === null ? null : { text: splitNote(text).body }
+      if (text === null) return null
+      hooks?.onFrontmatter?.(frontmatterOf(text), startedAt)
+      return { text: splitNote(text).body }
     },
     write: (body: string) => enqueue(path, async () => {
       const text = await readNote(owner, path)

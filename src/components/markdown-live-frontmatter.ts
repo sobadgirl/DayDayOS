@@ -18,6 +18,9 @@ const FRONTMATTER_BODY = /^---[ \t]*\r?\n([\s\S]*?)(?:---|\.\.\.)[ \t]*$/
 
 export type FrontmatterEntry = [string, unknown]
 
+/** 以下划线开头的属性（如 `_id`）由程序维护，不显示给用户；它们仍在文件里，源码视图可见。 */
+export const isInternalProperty = (key: string) => key.startsWith('_')
+
 /** 解析 front matter 块里的顶层键值对；格式无效或非对象时返回 null（回退为源码显示）。 */
 export function parseFrontmatterEntries(source: string): FrontmatterEntry[] | null {
   const match = FRONTMATTER_BODY.exec(source)
@@ -90,9 +93,11 @@ export class FrontmatterWidget extends WidgetType {
     super()
   }
 
+  /** 只有程序维护的属性时返回一个不占位置的组件：整块隐藏，不把 `---` 当成分隔线渲染。 */
   static from(source: string, readOnly: boolean): FrontmatterWidget | null {
     const entries = parseFrontmatterEntries(source)
-    return entries ? new FrontmatterWidget(source, entries, readOnly) : null
+    if (!entries) return null
+    return new FrontmatterWidget(source, entries.filter(([key]) => !isInternalProperty(key)), readOnly)
   }
 
   eq(other: FrontmatterWidget) {
@@ -102,6 +107,7 @@ export class FrontmatterWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement('div')
     wrap.className = 'cm-md-frontmatter-wrap'
+    if (!this.entries.length) { wrap.classList.add('is-hidden'); return wrap }
 
     const card = document.createElement('div')
     card.className = 'cm-md-frontmatter-card'

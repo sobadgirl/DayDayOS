@@ -1,0 +1,379 @@
+/* HTML 文件渲染预览：PC 端 / 移动端切换与 PC 全屏查看。颜色仅从 tokens.css 取值。 */
+.html-preview-root {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.html-preview-inline-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--hover);
+  background: var(--panel);
+}
+
+.file-editor-panel .file-reading-toolbar > .html-preview-toolbar-controls,
+.html-preview-toolbar-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.html-preview-device-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hover);
+  border-radius: var(--r);
+  background: var(--hover);
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-device-toggle button,
+.html-preview-device-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: calc(12.5px + var(--ui-font-delta));
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-device-toggle button:hover,
+.html-preview-device-toggle button:hover {
+  color: var(--ink);
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-device-toggle button[aria-pressed="true"],
+.html-preview-device-toggle button[aria-pressed="true"] {
+  border-color: var(--line-2);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--ink) 6%, transparent);
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-toolbar-btn,
+.html-preview-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: calc(12.5px + var(--ui-font-delta));
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-toolbar-btn:hover:not(:disabled),
+.html-preview-toolbar-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-toolbar-btn:disabled,
+.html-preview-toolbar-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.file-editor-panel .file-reading-toolbar .html-preview-toolbar-btn:focus-visible,
+.html-preview-toolbar-btn:focus-visible,
+.html-preview-device-toggle button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.html-preview-toolbar-btn.is-fullscreen {
+  color: var(--ink);
+}
+
+.html-preview-stage {
+  display: flex;
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--raise);
+}
+
+.html-preview-stage.is-pc {
+  overflow: hidden;
+}
+
+.html-preview-stage.is-pc:not(.is-scaled) {
+  padding: 0;
+  background: var(--panel);
+}
+
+.html-preview-stage.is-pc.is-scaled,
+.html-preview-stage.is-mobile {
+  padding: 12px;
+}
+
+.html-preview-viewport {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.html-preview-viewport.is-pc:not(.is-scaled) {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+}
+
+.html-preview-viewport.is-pc.is-scaled {
+  flex: 0 0 auto;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px -16px color-mix(in oklch, var(--ink) 30%, transparent);
+}
+
+.html-preview-viewport.is-mobile {
+  flex: 0 0 auto;
+  margin: auto;
+  padding: 0 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px -18px color-mix(in oklch, var(--ink) 32%, transparent), 0 1px 0 var(--hi) inset;
+}
+
+.html-preview-phone-top {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+}
+
+.html-preview-phone-notch {
+  width: 64px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-2);
+}
+
+.html-preview-phone-bottom {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+}
+
+.html-preview-phone-meta {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.html-preview-phone-home {
+  width: 88px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-2);
+}
+
+.html-preview-frame-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.html-preview-viewport.is-pc.is-scaled .html-preview-frame-slot,
+.html-preview-viewport.is-mobile .html-preview-frame-slot {
+  flex: 0 0 auto;
+}
+
+.html-preview-viewport.is-mobile .html-preview-frame-slot {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.html-preview-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--panel);
+}
+
+.html-preview-fullscreen-placeholder {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+  background: var(--raise);
+  color: var(--mute);
+  font-size: calc(14px + var(--ui-font-delta));
+}
+
+.html-preview-fullscreen-placeholder p {
+  margin: 0;
+}
+
+.html-preview-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.file-editor-panel .html-preview-fullscreen-bar,
+.html-preview-fullscreen-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.file-editor-panel .html-preview-fullscreen-bar.has-center-action,
+.html-preview-fullscreen-bar.has-center-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.html-preview-fullscreen-center {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  white-space: nowrap;
+}
+
+.html-preview-fullscreen-bar.has-center-action > .html-preview-fullscreen-actions {
+  justify-self: end;
+}
+
+.file-editor-panel .html-preview-fullscreen-bar.base-fullscreen-bar {
+  padding-inline: 18px;
+}
+
+.file-editor-panel .html-preview-fullscreen-bar > .html-preview-fullscreen-info,
+.html-preview-fullscreen-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.file-editor-panel .html-preview-fullscreen-bar .html-preview-fullscreen-info strong,
+.html-preview-fullscreen-info strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(13.5px + var(--ui-font-delta));
+  font-weight: 600;
+}
+
+.html-preview-fullscreen-badge {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.html-preview-fullscreen-size {
+  flex: 0 0 auto;
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.html-preview-fullscreen-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.html-preview-fullscreen-bar .html-preview-toolbar-btn {
+  min-height: 28px;
+  padding: 3px 10px;
+}
+
+.html-preview-fullscreen-body {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.html-preview-frame.is-fullscreen {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  .file-editor-panel .file-reading-toolbar .html-preview-device-toggle button,
+  .file-editor-panel .file-reading-toolbar .html-preview-toolbar-btn,
+  .html-preview-device-toggle button,
+  .html-preview-toolbar-btn {
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+}

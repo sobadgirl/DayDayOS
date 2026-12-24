@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNK2CY3X6P
+---
 # 浏览器方法与保留的控制脚本失败
 
 2026-11-18。使用 ego-browser v2.2.1，按最新已读完整指南操作自建空间15/p1，未操作用户空间。最终typecheck、82文件1075测试项和build通过后才开始浏览器；最终源码与5181预览的独立核验见[审计](verification-audit.md)。验收后219源文件SHA、原生消息6行及三份QA文件保持，见[交接核对](post-browser-verification.json)。空间15已独立执行`finish({keep:[]})`成功；没有新增服务。

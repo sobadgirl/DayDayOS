@@ -1,5 +1,7 @@
 # 项目文档索引
 
+**2026-12-09 Hermes Agent `v1.0.0` 适配与源码红线对齐**：`~/.hermes/hermes-agent` 已恢复为纯正上游 `v1.0.0`（commit `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`），根 [AGENTS.md](../../AGENTS.md) 已明确“严禁改动任何 Hermes 源码”。DayDayOS 完成 Desktop 共享代码重同步（42 文件 0 差异）、HTTP `410` MCP 目录移除适配、`commands.catalog.retired` 退役斜杠命令、v1.0 转录投影（`model_only` / `content_refused` / `failed_turn` / `has_more`）适配及 `vitest`（111 文件 1311 通过；`DepartmentManager.test.tsx` 14 项历史跳过）/`typecheck`/`build`/`plugin` 构建验证；详见[Hermes v1.0.0 适配说明](qa/hermes-v1-0-adaptation-20261209.md)。
+
 2026-11-21 当前界面增量把 BOT 工作台拆为默认 SOUL、独立记忆、独立日记和根目录其它文件，并把全局文件、BOT文档、技能文件、项目、会话与沉浸统一到唯一 `FileWorkspacePanel`。对应FEATURE:BOT-14 / R-BOT-10 / B11与BOT-12 / R-BOT-08 / B09，见[BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)。
 
 同日[BOT技能文件工作区](qa/customer-acceptance/skill-file-workspace-20261121.md)保持技能卡片网格、“查看详情”后的竖排清单与“概述 / Skill / 文件”层级；[快速访问与项目文件混排](qa/customer-acceptance/quick-access-and-project-files-20261121.md)对应NAV-05 / R-NAV-03 / N04、FILE-09 / R-FILE-06 / F09。测试源码已同步，但用户要求本轮暂不运行统一测试。
@@ -16,8 +18,11 @@
 
 | 需要回答的问题 | 权威入口 |
 | --- | --- |
+| Hermes v1.0.0 更新了什么、源码红线和旧核心补丁去向、DayDayOS 如何适配 | [Hermes v1.0.0 适配与源码红线说明](qa/hermes-v1-0-adaptation-20261209.md)：官方纯源码恢复、内置 MCP 目录移除（410）、`retired` 斜杠命令、v1.0 转录/分页与插件可行性边界 |
 | 聊天输入框和官方 Desktop 比还差什么 | [输入框能力对照](qa/composer-desktop-parity.md)：模型、思考、附件、回复中引导与排队等已接线；测试与浏览器验收未执行 |
 | 沉浸工作区怎样实时编辑文件、怎样同步外部修改和处理冲突 | [设计](DESIGN.md)、[架构](ARCHITECTURE.md)、[使用指南](USER-GUIDE.md)、[本轮记录](qa/customer-acceptance/live-file-editing-20261127.md) |
+| Markdown 怎么支持本地优先离线同步、AI 安全改块、外部软件合并与 Y.js 协同 | [本地优先 Markdown 多方编辑与 Y.js 协同架构方案](proposals/local-first-collab-sync.md)：已落地阶段 3 内容协议/CLI、阶段 2 `shadow` + `EchoGuard` + 结构化 `diff3`、阶段 1 真实 `YjsCollabDoc`（`yjs` + `y-indexeddb` + `@hocuspocus/provider`）与 `daydayos-hub/collab` Hocuspocus v4 网关 |
+| DayDayOS 怎么接通 `daydayos-hub`（多 Hub 权限、`.daydayos-hub.yaml` 与离线可用） | [DayDayOS Hub 接入与权限模型](proposals/hub-permission-and-access-link.md)、[2026-12-23 完整实现与验证记录](qa/hub-full-verification-20261223.md)：5 类资源、云同步、Y.js 实时协同、`profile` `config.yaml` / `skill` `./daydayos-hub.json` 与默认软链、BOT/技能托管标识与版本更新弹层 |
 | Markdown 怎样以所见即所得（实时预览）编辑、为什么不用富文本编辑器 | [设计](DESIGN.md)、[架构](ARCHITECTURE.md)、[使用指南](USER-GUIDE.md)、[本轮记录](qa/customer-acceptance/markdown-live-preview-20261127.md) |
 | 为什么打一个 `-` 会把上一段变成标题、缩进会变代码块（2026-12-02 已修） | [记录](qa/customer-acceptance/markdown-accidental-structure-20261202.md)、[设计](DESIGN.md)、[使用指南](USER-GUIDE.md)：只有 `#` 算标题，缩进不变成代码块；聊天与阅读同一取舍 |
 | BOT工作台默认打开什么，SOUL、记忆、日记与其它文件如何区分 | [BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)、[技术架构](ARCHITECTURE.md#bot管理任务与统一连接)：SOUL专用端点、`MEMORY.md`/`USER.md`优先、profile-local嵌套记忆、严格日期日记；统一测试待执行 |
@@ -27,8 +32,12 @@
 | 短窗口怎样先读懂讨论，再核实对象与地点继续 | [五层方案](proposals/discussion-focus.md)、[本轮限定结果](qa/customer-acceptance/discussion-focus-20261118.md)：标题/当前操作/详情分层，管理和异常可达；MR-02已复现compact窗口配套限定关闭 |
 | 怎样区分尚未读到工作目录、已确认无目录与读取失败 | [已采纳方案](proposals/session-context-confidence.md)、[本轮记录](qa/customer-acceptance/session-context-confidence-20261118.md)：已有线索保留，目录/项目/历史状态分开；冷初载、保值、受控GET失败恢复与局部键盘限定通过；空值/身份等广泛组合主要AUTO |
 | 缩窗后怎样继续正在处理的材料或讨论 | [本轮五层取舍、旅程与限定结果](qa/customer-acceptance/task-continuity-20261118.md)：最后明确互动、主动导航优先、阅读/草稿及手动收放边界；保留MR-02重叠事件失败 |
-| 长材料挡住讨论、怎样区分原问题和发送时依据 | [本轮可信材料记录](qa/customer-acceptance/material-provenance-20261118.md)、[契约提案](proposals/context-message-reading.md)：CW-01B按分层证据限定关闭，旧消息退回CW-01A全文阅读，CW-01C成功回答分支开放 |
+| 长材料挡住讨论、怎样区分原问题和发送时依据 | [本轮可信材料记录](qa/customer-acceptance/material-provenance-20261118.md)、[Hermes v1.0 适配说明](qa/hermes-v1-0-adaptation-20261209.md#2-此前的核心修改说明及合法-api--插件替代可行性)、[契约提案](proposals/context-message-reading.md)：原核心补丁已在恢复纯净上游 `v1.0.0` 时移除，未修改上游退回 CW-01A 全文阅读；CW-01B 仅保留对应补丁版本历史结论 |
 | 产品怎样从战略到表现系统优化 | [战略与交叉评审](proposals/experience-strategy.md)、[继续工作五层方案](proposals/continue-work.md)：本轮任务、范围、入口、桌面/小屏框架及失败恢复；真人使用假设仍待验证。 |
+| 文档怎样统一存储与管理（`_id`、同名子文件夹、引用、索引、常驻索引服务、复制/改名/移动同步，以及它与 `.dbase` 数据库的分层） | [文档存储与管理层](proposals/document-storage-layer.md)：2026-12-16 用户确认的规则、实现取舍、待确认与待验证项；**第一层已实现并通过自动化测试，已在隔离测试项目里做过真实 Hermes 与浏览器验收（部分），`.dbase` 未开始**；结果见[实现结果](qa/customer-acceptance/document-storage-layer-results.md)，功能 ID 为 FEATURES 的 DOC-01～16 |
+| 为什么采用目录分片缓存 + 双 SQLite（`refs.sqlite` / `dbase.sqlite`），以及 `.dbase` 改名引用同步怎么实现 | [目录分片缓存与双 SQLite 派生索引设计](proposals/sharded-refs-and-sqlite-index.md)：2026-12-23 实测基线、嵌套项目 `A ⊃ B` 分片复用、`.files.index.jsonl` 指纹、`refs.sqlite`（项目引用图）与 `dbase.sqlite`（原 `query.sqlite`，`.dbase` 查询读模型）分离及 `moves.py` `.dbase` 局部改写 |
+| 数据库（`.dbase`）是什么格式、和 Notion 差在哪、验到什么程度？ | [`.dbase` 数据库](proposals/dbase.md)、[实现结果](qa/customer-acceptance/dbase-results.md) |
+| 为什么保留 `.files.jsonl` 分片、派生 SQLite（`dbase.sqlite` / `refs.sqlite`）怎么分工、公式引擎怎么选型、目录/对话/`.dbase` 慢与 N+1 怎么治理 | [`.dbase` 后端查询引擎、性能重构与设计决策](proposals/dbase-backend-query-and-perf-decisions.md)：保留 `.files.jsonl` 分片、放弃前端/Notion 公式转向后端 AST + JSONLogic、强转失败降级 `null` 修复、去 `.obsidian` 全库扫描、聚合 `sessions_api.py` 与 2026-12-23 实测基准；示例夹具见[26-公式数据库](../../文件类型样例/26-公式数据库/) |
 | 当前这一轮界面改版做了什么、验证到哪 | [整体设计方案](proposals/ui-design-diagnosis-and-plan.md)、[视觉稿](proposals/ui-board.html)、[本轮记录](qa/customer-acceptance/ui-redesign-20261125.md)：亮色为主的 token、外壳、首页、对话、项目、看板、BOT、文件；深色模式未做 |
 | 怎样找对话、看项目文件或进入沉浸工作 | [当前交互](DESIGN.md#导航与上下文)、[对应材料旅程验收](qa/customer-acceptance/continue-work-20261118.md)。[原导航缺口](qa/customer-acceptance/project-navigation.md)与[早期交互稿](proposals/project-workspace-preview.html)保留供追溯。 |
 | 当前最影响用户的是什么、先做什么、如何核对 | [项目跨BOT旅程](qa/customer-acceptance/project-bot-continuation-20261118.md)已完成DF-04核心任务，DF-05/DF-06仍开放；[跨尺寸任务旅程](qa/customer-acceptance/task-continuity-20261118.md)保留原失败与限定结果，[契约提案](proposals/context-message-reading.md)保留CW-01B。历史诊断不直接当当前排期。 |
@@ -56,7 +65,7 @@
 
 - **当前规范**：PRODUCT、DESIGN、FEATURES、ARCHITECTURE、USER-GUIDE 描述当前方向、行为与范围。FEATURES 的“已接线”不代表全部分支都经真实后端验证。
 - **需求来源**：[原始口述](../../界面设计说明.md)及需求基线保留历史。原口述“点BOT直接聊天”已由后续要求改成“先资料，再去筛选”；“项目全归default”的早期设想已由原生owner加member取代。
-- **当前证据**：[BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)、[BOT技能文件工作区](qa/customer-acceptance/skill-file-workspace-20261121.md)与[快速访问/项目文件](qa/customer-acceptance/quick-access-and-project-files-20261121.md)记录当前源码改动、产品规则与用户要求的暂缓测试状态；尚无本轮最终AUTO/TYPE/BUILD/LIVE/BROWSER/AT结论。[可信发送时材料](qa/customer-acceptance/material-provenance-20261118.md)及更早专题报告保留各自版本事实。
+- **当前证据**：[嵌入表格/首开速度/属性关联/日历配色](qa/customer-acceptance/embed-calendar-20261223.md)、[BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)、[BOT技能文件工作区](qa/customer-acceptance/skill-file-workspace-20261121.md)与[快速访问/项目文件](qa/customer-acceptance/quick-access-and-project-files-20261121.md)记录当前源码改动、产品规则与用户要求的暂缓测试状态；尚无本轮最终AUTO/TYPE/BUILD/LIVE/BROWSER/AT结论。[可信发送时材料](qa/customer-acceptance/material-provenance-20261118.md)及更早专题报告保留各自版本事实。
 - **历史记录**：`round-*` 和专题报告保留当时发现、失败、修复与限制。旧的“未完成”不能覆盖后来已归档的结果；后来的通过也不能把没执行的分支写成通过。
 
 ## 维护规则

@@ -7,7 +7,7 @@ export type HostedPolicy = { layers: Array<{ kind: string; revision: string; bod
 export const accountOwner = { type: 'account' } as const
 export function connectorError(error: unknown): Error {
   const reason = (error as { data?: { reason?: string }; reason?: string } | undefined)?.data?.reason ?? (error as { reason?: string } | undefined)?.reason
-  const messages: Record<string, string> = { NEEDS_NOUS_AUTH: '请先在 Hermes 官方客户端登录支持应用连接的 Nous 账号，再刷新。', CONNECTORS_UNAVAILABLE: '当前 Hermes 尚未启用账号托管的应用连接。官方 MCP 目录仍可独立使用。', UNSUPPORTED_RUNTIME: '当前 Hermes 运行方式不支持账号托管的应用连接。', CATALOG_UNAVAILABLE: '官方应用连接目录暂时无法读取，请刷新重试。', ACCOUNTS_UNAVAILABLE: '已授权应用账号暂时无法读取，请刷新重试。', POLICY_UNAVAILABLE: '应用连接权限暂时无法读取，请刷新重试。', POLICY_CONFLICT: '连接权限已被其他窗口修改，请刷新后重试。', FORBIDDEN_SCOPE: '当前身份没有修改这个连接的权限。', ORG_ACCESS_DENIED: '组织策略不允许这个操作。', ALIAS_TAKEN: '这个账号别名已被使用，请换一个。', UNKNOWN_OPERATION: '本次授权已过期，请重新开始。' }
+  const messages: Record<string, string> = { NEEDS_NOUS_AUTH: '请先在 Hermes 官方客户端登录支持应用连接的 Nous 账号，再刷新。', CONNECTORS_UNAVAILABLE: '当前 Hermes 尚未启用账号托管的应用连接。仍可在“已安装”中添加自定义 MCP 或插件连接。', UNSUPPORTED_RUNTIME: '当前 Hermes 运行方式不支持账号托管的应用连接。', CATALOG_UNAVAILABLE: '官方应用连接目录暂时无法读取，请刷新重试。', ACCOUNTS_UNAVAILABLE: '已授权应用账号暂时无法读取，请刷新重试。', POLICY_UNAVAILABLE: '应用连接权限暂时无法读取，请刷新重试。', POLICY_CONFLICT: '连接权限已被其他窗口修改，请刷新后重试。', FORBIDDEN_SCOPE: '当前身份没有修改这个连接的权限。', ORG_ACCESS_DENIED: '组织策略不允许这个操作。', ALIAS_TAKEN: '这个账号别名已被使用，请换一个。', UNKNOWN_OPERATION: '本次授权已过期，请重新开始。' }
   return new Error(messages[reason ?? ''] ?? 'Hermes 应用连接操作未完成，请检查账号状态或连接后重试。')
 }
 export function hostedService(request: NativeRpcRequest, profile: string) {

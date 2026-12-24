@@ -1,3 +1,6 @@
+---
+_id: 01MA13XN9P005MDQ
+---
 # Hermes Lite 系统测试计划
 
 分组当前入口、原生回读与取消操作按[就地编辑验收](customer-acceptance/inline-groups.md)检查。旧版目录从入口到归属回读，以及保存、取消、跨页使用结果等步骤的覆盖缺口，见[小功能闭环复核](customer-acceptance/scenario-closure-review.md)。

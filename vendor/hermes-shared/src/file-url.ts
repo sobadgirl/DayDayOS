@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/file-url.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/file-url.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Whole file, unchanged.
  */
 /**
@@ -73,4 +73,29 @@ export function fileUrlToNativePath(value: string): null | string {
   } catch {
     return null
   }
+}
+
+/**
+ * Convert a native POSIX, Windows drive, or UNC path into a `file:` URL,
+ * percent-encoding each segment. Already-schemed `http:`, `https:`, `data:`,
+ * and `blob:` URLs pass through unchanged.
+ */
+export function pathToFileUrl(path: string): string {
+  if (/^(?:blob:|data:|https?:)/i.test(path)) {
+    return path
+  }
+
+  const isWindowsUnc = path.startsWith('\\\\')
+  const normalized = isWindowsUnc || /^[a-z]:[\\/]/i.test(path) ? path.replace(/\\/g, '/') : path
+
+  const encoded = normalized
+    .split('/')
+    .map(part => encodeURIComponent(part))
+    .join('/')
+
+  if (isWindowsUnc) {
+    return `file://${encoded.slice(2)}`
+  }
+
+  return `file://${encoded.startsWith('/') ? encoded : `/${encoded}`}`
 }

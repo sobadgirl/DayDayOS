@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
+import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
 import { BotProfileView } from '../src/components/BotProfileView'
 import type { Bot } from '../src/domain/types'
 import type { BotProfileManagementApi, BotDocument, BotDocumentSection } from '../src/features/bot-profile/types'
@@ -34,11 +38,13 @@ const api = () => ({
 const props = (managementApi: BotProfileManagementApi, id = 'designer') => ({ bot: bot(id), managementApi, onChat: vi.fn() })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 async function edit(text: string) {
-  fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
-  // The document is loaded asynchronously and its editor subscribes to an
-  // external store on mount. Wait for the edit surface before typing into it.
-  fireEvent.change(await screen.findByRole('textbox', { name: /^编辑文件 / }), { target: { value: text } })
+  const editButton = await screen.findByRole('button', { name: '编辑', exact: true })
+  if (editButton.getAttribute('aria-pressed') !== 'true') fireEvent.click(editButton)
+  const content = await screen.findByRole('textbox', { name: /^编辑文件 / })
+  const editor = EditorView.findFromDOM(content)!
+  act(() => { editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } }) })
 }
+const activeDraft = () => EditorView.findFromDOM(screen.getByRole('textbox', { name: /^编辑文件 / }))!.state.doc.toString()
 
 describe('BOT profile management', () => {
   it('opens directly into the native management workbench without restoring the former cover page', async () => {
@@ -62,10 +68,10 @@ describe('BOT profile management', () => {
   it('loads memories and journal as independent workbench sections', async () => {
     const service = api()
     render(<BotProfileView {...props(service)} />)
-    fireEvent.click(screen.getByRole('tab', { name: '记忆', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: '记忆', exact: true }))
     expect(await screen.findByText('designer memories/USER.md original')).toBeTruthy()
     expect(service.listDocuments).toHaveBeenCalledWith('designer', 'memories')
-    fireEvent.click(screen.getByRole('tab', { name: '日记', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: '日记', exact: true }))
     expect(await screen.findByText('designer journal/2026-11-21.md original')).toBeTruthy()
     expect(service.listDocuments).toHaveBeenCalledWith('designer', 'journal')
     expect(screen.queryByText('designer memories/USER.md original')).toBeNull()
@@ -81,7 +87,7 @@ describe('BOT profile management', () => {
         ]
       : docs(profile, section))
     render(<BotProfileView {...props(service)} />)
-    fireEvent.click(screen.getByRole('tab', { name: '记忆', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: '记忆', exact: true }))
     expect(await screen.findByText('designer memories/MEMORY.md original')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'user 文件夹' }))
     fireEvent.click(await screen.findByRole('button', { name: 'habits.md' }))
@@ -90,30 +96,39 @@ describe('BOT profile management', () => {
 
   it('shows a missing SOUL as an editable creation state', async () => {
     const service = api()
-    service.readDocument.mockResolvedValueOnce({
-      path: '/designer/SOUL.md',
-      text: '',
+    let missing = true
+    let text = ''
+    service.readDocument.mockImplementation(async (_profile, document) => ({
+      path: document.path,
+      text,
       binary: false,
       truncated: false,
-      exists: false,
+      exists: !missing,
+    }))
+    service.saveDocument.mockImplementation(async (_profile, _document, nextText) => {
+      missing = false
+      text = nextText
     })
     render(<BotProfileView {...props(service)} />)
     expect(await screen.findByText(/这个文件尚未创建/)).toBeTruthy()
     await edit('created soul')
-    fireEvent.click(screen.getByRole('button', { name: '保存文件', exact: true }))
-    await screen.findByText('已保存')
+    await waitFor(() => expect(service.saveDocument).toHaveBeenCalledWith('designer', docs('designer', 'soul')[0], 'created soul', expect.objectContaining({ path: '/designer/SOUL.md' })), { timeout: 3000 })
+    await screen.findByText(/已自动保存/)
     expect(screen.queryByText(/这个文件尚未创建/)).toBeNull()
   })
 
   it('protects a file draft when changing files or standalone tabs', async () => {
     const service = api(); const dirty = vi.fn(); const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    service.saveDocument.mockRejectedValueOnce(Object.assign(new Error('无法保存'), { status: 400 }))
     render(<BotProfileView {...props(service)} onDirtyChange={dirty} />)
-    fireEvent.click(screen.getByRole('tab', { name: '文件', exact: true }))
+    fireEvent.click(screen.getByRole('tab', { name: '工作区与项目', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: '文件', exact: true }))
+    service.getWorkspace.mockClear()
     await edit('must keep draft')
-    expect(dirty).toHaveBeenLastCalledWith(true)
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(true), { timeout: 3000 })
     fireEvent.click(screen.getByRole('button', { name: 'README.md' }))
-    fireEvent.click(screen.getByRole('tab', { name: '工作空间' }))
-    expect((screen.getByRole('textbox', { name: /^编辑文件 / }) as HTMLTextAreaElement).value).toBe('must keep draft')
+    fireEvent.click(screen.getByRole('button', { name: '工作空间', exact: true }))
+    expect(activeDraft()).toBe('must keep draft')
     expect(service.getWorkspace).not.toHaveBeenCalled()
     expect(confirm).toHaveBeenCalledTimes(2)
     confirm.mockReturnValue(true)
@@ -124,24 +139,25 @@ describe('BOT profile management', () => {
 
   it('delegates controlled tab changes to the route guard without confirming or clearing dirty itself', async () => {
     const service = api(); const dirty = vi.fn(); const change = vi.fn(); const confirm = vi.spyOn(window, 'confirm')
+    service.saveDocument.mockRejectedValueOnce(Object.assign(new Error('无法保存'), { status: 400 }))
     render(<BotProfileView {...props(service)} activeTab="files" onTabChange={change} onDirtyChange={dirty} />)
     await edit('route-guarded draft')
-    fireEvent.click(screen.getByRole('tab', { name: '工作空间' }))
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(true), { timeout: 3000 })
+    fireEvent.click(screen.getByRole('button', { name: '工作空间', exact: true }))
     expect(change).toHaveBeenCalledExactlyOnceWith('workspace')
     expect(confirm).not.toHaveBeenCalled()
     expect(dirty).toHaveBeenLastCalledWith(true)
-    expect((screen.getByRole('textbox', { name: /^编辑文件 / }) as HTMLTextAreaElement).value).toBe('route-guarded draft')
+    expect(activeDraft()).toBe('route-guarded draft')
   })
 
   it('keeps failed saves editable and retries the same captured BOT document', async () => {
-    const service = api(); service.saveDocument.mockRejectedValueOnce(new Error('磁盘暂时不可写'))
+    const service = api(); service.saveDocument.mockRejectedValueOnce(Object.assign(new Error('磁盘暂时不可写'), { status: 400 }))
     render(<BotProfileView {...props(service)} activeTab="files" />)
     await edit('new document')
-    fireEvent.click(screen.getByRole('button', { name: '保存文件', exact: true }))
-    expect(await screen.findByText('磁盘暂时不可写')).toBeTruthy()
-    expect((screen.getByRole('textbox', { name: /^编辑文件 / }) as HTMLTextAreaElement).value).toBe('new document')
-    fireEvent.click(screen.getByRole('button', { name: '重试保存' }))
-    await screen.findByText('已保存')
+    expect(await screen.findByText('磁盘暂时不可写', {}, { timeout: 3000 })).toBeTruthy()
+    expect(activeDraft()).toBe('new document')
+    fireEvent.click(screen.getByRole('button', { name: '立即重试' }))
+    await screen.findByText(/已自动保存/, {}, { timeout: 3000 })
     expect(service.saveDocument).toHaveBeenLastCalledWith('designer', docs('designer', 'files')[0], 'new document', expect.objectContaining({ path: '/designer/AGENTS.md', text: 'designer AGENTS.md original' }))
   })
 
@@ -190,6 +206,10 @@ describe('BOT profile management', () => {
 
   it('loads full skill detail and separately toggles enablement and Agent-edit protection', async () => {
     const service = api()
+    let skillText = '---\nname: writer\n---\nOriginal skill'
+    service.readDocument.mockImplementation(async (_profile, document) => ({ path: document.path, text: skillText, binary: false, truncated: false }))
+    service.readFileContent.mockImplementation(async (path: string) => ({ path, text: path.endsWith('/SKILL.md') ? skillText : `support file ${path}`, binary: false, truncated: false }))
+    service.saveDocument.mockImplementation(async (_profile, _document, nextText) => { skillText = nextText })
     render(<BotProfileView {...props(service)} activeTab="skills" />)
     fireEvent.click(await screen.findByRole('button', { name: '查看技能 writer' }))
     await screen.findByText(/Original skill/)
@@ -206,8 +226,7 @@ describe('BOT profile management', () => {
     fireEvent.click(screen.getByRole('tab', { name: '查看技能文件' }))
     fireEvent.click(await screen.findByRole('button', { name: 'SKILL.md' }))
     await edit('updated skill')
-    fireEvent.click(screen.getByRole('button', { name: '保存文件', exact: true }))
-    await screen.findByText('已保存')
+    await screen.findByText(/已自动保存/, {}, { timeout: 3000 })
     expect(service.saveDocument).toHaveBeenLastCalledWith('designer', expect.objectContaining({ kind: 'skill', skillName: 'writer' }), 'updated skill', expect.objectContaining({ path: '/designer/skills/writer/SKILL.md' }))
   })
 
@@ -245,8 +264,8 @@ describe('BOT profile management', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'guide.md' }))
     await screen.findByText(/support file .*references\/guide\.md/)
     await edit('updated reference')
-    fireEvent.click(screen.getByRole('button', { name: '保存文件', exact: true }))
-    await screen.findByText('已保存')
+    await waitFor(() => expect(service.writeFile).toHaveBeenCalledWith('/designer/skills/writer/references/guide.md', 'updated reference', 'designer'), { timeout: 3000 })
+    await screen.findByText(/已自动保存/)
     expect(service.writeFile).toHaveBeenLastCalledWith('/designer/skills/writer/references/guide.md', 'updated reference', 'designer')
   })
 
@@ -261,19 +280,22 @@ describe('BOT profile management', () => {
 
 it('moves keyboard focus among BOT tabs without discarding dirty content until activation is confirmed', async () => {
   const service = api(); const dirty = vi.fn(); const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  service.saveDocument.mockRejectedValueOnce(Object.assign(new Error('无法保存'), { status: 400 }))
   render(<BotProfileView {...props(service)} onDirtyChange={dirty} />)
-  fireEvent.click(screen.getByRole('tab', { name: '文件', exact: true }))
-  await edit('keyboard must keep draft')
-  const fileTab = screen.getByRole('tab', { name: '文件', exact: true })
-  act(() => fileTab.focus())
-  fireEvent.keyDown(fileTab, { key: 'ArrowRight' })
-  const workspaceTab = screen.getByRole('tab', { name: '工作空间' })
-  expect(document.activeElement).toBe(workspaceTab)
-  expect(fileTab.getAttribute('aria-selected')).toBe('true')
-  expect(confirm).not.toHaveBeenCalled()
+  const workspaceTab = screen.getByRole('tab', { name: '工作区与项目', exact: true })
   fireEvent.click(workspaceTab)
+  fireEvent.click(screen.getByRole('button', { name: '文件', exact: true }))
+  await edit('keyboard must keep draft')
+  await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(true), { timeout: 3000 })
+  act(() => workspaceTab.focus())
+  fireEvent.keyDown(workspaceTab, { key: 'ArrowLeft' })
+  const capabilitiesTab = screen.getByRole('tab', { name: '技能与连接', exact: true })
+  expect(document.activeElement).toBe(capabilitiesTab)
+  expect(workspaceTab.getAttribute('aria-selected')).toBe('true')
+  expect(confirm).not.toHaveBeenCalled()
+  fireEvent.click(capabilitiesTab)
   expect(confirm).toHaveBeenCalledOnce()
-  expect((screen.getByRole('textbox', { name: /^编辑文件 / }) as HTMLTextAreaElement).value).toBe('keyboard must keep draft')
+  expect(activeDraft()).toBe('keyboard must keep draft')
   expect(dirty).toHaveBeenLastCalledWith(true)
-  expect(service.getWorkspace).not.toHaveBeenCalled()
+  expect(service.listSkills).not.toHaveBeenCalled()
 })

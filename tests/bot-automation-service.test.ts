@@ -45,5 +45,17 @@ describe('native profile cron protocol', () => {
     const result = await cronService.create('owner', { name: 'task', prompt: 'work', schedule: 'every 2h', deliver: 'local', workdir: '' }).catch(e => e)
     expect(result.name).toBe('CronCreateUncertainError'); expect(result.message).toContain('不要立即重复创建')
   })
-
+  it('queries plugin cron endpoint by workdir with optional profile and match mode', async () => {
+    const fetch = vi.fn().mockResolvedValue(response([{ id: 'j1', name: 'build', enabled: true, workdir: '/repo/a' }]))
+    vi.stubGlobal('fetch', fetch)
+    const jobs = await cronService.listByWorkdir('/repo/a', { profiles: ['default', 'dev'], match: 'prefix' })
+    expect(jobs).toHaveLength(1)
+    const [url, init] = fetch.mock.calls[0]
+    const parsed = new URL(url, window.location.origin)
+    expect(parsed.pathname).toBe('/api/plugins/daydayos/cron/jobs')
+    expect(parsed.searchParams.get('workdir')).toBe('/repo/a')
+    expect(parsed.searchParams.get('profiles')).toBe('default,dev')
+    expect(parsed.searchParams.get('match')).toBe('prefix')
+    expect(init.credentials).toBe('include')
+  })
 })

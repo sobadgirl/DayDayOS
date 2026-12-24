@@ -1,8 +1,10 @@
 /* 链接悬停预览卡片。 */
-.link-preview-float { position: fixed; z-index: 70; }
+.link-preview-float { position: fixed; z-index: 1075; }
 .cm-editor .cm-tooltip.cm-link-preview { border: 0; background: transparent; }
 .link-preview { width: 380px; max-width: calc(100vw - 24px); overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 32px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 8%); font: 13px/1.6 var(--font); text-align: left; white-space: normal; }
 .link-preview header { padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
+.link-preview header.has-action { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.link-preview-title { min-width: 0; }
 .link-preview header strong, .link-preview header small { display: block; overflow-wrap: anywhere; }
 .link-preview header small { color: var(--mute); font-size: 12px; }
 .link-preview-body { max-height: 260px; overflow: auto; padding: 10px 14px; overscroll-behavior: contain; }
@@ -13,5 +15,9 @@
 .link-preview-body .file-markdown :is(h1, h2, h3, h4) { margin: .6em 0 .3em; font-size: 14px; }
 .link-preview-note, .link-preview-url { margin: 0; color: var(--mute); }
 .link-preview-url { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 14px; overflow-wrap: anywhere; }
+.link-preview-actions { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; }
+.link-preview-edit { flex-shrink: 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink-2); font: 12px/1.4 var(--font); cursor: pointer; white-space: nowrap; }
+.link-preview-edit:hover { background: var(--hover); color: var(--ink); border-color: var(--line-2); }
+.link-preview-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .link-preview-open { flex-shrink: 0; color: var(--accent); font-size: 12px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .link-preview-open:hover { text-decoration: underline; }

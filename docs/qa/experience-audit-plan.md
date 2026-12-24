@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNA2XD24WY
+---
 # 全站产品与布局审核：方法与第8轮实施阶段
 
 日期：2026-11-16。最初方案已获授权并进入第8轮实施与真实验收。下文保留审核方法；当前产物为 [需求与31条旅程](round-08/requirements-and-journeys.md)、[优先级问题登记](round-08/issue-register.md)、[统一布局规范](round-08/layout-spec.md)。最终自动化/构建与真实证据统一见 [RESULTS](RESULTS.md)及[浏览器报告](round-08/browser-verification.md)，不以局部通过宣称全站完成。

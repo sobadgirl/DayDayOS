@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNNHWSDDXA
+---
 # 部门切换的三项隔离复现
 
 2026-11-17，Hermes Lite 0.1.0，Node 22.22.3。用项目本地 Rolldown 在内存中编译当前 DepartmentManager，连同真实 Select 和 department-service 在 JSDOM 渲染。Testing Library 操作界面。传输替身只允许 profiles.list 与 profiles.configure，对写入校验被移动 BOT 的原生元数据版本。以下为 AUTO 结果。复现期间没有向 Hermes 发起业务写入。

@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNXWAYRXZA
+---
 # BOT 分组就地编辑
 
 2026-11-17，Hermes Lite 0.1.0。U9 将组织 BOT 的方式明确为分组，编辑发生在目录的组标题、BOT 卡片和个人概览。下面沿用之前的 D01–D10 编号。旧版抽屉的记录仍可在[历史闭环复核](scenario-closure-review.md)查看。

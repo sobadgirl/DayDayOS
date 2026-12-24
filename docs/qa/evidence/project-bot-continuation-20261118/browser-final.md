@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNP4BAJ94M
+---
 # 项目跨 BOT 连续工作的最终复验与清理
 
 执行者 root，2026-11-18，ego-browser task space 16，preview 5181。测试和构建完成后才复验；最终在项目清单确认临时项目已移除，独立最后脚本 `finish({keep:[]})` 成功，空间已关闭。

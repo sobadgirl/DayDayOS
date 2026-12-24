@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNB35TFR2R
+---
 # 第 7 轮真实浏览器验收
 
 使用 ego-browser skill、Ego Lite 0.6.3.14，同一个 TaskSpace 2。真实 Hermes 后端为本机 9120；开发入口 5180，稳定生产构建预览 5181。复用已有登录态，未把登录态存在算成登录/退出流程验收。最终 **43 文件 / 432 项自动化、TypeScript、生产构建通过**；120 个源码文件摘要为 `aa35f14d144a321dc664853f0bf6903219abaf370d50dffac3d6987382ac6d54`。完整信息见 [执行结果](../RESULTS.md) 和 [源码清单](../evidence/round-07-source-manifest.json)。

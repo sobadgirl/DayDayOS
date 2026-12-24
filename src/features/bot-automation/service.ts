@@ -5,6 +5,32 @@ export class CronSavedError extends Error { constructor(public readonly jobId: s
 export class CronCreateUncertainError extends Error { constructor() { super('创建结果尚未确认，请先刷新任务清单检查；不要立即重复创建。'); this.name = 'CronCreateUncertainError' } }
 export const cronService = {
   list: (profile: string, signal?: AbortSignal) => nativeHttp<CronJob[]>('/api/cron/jobs', profile, { signal }),
+  listByWorkdir: async (
+    workdir: string,
+    options?: { profiles?: string[]; match?: 'exact' | 'prefix'; includeDisabled?: boolean; signal?: AbortSignal },
+  ): Promise<CronJob[]> => {
+    const trimmed = workdir.trim()
+    if (!trimmed) throw new Error('请先提供有效的 workdir 路径。')
+    const params = new URLSearchParams({ workdir: trimmed })
+    if (options?.profiles?.length) params.set('profiles', options.profiles.join(','))
+    if (options?.match) params.set('match', options.match)
+    if (options?.includeDisabled !== undefined) params.set('include_disabled', String(options.includeDisabled))
+    const response = await fetch(`/api/plugins/daydayos/cron/jobs?${params.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      signal: options?.signal,
+    })
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null)
+      const detail = payload && typeof payload === 'object' && 'detail' in payload
+        ? String((payload as { detail: unknown }).detail)
+        : `HTTP ${response.status}`
+      throw new Error(detail)
+    }
+    const data = await response.json()
+    if (!Array.isArray(data)) throw new Error('DayDayOS 插件未返回有效的定时任务列表。')
+    return data as CronJob[]
+  },
   get: (profile: string, id: string) => nativeHttp<CronJob>(jobPath(id), profile),
   targets: async (profile: string) => (await nativeHttp<{ targets: DeliveryTarget[] }>('/api/cron/delivery-targets', profile)).targets,
   create: async (profile: string, draft: CronDraft) => {

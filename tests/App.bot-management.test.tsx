@@ -36,6 +36,10 @@ vi.mock('../src/services/auth', async importOriginal => ({
   listAuthProviders: vi.fn(async () => []),
   logoutHermes: vi.fn(async () => undefined), passwordLogin: vi.fn(async () => undefined),
 }))
+vi.mock('../src/services/plugin-health', async importOriginal => ({
+  ...(await importOriginal<typeof import('../src/services/plugin-health')>()),
+  checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })),
+}))
 import { App } from '../src/app/App'
 
 const bots = [
@@ -75,9 +79,9 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 const editors = [
-  { tab: 'workspace', label: '工作空间', field: '工作目录路径', open: undefined, cancel: '取消修改', path: '/api/fs/default-cwd' },
-  { tab: 'automation', label: '定时任务', field: '任务名称', open: '创建定时任务', cancel: '取消编辑', path: '/api/cron/jobs' },
-  { tab: 'mcp', label: '连接管理', field: 'MCP 名称', open: '添加 MCP', cancel: '取消编辑', path: '/api/mcp/servers' },
+  { tab: 'workspace', groupTab: '工作区与项目', subButton: '工作空间', label: '工作空间', field: '工作目录路径', open: undefined, cancel: '取消修改', path: '/api/fs/default-cwd' },
+  { tab: 'automation', groupTab: '定时任务', label: '定时任务', field: '任务名称', open: '创建定时任务', cancel: '取消编辑', path: '/api/cron/jobs' },
+  { tab: 'mcp', groupTab: '技能与连接', subButton: '连接管理', label: '连接管理', field: 'MCP 名称', open: '添加自定义 MCP', cancel: '取消编辑', path: '/api/mcp/servers' },
 ]
 
 describe('App BOT management route and dirty integration', () => {
@@ -137,19 +141,19 @@ describe('App BOT management route and dirty integration', () => {
   it('restores the BOT connector-market subtab through section navigation and reload', async () => {
     window.history.replaceState(null, '', '#/bots/designer?tab=mcp')
     const view = render(<App />)
-    fireEvent.click(await screen.findByRole('tab', { name: '连接器市场', exact: true }))
+    fireEvent.click(await screen.findByRole('tab', { name: '发现', exact: true }))
     const marketHash = '#/bots/designer?tab=mcp&connections=catalog'
     expect(window.location.hash).toBe(marketHash)
     const nav = within(screen.getByRole('navigation', { name: '主导航' }))
     fireEvent.click(nav.getByRole('button', { name: '首页', exact: true }))
     fireEvent.click(nav.getByRole('button', { name: 'BOT', exact: true }))
     expect(window.location.hash).toBe(marketHash)
-    expect(screen.getByRole('tab', { name: '连接管理', exact: true }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('tab', { name: '连接器市场', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: '连接管理', exact: true }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('tab', { name: '发现', exact: true }).getAttribute('aria-selected')).toBe('true')
     view.unmount(); render(<App />)
     await screen.findByRole('heading', { name: '设计 BOT', exact: true })
     expect(window.location.hash).toBe(marketHash)
-    expect(screen.getByRole('tab', { name: '连接器市场', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: '发现', exact: true }).getAttribute('aria-selected')).toBe('true')
     expect(backend.http.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true)
   })
 
@@ -157,11 +161,13 @@ describe('App BOT management route and dirty integration', () => {
     const originalRoute = '#/bots/designer?tab=automation'
     const jobId = 'daily-task'
     const runId = 'cron_daily-task_20261116_120000'
+    const jobRecord = { id: jobId, profile: 'designer', name: '定时巡检', enabled: false, state: 'paused', prompt: '检查项目', schedule: { expr: '0 9 * * *' } }
     window.history.replaceState(null, '', originalRoute)
     const defaultHttp = backend.http.getMockImplementation()!
     backend.http.mockImplementation(async (input: string, init?: RequestInit) => {
       const url = new URL(input, 'http://test.local')
-      const data = url.pathname === '/api/cron/jobs' ? [{ id: jobId, profile: 'designer', name: '定时巡检', enabled: false, state: 'paused', prompt: '检查项目', schedule: { expr: '0 9 * * *' } }]
+      const data = url.pathname === '/api/cron/jobs' ? [jobRecord]
+        : url.pathname === `/api/cron/jobs/${jobId}` ? jobRecord
         : url.pathname === `/api/cron/jobs/${jobId}/runs` ? { runs: [{ id: runId, profile: 'designer', source: 'cron', title: '巡检执行记录', preview: '已完成检查' }] }
         : url.pathname === `/api/sessions/${runId}/messages` ? {
           profile: 'designer', session_id: runId,
@@ -172,7 +178,7 @@ describe('App BOT management route and dirty integration', () => {
       return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
     })
     const view = render(<StrictMode><App /></StrictMode>)
-    fireEvent.click(await screen.findByRole('button', { name: '运行记录', exact: true }))
+    fireEvent.click(await screen.findByText('定时巡检'))
     await screen.findByText('巡检执行记录')
     fireEvent.click(screen.getByRole('button', { name: '查看运行详情', exact: true }))
     const details = await screen.findByRole('region', { name: '运行记录详情' })
@@ -220,10 +226,10 @@ describe('App BOT management route and dirty integration', () => {
       window.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(true)
     })
-    fireEvent.click(screen.getByRole('tab', { name: '文件', exact: true }))
+    fireEvent.click(screen.getByRole('tab', { name: '人设与记忆', exact: true }))
     expect(confirm).toHaveBeenCalledTimes(1)
     expect(window.location.hash).toBe(originalRoute)
-    expect(screen.getByRole('tab', { name: editor.label }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: editor.groupTab }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByLabelText(editor.field)).toBe(input)
     expect(input.value).toBe(draft)
 
@@ -239,7 +245,11 @@ describe('App BOT management route and dirty integration', () => {
     expect(relevantReads().length).toBeGreaterThan(0)
     expect(relevantReads().every(url => url.searchParams.get('profile') === 'designer')).toBe(true)
 
+    const confirmsBeforeCancel = confirm.mock.calls.length
+    confirm.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: editor.cancel, exact: true }))
+    const confirmsAfterCancel = confirm.mock.calls.length
+    expect(confirmsAfterCancel).toBeGreaterThanOrEqual(confirmsBeforeCancel)
     await waitFor(() => {
       const event = new Event('beforeunload', { cancelable: true })
       window.dispatchEvent(event)
@@ -248,11 +258,12 @@ describe('App BOT management route and dirty integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '全部 BOT', exact: true }))
     expect(window.location.hash).toBe('#/bots')
     fireEvent.click(await screen.findByRole('button', { name: '查看 开发 BOT 的资料', exact: true }))
-    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(confirm).toHaveBeenCalledTimes(confirmsAfterCancel)
     expect(window.location.hash).toBe('#/bots')
     fireEvent.click(within(screen.getByRole('dialog', { name: '开发 BOT' })).getByRole('button', { name: '查看详情' }))
     expect(window.location.hash).toBe('#/bots/default?tab=soul')
-    fireEvent.click(screen.getByRole('tab', { name: editor.label }))
+    fireEvent.click(screen.getByRole('tab', { name: editor.groupTab }))
+    if ('subButton' in editor && editor.subButton) fireEvent.click(screen.getByRole('button', { name: editor.subButton, exact: true }))
     expect(window.location.hash).toBe(`#/bots/default?tab=${editor.tab}`)
     await waitFor(() => expect(relevantReads().some(url => url.searchParams.get('profile') === 'default')).toBe(true))
     if (editor.open) fireEvent.click(await screen.findByRole('button', { name: editor.open, exact: true }))

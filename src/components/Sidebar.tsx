@@ -1,13 +1,14 @@
-import { Archive, Bot as BotIcon, ChevronDown, ChevronRight, Columns3, Copy, ExternalLink, Files, Folder, FolderKanban, House, LogOut, Mail, MailOpen, Menu, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, Settings, Trash2, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Archive, Bot as BotIcon, ChevronDown, ChevronRight, Cloud, Columns3, Copy, ExternalLink, Folder, FolderKanban, House, LogOut, Mail, MailOpen, Maximize2, Menu, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, Settings, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { RecentConversation, RecentConversationGroup } from '../app/hooks/useRecentConversations'
 import type { AppView, ProjectItem } from '../domain/types'
+import { projectPinKey } from '../features/project-pins'
 import { BrandMark } from './BrandMark'
 import './project-sidebar.css'
 import { RowContextMenu, RowMenu, type MenuAction } from './SidebarMenu'
 
 export type SidebarSessionAction = 'rename' | 'pin' | 'unpin' | 'unread' | 'read' | 'archive' | 'delete'
-export type SidebarProjectAction = 'new' | 'settings' | 'files' | 'rename' | 'delete'
+export type SidebarProjectAction = 'immersive' | 'new' | 'settings' | 'files' | 'rename' | 'delete'
 
 type SidebarProps = {
   activeView?: AppView
@@ -25,6 +26,10 @@ type SidebarProps = {
   onProjectAction: (project: ProjectItem, action: SidebarProjectAction) => boolean | void
   onSessionAction: (item: Extract<RecentConversation, { kind: 'session' }>, action: SidebarSessionAction) => void
   onOpenInNewTab: (item: RecentConversation, project?: ProjectItem) => void
+  onReorderQuickAccess?: (order: string[]) => void
+  onLoadMoreGroup?: (projectKey: string) => void
+  expandedGroups?: Set<string>
+  onToggleGroup?: (groupKey: string) => void
   actionError?: string
   onDismissActionError?: () => void
   /** Entry left behind by a hosted action, such as an unconfirmed receipt waiting to be checked. */
@@ -37,7 +42,7 @@ const navigation: Array<{ view: AppView; label: string; icon: typeof House }> = 
   { view: 'sessions', label: '对话', icon: MessagesSquare },
   { view: 'projects', label: '项目', icon: FolderKanban },
   { view: 'boards', label: '看板', icon: Columns3 },
-  { view: 'files', label: '文件', icon: Files }
+  { view: 'hubs', label: 'Hub', icon: Cloud }
 ]
 const drawerBreakpoint = '(max-width: 850px)'
 
@@ -59,11 +64,32 @@ type RowHandlers = Pick<SidebarProps, 'activeConversation' | 'onOpenRecent' | 'o
   connected: boolean
 }
 
-function RecentGroup({ group, label, activeConversation, onOpenRecent, onProjectAction, onSessionAction, onOpenInNewTab, copy, connected }: RowHandlers & {
+type ProjectDragState = {
+  dragging: boolean
+  dropPosition?: 'before' | 'after'
+  onDragStart: (event: DragEvent<HTMLDivElement>) => void
+  onDragEnd: () => void
+  onDragOver: (event: DragEvent<HTMLDivElement>) => void
+  onDragLeave: (event: DragEvent<HTMLDivElement>) => void
+  onDrop: (event: DragEvent<HTMLDivElement>) => void
+  onStep: (delta: -1 | 1) => void
+}
+
+function RecentGroup({ group, label, activeConversation, onOpenRecent, onProjectAction, onSessionAction, onOpenInNewTab, onLoadMoreGroup, expanded, onToggle, copy, connected, drag }: RowHandlers & {
   group: RecentConversationGroup
   label: string
+  onLoadMoreGroup?: (projectKey: string) => void
+  expanded?: boolean
+  onToggle?: () => void
+  drag?: ProjectDragState
 }) {
-  const [open, setOpen] = useState(true)
+  const [internalOpen, setInternalOpen] = useState(true)
+  const isControlled = expanded !== undefined
+  const open = isControlled ? expanded : internalOpen
+  const toggleOpen = () => {
+    if (isControlled) onToggle?.()
+    else setInternalOpen(prev => !prev)
+  }
   const listId = useId()
   const rows = group.items.map(item => item.kind === 'group'
     ? { item, title: item.group.name || '未命名群聊', profile: item.group.ownerProfile, id: item.group.roomId, hint: '群聊' }
@@ -82,21 +108,32 @@ function RecentGroup({ group, label, activeConversation, onOpenRecent, onProject
     ],
     [{ label: '删除项目…', icon: Trash2, danger: true, opensDialog: true, disabled: !connected, onSelect: () => onProjectAction(project, 'delete') }]
   ] : []
-  const heading = <button type="button" className="ps-project-heading" aria-controls={listId} aria-expanded={open} title={label} onClick={() => setOpen(!open)}>
+  const heading = <button type="button" className="ps-project-heading" aria-controls={listId} aria-expanded={open} title={label}
+    onKeyDown={drag ? event => {
+      if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        event.preventDefault()
+        drag.onStep(event.key === 'ArrowUp' ? -1 : 1)
+      }
+    } : undefined}
+    onClick={toggleOpen}>
     {open ? <ChevronDown className="ps-chevron" /> : <ChevronRight className="ps-chevron" />}
     {group.pinned ? <Pin /> : project ? <Folder /> : <MessagesSquare />}
     <span>{label}</span>
   </button>
-  return <div className="ps-project">
-    {project ? <RowContextMenu groups={projectActions}><div className="ps-row ps-project-row">
+  const projectClass = 'ps-project' + (drag?.dragging ? ' is-dragging' : '') + (drag?.dropPosition ? ` is-drop-${drag.dropPosition}` : '')
+  return <div className={projectClass} onDragOver={drag?.onDragOver} onDragLeave={drag?.onDragLeave} onDrop={drag?.onDrop}>
+    {project ? <RowContextMenu groups={projectActions}><div className="ps-row ps-project-row" draggable={Boolean(drag)} onDragStart={drag?.onDragStart} onDragEnd={drag?.onDragEnd}>
       {heading}
       <div className="ps-row-actions">
+        <button type="button" className="ps-row-action" aria-label={`进入 ${label} 沉浸式工作`} title="沉浸式工作" onClick={() => onProjectAction(project, 'immersive')}><Maximize2 aria-hidden="true" /></button>
         <RowMenu label="项目操作" title={`${label} 的项目操作`} groups={projectActions} />
         <button type="button" className="ps-row-action" aria-label={`在 ${label} 中新建对话`} title="在项目中新建对话" onClick={() => onProjectAction(project, 'new')}><Plus aria-hidden="true" /></button>
       </div>
     </div></RowContextMenu> : heading}
     <div className="ps-threads" id={listId} hidden={!open}>
-      {!rows.length && <p className="ps-note">暂无最近对话</p>}
+      {!rows.length && !group.loadingMore && !group.error && <p className="ps-note">暂无最近对话</p>}
+      {!rows.length && group.loadingMore && <p className="ps-note">正在读取…</p>}
+      {group.error && <p className="ps-note" role="alert">{group.error}</p>}
       {rows.map(row => {
         const item = row.item
         const rowProject = item.project ?? group.project
@@ -131,15 +168,22 @@ function RecentGroup({ group, label, activeConversation, onOpenRecent, onProject
           <div className="ps-row-actions"><RowMenu label="对话操作" title={`${name} 的对话操作`} groups={actions} /></div>
         </div></RowContextMenu>
       })}
+      {group.hasMore && project && onLoadMoreGroup && (
+        <button type="button" className="ps-load-more" disabled={group.loadingMore} onClick={() => onLoadMoreGroup(projectPinKey(project))}>
+          {group.loadingMore ? '正在加载…' : '加载更多'}
+        </button>
+      )}
     </div>
   </div>
 }
 
-export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onLogout, connected, onProjectAction, onSessionAction, onOpenInNewTab, actionError, onDismissActionError, actionHost }: SidebarProps) {
+export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onLogout, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost }: SidebarProps) {
   const shouldCollapse = autoCollapse ?? (activeView === 'sessions')
   const [copyError, setCopyError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(shouldCollapse)
+  const [draggingKey, setDraggingKey] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<{ key: string; position: 'before' | 'after' } | null>(null)
   const savedCollapsed = useRef<boolean | null>(shouldCollapse ? false : null)
   const prevCollapse = useRef(shouldCollapse)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -160,6 +204,32 @@ export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading
   const groups = recentGroups.filter(group => group.items.length > 0 || group.quickAccess)
   const labels = distinguish(groups, group => group.label,
     group => group.project?.ownerProfile || '对话分组', group => group.project?.id || group.key)
+  const reorderableKeys = groups.flatMap(group => group.quickAccess && group.project ? [projectPinKey(group.project)] : [])
+  const canReorder = Boolean(onReorderQuickAccess && connected && reorderableKeys.length > 1)
+  const dropPosition = (event: DragEvent<HTMLDivElement>, fromKey: string, targetKey: string): 'before' | 'after' => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.height > 0) return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+    return reorderableKeys.indexOf(fromKey) < reorderableKeys.indexOf(targetKey) ? 'after' : 'before'
+  }
+  const movePin = (fromKey: string, targetKey: string, position: 'before' | 'after') => {
+    if (!fromKey || fromKey === targetKey) return
+    if (!reorderableKeys.includes(fromKey) || !reorderableKeys.includes(targetKey)) return
+    const without = reorderableKeys.filter(key => key !== fromKey)
+    const targetIndex = without.indexOf(targetKey)
+    if (targetIndex < 0) return
+    const next = [...without]
+    next.splice(targetIndex + (position === 'after' ? 1 : 0), 0, fromKey)
+    if (next.every((key, index) => key === reorderableKeys[index])) return
+    onReorderQuickAccess?.(next)
+  }
+  const stepPin = (key: string, delta: -1 | 1) => {
+    const index = reorderableKeys.indexOf(key)
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= reorderableKeys.length) return
+    const next = [...reorderableKeys]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    onReorderQuickAccess?.(next)
+  }
   useEffect(() => {
     const media = window.matchMedia?.(drawerBreakpoint)
     if (!media) return
@@ -197,9 +267,49 @@ export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading
           {!groups.length && !recentsError && <p className="ps-note" role="status">{!connected ? '连接后可查看快速访问。' : recentsLoading ? '正在读取快速访问…' : '暂无快速访问'}</p>}
           {(actionError || copyError) && <p className="ps-note" role="alert">{actionError || copyError}<button type="button" onClick={() => { setCopyError(''); onDismissActionError?.() }}>知道了</button></p>}
           {actionHost}
-          {groups.map(group => <RecentGroup key={group.key} group={group} label={labels.get(group)!} activeConversation={activeConversation} connected={connected} copy={copy}
-            onOpenRecent={(item, project) => choose(onOpenRecent(item, project))} onSessionAction={onSessionAction} onOpenInNewTab={onOpenInNewTab}
-            onProjectAction={(project, action) => action === 'rename' || action === 'delete' ? onProjectAction(project, action) : choose(onProjectAction(project, action))} />)}
+          {groups.map(group => {
+            const pinKey = canReorder && group.quickAccess && group.project ? projectPinKey(group.project) : undefined
+            const drag: ProjectDragState | undefined = pinKey ? {
+              dragging: draggingKey === pinKey,
+              dropPosition: dropTarget?.key === pinKey ? dropTarget.position : undefined,
+              onDragStart: event => {
+                setDraggingKey(pinKey)
+                setDropTarget(null)
+                if (event.dataTransfer) {
+                  event.dataTransfer.effectAllowed = 'move'
+                  event.dataTransfer.setData('text/plain', pinKey)
+                }
+              },
+              onDragEnd: () => { setDraggingKey(null); setDropTarget(null) },
+              onDragOver: event => {
+                const fromKey = draggingKey ?? event.dataTransfer?.getData('text/plain')
+                if (!fromKey || fromKey === pinKey) return
+                event.preventDefault()
+                if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+                const position = dropPosition(event, fromKey, pinKey)
+                setDropTarget(prev => prev?.key === pinKey && prev.position === position ? prev : { key: pinKey, position })
+              },
+              onDragLeave: event => {
+                if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+                setDropTarget(prev => prev?.key === pinKey ? null : prev)
+              },
+              onDrop: event => {
+                event.preventDefault()
+                const fromKey = draggingKey ?? event.dataTransfer?.getData('text/plain') ?? ''
+                const position = dropPosition(event, fromKey, pinKey)
+                setDraggingKey(null)
+                setDropTarget(null)
+                movePin(fromKey, pinKey, position)
+              },
+              onStep: delta => stepPin(pinKey, delta)
+            } : undefined
+            const groupPinKey = group.quickAccess && group.project ? projectPinKey(group.project) : undefined
+            const controlledExpanded = groupPinKey && expandedGroups ? expandedGroups.has(groupPinKey) : undefined
+            return <RecentGroup key={group.key} group={group} label={labels.get(group)!} activeConversation={activeConversation} connected={connected} copy={copy} drag={drag} onLoadMoreGroup={onLoadMoreGroup}
+              expanded={controlledExpanded} onToggle={groupPinKey && onToggleGroup ? () => onToggleGroup(groupPinKey) : undefined}
+              onOpenRecent={(item, project) => choose(onOpenRecent(item, project))} onSessionAction={onSessionAction} onOpenInNewTab={onOpenInNewTab}
+              onProjectAction={(project, action) => action === 'rename' || action === 'delete' ? onProjectAction(project, action) : choose(onProjectAction(project, action))} />
+          })}
         </section>
       </div>
       <footer className="ps-footer"><div className="backend-status" role="status" aria-label={connected ? '已连接 Hermes' : 'Hermes 未连接'} title={connected ? '已连接 Hermes' : 'Hermes 未连接'}><span className={'status-pulse' + (connected ? ' gateway' : '')} /><span className="ps-status-label">{connected ? '已连接 Hermes' : 'Hermes 未连接'}</span></div>

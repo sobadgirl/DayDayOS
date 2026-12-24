@@ -2,16 +2,17 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hostedService, organizationLocks, safeAuthorizationUrl, type HostedAccount, type HostedCatalogEntry, type HostedConnector, type HostedOperation, type HostedPolicy } from './hosted-service'
 import type { NativeRpcRequest } from './types'
-export type HostedConnectorsPanelProps = { profile: string; request: NativeRpcRequest; mode?: 'connected' | 'catalog'; onDirtyChange?: (dirty: boolean) => void }
+export type HostedConnectorsPanelProps = { profile: string; request: NativeRpcRequest; mode?: 'connected' | 'catalog'; onDirtyChange?: (dirty: boolean) => void; onCountChange?: (count: number) => void }
 const stateText: Record<string, string> = { active: '已连接', connected: '已连接', pending: '等待授权', initiated: '等待授权', failed: '连接失败', expired: '授权已过期', revoked: '授权已撤销', inactive: '未启用', skipped: '已跳过', not_connected: '未连接' }
-export function HostedConnectorsPanel({ profile, request, mode = 'connected', onDirtyChange }: HostedConnectorsPanelProps) {
+export function HostedConnectorsPanel({ profile, request, mode = 'connected', onDirtyChange, onCountChange }: HostedConnectorsPanelProps) {
   const api = useMemo(() => hostedService(request, profile), [request, profile])
   const [rows, setRows] = useState<HostedConnector[]>([]), [catalog, setCatalog] = useState<HostedCatalogEntry[]>([]), [accounts, setAccounts] = useState<HostedAccount[]>([]), [policy, setPolicy] = useState<HostedPolicy | null>(null)
   const [loading, setLoading] = useState(true), [available, setAvailable] = useState<boolean | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [query, setQuery] = useState(''), [limit, setLimit] = useState(12)
   const [operation, setOperation] = useState<HostedOperation | null>(null), [confirm, setConfirm] = useState<HostedAccount | null>(null), [rename, setRename] = useState<HostedAccount | null>(null), [alias, setAlias] = useState('')
   const [expanded, setExpanded] = useState('')
-  const mounted = useRef(true), lock = useRef(false), seq = useRef(0), dirtyCallback = useRef(onDirtyChange)
-  dirtyCallback.current = onDirtyChange
+  const mounted = useRef(true), lock = useRef(false), seq = useRef(0), dirtyCallback = useRef(onDirtyChange), countCallback = useRef(onCountChange)
+  dirtyCallback.current = onDirtyChange; countCallback.current = onCountChange
+  useEffect(() => { if (!loading) countCallback.current?.(available === false ? 0 : catalog.length) }, [loading, available, catalog.length])
   useEffect(() => { dirtyCallback.current?.(Boolean(rename && alias !== (rename.alias ?? ''))) }, [rename, alias])
   // Switching the page tab changes only this projection. In-flight authorization,
   // account edits and their dirty guard remain owned by this single mounted component.
@@ -65,7 +66,7 @@ export function HostedConnectorsPanel({ profile, request, mode = 'connected', on
   const writesUnavailable = loading || available !== true
   return <section className="bot-management-panel" aria-label="官方应用连接"><div className="management-heading"><div><h2>{mode === 'catalog' ? '官方应用目录' : '已授权应用账号'}</h2><p>使用当前 BOT 对应的 Hermes 账号授权。相同账号下的 BOT 可能共享连接，断开账号会影响它们的访问。</p></div><button type="button" className="ghost-action" disabled={loading || busy} onClick={() => void refresh()}>刷新应用连接</button></div>
     {loading && <p role="status">正在读取官方连接目录…</p>}{error && <p role="alert" className="management-error">{error}</p>}{notice && <p role="status" className="management-success">{notice}</p>}
-    {!loading && available === false && <p>当前 Hermes 未启用账号托管的应用连接。仍可在“发现”中浏览和安装 Hermes 官方 MCP。</p>}
+    {!loading && available === false && <p>当前 Hermes 未启用账号托管的应用连接。仍可在“已安装”中添加自定义 MCP 或插件连接。</p>}
     {operation && <div className="management-confirm"><h3>连接授权</h3>{operation.targets.map(target => { const url = safeAuthorizationUrl(target.connect_url); return <p key={target.name}>{target.name} · {stateText[target.state] ?? target.state} {url && !operation.settled && <a href={url} target="_blank" rel="noopener noreferrer">打开 {target.name} 授权页面</a>}</p> })}{!operation.settled && <div className="management-actions"><button type="button" disabled={busy} onClick={() => void act(async () => { await api.wake(operation.op_id); const value = await api.status(operation.op_id); if (mounted.current) setOperation(value) }, '已向 Hermes 重新查询授权状态。')}>我已完成授权</button><button type="button" disabled={busy} onClick={() => void act(async () => { await api.stopWaiting(operation.op_id); if (mounted.current) setOperation(null) }, '已停止等待。已有授权账号不会在这里自动删除。')}>停止等待</button></div>}</div>}
     {available !== false && (available === true || matches.length > 0) && <><label className="plugin-search"><input type="search" aria-label="搜索应用连接" value={query} onChange={e => { setQuery(e.target.value); setLimit(12) }} placeholder="搜索应用连接" /></label><div className="plugin-list">{matches.slice(0, limit).map(({ slug, row, entry, accounts: linked }) => {
       const name = entry?.name ?? slug

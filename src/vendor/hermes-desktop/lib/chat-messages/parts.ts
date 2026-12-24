@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/lib/chat-messages/parts.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/lib/chat-messages/parts.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Excerpt: MEDIA tag parsing only.
  */
 import { mediaDisplayLabel, mediaMarkdownHref } from '../media'

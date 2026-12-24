@@ -58,4 +58,24 @@ describe('native latest-first transcript pages', () => {
     expect(restored.messages[0].contextReferences?.items[0]).toMatchObject({ status: 'attached', contentStart: text.indexOf(material) })
   })
 
+  it('honors Hermes v1.0 pagination.has_more booleans over raw row counts', async () => {
+    const request = vi.fn(async () => ({ session_id: 'runtime', stored_session_id: 'stored', running: false }))
+    const api = new HermesDomainApi({ request } as unknown as HermesLiteGateway)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      profile: 'dev',
+      messages: [{ id: 101, role: 'assistant', content: 'merged page' }],
+      pagination: { limit: 50, offset: 0, order: 'latest', returned: 1, has_more: true },
+    })))
+    const shortWithMore = await api.historyPage('dev', 'stored', 0)
+    expect(shortWithMore.nextOffset).toBe(1)
+
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      profile: 'dev',
+      messages: Array.from({ length: 50 }, (_, i) => ({ id: 201 + i, role: 'assistant', content: `row-${i}` })),
+      pagination: { limit: 50, offset: 0, order: 'latest', returned: 50, has_more: false },
+    })))
+    const fullExhausted = await api.historyPage('dev', 'stored', 0)
+    expect(fullExhausted.nextOffset).toBeUndefined()
+  })
+
 })

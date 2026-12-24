@@ -1,5 +1,7 @@
-import { ArrowLeft, ArrowRight, FolderOpen, MessageSquare, Pencil, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CloudUpload, FolderOpen, MessageSquare, Pencil, X } from 'lucide-react'
 import { BotAvatar } from './BotAvatar'
+import { HubPublishDialog } from './HubPublishDialog'
+import { HubVersionPopoverButton, useHubManagedStatus } from './HubVersionBadge'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Bot, ProjectItem } from '../domain/types'
 import { BotFilesPanel } from '../features/bot-profile/BotFilesPanel'
@@ -54,6 +56,7 @@ export function BotProfileView(props: BotProfileViewProps) {
 function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = [], memberProjects = [], onOpenProject, managementApi, onDirtyChange, onOpenWorkspace, activeTab, onTabChange, extraTabs = [] }: BotProfileViewProps) {
   const [localTab, setLocalTab] = useState(activeTab ?? 'soul')
   const [settingsOpen, setSettingsOpen] = useState(activeTab === 'settings')
+  const [publishOpen, setPublishOpen] = useState(false)
   const pageViewport = useRef<HTMLDivElement>(null)
   const panelViewport = useRef<HTMLDivElement>(null)
   const dirty = useRef(false)
@@ -116,12 +119,43 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
   }
   const tags = bot.tags ?? []
   const hasVerticalNav = Boolean(activeGroup && activeGroup.subTabs.length > 1)
+  const { status: hubManaged, refresh: refreshHubManaged } = useHubManagedStatus({ profile: bot.id, checkRemote: true })
+  const profileHub = hubManaged?.profiles?.[bot.id]
+  const hubLoggedIn = Boolean(hubManaged?.loggedIn)
+  const skillUpdateCount = profileHub?.skill_update_count ?? 0
   return <section className="hl-profile-view pl-profile-view is-workbench">
     <div ref={pageViewport} className="pl-profile-page">
       <div className="hl-profile-shell">
         {(onAllBots || onClose || bot.id) && <div className="hl-profile-topbar">
           {onAllBots ? <button type="button" className="ghost-action hl-profile-fixed-back" onClick={onAllBots}><ArrowLeft size={14} />全部 BOT</button> : <span />}
           <span className="hl-profile-topbar-right">
+            {profileHub?.managed && profileHub.asset_id && (
+              <HubVersionPopoverButton
+                kind="profile"
+                targetProfile={bot.id}
+                assetId={profileHub.asset_id}
+                localVersion={profileHub.local_version}
+                remoteVersion={profileHub.remote_version}
+                remoteRevision={profileHub.remote_revision}
+                changelog={profileHub.changelog}
+                hubLabel={profileHub.hub_display_name || profileHub.hub_slug || profileHub.hub_id}
+                hasUpdate={profileHub.has_update}
+                loggedIn={hubManaged?.loggedIn}
+                offline={hubManaged?.offline}
+                remoteError={profileHub.remote_error}
+                onRefresh={refreshHubManaged}
+              />
+            )}
+            <button
+              type="button"
+              className="hb-publish-btn"
+              disabled={!hubLoggedIn}
+              title={!hubLoggedIn ? '请先在左侧 Hub 页面登录账号' : (profileHub?.managed ? '发布新版本到 Hub' : '选择或新建 Hub 并同步此 BOT')}
+              onClick={() => setPublishOpen(true)}
+            >
+              <CloudUpload size={11} aria-hidden="true" />
+              <span>同步到 Hub</span>
+            </button>
             <span className="hl-profile-id">id: {bot.id}</span>
             {onClose && <button type="button" className="icon-button" aria-label="关闭 BOT 详情" onClick={onClose}><X size={16} /></button>}
           </span>
@@ -164,11 +198,17 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
           const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
           buttons[next]?.focus()
-        }}>{groups.map(group => <button key={group.id} id={`${tabPrefix}-${group.id}`} type="button" role="tab" tabIndex={focusedGroup === group.id ? 0 : -1} aria-selected={activeGroup?.id === group.id} aria-controls={`${tabPrefix}-panel`} onFocus={() => setFocusedGroup(group.id)} onClick={() => selectTab(group.subTabs[0].id)}>{group.label}</button>)}</nav>}
+        }}>{groups.map(group => <button key={group.id} id={`${tabPrefix}-${group.id}`} type="button" role="tab" tabIndex={focusedGroup === group.id ? 0 : -1} aria-selected={activeGroup?.id === group.id} aria-controls={`${tabPrefix}-panel`} onFocus={() => setFocusedGroup(group.id)} onClick={() => selectTab(group.subTabs[0].id)}>
+          {group.label}
+          {group.id === 'capabilities' && skillUpdateCount > 0 && <span className="hb-tab-update-dot" title={`${skillUpdateCount} 个技能有更新`} aria-label={`${skillUpdateCount} 个技能有更新`} />}
+        </button>)}</nav>}
 
         <div className={`hl-profile-body${hasVerticalNav ? ' has-side-nav' : ''}`}>
           {hasVerticalNav && activeGroup && <nav className="hl-bot-sidenav" aria-label={`${activeGroup.label}子栏目`}>
-            {activeGroup.subTabs.map(sub => <button key={sub.id} type="button" aria-current={tab === sub.id ? 'page' : undefined} onClick={() => selectTab(sub.id)}>{sub.label}</button>)}
+            {activeGroup.subTabs.map(sub => <button key={sub.id} type="button" aria-current={tab === sub.id ? 'page' : undefined} onClick={() => selectTab(sub.id)}>
+              {sub.label}
+              {sub.id === 'skills' && skillUpdateCount > 0 && <span className="hb-tab-update-dot" title={`${skillUpdateCount} 个技能有更新`} aria-label={`${skillUpdateCount} 个技能有更新`} />}
+            </button>)}
           </nav>}
 
           <div ref={panelViewport} className="pl-profile-panel" id={`${tabPrefix}-panel`} role={groups.length > 1 ? 'tabpanel' : undefined} aria-labelledby={groups.length > 1 && activeGroup ? `${tabPrefix}-${activeGroup.id}` : undefined} tabIndex={0}>
@@ -177,7 +217,7 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
             {managementApi && tab === 'journal' && <BotFilesPanel key={`${bot.id}:journal`} api={managementApi} profile={bot.id} section="journal" onDirtyChange={reportDirty} canDiscard={canDiscard} />}
             {managementApi && tab === 'files' && <BotFilesPanel key={`${bot.id}:files`} api={managementApi} profile={bot.id} section="files" onDirtyChange={reportDirty} canDiscard={canDiscard} />}
             {managementApi && tab === 'workspace' && <BotWorkspacePanel api={managementApi} profile={bot.id} onDirtyChange={reportDirty} onOpenWorkspace={onOpenWorkspace} />}
-            {managementApi && tab === 'skills' && <BotSkillsPanel api={managementApi} profile={bot.id} onDirtyChange={reportDirty} canDiscard={canDiscard} />}
+            {managementApi && tab === 'skills' && <BotSkillsPanel api={managementApi} profile={bot.id} onDirtyChange={reportDirty} canDiscard={canDiscard} hubSkills={profileHub?.skills} hubLoggedIn={hubManaged?.loggedIn} hubOffline={hubManaged?.offline} onHubRefresh={refreshHubManaged} />}
             {onOpenProject && tab === 'projects' && <>
               <ProjectCollection title="拥有的项目" description="这个 BOT 是以下项目的所有者。" projects={ownedProjects} onOpenProject={onOpenProject} />
               <ProjectCollection title="参与的项目" description="这个 BOT 作为成员参与的其他项目。" projects={memberProjects} onOpenProject={onOpenProject} />
@@ -196,5 +236,17 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
         <div className="hl-profile-settings-body">{settingsTab.content}</div>
       </div>
     </div>}
+    {publishOpen && <HubPublishDialog
+      kind="profile"
+      profile={bot.id}
+      defaultName={bot.name}
+      defaultDescription={bot.description}
+      boundHubId={profileHub?.hub_id || undefined}
+      boundAssetId={profileHub?.asset_id || undefined}
+      boundHubLabel={profileHub?.hub_display_name || profileHub?.hub_slug || profileHub?.hub_id || undefined}
+      localVersion={profileHub?.local_version || undefined}
+      onClose={() => setPublishOpen(false)}
+      onPublished={() => refreshHubManaged()}
+    />}
   </section>
 }

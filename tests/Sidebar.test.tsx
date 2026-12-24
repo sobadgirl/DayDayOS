@@ -40,9 +40,10 @@ it('keeps the primary navigation accessible and returns focus on Escape', () => 
   expect(p.onViewChange).toHaveBeenCalledExactlyOnceWith('sessions')
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(toggle)
-  const files = button('文件')
-  files.focus()
-  fireEvent.keyDown(files, { key: 'Escape' })
+  expect(within(screen.getByRole('navigation', { name: '主导航' })).queryByRole('button', { name: '文件', exact: true })).toBeNull()
+  const boards = button('看板')
+  boards.focus()
+  fireEvent.keyDown(boards, { key: 'Escape' })
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   expect(document.activeElement).toBe(toggle)
 })
@@ -139,10 +140,13 @@ it('has no in-progress section, even while a conversation is running', () => {
   expect(screen.getAllByRole('button', { name: '正在跑' })).toHaveLength(1)
 })
 
-it('offers new conversation and project actions on project headings only', () => {
+it('offers new conversation, immersive work, and project actions on project headings only', () => {
   const p = props()
   render(<Sidebar {...p} />)
   expect(screen.queryByRole('button', { name: '在 其他对话 中新建对话' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '进入 其他对话 沉浸式工作' })).toBeNull()
+  fireEvent.click(button('进入 小程序 沉浸式工作'))
+  expect(p.onProjectAction).toHaveBeenLastCalledWith(p.recentGroups[0].project, 'immersive')
   fireEvent.click(button('在 小程序 中新建对话'))
   expect(p.onProjectAction).toHaveBeenLastCalledWith(p.recentGroups[0].project, 'new')
   menu('小程序 的项目操作')
@@ -212,4 +216,40 @@ it('does not collapse sidebar when opening a quick-access conversation detail (a
   rerender(<Sidebar {...p} activeView={undefined} autoCollapse={false} />)
   expect(aside().classList.contains('ps-collapsed')).toBe(false)
   expect(button('对话').hasAttribute('aria-current')).toBe(false)
+})
+
+it('reorders quick-access pinned projects via drag-and-drop and Alt+Arrow keys without dragging non-project groups', () => {
+  const onReorderQuickAccess = vi.fn()
+  const p = props()
+  p.recentGroups = [
+    { key: 'pinned', label: '已置顶', pinned: true, items: [session('s0', '置顶会话')] },
+    { key: 'p1', label: '项目甲', project: project('p1', 'default', '项目甲'), quickAccess: true, items: [session('s1', '甲对话')] },
+    { key: 'p2', label: '项目乙', project: project('p2', 'default', '项目乙'), quickAccess: true, items: [] },
+    { key: 'p3', label: '项目丙', project: project('p3', 'default', '项目丙'), quickAccess: true, items: [] },
+    { key: 'other', label: '其他对话', items: [session('s2', '其他')] }
+  ]
+  render(<Sidebar {...p} onReorderQuickAccess={onReorderQuickAccess} />)
+  const row1 = button('项目甲').closest('.ps-project-row')!
+  const group3 = button('项目丙').closest('.ps-project')!
+  expect(row1.getAttribute('draggable')).toBe('true')
+  expect(button('已置顶').closest('.ps-project-row')).toBeNull()
+
+  fireEvent.dragStart(row1)
+  fireEvent.dragOver(group3)
+  fireEvent.drop(group3)
+  expect(onReorderQuickAccess).toHaveBeenLastCalledWith(['default:p2', 'default:p3', 'default:p1'])
+
+  fireEvent.keyDown(button('项目乙'), { key: 'ArrowUp', altKey: true })
+  expect(onReorderQuickAccess).toHaveBeenLastCalledWith(['default:p2', 'default:p1', 'default:p3'])
+})
+
+it('renders 加载更多 for pinned project groups with hasMore and calls onLoadMoreGroup', () => {
+  const onLoadMoreGroup = vi.fn()
+  const p = props()
+  p.recentGroups = [
+    { key: 'p1', label: '项目甲', project: project('p1', 'default', '项目甲'), quickAccess: true, hasMore: true, items: [session('s1', '对话 1')] }
+  ]
+  render(<Sidebar {...p} onLoadMoreGroup={onLoadMoreGroup} />)
+  fireEvent.click(button('加载更多'))
+  expect(onLoadMoreGroup).toHaveBeenCalledExactlyOnceWith('default:p1')
 })

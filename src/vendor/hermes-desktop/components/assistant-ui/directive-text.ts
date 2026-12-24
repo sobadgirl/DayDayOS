@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/components/assistant-ui/directive-text.tsx @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/components/assistant-ui/directive-text.tsx @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Excerpt: reference chip serialization, labels and icons; the React renderers are left out.
  */
 import { parseSessionRefValue, sessionRefFallbackLabel } from '../../lib/session-refs'

@@ -56,12 +56,12 @@ export function parseTable(text: string): Table | null {
   return { rows: [header, ...body], delimiter, align, columns: header.cells.length }
 }
 
-/** 单元格编辑框里的文字：只还原 `\|`，其他 Markdown 标记原样保留。 */
-export const cellEditText = (source: string) => source.replace(/\\\|/g, '|')
+/** 单元格编辑框里的文字：还原 `\|` 与 `<br>` 换行，其他 Markdown 标记原样保留。 */
+export const cellEditText = (source: string) => source.replace(/<br\s*\/?>/gi, '\n').replace(/\\\|/g, '|')
 
-/** 写回单元格的源码：不能换行，竖线要转义，结尾的单个反斜杠不能吃掉后面的竖线。 */
+/** 写回单元格的源码：换行存为 `<br>`，竖线要转义，结尾的单个反斜杠不能吃掉后面的竖线。 */
 export function cellSource(value: string) {
-  let source = value.replace(/[\r\n]+/g, ' ').trim()
+  let source = value.replace(/\r\n?/g, '\n').trim().replace(/\n/g, '<br>')
   source = source.replace(/\|/g, (pipe, index: number, whole: string) => escaped(whole, index) ? pipe : '\\|')
   return escaped(source, source.length) ? `${source}\\` : source
 }

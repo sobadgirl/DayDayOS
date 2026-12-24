@@ -15,6 +15,7 @@ const backend = vi.hoisted(() => {
 vi.mock('../src/services/gateway/client', () => ({ gatewayConfigFromEnv: () => ({}), HermesLiteGateway: class { constructor() { return backend.gateway } } }))
 vi.mock('../src/services/gateway/domain-api', () => ({ HermesDomainApi: class { constructor() { return backend.api } } }))
 vi.mock('../src/services/auth', async original => ({ ...await original<typeof import('../src/services/auth')>(), currentHermesUser: vi.fn(async () => true), listAuthProviders: vi.fn(async () => []), logoutHermes: vi.fn(async () => undefined), passwordLogin: vi.fn(async () => undefined) }))
+vi.mock('../src/services/plugin-health', async original => ({ ...await original<typeof import('../src/services/plugin-health')>(), checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })) }))
 import { EditorView } from '@codemirror/view'
 import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
@@ -39,12 +40,13 @@ function nativeResponse(method: string) {
 // 沉浸工作区的实时编辑器是 CodeMirror，它在 jsdom 里测量文本需要 Range 的几何方法。
 Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () { /* 无 */ } } as unknown as DOMRectList }
 Range.prototype.getBoundingClientRect ??= function () { return new DOMRect() }
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done }); return { resolve, promise } }
 async function open(hash = projectHash('designer'), profile = 'designer') {
   window.history.replaceState(null, '', hash); render(<App />)
   if (!hash.includes('immersive=1')) await screen.findByText('已连接 Hermes', { selector: '.connection-pill' })
-  // 会话文件区按阅读显示；沉浸工作区里 Markdown 默认以实时预览打开（编辑器按需加载，全量并行时可能超过 1 秒）。
-  await waitFor(() => expect(screen.queryByRole('region', { name: 'Markdown 阅读内容' }) ?? screen.queryByRole('textbox', { name: /^编辑文件 .*资料 方案\.md$/ })).not.toBeNull(), { timeout: 5000 })
+  // 会话文件区按只读打开，沉浸工作区默认可编辑，均由 CodeMirror 按需加载。
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: /^(查看|编辑)文件 .*资料 方案\.md$/ })).not.toBeNull(), { timeout: 5000 })
   await waitFor(() => expect(draft(profile).disabled).toBe(false))
   await waitFor(() => expect((screen.getByRole('button', { name: '加入对话' }) as HTMLButtonElement).disabled).toBe(false))
 }
@@ -102,7 +104,11 @@ describe('App opened file to native conversation draft', () => {
     fireEvent.change(await screen.findByLabelText('新位置'), { target: { value: '归档/方案.md' } })
     fireEvent.click(screen.getByRole('button', { name: '预览' }))
     await screen.findByText(/没有启用 daydayos 插件/)
-    const request = requests.find(item => item.url.includes('/api/plugins/'))!
+    // 打开项目时还会由客户端触发三类独立对账（reconcile/index、dbase、trash）；这里只看移动请求。
+    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/index')).toBe(true)
+    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/dbase')).toBe(true)
+    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/trash')).toBe(true)
+    const request = requests.find(item => item.url.includes('/api/plugins/') && !item.url.includes('/docs/'))!
     expect(request.url).toBe('/api/plugins/daydayos/projects/project/move/preview')
     expect(JSON.parse(request.body)).toEqual({ owner: 'default', source: path, target: '/workspace/归档/方案.md' })
     vi.unstubAllGlobals()

@@ -5,16 +5,15 @@ import { mcpService, parseEnvironment } from './mcp-service'
 import type { McpConfig, McpCreate, McpOAuthPoll, McpOAuthStart, McpProbe, McpServer, NativeRpcRequest } from './types'
 import '../bot-automation/automation.css'
 import { HostedConnectorsPanel } from './HostedConnectorsPanel'
-import { McpCatalogPanel } from './McpCatalogPanel'
 export type McpPanelProps = { profile: string; profileName?: string; request?: NativeRpcRequest; onDirtyChange?: (dirty: boolean) => void; activeTab?: 'connected' | 'catalog'; onTabChange?: (tab: 'connected' | 'catalog') => void }
 type Draft = { name: string; transport: 'http' | 'stdio'; url: string; command: string; args: string; env: string; clearEnv: boolean; clearArgs: boolean; auth: 'none' | 'header' | 'oauth'; token: string }
 const blank = (): Draft => ({ name: '', transport: 'http', url: '', command: '', args: '', env: '', clearEnv: false, clearArgs: false, auth: 'none', token: '' })
 const message = (e: unknown) => e instanceof Error ? e.message : '操作未完成，请重试。'
-type McpSessionProps = McpPanelProps & { refreshVersion?: number; onConfigurationChange?: () => void; onBusyChange?: (busy: boolean) => void; externalDisabled?: boolean; focusTarget?: { name: string; revision: number }; onCountChange?: (count: number) => void; onDetailChange?: (open: boolean) => void }
+type McpSessionProps = McpPanelProps & { refreshVersion?: number; createNonce?: number; onConfigurationChange?: () => void; onBusyChange?: (busy: boolean) => void; externalDisabled?: boolean; focusTarget?: { name: string; revision: number }; onCountChange?: (count: number) => void; onDetailChange?: (open: boolean) => void }
 const transportText = (server: McpServer) => server.url ? '远程 URL' : server.command ? '本机命令' : server.transport
 const authText = (server: McpServer) => server.auth === 'oauth' ? 'OAuth' : server.auth === 'header' ? '密钥认证' : '无认证 / 环境变量'
 const addressText = (server: McpServer) => server.url ? safeServerAddress(server.url) : server.command ? '已配置本机启动命令' : server.transport
-function McpSession({ profile, profileName, request, onDirtyChange, refreshVersion = 0, onConfigurationChange, onBusyChange, externalDisabled = false, focusTarget, onCountChange, onDetailChange }: McpSessionProps) {
+function McpSession({ profile, profileName, request, onDirtyChange, refreshVersion = 0, createNonce = 0, onConfigurationChange, onBusyChange, externalDisabled = false, focusTarget, onCountChange, onDetailChange }: McpSessionProps) {
   const [servers, setServers] = useState<McpServer[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState('')
   const [editor, setEditor] = useState<{ name: string; baseline: McpConfig } | 'new' | null>(null), [draft, setDraft] = useState<Draft>(blank)
   const [confirm, setConfirm] = useState<McpServer | null>(null), [probes, setProbes] = useState<Record<string, McpProbe>>({})
@@ -27,7 +26,12 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
   const countCallback = useRef(onCountChange); countCallback.current = onCountChange
   const detailCallback = useRef(onDetailChange); detailCallback.current = onDetailChange
   const detail = useRef<HTMLElement>(null)
-  const focusedRevision = useRef<number | undefined>(undefined)
+  const focusedRevision = useRef<number | undefined>(undefined), createHandled = useRef(createNonce)
+  useEffect(() => {
+    if (createNonce > createHandled.current && !externalDisabled && !lock.current) {
+      createHandled.current = createNonce; setSelected(null); setKeyServer(''); setConfirm(null); setDraft(blank()); setEditor('new')
+    }
+  }, [createNonce, externalDisabled])
   useEffect(() => { busyCallback.current?.(Boolean(busy)); return () => busyCallback.current?.(false) }, [busy])
   useEffect(() => {
     if (!focusTarget || loading || focusedRevision.current === focusTarget.revision) return
@@ -160,12 +164,12 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
     </div>
     {feedback}
     {editorForm}
-    {!loading && !error && !servers.length && <p className="plugin-muted">这个 BOT 尚未安装 MCP。可到“发现”中选择，或添加自定义 MCP。</p>}
+    {!loading && !error && !servers.length && <p className="plugin-muted">这个 BOT 尚未添加自定义或插件 MCP。可点击“添加自定义 MCP”配置 HTTP / OAuth 或本机 stdio 服务，或在“发现”中连接官方托管应用。</p>}
     {Boolean(servers.length && !visible.length) && <p className="plugin-muted">没有匹配的 MCP。</p>}
     {groups.map(group => <div className="plugin-group" key={group.title}><h3>{group.title}<span>{group.rows.length}</span></h3><div className="plugin-list">{group.rows.map(server => {
       const state = status(server)
       return <article className="plugin-row" aria-label={`MCP ${server.name}`} key={server.name}>
-        <button type="button" className="plugin-row-main" aria-label={`查看 ${server.name}`} onClick={() => open(server.name)}><span className="plugin-icon" aria-hidden="true">{server.name.slice(0, 1).toUpperCase()}</span><span className="plugin-row-copy"><strong>{server.name}</strong><small>{transportText(server)} · {addressText(server)}{server.source === 'plugin' ? ` · 来自插件 ${server.plugin}` : ''}</small></span><span className="plugin-status" data-tone={state.tone}>{state.text}</span><ChevronRight size={15} /></button>
+        <button type="button" className="plugin-row-main" aria-label={`查看 ${server.name}`} onClick={() => open(server.name)}><span className="plugin-icon" aria-hidden="true">{server.name.slice(0, 1).toUpperCase()}</span><span className="plugin-row-copy"><strong>{server.name}</strong><small>{server.description ? `${server.description} · ` : ''}{transportText(server)} · {addressText(server)}{server.source === 'plugin' ? ` · 来自插件 ${server.plugin}` : ''}</small></span><span className="plugin-status" data-tone={state.tone}>{state.text}</span><ChevronRight size={15} /></button>
         {server.source !== 'plugin' && switchButton(server)}
       </article>
     })}</div></div>)}
@@ -180,7 +184,8 @@ function ConnectionManagement(props: McpPanelProps) {
   const [focusedTab, setFocusedTab] = useState<'connected' | 'catalog'>(tab)
   const tabId = useId()
   const [installedCount, setInstalledCount] = useState<number>(), [catalogCount, setCatalogCount] = useState<number>()
-  const [serverOpen, setServerOpen] = useState(false), [entryOpen, setEntryOpen] = useState(false)
+  const [serverOpen, setServerOpen] = useState(false)
+  const [createNonce, setCreateNonce] = useState(0)
   const tabs = [{ id: 'connected' as const, label: '已安装', count: installedCount }, { id: 'catalog' as const, label: '发现', count: catalogCount }]
   const selectTab = useCallback((next: 'connected' | 'catalog') => {
     if (props.activeTab === undefined) setLocalTab(next)
@@ -188,16 +193,11 @@ function ConnectionManagement(props: McpPanelProps) {
     props.onTabChange?.(next)
   }, [props.activeTab, props.onTabChange])
   useEffect(() => setFocusedTab(tab), [tab])
-  const [mcpDirty, setMcpDirty] = useState(false), [hostedDirty, setHostedDirty] = useState(false), [catalogDirty, setCatalogDirty] = useState(false), [mcpBusy, setMcpBusy] = useState(false)
-  const [catalogVersion, setCatalogVersion] = useState(0), [configuredVersion, setConfiguredVersion] = useState(0)
-  const [focusTarget, setFocusTarget] = useState<{ name: string; revision: number }>()
+  const [mcpDirty, setMcpDirty] = useState(false), [hostedDirty, setHostedDirty] = useState(false), [mcpBusy, setMcpBusy] = useState(false)
   const callback = useRef(props.onDirtyChange); callback.current = props.onDirtyChange
   const reportMcp = useCallback((dirty: boolean) => setMcpDirty(dirty), []), reportHosted = useCallback((dirty: boolean) => setHostedDirty(dirty), [])
-  const reportCatalog = useCallback((dirty: boolean) => setCatalogDirty(dirty), []), reportBusy = useCallback((busy: boolean) => setMcpBusy(busy), [])
-  const configurationChanged = useCallback(() => setCatalogVersion(value => value + 1), [])
-  const installed = useCallback(() => setConfiguredVersion(value => value + 1), [])
-  const manage = useCallback((name: string) => { selectTab('connected'); setFocusTarget(previous => ({ name, revision: (previous?.revision ?? 0) + 1 })); setConfiguredVersion(value => value + 1) }, [selectTab])
-  useEffect(() => { callback.current?.(mcpDirty || hostedDirty || catalogDirty) }, [mcpDirty, hostedDirty, catalogDirty])
+  const reportBusy = useCallback((busy: boolean) => setMcpBusy(busy), [])
+  useEffect(() => { callback.current?.(mcpDirty || hostedDirty) }, [mcpDirty, hostedDirty])
   useEffect(() => () => callback.current?.(false), [])
   return <div className="management-layout" aria-label="连接管理">
     <nav className="connection-management-tabs" role="tablist" aria-label="连接管理栏目" onKeyDown={event => {
@@ -210,14 +210,18 @@ function ConnectionManagement(props: McpPanelProps) {
     }}>{tabs.map(item => <button type="button" role="tab" key={item.id} id={`${tabId}-${item.id}`} aria-controls={`${tabId}-panel`} aria-selected={tab === item.id} tabIndex={focusedTab === item.id ? 0 : -1} onFocus={() => setFocusedTab(item.id)} onClick={() => selectTab(item.id)}>{item.label}{item.count !== undefined && <span aria-hidden="true">{item.count}</span>}</button>)}</nav>
     <div id={`${tabId}-panel`} className="connection-management-tabpanel" role="tabpanel" aria-labelledby={`${tabId}-${tab}`} tabIndex={0}>
       <div hidden={tab !== 'connected'}>
-        {catalogDirty && <div className="connection-management-draft-note"><span>“发现”中有未完成的配置，可返回继续或取消。</span><button type="button" className="ghost-action" onClick={() => selectTab('catalog')}>返回未完成的配置</button></div>}
-        <McpSession {...props} onDirtyChange={reportMcp} onBusyChange={reportBusy} externalDisabled={catalogDirty} refreshVersion={configuredVersion} onConfigurationChange={configurationChanged} focusTarget={focusTarget} onCountChange={setInstalledCount} onDetailChange={setServerOpen} />
+        <McpSession {...props} onDirtyChange={reportMcp} onBusyChange={reportBusy} createNonce={createNonce} onCountChange={setInstalledCount} onDetailChange={setServerOpen} />
       </div>
       <div hidden={tab !== 'catalog'}>
-        {(mcpDirty || mcpBusy) && <div className="connection-management-draft-note"><span>“已安装”中有未完成的配置或操作，处理后可继续添加。</span><button type="button" className="ghost-action" onClick={() => selectTab('connected')}>返回已安装</button></div>}
-        <McpCatalogPanel profile={props.profile} profileName={props.profileName} refreshVersion={catalogVersion} disabled={mcpDirty || mcpBusy} onDirtyChange={reportCatalog} onInstalled={installed} onManage={manage} onCountChange={setCatalogCount} onDetailChange={setEntryOpen} />
+        {(mcpDirty || mcpBusy) && <div className="connection-management-draft-note"><span>“已安装”中有未完成的配置或操作，处理后可继续编辑。</span><button type="button" className="ghost-action" onClick={() => selectTab('connected')}>返回已安装</button></div>}
+        <section className="bot-management-panel" aria-label="自定义 MCP 服务">
+          <div className="management-heading">
+            <div><h2>自定义 MCP 服务</h2><p>Hermes v1.0 已移除内置 MCP 目录。可直接添加 HTTP / Bearer / OAuth 或本机 stdio 类型的自定义 MCP 服务。</p></div>
+            <button type="button" className="primary-action" disabled={mcpDirty || mcpBusy} onClick={() => { selectTab('connected'); setCreateNonce(value => value + 1) }}>添加自定义 MCP</button>
+          </div>
+        </section>
       </div>
-      {props.request && <div hidden={tab === 'connected' ? serverOpen : entryOpen}><HostedConnectorsPanel profile={props.profile} request={props.request} mode={tab} onDirtyChange={reportHosted} /></div>}
+      {props.request && <div hidden={tab === 'connected' && serverOpen}><HostedConnectorsPanel profile={props.profile} request={props.request} mode={tab} onDirtyChange={reportHosted} onCountChange={setCatalogCount} /></div>}
     </div>
   </div>
 }

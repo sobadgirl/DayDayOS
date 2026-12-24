@@ -26,13 +26,13 @@ const OUT_SHARED = 'vendor/hermes-shared'
 const DESKTOP_WHOLE = [
   'lib/transcript-directives', 'lib/preview-targets', 'lib/preview-markdown-links', 'lib/path-compare',
   'lib/markdown-code', 'lib/markdown-html-depth', 'lib/markdown-blocks', 'lib/markdown-preprocess',
-  'lib/remark-soft-breaks', 'lib/katex-memo', 'lib/lru-cache', 'lib/session-refs', 'lib/text',
+  'lib/remark-soft-breaks', 'lib/katex-memo', 'lib/lru-cache', 'lib/session-refs', 'lib/text', 'lib/desktop-slash-names',
   'components/assistant-ui/reference-kinds', 'app/chat/composer/slash-refs', 'app/chat/composer/rich-editor',
 ]
 /** apps/shared modules in use, copied whole. */
 const SHARED_WHOLE = [
-  'ansi', 'file-url', 'format', 'gateway-contract.generated', 'gateway-events', 'json-rpc-channel',
-  'json-rpc-gateway', 'reasoning-effort', 'skill-scaffold', 'slash', 'websocket-url',
+  'ansi', 'file-url', 'format', 'gateway-contract.generated', 'gateway-events', 'gateway-liveness-policy', 'json-rpc-channel',
+  'json-rpc-gateway', 'reasoning-effort', 'skill-scaffold', 'slash', 'user-device', 'websocket-url',
 ]
 
 if (!existsSync(join(agent, 'apps/desktop/src'))) {
@@ -119,14 +119,14 @@ desktopOut('components/assistant-ui/directive-text.ts', header('apps/desktop/src
   + excerpt(fromDesktop('components/assistant-ui/directive-text.tsx'), ['formatRefValue', 'refChipLabel', 'refAttrsHtml', 'directiveIconSvg', 'directiveIconElement', 'slashIconElement', 'SlashChipKind'], 'tsx'))
 desktopOut('lib/media.ts', header('apps/desktop/src/lib/media.ts', 'Excerpt: pure path and href helpers. Local change: mediaExternalUrl keeps only its local branch.')
   + "import { fileUrlToNativePath } from '@hermes/shared'\nimport { capitalize } from './text'\n\n"
-  + excerpt(fromDesktop('lib/media.ts'), ['MediaKind', 'mediaKind', 'isMarkdownDocumentPath', 'mediaMarkdownHref', 'mediaPathFromMarkdownHref',
-    'isFileMediaPath', 'isArtifactFilePath', 'filePathFromMediaPath', 'mediaName', 'mediaDisplayLabel', 'pathToLocalFileUrl'])
+  + excerpt(fromDesktop('lib/media.ts'), ['MediaKind', 'mediaKind', 'isMarkdownDocumentPath', 'mediaMarkdownHref', 'mediaImageMarkdownHref', 'mediaPathFromMarkdownHref',
+    'isLocalFilesystemImageTarget', 'isFileMediaPath', 'isArtifactFilePath', 'filePathFromMediaPath', 'mediaName', 'mediaDisplayLabel', 'pathToLocalFileUrl'])
   + "\nexport function mediaExternalUrl(path: string): string {\n  if (/^(?:https?|data|blob):/i.test(path)) {\n    return path\n  }\n\n  return /^file:/i.test(path) ? path : pathToLocalFileUrl(path)\n}\n")
 desktopOut('lib/chat-messages/parts.ts', header('apps/desktop/src/lib/chat-messages/parts.ts', 'Excerpt: MEDIA tag parsing only.')
   + "import { mediaDisplayLabel, mediaMarkdownHref } from '../media'\n\n"
   + excerpt(fromDesktop('lib/chat-messages/parts.ts'), ['renderMediaTags', 'mediaTagValues']))
 desktopOut('app/artifacts/artifact-utils.ts', header('apps/desktop/src/app/artifacts/artifact-utils.ts', 'Excerpt: artifact collection rules; loading and image resolution are left out.')
-  + "import { mediaTagValues } from '../../lib/chat-messages/parts'\nimport { isArtifactFilePath, mediaExternalUrl, mediaPathFromMarkdownHref } from '../../lib/media'\nimport type { SessionInfo, SessionMessage } from '../../types'\n\n"
+  + "import { fileUrlToNativePath } from '@hermes/shared'\nimport { mediaTagValues } from '../../lib/chat-messages/parts'\nimport { isArtifactFilePath, mediaExternalUrl, mediaPathFromMarkdownHref } from '../../lib/media'\nimport type { SessionInfo, SessionMessage } from '../../types'\n\n"
   + excerpt(fromDesktop('app/artifacts/artifact-utils.ts'), ['ArtifactKind', 'ArtifactRecord', 'collectArtifactsForSession']))
 desktopOut('types.ts', `/** The session and message fields the copied artifact rules read. */
 export type SessionInfo = {
@@ -152,15 +152,15 @@ export type SessionMessage = {
 for (const name of SHARED_WHOLE) {
   sharedOut(`src/${name}.ts`, header(`apps/shared/src/${name}.ts`, 'Whole file, unchanged.') + fromShared(`${name}.ts`))
 }
-sharedOut('src/session-http-mutations.ts', header('apps/shared/src/session-http-mutations.ts', 'Excerpt: randomUuid only.')
-  + excerpt(fromShared('session-http-mutations.ts'), ['randomUuid']))
+sharedOut('src/session-http-mutations.ts', header('apps/shared/src/session-http-mutations.ts', 'Excerpt: randomUuid and rejection predicate.')
+  + excerpt(fromShared('session-http-mutations.ts'), ['randomUuid', 'isDefinitiveSessionMutationRejection']))
 {
   const included = new Set([...SHARED_WHOLE, 'session-http-mutations'])
   const statements = (fromShared('index.ts').match(/export\s+(?:type\s+)?(?:\*|\{[^}]*\})\s*from\s*'\.\/[^']+'/g) ?? [])
     .filter(statement => included.has(/'\.\/([^']+)'/.exec(statement)[1].replace(/\.js$/, '')))
   sharedOut('src/index.ts', header('apps/shared/src/index.ts', 'Excerpt: the export statements for the modules copied here.') + statements.join('\n') + '\n')
 }
-sharedOut('package.json', JSON.stringify({ name: '@hermes/shared', private: true, version: '0.0.0', type: 'module', exports: { '.': './src/index.ts' }, types: './src/index.ts' }, null, 2) + '\n')
+sharedOut('package.json', JSON.stringify({ name: '@hermes/shared', private: true, version: '0.0.0', type: 'module', exports: { '.': './src/index.ts', './slash': './src/slash.ts' }, types: './src/index.ts' }, null, 2) + '\n')
 const license = readFileSync(join(agent, 'LICENSE'), 'utf8')
 desktopOut('LICENSE', license)
 sharedOut('LICENSE', license)

@@ -1,15 +1,20 @@
 import { syntaxTree } from '@codemirror/language'
 import { StateField, type EditorState, type Extension, type Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
-import { insideRoot, readLocalImage } from '../features/file-links/file-links'
+import { decodePercent, insideRoot, readLocalImage } from '../features/file-links/file-links'
+import { linkId, type DocTarget } from '../features/doc-store/service'
+import { fileMention } from './markdown-file-links'
 import { markdownLinkTarget } from './markdown-link-target'
-import { linkRefKind, refIconPaths, type RefKind } from '../features/chat-messages/ref-icon'
+import { createRefIcon, linkRefKind, type RefKind } from '../features/chat-messages/ref-icon'
 import { linkHover } from './markdown-live-hover'
 import { editingFrontmatter, focusField, FrontmatterWidget, previewFocus } from './markdown-live-frontmatter'
 import { editingMath, mathSource, MathWidget } from './markdown-live-math'
 import { frontMatterEnd, isFileReference, markdownLiveEditing } from './markdown-live-editing'
+import { markdownBlockHandle } from './markdown-block-handle'
+import { markdownLists } from './markdown-lists'
 import { tableKeymap, tableSelection, TableWidget, type TableHooks } from './markdown-live-table'
-import { WikiBaseWidget, WikiImageWidget, wikiOpener, wikiParts, wikiScopeChanged, type WikiHost, type WikiImageCache } from './markdown-live-wiki'
+import { markdownSyntax } from './markdown-syntax'
+import { BaseEmbedWidget, wikiScopeChanged, type WikiHost, type WikiImageCache } from './markdown-live-wiki'
 
 /*
  * Markdown 实时预览：在 CodeMirror 里按语法树给源码加装饰，让文档按渲染后的样子显示。
@@ -18,7 +23,7 @@ import { WikiBaseWidget, WikiImageWidget, wikiOpener, wikiParts, wikiScopeChange
  */
 
 type TreeNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>
-export type MarkdownLivePreviewOptions = { path?: string; openLink: (href: string) => void; wiki: WikiHost; table?: TableHooks; canToggleTask?: () => boolean }
+export type MarkdownLivePreviewOptions = { path?: string; openLink: (href: string, id?: string, options?: { newTab?: boolean }) => void; wiki: WikiHost; table?: TableHooks; canToggleTask?: () => boolean; nested?: boolean; docs?: () => DocTarget | undefined }
 
 export { previewFocus }
 
@@ -31,16 +36,7 @@ class RefIconWidget extends WidgetType {
   constructor(readonly kind: RefKind, readonly attributes: Record<string, string>) { super() }
   eq(other: RefIconWidget) { return other.kind === this.kind && JSON.stringify(other.attributes) === JSON.stringify(this.attributes) }
   toDOM() {
-    const namespace = 'http://www.w3.org/2000/svg'
-    const icon = document.createElementNS(namespace, 'svg')
-    for (const [name, value] of Object.entries({ class: 'cm-md-ref-icon', width: '16', height: '16', 'aria-hidden': 'true', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) icon.setAttribute(name, value)
-    for (const shape of refIconPaths(this.kind)) {
-      const path = document.createElementNS(namespace, 'path')
-      path.setAttribute('d', shape)
-      icon.append(path)
-    }
-    for (const [name, value] of Object.entries(this.attributes)) icon.setAttribute(name, value)
-    return icon as unknown as HTMLElement
+    return createRefIcon(this.kind, this.attributes) as unknown as HTMLElement
   }
   ignoreEvent() { return false }
 }
@@ -174,33 +170,52 @@ type LocalImage = { scope: NonNullable<ReturnType<WikiHost['scope']>>; path: str
 
 /** 工作目录里的图片直接显示；网络图片和目录外的路径只显示占位，不自动加载。 */
 class ImageWidget extends WidgetType {
+  private controller?: AbortController
   constructor(readonly alt: string, readonly src: string, readonly local: LocalImage | null, readonly images: WikiImageCache) { super() }
   private get key() { return this.local ? JSON.stringify([this.local.scope.profile, this.local.scope.root, this.local.path]) : '' }
   eq(other: ImageWidget) { return other.alt === this.alt && other.src === this.src && other.key === this.key }
   toDOM(view: EditorView) {
-    if (!this.local) return this.chip()
+    if (!this.local) return this.chip(/^https?:\/\//i.test(this.src) ? '网络图片不自动加载' : '图片')
     const wrap = document.createElement('span')
     wrap.className = 'cm-md-embed'
-    wrap.append(this.chip())
+    const chip = this.chip('图片加载中')
+    const note = chip.querySelector('small')!
+    wrap.append(chip)
     const { scope, path } = this.local
     const key = this.key
     let source = this.images.get(key)
     if (!source) this.images.set(key, source = readLocalImage(scope, path))
+    const controller = this.controller = new AbortController()
     void source.then(url => {
+      if (controller.signal.aborted) return
       const image = document.createElement('img')
       image.alt = this.alt
       image.onload = () => view.requestMeasure()
+      image.onerror = () => {
+        if (controller.signal.aborted) return
+        this.images.delete(key)
+        note.textContent = '图片无法显示'
+        wrap.replaceChildren(chip)
+        view.requestMeasure()
+      }
       image.src = url
       wrap.replaceChildren(image)
-    }).catch(() => { this.images.delete(key) })
+      view.requestMeasure()
+    }).catch(cause => {
+      this.images.delete(key)
+      if (controller.signal.aborted) return
+      note.textContent = cause instanceof Error && cause.message === 'outside' ? '目录外图片' : '图片读取失败'
+      chip.title = `${this.src}${cause instanceof Error && cause.message ? `（${cause.message}）` : ''}`
+    })
     return wrap
   }
-  private chip() {
+  destroy() { this.controller?.abort() }
+  private chip(labelText: string) {
     const chip = document.createElement('span')
     chip.className = 'cm-md-image'
     chip.title = this.src
     const label = document.createElement('small')
-    label.textContent = '图片'
+    label.textContent = labelText
     chip.append(label, document.createTextNode(this.alt || this.src || '未命名图片'))
     return chip
   }
@@ -404,7 +419,10 @@ function buildInline(view: EditorView, wiki: WikiHost, images: WikiImageCache, p
           const textFrom = marks[0].to, textTo = marks[1].from
           if (textTo <= textFrom) return false
           const href = textOf(state, url).replace(/^<|>$/g, '')
-          link(textFrom, textTo, linkRefKind(href), { 'data-md-href': href })
+          // 标题 "id:编号" 是文档的稳定编号；路径过期时用它找回。
+          const title = node.getChild('LinkTitle')
+          const id = title ? linkId(textOf(state, title).slice(1, -1)) : undefined
+          link(textFrom, textTo, linkRefKind(href), id ? { 'data-md-href': href, 'data-md-id': id } : { 'data-md-href': href })
           if (isFileReference(href)) units.push(markClass('cm-md-unit').range(from, to))
           hide(from, textFrom)
           hide(textTo, to)
@@ -412,33 +430,27 @@ function buildInline(view: EditorView, wiki: WikiHost, images: WikiImageCache, p
         }
         case 'Image': {
           const marks = node.getChildren('LinkMark')
-          if (marks.length < 2 || doc.lineAt(from).number !== doc.lineAt(to).number) return false
+          const url = node.getChild('URL')
+          // 只有 `![文字]` 没有地址（包括 Obsidian `![[...]]`）时按普通文本保留原样。
+          if (!url || marks.length < 2 || doc.lineAt(from).number !== doc.lineAt(to).number) return false
           const alt = state.sliceDoc(marks[0].to, marks[1].from)
-          const src = textOf(state, node.getChild('URL')).replace(/^<|>$/g, '')
+          const src = textOf(state, url).replace(/^<|>$/g, '')
+          const hash = src.indexOf('#')
+          const rawPath = hash < 0 ? src : src.slice(0, hash)
+          const viewName = hash < 0 ? '' : decodePercent(src.slice(hash + 1))
           const scope = wiki.scope()
-          const target = path && scope ? markdownLinkTarget(src, path) : null
-          const local = scope && target?.kind === 'file' && insideRoot(scope, target.path) ? { scope, path: target.path } : null
+          const target = path && scope ? markdownLinkTarget(rawPath, path) : null
+          const isDatabase = target
+            ? target.kind === 'file' && /\.dbase$/i.test(target.path)
+            : !/^[a-z][a-z0-9+.-]*:/i.test(rawPath) && /\.dbase$/i.test(rawPath)
+          if (isDatabase) {
+            const localPath = scope && target?.kind === 'file' && insideRoot(scope, target.path) ? target.path : null
+            ranges.push(Decoration.replace({ widget: new BaseEmbedWidget(alt || rawPath, localPath, viewName, wiki) }).range(from, to))
+            return false
+          }
+          const imageTarget = path && scope ? markdownLinkTarget(src, path) : null
+          const local = scope && imageTarget?.kind === 'file' && insideRoot(scope, imageTarget.path) ? { scope, path: imageTarget.path } : null
           ranges.push(Decoration.replace({ widget: new ImageWidget(alt, src, local, images) }).range(from, to))
-          return false
-        }
-        case 'WikiLink':
-        case 'WikiEmbed': {
-          const source = textOf(state, node)
-          const parts = wikiParts(source)
-          if (name === 'WikiEmbed' && /\.base$/i.test(parts.target)) {
-            ranges.push(Decoration.replace({ widget: new WikiBaseWidget(parts.target, parts.heading, wiki) }).range(from, to))
-            return false
-          }
-          if (name === 'WikiEmbed' && parts.image) {
-            ranges.push(Decoration.replace({ widget: new WikiImageWidget(parts.target, parts.width, wiki, images) }).range(from, to))
-            return false
-          }
-          if (parts.labelTo <= parts.labelFrom) return false
-          link(from + parts.labelFrom, from + parts.labelTo, parts.target ? parts.image ? 'image' : 'file' : null,
-            { 'data-md-wiki': source })
-          if (parts.target) units.push(markClass('cm-md-unit').range(from, to))
-          hide(from, from + parts.labelFrom)
-          hide(from + parts.labelTo, to)
           return false
         }
         case 'Autolink':
@@ -534,8 +546,16 @@ function scrollToHeading(view: EditorView, fragment: string) {
   }
 }
 
+function openPreviewLink(view: EditorView, options: MarkdownLivePreviewOptions, href: string, id?: string, openOptions?: { newTab?: boolean }) {
+  if (href.startsWith('#')) scrollToHeading(view, href.slice(1))
+  else if (id && openOptions) options.openLink(href, id, openOptions)
+  else if (id) options.openLink(href, id)
+  else if (openOptions) options.openLink(href, undefined, openOptions)
+  else options.openLink(href)
+}
+
 /** 点复选框切换完成状态；链接在只读态或原子文件芯片上单击打开，普通文本链接在编辑态单击落光标、⌘/Ctrl+单击打开。 */
-function previewEvents(options: MarkdownLivePreviewOptions, openWiki: ReturnType<typeof wikiOpener>['open']) {
+function previewEvents(options: MarkdownLivePreviewOptions) {
   return EditorView.domEventHandlers({
     mousedown(event, view) {
       const target = event.target instanceof Element ? event.target : null
@@ -567,27 +587,18 @@ function previewEvents(options: MarkdownLivePreviewOptions, openWiki: ReturnType
         view.focus()
         return true
       }
-      const open = event.button === 0 && !event.shiftKey && !event.altKey
+      const open = event.button === 0 && !event.shiftKey
+      const newTab = open && event.altKey
+      const openOptions = newTab ? { newTab: true } : undefined
       const modOpen = open && (event.metaKey || event.ctrlKey)
-      const wiki = open ? target?.closest('[data-md-wiki]') : null
-      if (wiki) {
-        event.preventDefault()
-        const source = wiki.getAttribute('data-md-wiki') ?? ''
-        // 状态提示放在 `]]` 后面。
-        const at = view.posAtDOM(wiki)
-        const line = view.state.doc.lineAt(at)
-        const start = line.text.lastIndexOf(source, at - line.from)
-        void openWiki(view, source, start < 0 ? at : line.from + start + source.length)
-        return true
-      }
       const link = open ? target?.closest('[data-md-href]') : null
       const ref = link?.getAttribute('data-ref') ?? null
       const fileRef = ref !== null && ref !== 'url'
-      if (link && (view.state.readOnly || modOpen || fileRef)) {
+      if (link && (view.state.readOnly || modOpen || newTab || fileRef)) {
         event.preventDefault()
         const href = link.getAttribute('data-md-href') ?? ''
-        if (href.startsWith('#')) scrollToHeading(view, href.slice(1))
-        else options.openLink(href)
+        const id = link.getAttribute('data-md-id') ?? undefined
+        openPreviewLink(view, options, href, id, openOptions)
         return true
       }
       return false
@@ -596,18 +607,31 @@ function previewEvents(options: MarkdownLivePreviewOptions, openWiki: ReturnType
 }
 
 export function markdownLivePreview(options: MarkdownLivePreviewOptions): Extension {
-  const wiki = wikiOpener(options.wiki)
+  const cellExtensions = options.nested
+    ? undefined
+    : () => [
+        markdownSyntax(),
+        markdownLists,
+        fileMention(options.path ?? '', options.path ? options.wiki.scope : () => undefined, undefined, options.docs, undefined, { inline: true }),
+        markdownLivePreview({ ...options, nested: true }),
+      ]
   return [
     focusField,
     EditorView.focusChangeEffect.of((_, focusing) => previewFocus(focusing)),
     EditorView.editorAttributes.of({ class: 'cm-md-live' }),
     inlinePreview(options.wiki, options.path),
     linkHover(options.wiki, options.path),
-    tableField(options.table ?? {}),
-    tableKeymap,
-    tableSelection,
+    options.nested ? [] : [
+      tableField({
+        ...options.table,
+        cellExtensions,
+        openLink: (view, href, id, openOptions) => openPreviewLink(view, options, href, id, openOptions),
+      }),
+      tableKeymap,
+      tableSelection,
+      markdownBlockHandle(),
+    ],
     markdownLiveEditing(focusField),
-    wiki.extension,
-    previewEvents(options, wiki.open),
+    previewEvents(options),
   ]
 }

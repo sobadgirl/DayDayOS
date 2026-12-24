@@ -7,7 +7,7 @@ import { RefIcon } from './ref-icon'
 import { resolveDeliveryPath } from './deliveries'
 import './refs.css'
 
-const FENCE_RE = /```[^\n`]*\n([\s\S]*?)```/g
+const FENCE_RE = /(?<=^|\n)(`{3,})[^\n`]*\r?\n([\s\S]*?\r?\n|)\1(?=[ \t]*(?:\r?\n|$))/g
 const INLINE_CODE_RE = /(`+)([^`\n][\s\S]*?)\1/g
 const IMAGE_HINT_RE = /^\[Image attached(?: at)?: ([^\n\]]+)\]$/gm
 
@@ -65,7 +65,7 @@ function Chip({ type, raw }: { type: string; raw: string }) {
   if (!action) return <span className="ref" data-ref={type} title={id}>{body}</span>
   return 'href' in action
     ? <a className="ref" data-ref={type} href={action.href} title={id} {...(action.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{body}</a>
-    : <button type="button" className="ref" data-ref={type} title={`打开 ${id}`} onClick={action.open}>{body}</button>
+    : <button type="button" className="ref" data-ref={type} title={type === 'file' ? `打开 ${id}（按住 Alt/Option 在新标签打开）` : `打开 ${id}`} onClick={event => event.altKey ? action.open({ newTab: true }) : action.open()}>{body}</button>
 }
 
 /** `pattern` matches become nodes; everything between them goes to `rest`. */
@@ -98,7 +98,7 @@ function inline(text: string, key: string) {
 /** A user message that carries references, rendered as Desktop does: fences, inline code and chips. */
 export function UserRefText({ text }: { text: string }) {
   const source = imageHintsToRefs(text)
-  return <div className="user-ref-text">{split(source, Array.from(source.matchAll(FENCE_RE)), (match, id) => <pre key={id}><code>{match[1]}</code></pre>, inline)}</div>
+  return <div className="user-ref-text">{split(source, Array.from(source.matchAll(FENCE_RE)), (match, id) => <pre key={id}><code>{match[2]}</code></pre>, inline)}</div>
 }
 
 /** User prose keeps its Markdown rendering unless it carries references. */

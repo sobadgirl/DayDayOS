@@ -22,7 +22,7 @@ describe('extractMarkdownOutline', () => {
     const items = extractMarkdownOutline(md)
     expect(items.map(({ level, text, line }) => ({ level, text, line }))).toEqual([
       { level: 1, text: '一级 加粗', line: 6 },
-      { level: 2, text: '二级 别名 与 代码', line: 12 },
+      { level: 2, text: '二级 [[双链|别名]] 与 代码', line: 12 },
       { level: 3, text: '三级 链接', line: 13 },
     ])
     expect(items[0].from).toBe(md.indexOf('# 一级'))

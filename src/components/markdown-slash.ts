@@ -58,7 +58,7 @@ export const blockTypes = [
   { label: '引用', glyph: '❝', apply: eachSelectedLine(turnInto('> ', 'quote')) },
 ]
 
-type Command = { label: string; detail: string; glyph: string; words: string; run: (view: EditorView, pos: number) => void }
+type Command = { label: string; detail: string; glyph: string; words: string; blockOnly?: boolean; run: (view: EditorView, pos: number) => void }
 
 const commands: Command[] = [
   { label: '正文', detail: '去掉标题、列表和引用格式', glyph: 'T', words: 'text zhengwen duanluo 段落', run: turnInto('', 'text') },
@@ -69,15 +69,15 @@ const commands: Command[] = [
   { label: '有序列表', detail: '带编号的列表', glyph: '1.', words: 'ol number list liebiao 编号', run: turnInto('1. ', 'list') },
   { label: '待办列表', detail: '可勾选的任务', glyph: '☑', words: 'todo task checkbox daiban renwu 任务', run: turnInto('- [ ] ', 'list') },
   { label: '引用', detail: '引用一段话', glyph: '❝', words: 'quote yinyong', run: turnInto('> ', 'quote') },
-  { label: '提示框', detail: '高亮提示或注意卡片', glyph: '💡', words: 'callout tip info warning note tishi zhuyi 提示 注意', run: (view, pos) => {
+  { label: '提示框', detail: '高亮提示或注意卡片', glyph: '💡', words: 'callout tip info warning note tishi zhuyi 提示 注意', blockOnly: true, run: (view, pos) => {
     insertBlock(view, pos, ['> [!info] 提示', '> '], block => block.length)
   } },
-  { label: '代码块', detail: '多行代码', glyph: '</>', words: 'code daima', run: (view, pos) => { insertBlock(view, pos, ['```', '', '```'], block => block.indexOf('\n') + 1) } },
-  { label: '表格', detail: '三列表格', glyph: '▦', words: 'table biaoge', run: (view, pos) => {
+  { label: '代码块', detail: '多行代码', glyph: '</>', words: 'code daima', blockOnly: true, run: (view, pos) => { insertBlock(view, pos, ['```', '', '```'], block => block.indexOf('\n') + 1) } },
+  { label: '表格', detail: '三列表格', glyph: '▦', words: 'table biaoge', blockOnly: true, run: (view, pos) => {
     const start = insertBlock(view, pos, ['|  |  |  |', '| --- | --- | --- |', '|  |  |  |'], () => 0)
     focusTableAt(view, start)
   } },
-  { label: '分隔线', detail: '分开上下内容', glyph: '—', words: 'divider hr fengexian', run: (view, pos) => {
+  { label: '分隔线', detail: '分开上下内容', glyph: '—', words: 'divider hr fengexian', blockOnly: true, run: (view, pos) => {
     const start = insertBlock(view, pos, ['---'], block => block.length)
     // 光标落到分隔线下一行，方便继续写。
     const line = view.state.doc.lineAt(start)
@@ -96,29 +96,47 @@ const commands: Command[] = [
 
 const SECTION = { name: '插入或转换', rank: 0 }
 
-export function slashSource(context: CompletionContext): CompletionResult | null {
-  const match = context.matchBefore(/\/[^\s/]*/)
-  if (!match || context.state.readOnly) return null
-  const line = context.state.doc.lineAt(match.from)
-  const before = context.state.sliceDoc(line.from, match.from)
-  // 路径、网址和 `@目录/` 里的斜杠不算命令。
-  if (/[A-Za-z0-9_/:.<-]$/.test(before) || /@\S*$/.test(before)) return null
-  for (let node: ReturnType<ReturnType<typeof syntaxTree>['resolveInner']> | null = syntaxTree(context.state).resolveInner(match.from, -1); node; node = node.parent) {
-    if (/^(FencedCode|CodeBlock|InlineCode|URL)$/.test(node.name)) return null
+export type UploadRequest = (kind: 'image' | 'file', pos: number) => void
+export type SubPageRequest = (pos: number) => void
+
+export function createSlashSource(onUpload?: () => UploadRequest | undefined, onSubPage?: () => SubPageRequest | undefined, options?: { inline?: boolean }) {
+  const inline = Boolean(options?.inline)
+  return function slashSource(context: CompletionContext): CompletionResult | null {
+    const match = context.matchBefore(/\/[^\s/]*/)
+    if (!match || context.state.readOnly) return null
+    const line = context.state.doc.lineAt(match.from)
+    const before = context.state.sliceDoc(line.from, match.from)
+    // 路径、网址和 `@目录/` 里的斜杠不算命令。
+    if (/[A-Za-z0-9_/:.<-]$/.test(before) || /@\S*$/.test(before)) return null
+    for (let node: ReturnType<ReturnType<typeof syntaxTree>['resolveInner']> | null = syntaxTree(context.state).resolveInner(match.from, -1); node; node = node.parent) {
+      if (/^(FencedCode|CodeBlock|InlineCode|URL)$/.test(node.name)) return null
+    }
+    const query = match.text.slice(1).toLowerCase()
+    const upload = inline ? undefined : onUpload?.()
+    const subPage = inline ? undefined : onSubPage?.()
+    const uploadCommands: Command[] = upload ? [
+      { label: '插入图片', detail: '上传图片到 .assets 目录', glyph: '🖼', words: 'image picture photo tupian charu 图片 上传', run: (_view, pos) => upload('image', pos) },
+      { label: '插入附件', detail: '上传文件到 .assets 目录', glyph: '📎', words: 'attachment file upload fujian wenjian 附件 上传', run: (_view, pos) => upload('file', pos) },
+    ] : []
+    const subPageCommands: Command[] = subPage ? [
+      { label: '子文档', detail: '创建子文档并插入链接', glyph: '📄', words: 'sub-page subpage sub page child zidocument ziwendang 子文档 子页面 新建子文档', run: (_view, pos) => subPage(pos) },
+    ] : []
+    const baseCommands = inline ? commands.filter(command => !command.blockOnly) : commands
+    const optionsList: SlashOption[] = [...uploadCommands, ...subPageCommands, ...baseCommands]
+      .filter(command => `${command.label} ${command.words}`.toLowerCase().includes(query))
+      .map(command => ({
+        label: command.label,
+        detail: command.detail,
+        glyph: command.glyph,
+        section: SECTION,
+        // 先删掉输入的 `/…`，再按剩下的行内容处理。
+        apply: (view, _, from, to) => {
+          view.dispatch({ changes: { from, to }, selection: { anchor: from }, userEvent: 'delete' })
+          command.run(view, from)
+        },
+      }))
+    return optionsList.length ? { from: match.from, options: optionsList, filter: false } : null
   }
-  const query = match.text.slice(1).toLowerCase()
-  const options: SlashOption[] = commands
-    .filter(command => `${command.label} ${command.words}`.toLowerCase().includes(query))
-    .map(command => ({
-      label: command.label,
-      detail: command.detail,
-      glyph: command.glyph,
-      section: SECTION,
-      // 先删掉输入的 `/…`，再按剩下的行内容处理。
-      apply: (view, _, from, to) => {
-        view.dispatch({ changes: { from, to }, selection: { anchor: from }, userEvent: 'delete' })
-        command.run(view, from)
-      },
-    }))
-  return options.length ? { from: match.from, options, filter: false } : null
 }
+
+export const slashSource = createSlashSource()

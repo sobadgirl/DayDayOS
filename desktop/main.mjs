@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
+import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { installHermes, localStatus, reachable, startLocal } from './hermes.mjs'
 import { startServer } from './server.mjs'
@@ -9,6 +10,7 @@ const webRoot = app.isPackaged ? join(process.resourcesPath, 'web') : join(impor
 
 const chooser = join(import.meta.dirname, 'connect.html')
 const chooserUrl = pathToFileURL(chooser).href
+const iconPath = join(import.meta.dirname, 'icon.png')
 const configFile = () => join(app.getPath('userData'), 'config.json')
 
 /** config.json in the app's data folder: the port, and the last connection chosen. */
@@ -73,27 +75,80 @@ function registerConnection() {
   })
 }
 
-/** The system folder dialog sees this computer, so it only serves a Hermes running here. */
+/** The system folder dialog and local file actions see this computer, so they only serve a Hermes running here. */
+const assertAppSender = event => {
+  const frame = event.senderFrame
+  if (!frame || frame.parent || originOf(frame.url) !== origin) throw new Error('forbidden')
+}
+const isLocalBackend = () => (process.env.HERMES_API_ORIGIN
+  ? /\/\/(127\.0\.0\.1|localhost|\[::1\])([:/]|$)/.test(target)
+  : saved().mode === 'local')
+const validateLocalPath = filePath => {
+  if (typeof filePath !== 'string' || !filePath || !isAbsolute(filePath)) return '文件路径无效。'
+  if (!existsSync(filePath)) return '本机找不到该文件，可能已被移动或删除。'
+  return ''
+}
+const openWithMacApp = (appPath, filePath) => new Promise((resolve, reject) => {
+  execFile('open', ['-a', appPath, filePath], error => {
+    if (error) reject(error)
+    else resolve()
+  })
+})
+
 function registerFolderPicker() {
   ipcMain.handle('desktop:pick-folder', async (event, initial) => {
-    const frame = event.senderFrame
-    if (!frame || frame.parent || originOf(frame.url) !== origin) throw new Error('forbidden')
-    const local = process.env.HERMES_API_ORIGIN ? /\/\/(127\.0\.0\.1|localhost|\[::1\])([:/]|$)/.test(target) : saved().mode === 'local'
-    if (!local) return { native: false }
+    assertAppSender(event)
+    if (!isLocalBackend()) return { native: false }
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
       title: '选择项目主目录', buttonLabel: '选择', properties: ['openDirectory'],
       ...(typeof initial === 'string' && initial ? { defaultPath: initial } : {}),
     })
     return { native: true, path: result.canceled ? undefined : result.filePaths[0] }
   })
+  ipcMain.handle('desktop:reveal-in-folder', (event, filePath) => {
+    assertAppSender(event)
+    if (!isLocalBackend()) return { ok: false, native: false, error: '当前连接的是远程 Hermes，无法在本机打开所在文件夹。' }
+    const invalid = validateLocalPath(filePath)
+    if (invalid) return { ok: false, native: true, error: invalid }
+    shell.showItemInFolder(filePath)
+    return { ok: true, native: true }
+  })
+  ipcMain.handle('desktop:open-path', async (event, filePath) => {
+    assertAppSender(event)
+    if (!isLocalBackend()) return { ok: false, native: false, error: '当前连接的是远程 Hermes，无法用本机应用打开该文件。' }
+    const invalid = validateLocalPath(filePath)
+    if (invalid) return { ok: false, native: true, error: invalid }
+    const message = await shell.openPath(filePath)
+    return message ? { ok: false, native: true, error: message } : { ok: true, native: true }
+  })
+  ipcMain.handle('desktop:open-with', async (event, filePath) => {
+    assertAppSender(event)
+    if (!isLocalBackend()) return { ok: false, native: false, error: '当前连接的是远程 Hermes，无法用本机应用打开该文件。' }
+    const invalid = validateLocalPath(filePath)
+    if (invalid) return { ok: false, native: true, error: invalid }
+    if (process.platform !== 'darwin') {
+      return { ok: false, native: true, error: '当前系统暂不支持选择应用打开，请使用“系统默认应用”或“打开所在文件夹”。' }
+    }
+    const picked = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: '选择打开方式', buttonLabel: '打开', defaultPath: '/Applications',
+      properties: ['openFile'], filters: [{ name: '应用程序', extensions: ['app'] }],
+    })
+    if (picked.canceled || !picked.filePaths[0]) return { ok: true, native: true, canceled: true }
+    const appPath = picked.filePaths[0]
+    if (!appPath.endsWith('.app') || !existsSync(appPath)) return { ok: false, native: true, error: '所选应用无效或不存在。' }
+    try {
+      await openWithMacApp(appPath, filePath)
+      return { ok: true, native: true }
+    } catch (error) {
+      return { ok: false, native: true, error: error instanceof Error ? error.message : '无法用所选应用打开该文件。' }
+    }
+  })
   ipcMain.handle('desktop:api-origin', event => {
-    const frame = event.senderFrame
-    if (!frame || frame.parent || originOf(frame.url) !== origin) throw new Error('forbidden')
+    assertAppSender(event)
     return target
   })
   ipcMain.handle('desktop:connect-api', async (event, input) => {
-    const frame = event.senderFrame
-    if (!frame || frame.parent || originOf(frame.url) !== origin) throw new Error('forbidden')
+    assertAppSender(event)
     try {
       const url = remoteAddress(input)
       if (!await reachable(url)) {
@@ -127,6 +182,7 @@ const openInBrowser = url => { if (/^https?:/i.test(url)) void shell.openExterna
 function createWindow() {
   const window = new BrowserWindow({
     width: 1440, height: 900, minWidth: 480, minHeight: 480, title: 'DayDayOS',
+    ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: join(import.meta.dirname, 'preload.cjs') },
   })
   window.webContents.setWindowOpenHandler(({ url }) => { openInBrowser(url); return { action: 'deny' } })
@@ -142,6 +198,21 @@ function createWindow() {
   else void window.loadFile(chooser)
 }
 
+async function listenWithFallback(preferredPort, allowFallback) {
+  const candidates = allowFallback
+    ? [preferredPort, ...Array.from({ length: 20 }, (_, i) => preferredPort + i + 1), 0]
+    : [preferredPort]
+  let lastError
+  for (const candidate of candidates) {
+    try { return await startServer({ root: webRoot, port: candidate, api: () => target }) }
+    catch (error) {
+      if (error.code !== 'EADDRINUSE' || !allowFallback) throw error
+      lastError = error
+    }
+  }
+  throw lastError
+}
+
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => {
@@ -151,13 +222,17 @@ else {
   })
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
   void app.whenReady().then(async () => {
-    const port = Number(process.env.HERMES_LITE_PORT ?? saved().port ?? 5181)
+    if (process.platform === 'darwin' && existsSync(iconPath)) app.dock?.setIcon(iconPath)
+    const explicitPort = process.env.HERMES_LITE_PORT
+    const preferredPort = Number(explicitPort ?? saved().port ?? 5181)
     // A fixed port keeps the page's origin, and with it everything the app stores in localStorage.
     const fail = message => { dialog.showErrorBox('DayDayOS 无法启动', message); app.quit() }
     if (!existsSync(join(webRoot, 'index.html'))) return fail('缺少网页构建产物，请重新运行 npm run desktop。')
     target = process.env.HERMES_API_ORIGIN ?? target
-    try { ({ origin } = await startServer({ root: webRoot, port, api: () => target })) }
-    catch (error) { return fail(error.code === 'EADDRINUSE' ? `端口 ${port} 已被其它程序占用。` : String(error)) }
+    let actualPort
+    try { ({ origin, port: actualPort } = await listenWithFallback(preferredPort, !explicitPort)) }
+    catch (error) { return fail(error.code === 'EADDRINUSE' ? `端口 ${preferredPort} 已被其它程序占用。` : String(error)) }
+    if (!explicitPort && saved().port !== actualPort) save({ port: actualPort })
     registerConnection()
     registerFolderPicker()
     applicationMenu()

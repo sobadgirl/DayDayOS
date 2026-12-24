@@ -6,6 +6,8 @@ import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { selectionMenu } from '../src/components/markdown-selection-menu'
 
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
+
 const views: EditorView[] = []
 const editor = (doc: string, comment?: () => void, readOnly = false) => {
   const view = new EditorView({ parent: document.body.appendChild(document.createElement('div')), state: EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage }), EditorState.readOnly.of(readOnly), selectionMenu({ comment })] }) })

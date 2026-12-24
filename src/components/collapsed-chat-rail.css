@@ -71,6 +71,11 @@
   animation: rail-breathe-running 1.5s ease-in-out infinite;
 }
 
+.rail-status-lamp.is-background {
+  background: var(--panel);
+  border: 2px solid var(--ok, #16a34a);
+}
+
 .rail-status-lamp.is-queued {
   background: #0ea5e9;
   animation: rail-breathe-queued 2.8s ease-in-out infinite;

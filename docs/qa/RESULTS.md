@@ -1,6 +1,32 @@
+---
+_id: 01MA13XN9EK5091Q
+---
 # 系统测试执行结果
 
-## 2026-11-21 BOT文档分栏与共享文件工作区（当前界面增量）
+## 2026-12-16 文档存储与管理层（第一层）
+
+详见[实现结果](customer-acceptance/document-storage-layer-results.md)。**AUTO / STATIC / BUILD / PLUGIN 通过；LIVE（真实 Hermes）与 BROWSER 在隔离 QA 项目里部分通过（[第五节](customer-acceptance/document-storage-layer-results.md#五真实-hermes-与浏览器验收2026-12-16)）；AT 未执行。**
+
+- `npm run test:plugin`：**76 项通过**（原 13 项 + `test_doc_store.py` 55 项 + `test_doc_api.py` 8 项；同日追加自动认领后的数字）；`test_doc_store.py` 另用系统 Python 3.10 跑 49 项通过。
+- `npm test`：**115 个文件通过、1 个跳过；1371 项通过、14 项跳过、0 失败**（相对 2026-12-09 的 111 文件 / 1311 项，新增 `doc-store.test.tsx` 14 项、`doc-tree.test.tsx` 26 项及 `file-move`、`markdown-syntax` 共 3 项，其余为此后其它改动）。首次全量中 `App.session-management` 的一项偶发失败一次，单独运行三次与下一次全量均通过，原因未查明，见实现结果。
+- `npm run typecheck`、`npm run build`、`npm run plugin`（含打包后从 `plugin-dist` 加载插件并运行命令行）通过。
+- 真实 Hermes 与浏览器（2026-12-16，隔离 QA 项目）：补编号、文件树折叠/展开、上移/下移、真实指针拖放换序、整体复制、被引用时回收确认、外部改名跟随、重复编号处理、`@` 引用补编号、过期路径更新、四种宽度的版式均通过；验收中发现并修复项目顶层文件夹被接口拒绝、子文件夹里露出 `.index.jsonl` 两处问题；QA 项目与临时目录已清理，用户的 8 个真实项目未被触碰。
+- 同日追加“自动认领同名文件夹”（DOC-17）：隔离项目里 LIVE/BROWSER 通过，见实现结果第六节。
+- 未执行：应用内移动/改名对话框与点开失效链接的真实环境验收、非空反向链接、辅助技术、数千文件性能、多进程重复加载、长时间运行、同步盘与 Windows。
+
+## 2026-12-09 Hermes Agent v1.0.0 适配、纯上游恢复与全量回归
+
+详见 [Hermes v1.0.0 适配与源码红线说明](hermes-v1-0-adaptation-20261209.md)。本轮在不改动 `~/.hermes/hermes-agent` 任何源码的前提下完成：
+
+- **上游与共享层一致**：`~/.hermes/hermes-agent` 已还原为纯正 `v1.0.0`（commit `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`，`git status --short` 为空）；`npm run sync:hermes -- --check` 校验 42 个官方同步文件 `0 differ`。
+- **TypeScript 与构建**：`npm run typecheck` 通过；`npm run build` 生成 `dist/`；`npm run plugin` 组装 `plugin-dist/daydayos/`；`desktop/*.{mjs,cjs,js}` 通过 `node --check`。
+- **自动化全量（AUTO / UPSTREAM / PLUGIN）**：
+  - `npm test`：**111 个文件通过，1 个文件跳过（[tests/DepartmentManager.test.tsx](../../tests/DepartmentManager.test.tsx) 14 项因目录分组入口未接线而标 `describe.skip`）；1311 个用例通过，14 个跳过，0 失败，0 未捕获异常**。包含 v1.0 新增/修补用例以及对齐当前 UI 契约的 24 份回归套件。
+  - `npm run test:comments-upstream`：**21 文件 536 项通过**。
+  - `npm run test:plugin`：**10 项通过**。
+- **只读 LIVE 探测**：本机 `http://127.0.0.1:9120/api/health` 返回 `version: "1.0.0"`, `commit: "2e0157dd930767521e3f9ed1a7f61a7b59a0576d"`, `auth_required: true`；`/api/plugins/daydayos/health` 返回 `HTTP 401 Unauthorized`（路由已注册并受鉴权保护）。完整登录后真实模型聊天与浏览器走查未在本轮重跑；原 `context_references_v1` 核心补丁已遵循红线回滚，纯净 `v1.0.0` 下退回 CHAT-21。
+
+## 2026-11-21 BOT文档分栏与共享文件工作区（历史增量快照）
 
 [BOT文档栏目](customer-acceptance/bot-document-tabs-20261121.md)覆盖BOT-14 / R-BOT-10 / B11：工作台默认SOUL，记忆、日记和根目录其它文件独立；`MEMORY.md`/`USER.md`优先，nested记忆属于profile-local，日记只收合法`YYYY-MM-DD.md`且最新优先。六个文件入口统一到`FileWorkspacePanel`，业务页不再直接装配`FileTree`/`FileEditor`。测试源码已同步，但用户要求本轮暂不测试，因此没有新的AUTO、TypeScript、构建、真实后端、浏览器或AT通过结论。
 

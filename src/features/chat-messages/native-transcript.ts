@@ -120,11 +120,13 @@ function finalSidecar(value: unknown): string {
   }).join('\n\n')
 }
 
-export const hasMessageContent = (message: ChatMessage) => Boolean(message.text.trim() || message.reasoning?.trim() || message.commentary?.some(text => text.trim()) || message.toolCalls?.length)
+export const hasMessageContent = (message: ChatMessage) => Boolean(message.text.trim() || message.reasoning?.trim() || message.commentary?.some(text => text.trim()) || message.toolCalls?.length || message.contentRefused)
 
 export function projectTranscript(rows: NativeTranscriptRow[]): ChatMessage[] {
   return rows.flatMap((row, index) => {
-    if (row.display_kind === 'hidden' || row.hidden === true) return []
+    const metadata = record(parse(row.display_metadata))
+    // Hermes v1.0 micro-compaction merge rows carry model_only and never paint.
+    if (row.display_kind === 'hidden' || row.hidden === true || metadata.model_only === true) return []
     const rowId = typeof row.row_id === 'number' ? row.row_id : typeof row.id === 'number' ? row.id : undefined
     const base = { id: `history-${rowId ?? index}`, rowId, createdAt: row.timestamp ? new Date(row.timestamp * 1000).toISOString() : '' }
     if (row.role === 'tool') {
@@ -142,11 +144,25 @@ export function projectTranscript(rows: NativeTranscriptRow[]): ChatMessage[] {
     // Same shared fallback as Desktop: older REST projections can still carry
     // the model-facing skill scaffold. Render only the user's invocation.
     const text = row.role === 'user' ? skillInvocationText(rawText) ?? rawText : rawText
+    const displayText = typeof metadata.display_text === 'string' && metadata.display_text.trim() ? metadata.display_text.trim() : ''
     const result: ChatMessage = { ...base, role: row.role, text }
-    if (row.display_kind === 'process_complete') result.notice = 'process'
-    if (row.display_kind === 'async_delegation_complete') result.notice = 'delegation'
+    if (row.display_kind === 'process_complete') { result.notice = 'process'; if (!result.text.trim() && displayText) result.text = displayText }
+    if (row.display_kind === 'async_delegation_complete') { result.notice = 'delegation'; if (!result.text.trim() && displayText) result.text = displayText }
+    if (row.display_kind === 'model_switch') { result.notice = 'model_switch'; if (!result.text.trim()) result.text = displayText || '已切换模型' }
+    if (row.display_kind === 'auto_continue') { result.notice = 'auto_continue'; if (!result.text.trim()) result.text = displayText || '已继续中断的回复' }
+    if (row.display_kind === 'personality_switch') { result.notice = 'personality_switch'; if (!result.text.trim()) result.text = displayText || '已切换性格预设' }
+    if (row.display_kind === 'plugin_card') { result.notice = 'plugin_card'; if (displayText) result.text = displayText; else if (!result.text.trim()) result.text = '插件消息' }
+    if (row.display_kind === 'failed_turn') {
+      result.notice = 'failed_turn'
+      const rawError = typeof metadata.error === 'string' && metadata.error.trim() ? metadata.error.trim() : ''
+      if (!result.text.trim()) result.text = displayText || rawError || '本次生成未完成。'
+    }
+    if (row.display_kind === 'content_refused') {
+      const refused = record(metadata.content_refused)
+      const notice = typeof refused?.notice === 'string' && refused.notice.trim() ? refused.notice.trim() : undefined
+      result.contentRefused = notice ? { notice } : {}
+    }
     if (row.role === 'user') {
-      const metadata = record(row.display_metadata)
       const contextReferences = projectContextReferences(metadata.context_references_v1, text)
       if (contextReferences) result.contextReferences = contextReferences
     }

@@ -270,4 +270,14 @@ describe('SessionsView', () => {
     expect(screen.queryByRole('button', { name: '加载更多会话' })).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
+
+  it('distinguishes background-process sessions from active LLM replies', () => {
+    render(<SessionsView {...makeProps({
+      runtimeStates: { 'developer:shared-id': 'background', 'designer:shared-id': 'running' },
+    })} />)
+    const bgRow = screen.getByRole('button', { name: /实现登录页/ })
+    expect(within(bgRow).getByText('后台运行').className).toContain('hl-session-runtime-background')
+    const runRow = screen.getByRole('button', { name: /设计登录页/ })
+    expect(within(runRow).getByText('回复中').className).toContain('hl-session-runtime-running')
+  })
 })

@@ -1,8 +1,10 @@
-"""Hermes Lite backend routes, mounted by Hermes at ``/api/plugins/daydayos/``.
+"""DayDayOS backend routes, mounted by Hermes at ``/api/plugins/daydayos/``.
 
-Move or rename a file or folder inside one native project, and rewrite the relative Markdown links
-the move affects; list a project's file metadata for ``.base`` views. The allowed area is read from the owning profile's native project record: the
-client names a project, never a root directory.
+Documents: ids, same-name sub-document folders, per-folder indexes, links, and move / copy / trash of a document
+together with its folder. The logic lives in ``doc_store/`` next to this file (it also runs from the command line,
+see ``doc_store/cli.py``); these routes only resolve the project, keep every path inside it and map refusals to
+HTTP errors. Also: list a project's file metadata for ``.dbase`` views, and editor asset upload. The allowed area is
+read from the owning profile's native project record: the client names a project, never a root directory.
 
 ``owner`` travels in the body, not ``?profile=``: Hermes only lets the launch profile's copy of a
 user plugin answer, while a project may belong to any profile.
@@ -10,26 +12,78 @@ user plugin answer, while a project may belong to any profile.
 
 from __future__ import annotations
 
+import asyncio
+import base64
+import binascii
 import hashlib
+import importlib.util
+import json
 import os
-import re
-import tempfile
-from dataclasses import dataclass
+import sys
+from datetime import datetime
 from pathlib import Path
-from typing import Iterator, Optional
-from urllib.parse import quote, unquote
+from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
+
+
+def _load_doc_store():
+    """Import the sibling ``doc_store`` package by path: Hermes loads this file on its own, not as part of a package."""
+    name = "daydayos_doc_store"
+    if name in sys.modules:
+        return sys.modules[name]
+    package = Path(__file__).resolve().parent / "doc_store"
+    spec = importlib.util.spec_from_file_location(name, package / "__init__.py", submodule_search_locations=[str(package)])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def _load_module(name: str, filename: str):
+    if name in sys.modules:
+        return sys.modules[name]
+    target = Path(__file__).resolve().parent / filename
+    spec = importlib.util.spec_from_file_location(name, target)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def _load_hub_client():
+    return _load_module("daydayos_hub_client", "hub_client.py")
+
+
+store = _load_doc_store()
+hub_client = _load_hub_client()
+sessions_api = _load_module("daydayos_sessions_api", "sessions_api.py")
+links, moves, ops, paths, service, journal, folder_config, dbase_config, query_index, refs_index = (
+    store.links, store.moves, store.ops, store.paths, store.service, store.journal, store.config, store.dbase_config,
+    store.query_index, store.refs_index,
+)
+fsutil = store.fsutil
+DocStoreError = store.DocStoreError
 
 router = APIRouter()
 PLUGIN_NAME = "daydayos"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.4.0"
 
-MARKDOWN_SUFFIXES = (".md", ".markdown")
-SKIP_DIRS = {"node_modules", "venv", "__pycache__", "dist", "build"}
-MAX_DOCUMENTS = 5000
-MAX_DOCUMENT_BYTES = 2 * 1024 * 1024
+MARKDOWN_SUFFIXES = store.rules.MARKDOWN_SUFFIXES
+IMAGE_SUFFIXES = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
+MAX_IMAGE_BYTES = 25 * 1024 * 1024
+MAX_ASSET_BYTES = 16 * 1024 * 1024
+
 
 
 class MoveRequest(BaseModel):
@@ -40,6 +94,21 @@ class MoveRequest(BaseModel):
 
 class ApplyRequest(MoveRequest):
     token: str
+
+
+def _guard(call, *args, **kwargs):
+    """Run a ``doc_store`` call, turning its refusals into the HTTP error the client shows."""
+    try:
+        return call(*args, **kwargs)
+    except DocStoreError as error:
+        raise HTTPException(error.status, error.message) from error
+
+
+def _hub_guard(call, *args, **kwargs):
+    try:
+        return call(*args, **kwargs)
+    except hub_client.HubClientError as error:
+        raise HTTPException(error.status, error.message) from error
 
 
 # --- Native Hermes lookups ----------------------------------------------------
@@ -79,465 +148,310 @@ def remote_files(owner: str, path: str) -> bool:
 
 # --- Path rules ----------------------------------------------------------------
 
-def _roots(folders: list[str]) -> list[Path]:
-    roots = [Path(os.path.realpath(os.path.expanduser(folder))) for folder in folders]
-    return [root for root in roots if root.is_dir() and root != Path(root.anchor)]
+_roots, _inside = paths.roots_of, paths.inside
 
 
-def _inside(path: Path, roots: list[Path]) -> Optional[Path]:
-    return next((root for root in roots if path != root and path.is_relative_to(root)), None)
+def _resolve(raw: str, roots: list[Path], action: str = "移动", allow_root: bool = False) -> Path:
+    return _guard(paths.resolve, raw, roots, action, allow_root)
 
 
-def _resolve(raw: str, roots: list[Path]) -> Path:
-    """An absolute path with its parent's symlinks resolved, required to stay inside the project."""
-    if not raw or "\0" in raw or not os.path.isabs(raw):
-        raise HTTPException(400, "路径无效。")
-    clean = Path(os.path.normpath(raw))
-    path = Path(os.path.realpath(clean.parent)) / clean.name
-    if not _inside(path, roots):
-        raise HTTPException(403, "只能移动当前项目目录里的文件。")
-    return path
-
-
-def _walk(folder: Path) -> Iterator[Path]:
-    for current, directories, files in os.walk(folder, followlinks=False):
-        for name in (*directories, *files):
-            yield Path(current) / name
-
-
-def check_move(source_raw: str, target_raw: str, folders: list[str]) -> tuple[Path, Path, list[Path]]:
+def _context(project_id: str, owner: str, sample: str = ""):
+    """``(scope, roots)`` for a project's folders on this machine."""
+    folders = project_folders(owner, project_id)
+    if sample and remote_files(owner, sample):
+        raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持这个操作。")
     roots = _roots(folders)
     if not roots:
         raise HTTPException(404, "项目目录在这台机器上不存在。")
-    source, target = _resolve(source_raw, roots), _resolve(target_raw, roots)
-    if source in roots:
-        raise HTTPException(403, "不能移动项目目录本身。")
-    if source.is_symlink():
-        raise HTTPException(400, "不支持移动符号链接。")
-    if not source.exists():
-        raise HTTPException(404, "源文件不存在。")
-    if source == target:
-        raise HTTPException(400, "新位置和原来相同。")
-    if target.is_relative_to(source):
-        raise HTTPException(400, "不能把文件夹移进它自己里面。")
-    # A case-only rename on a case-insensitive disk "exists" as the source itself.
-    if os.path.lexists(target) and not (target.exists() and os.path.samefile(source, target)):
-        raise HTTPException(409, "目标位置已经有同名的文件或文件夹。")
-    contents = _walk(source) if source.is_dir() else ()
-    if is_sensitive(source) or is_sensitive(target) or any(is_sensitive(entry) for entry in contents):
-        raise HTTPException(403, "包含受保护的凭据文件，不能移动。")
-    parent = target.parent
-    while not parent.exists():
-        parent = parent.parent
-    if not parent.is_dir():
-        raise HTTPException(400, "目标上级不是文件夹。")
-    return source, target, roots
+    return service.scope_for(roots, deny=is_sensitive), roots
 
 
-# --- Markdown links -------------------------------------------------------------
+# --- Saving a text file --------------------------------------------------------
 
-@dataclass
-class Link:
-    start: int  # destination span, without angle brackets
-    end: int
-    raw: str
-    angled: bool
-
-
-_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+:")
-_FENCE = re.compile(r"^ {0,3}(?:>[ \t]?)*[ \t]*(`{3,}|~{3,})")
-_REFERENCE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^<>\n]*>|\S+)", re.MULTILINE)
+class WriteTextRequest(BaseModel):
+    path: str
+    content: str
+    owner: Optional[str] = None
+    session_id: Optional[str] = None
 
 
-def _mask_code(text: str) -> str:
-    """Blank out front matter, fenced blocks and inline code, keeping every offset."""
-    blank = lambda value: re.sub(r"[^\r\n]", " ", value)
-    front = re.match(r"---[ \t]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?=\r?\n|$)", text)
-    if front:
-        text = blank(front.group(0)) + text[front.end():]
-    lines, fence = [], ""
-    for line in text.splitlines(keepends=True):
-        mark = _FENCE.match(line)
-        if fence:
-            if mark and mark.group(1).startswith(fence) and not line[mark.end():].strip():
-                fence = ""
-            lines.append(blank(line))
-        elif mark:
-            fence = mark.group(1)
-            lines.append(blank(line))
-        else:
-            lines.append(line)
-    return re.sub(r"(?<![`\\])(`+)(?!`)((?:(?!\n[ \t]*\n)[\s\S])*?)(?<!`)\1(?!`)", lambda m: blank(m.group(0)), "".join(lines))
+@router.post("/files/write-text")
+async def write_text(body: WriteTextRequest) -> dict:
+    """Hermes' text write, keeping the file's creation date and tags.
 
-
-def _destination(text: str, at: int) -> Optional[Link]:
-    """The link destination starting at ``at`` (just after ``](``)."""
-    while at < len(text) and text[at] in " \t":
-        at += 1
-    if text[at:at + 1] == "<":
-        end = text.find(">", at + 1)
-        if end < 0 or "\n" in text[at:end]:
-            return None
-        return Link(at + 1, end, text[at + 1:end], True)
-    end, depth = at, 0
-    while end < len(text) and not text[end].isspace():
-        if text[end] == "(":
-            depth += 1
-        elif text[end] == ")":
-            if not depth:
-                break
-            depth -= 1
-        end += 1
-    return Link(at, end, text[at:end], False) if end > at else None
-
-
-def find_links(text: str) -> list[Link]:
-    masked = _mask_code(text)
-    links = [link for match in re.finditer(r"\]\(", masked) if (link := _destination(masked, match.end()))]
-    for match in _REFERENCE.finditer(masked):
-        value = match.group(1)
-        angled = value.startswith("<")
-        start = match.start(1) + angled
-        links.append(Link(start, match.end(1) - angled, value[1:-1] if angled else value, angled))
-    # Masked text equals the original everywhere outside code, so offsets apply to both.
-    return sorted((Link(link.start, link.end, text[link.start:link.end], link.angled) for link in links), key=lambda link: link.start)
-
-
-def _split(raw: str) -> tuple[str, str]:
-    path, mark, fragment = raw.partition("#")
-    return path, mark + fragment
-
-
-def link_target(raw: str, document: Path) -> Optional[tuple[Path, str, str]]:
-    """``(absolute target, written path, fragment)`` for a link naming a local file."""
-    path, fragment = _split(raw)
-    if not path or path.startswith("//") or _SCHEME.match(path):
-        return None
-    decoded = unquote(path)
-    return Path(os.path.normpath(os.path.join(document.parent, decoded))), path, fragment
-
-
-def _written(target: Path, document: Path, original: str, angled: bool) -> str:
-    """``target`` spelled from ``document`` in the style the link already used."""
-    if os.path.isabs(unquote(original)):
-        value = target.as_posix()
-    else:
-        value = Path(os.path.relpath(target, document.parent)).as_posix()
-        if original.startswith("./") and not value.startswith("."):
-            value = f"./{value}"
-    if original.endswith("/"):
-        value += "/"
-    if angled:
-        return value.replace("<", "%3C").replace(">", "%3E").replace("#", "%23")
-    if re.search(r"%[89A-Fa-f][0-9A-Fa-f]", original):
-        return quote(value, safe="/.-_~!$&'*+,;=:@")
-    return re.sub(r"[ ()<>#%]", lambda m: f"%{ord(m.group(0)):02X}", value)
-
-
-def _moved(path: Path, source: Path, target: Path) -> Path:
-    return target / path.relative_to(source) if path == source or path.is_relative_to(source) else path
-
-
-def rewrite_links(text: str, document: Path, source: Path, target: Path) -> tuple[str, list[dict]]:
-    """``text`` of ``document`` as it must read after ``source`` becomes ``target``."""
-    new_document = _moved(document, source, target)
-    changes, pieces, position = [], [], 0
-    for link in find_links(text):
-        found = link_target(link.raw, document)
-        if not found:
-            continue
-        old, written, fragment = found
-        new = _moved(old, source, target)
-        if new == old and new_document == document:
-            continue
-        # Only rewrite what names a real file: `[x](y)` is not necessarily a path.
-        if not old.exists():
-            continue
-        if os.path.isabs(unquote(written)):
-            if new == old:
-                continue
-        elif os.path.relpath(new, new_document.parent) == os.path.relpath(old, document.parent):
-            continue
-        value = _written(new, new_document, written, link.angled) + fragment
-        if value == link.raw:
-            continue
-        pieces += [text[position:link.start], value]
-        position = link.end
-        changes.append({"before": link.raw, "after": value})
-    return "".join(pieces) + text[position:], changes
-
-
-# --- Wiki links -----------------------------------------------------------------
-
-_WIKI_SPAN = re.compile(r"\[\[([^\[\]\n|#]+)((?:#[^\[\]\n|]*)?(?:\\?\|[^\[\]\n]*)?)\]\]")
-
-
-def file_index(roots: list[Path]) -> dict[str, list[Path]]:
-    """Every visible file in the project, by lower-cased name; shorter paths first."""
-    index: dict[str, list[Path]] = {}
-    count = 0
-    for root in roots:
-        for current, directories, files in os.walk(root, followlinks=False):
-            directories[:] = [name for name in directories if not name.startswith(".") and name not in SKIP_DIRS]
-            for name in files:
-                index.setdefault(name.lower(), []).append(Path(current) / name)
-                count += 1
-        if count > 4 * MAX_DOCUMENTS:
-            break
-    for paths in index.values():
-        paths.sort(key=lambda path: (len(path.parts), str(path)))
-    return index
-
-
-def resolve_wiki(link: str, document: Path, root: Path, index: dict[str, list[Path]]) -> Optional[Path]:
-    """The file ``[[link]]`` points to, by the same rules as the client."""
-    target = link.strip().lstrip("/")
-    for candidate in (target, f"{target}.md"):
-        if not candidate:
-            continue
-        named = index.get(candidate.rsplit("/", 1)[-1].lower(), [])
-        for base in (root, document.parent):
-            exact = Path(os.path.normpath(base / candidate))
-            if exact in named:
-                return exact
-        matches = [path for path in named if f"/{path.as_posix().lower()}".endswith(f"/{candidate.lower()}")]
-        same = next((path for path in matches if path.parent == document.parent), None)
-        if same or matches:
-            return same or matches[0]
-    return None
-
-
-def rewrite_wikilinks(text: str, document: Path, source: Path, target: Path, roots: list[Path],
-                      index: dict[str, list[Path]]) -> tuple[str, list[dict]]:
-    """``text`` with ``[[links]]`` to moved files updated; front matter included, code left alone."""
-    root = _inside(document, roots)
-    if root is None:
-        return text, []
-    front = _FRONTMATTER.match(text)
-    masked = text[:front.end()] + _mask_code(text[front.end():]) if front else _mask_code(text)
-    changes, pieces, position = [], [], 0
-    for match in _WIKI_SPAN.finditer(masked):
-        written = text[match.start(1):match.end(1)]
-        link = written.rstrip("\\").strip()
-        found = resolve_wiki(link, document, root, index)
-        if found is None:
-            continue
-        moved = _moved(found, source, target)
-        if moved == found:
-            continue
-        keep_extension = link.lower().endswith(found.suffix.lower()) or moved.suffix.lower() != ".md"
-        name = moved.name if keep_extension else moved.stem
-        # A bare name stays bare while it is unambiguous; otherwise write the path from the project folder.
-        others = [path for path in index.get(moved.name.lower(), []) if _moved(path, source, target) != moved]
-        if "/" in link or others:
-            relative = moved.relative_to(root) if moved.is_relative_to(root) else Path(os.path.relpath(moved, document.parent))
-            name = (relative if keep_extension else relative.with_suffix("")).as_posix()
-        if name == link:
-            continue
-        value = name + written[len(written.rstrip("\\")):]
-        pieces += [text[position:match.start(1)], value]
-        position = match.end(1)
-        changes.append({"before": f"[[{link}]]", "after": f"[[{name}]]"})
-    return "".join(pieces) + text[position:], changes
-
-
-def rewrite_all(text: str, document: Path, source: Path, target: Path, roots: list[Path],
-                index: dict[str, list[Path]]) -> tuple[str, list[dict]]:
-    text, markdown = rewrite_links(text, document, source, target)
-    text, wiki = rewrite_wikilinks(text, document, source, target, roots, index)
-    return text, markdown + wiki
-
-
-# --- Plan and apply -------------------------------------------------------------
-
-def _documents(roots: list[Path]) -> tuple[list[Path], bool]:
-    found: dict[Path, None] = {}
-    for root in roots:
-        for current, directories, files in os.walk(root, followlinks=False):
-            directories[:] = sorted(name for name in directories if not name.startswith(".") and name not in SKIP_DIRS)
-            for name in sorted(files):
-                path = Path(current) / name
-                if path.suffix.lower() not in MARKDOWN_SUFFIXES or path.is_symlink() or is_sensitive(path):
-                    continue
-                if len(found) >= MAX_DOCUMENTS:
-                    return list(found), True
-                found[path] = None
-    return list(found), False
-
-
-def _digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def plan_move(source: Path, target: Path, roots: list[Path]) -> dict:
-    documents, truncated = _documents(roots)
-    # The moved Markdown itself needs rewriting even inside a skipped directory.
-    if source.is_file() and source.suffix.lower() in MARKDOWN_SUFFIXES and source not in documents:
-        documents.append(source)
-    files, skipped, digest = [], [], hashlib.sha256(f"{source}\0{target}".encode())
-    index = file_index(roots)
-    for document in documents:
-        try:
-            if document.stat().st_size > MAX_DOCUMENT_BYTES:
-                skipped.append({"path": str(document), "reason": "文件太大"})
-                continue
-            data = document.read_bytes()
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            skipped.append({"path": str(document), "reason": "不是 UTF-8 文本"})
-            continue
-        except OSError:
-            skipped.append({"path": str(document), "reason": "无法读取"})
-            continue
-        _, changes = rewrite_all(text, document, source, target, roots, index)
-        if changes:
-            files.append({"path": str(document), "newPath": str(_moved(document, source, target)), "changes": changes, "hash": _digest(data)})
-            digest.update(f"\0{document}\0{_digest(data)}".encode())
-    return {"source": str(source), "target": str(target), "isFolder": source.is_dir(), "files": files,
-            "skipped": skipped, "truncated": truncated, "token": digest.hexdigest()}
-
-
-def _replace_file(path: Path, data: bytes) -> None:
-    mode = path.stat().st_mode & 0o7777
-    handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    Hermes replaces the file with a new one. Its own route still does the writing, so every guard it has
+    (sensitive files, size, remote backends, sessions) applies unchanged. 501 tells the client to use the
+    native route because this Hermes no longer offers these names.
+    """
     try:
-        with os.fdopen(handle, "wb") as stream:
-            stream.write(data)
-        os.chmod(temporary, mode)
-        os.replace(temporary, path)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+        from hermes_cli.web_routers.files import FsWriteText, fs_write_text
+    except ImportError as error:
+        raise HTTPException(501, "这个版本的 Hermes 不支持。") from error
+    payload = FsWriteText(path=body.path, content=body.content, session_id=body.session_id)
+    existing = None
+    # Windows has no creation date to put back, and resolving a UNC path there before Hermes' checks is unsafe.
+    if os.name == "posix" and not await asyncio.to_thread(remote_files, body.owner, body.path):
+        target = os.path.realpath(os.path.expanduser(body.path))
+        existing = Path(target) if os.path.isfile(target) else None
+    with fsutil.keeping_metadata(existing) as restore:
+        result = await fs_write_text(payload, profile=body.owner)
+        # Only when Hermes wrote the very file that was looked at (not, say, a sandbox copy).
+        if existing and os.path.realpath(result["path"]) == str(existing):
+            restore(existing)
+    return result
 
 
-def apply_move(source: Path, target: Path, roots: list[Path], token: str) -> dict:
-    plan = plan_move(source, target, roots)
-    if plan["token"] != token:
-        raise HTTPException(409, "预览之后文件有变化，请重新预览。")
-    # Compute the new texts while every link target is still where the document says.
-    rewrites = []
-    index = file_index(roots)
-    for entry in plan["files"]:
-        document = Path(entry["path"])
-        text = document.read_bytes().decode("utf-8")
-        rewrites.append((entry, rewrite_all(text, document, source, target, roots, index)[0].encode("utf-8")))
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        os.rename(source, target)
-    except OSError as exc:
-        raise HTTPException(500, f"移动失败：{exc.strerror or exc}") from exc
-    updated, failed = [], []
-    for entry, data in rewrites:
-        path = Path(entry["newPath"])
-        try:
-            if _digest(path.read_bytes()) != entry["hash"]:
-                failed.append({"path": str(path), "reason": "内容刚被修改，链接未更新"})
-                continue
-            _replace_file(path, data)
-            updated.append(str(path))
-        except OSError as exc:
-            failed.append({"path": str(path), "reason": exc.strerror or str(exc)})
-    return {"source": str(source), "target": str(target), "updated": updated, "failed": failed}
+# --- Move / rename a document with its folder ----------------------------------
 
-
-def _checked(project_id: str, body: MoveRequest) -> tuple[Path, Path, list[Path]]:
+def _checked(project_id: str, body: MoveRequest):
     folders = project_folders(body.owner, project_id)
     if remote_files(body.owner, body.source):
         raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持移动。")
-    return check_move(body.source, body.target, folders)
+    roots = _roots(folders)
+    if not roots:
+        raise HTTPException(404, "项目目录在这台机器上不存在。")
+    scope = service.scope_for(roots, deny=is_sensitive)
+    return scope, _guard(moves.check_moves, body.source, body.target, folders, scope, is_sensitive)
 
 
 # Plain ``def``: FastAPI runs these in its thread pool, so a large scan never blocks Hermes.
 @router.post("/projects/{project_id}/move/preview")
 def preview_move(project_id: str, body: MoveRequest) -> dict:
-    return plan_move(*_checked(project_id, body))
+    scope, planned = _checked(project_id, body)
+    return _guard(moves.plan_moves, scope, planned)
 
 
 @router.post("/projects/{project_id}/move")
 def move(project_id: str, body: ApplyRequest) -> dict:
-    return apply_move(*_checked(project_id, body), token=body.token)
+    scope, planned = _checked(project_id, body)
+    return _guard(moves.apply_moves, scope, planned, body.token)
 
 
-# --- Vault scan for .base views -------------------------------------------------
+# --- Vault scan for .dbase views ------------------------------------------------
 # Returns every file's metadata; filtering, formulas and sorting happen in the client.
 
-MAX_SCAN_FILES = 5000
-_FRONTMATTER = re.compile(r"\A\ufeff?---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?=\r?\n|\Z)")
-_WIKI = re.compile(r"(!?)\[\[([^\[\]\n|]+)(?:\|([^\[\]\n]*))?\]\]")
-_TAG = re.compile(r"(?<!\S)#([\w/-]+)")
-# path -> ((mtime_ns, size), parsed note); unchanged notes are not read again.
-_note_cache: dict[str, tuple[tuple[int, int], dict]] = {}
+MAX_SCAN_FILES = 20_000
 
 
 class ScanRequest(BaseModel):
     owner: str
-    path: str  # the .base file
+    path: str  # the .dbase file
+    knownSignature: Optional[str] = None
 
 
-def parse_note(text: str, document: Path) -> dict:
-    front = _FRONTMATTER.match(text)
-    masked = _mask_code(text)
-    links, embeds = [], []
-    for match in _WIKI.finditer(masked):
-        target = match.group(2).rstrip("\\").strip()
-        if target:
-            (embeds if match.group(1) else links).append({"link": target, "display": (match.group(3) or target).strip()})
-    for link in find_links(text):
-        found = link_target(link.raw, document)
-        if found:
-            written = unquote(found[1])
-            links.append({"link": written, "display": written})
-    tags = [f"#{match.group(1)}" for match in _TAG.finditer(masked) if not match.group(1).isdigit()]
-    return {"frontmatter": front.group(1) if front else None, "tags": tags, "links": links, "embeds": embeds}
+class DbaseQueryRequest(BaseModel):
+    owner: str
+    path: str
+    view: Optional[str] = None
+    filters: Optional[Any] = None
+    sort: Optional[Any] = None
+    groupBy: Optional[Any] = None
+    offset: int = 0
+    limit: int = 100
+    search: Optional[str] = None
+    includeAggregates: bool = True
+    refresh: bool = False
 
 
-def read_note(path: Path, info: os.stat_result) -> dict:
-    key = (info.st_mtime_ns, info.st_size)
-    cached = _note_cache.get(str(path))
-    if cached and cached[0] == key:
-        return cached[1]
-    try:
-        note = parse_note(path.read_bytes().decode("utf-8"), path)
-    except (OSError, UnicodeDecodeError):
-        return {}
-    if len(_note_cache) >= 4 * MAX_SCAN_FILES:
-        _note_cache.clear()
-    _note_cache[str(path)] = (key, note)
-    return note
+class DbaseFormulaPreviewRequest(BaseModel):
+    owner: str
+    path: str
+    formula: str
+    samplePath: Optional[str] = None
+
+
+class DbaseFormulaEvalColumnRequest(BaseModel):
+    owner: str
+    path: str
+    field: str
+    formula: str
+    paths: Optional[list[str]] = None
+    extraComputed: Optional[dict[str, dict[str, Any]]] = None
 
 
 def vault_root(base: Path, roots: list[Path]) -> Path:
-    """The nearest folder holding ``.obsidian`` inside the project, else the project folder."""
+    """The project root folder containing ``base`` (no legacy ``.obsidian`` lookup)."""
     root = _inside(base, roots)
     if root is None:
         raise HTTPException(403, "只能查询当前项目目录里的文件。")
-    return next((folder for folder in base.parents
-                 if folder.is_relative_to(root) and (folder / ".obsidian").is_dir()), root)
+    return root
 
 
-def scan_vault(root: Path) -> dict:
-    files, truncated, unread = [], False, 0
-    for current, directories, names in os.walk(root, followlinks=False):
-        directories[:] = sorted(name for name in directories if not name.startswith(".") and name not in SKIP_DIRS)
-        for name in sorted(names):
-            path = Path(current) / name
-            if name.startswith(".") or path.is_symlink() or is_sensitive(path):
-                continue
-            if len(files) >= MAX_SCAN_FILES:
-                return {"root": str(root), "files": files, "truncated": True, "unread": unread}
+def _indexed(folder: Path):
+    """``(path, index entry, stat_result | None)`` of every file and folder below ``folder``: files first, then sub-folders.
+
+    Read only: a document unchanged since it was indexed is not opened again, a changed or new one is read
+    but not saved, so a query writes no id or index and cannot get in the way of the watcher's renames.
+    """
+    scanned = store.index.scan_folder(folder, deny=is_sensitive, stamp=False, write=False, read_owners=False)
+    entries = scanned.entries
+    for name, entry in entries.items():
+        if entry["类型"] != store.index.FOLDER:
+            yield folder / name, entry, scanned.stats.get(name)
+    for name, entry in entries.items():
+        if entry["类型"] == store.index.FOLDER:
+            child = folder / name
+            yield child, entry, None
+            yield from _indexed(child)
+
+
+def scan_vault(root: Path, home: Optional[Path] = None) -> dict:
+    """The files a database queries, taken from the document index.
+
+    Past ``MAX_SCAN_FILES`` notes are kept before other files, and the database's own folder ``home`` first.
+    """
+    raw = list(_indexed(root))
+    folders = sorted(path.relative_to(root).as_posix() for path, entry, _ in raw if entry["类型"] == store.index.FOLDER)
+    found = [(path, entry, info) for path, entry, info in raw if entry["类型"] != store.index.FOLDER]
+    truncated = len(found) > MAX_SCAN_FILES
+    if truncated:
+        own = home or root
+        ranked = sorted((path for path, _, _ in found),
+                        key=lambda path: (path.suffix.lower() not in MARKDOWN_SUFFIXES, not path.is_relative_to(own)))
+        kept = set(ranked[:MAX_SCAN_FILES])
+        found = [item for item in found if item[0] in kept]
+    files, unread = [], 0
+    for path, entry, info in found:
+        if info is None:
             try:
                 info = path.stat()
             except OSError:
                 continue
-            entry = {"path": path.relative_to(root).as_posix(), "size": info.st_size,
-                     "ctime": int(getattr(info, "st_birthtime", info.st_ctime) * 1000),
-                     "mtime": int(info.st_mtime * 1000)}
-            if path.suffix.lower() in MARKDOWN_SUFFIXES:
-                note = read_note(path, info) if info.st_size <= MAX_DOCUMENT_BYTES else {}
-                unread += not note
-                entry.update(note)
-            files.append(entry)
-    return {"root": str(root), "files": files, "truncated": truncated, "unread": unread}
+        item = {"path": path.relative_to(root).as_posix(), "size": info.st_size,
+                "ctime": int(getattr(info, "st_birthtime", info.st_ctime) * 1000),
+                "mtime": int(info.st_mtime * 1000)}
+        suffix = path.suffix.lower()
+        if suffix in MARKDOWN_SUFFIXES:
+            if "头" in entry:
+                item.update(frontmatter=entry["头"], tags=[f"#{tag}" for tag in entry.get("标签", ())],
+                            links=entry.get("链接", []), embeds=entry.get("嵌入", []))
+            else:  # too large or not UTF-8: listed without properties
+                unread += 1
+        elif suffix == ".dbase" and entry.get("_id"):
+            item["id"] = entry["_id"]
+        files.append(item)
+    return {"root": str(root), "files": files, "folders": folders, "truncated": truncated, "unread": unread}
+
+
+def _format_scan_file(root: Path, path: Path, entry: dict, info: os.stat_result) -> tuple[dict, int]:
+    """Serialize one indexed file entry for ``.dbase`` scan responses."""
+    item = {
+        "path": path.relative_to(root).as_posix(),
+        "size": info.st_size,
+        "ctime": int(getattr(info, "st_birthtime", info.st_ctime) * 1000),
+        "mtime": int(info.st_mtime * 1000),
+    }
+    unread = 0
+    suffix = path.suffix.lower()
+    if suffix in MARKDOWN_SUFFIXES:
+        if "头" in entry:
+            item.update(
+                frontmatter=entry["头"],
+                tags=[f"#{tag}" for tag in entry.get("标签", ())],
+                links=entry.get("链接", []),
+                embeds=entry.get("嵌入", []),
+            )
+        else:
+            unread = 1
+    elif suffix == ".dbase" and entry.get("_id"):
+        item["id"] = entry["_id"]
+    return item, unread
+
+
+def _add_ancestors(rel_folder: str, target: set[str]) -> None:
+    if not rel_folder:
+        return
+    parts = rel_folder.split("/")
+    for idx in range(1, len(parts) + 1):
+        target.add("/".join(parts[:idx]))
+
+
+def scan_dbase_scoped(
+    root: Path,
+    db_path: Path,
+    scope=None,
+    known_signature: Optional[str] = None,
+) -> dict:
+    """Scan ONLY the folders and referenced ``.dbase`` files needed by ``db_path``."""
+    root_real = Path(os.path.realpath(root))
+    db_real = Path(os.path.realpath(db_path))
+    resolved = query_index.resolve_dbase_folders(root_real, db_real, scope=scope, deny=is_sensitive)
+    scoped_rel_folders: list[str] = resolved["folders"]
+    ref_dbases: list[Path] = resolved["referencedDbases"]
+
+    found_by_rel: dict[str, tuple[Path, dict, os.stat_result | None]] = {}
+    folder_set: set[str] = set()
+    for rel in scoped_rel_folders:
+        _add_ancestors(rel, folder_set)
+        folder = root_real / rel if rel else root_real
+        scanned = store.index.scan_folder(folder, deny=is_sensitive, stamp=False, write=False, read_owners=False)
+        for name, entry in scanned.entries.items():
+            if entry["类型"] == store.index.FOLDER:
+                child_rel = name if not rel else f"{rel}/{name}"
+                _add_ancestors(child_rel, folder_set)
+                continue
+            rel_path = name if not rel else f"{rel}/{name}"
+            found_by_rel[rel_path] = (folder / name, entry, scanned.stats.get(name))
+
+    # Always include the database itself and every referenced .dbase (without scanning unrelated siblings).
+    must_include_files = [db_real, *ref_dbases]
+    for fpath in must_include_files:
+        if not fpath.is_file() or fpath.is_symlink() or not fpath.is_relative_to(root_real) or is_sensitive(fpath):
+            continue
+        parent_rel = "" if fpath.parent == root_real else fpath.parent.relative_to(root_real).as_posix()
+        _add_ancestors(parent_rel, folder_set)
+        rel_path = fpath.relative_to(root_real).as_posix()
+        if rel_path in found_by_rel:
+            continue
+        try:
+            info = fpath.stat(follow_symlinks=False)
+        except OSError:
+            continue
+        old = store.index.read_index(fpath.parent)
+        entry = store.index._document_entry(
+            fpath, info, old.get(fpath.name), stamp=False, extra=frozenset(), now=0.0, result=store.index.FolderScan()
+        )
+        found_by_rel[rel_path] = (fpath, entry, info)
+
+    found = list(found_by_rel.values())
+    folders = sorted(folder_set)
+    truncated = len(found) > MAX_SCAN_FILES
+    if truncated:
+        own = db_real.parent
+        ranked = sorted(
+            found,
+            key=lambda item: (item[0].suffix.lower() not in MARKDOWN_SUFFIXES, not item[0].is_relative_to(own), item[0]),
+        )
+        found = ranked[:MAX_SCAN_FILES]
+        found.sort(key=lambda item: item[0].relative_to(root_real).as_posix())
+
+    files, unread = [], 0
+    sig_files: list[tuple[str, int, int, str]] = []
+    for path, entry, info in sorted(found, key=lambda item: item[0].relative_to(root_real).as_posix()):
+        if info is None:
+            try:
+                info = path.stat()
+            except OSError:
+                continue
+        item, is_unread = _format_scan_file(root_real, path, entry, info)
+        unread += is_unread
+        files.append(item)
+        sig_files.append((item["path"], item["mtime"], item["size"], item.get("id") or ""))
+
+    sig_payload = json.dumps({"folders": folders, "files": sig_files}, ensure_ascii=False, separators=(",", ":"))
+    signature = hashlib.sha1(sig_payload.encode("utf-8")).hexdigest()[:16]
+    if known_signature and known_signature == signature:
+        return {"unchanged": True, "signature": signature, "root": str(root_real), "mode": "scoped"}
+    return {
+        "root": str(root_real),
+        "files": files,
+        "folders": folders,
+        "truncated": truncated,
+        "unread": unread,
+        "signature": signature,
+        "mode": "scoped",
+        "scopedFolders": scoped_rel_folders,
+    }
 
 
 @router.post("/projects/{project_id}/scan")
@@ -547,8 +461,97 @@ def scan(project_id: str, body: ScanRequest) -> dict:
         raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持数据库视图。")
     if not body.path or "\0" in body.path or not os.path.isabs(body.path):
         raise HTTPException(400, "路径无效。")
+    roots = _roots(folders)
+    if not roots:
+        raise HTTPException(404, "项目目录在这台机器上不存在。")
     base = Path(os.path.realpath(body.path))
-    return scan_vault(vault_root(base, _roots(folders)))
+    root = vault_root(base, roots)
+    scope = service.scope_for(roots, deny=is_sensitive)
+    return scan_dbase_scoped(root, base, scope=scope, known_signature=body.knownSignature)
+
+
+@router.post("/projects/{project_id}/dbase/query")
+def dbase_query(project_id: str, body: DbaseQueryRequest) -> dict:
+    folders = project_folders(body.owner, project_id)
+    if remote_files(body.owner, body.path):
+        raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持数据库查询。")
+    if not body.path or "\0" in body.path or not os.path.isabs(body.path):
+        raise HTTPException(400, "路径无效。")
+    roots = _roots(folders)
+    if not roots:
+        raise HTTPException(404, "项目目录在这台机器上不存在。")
+    base = Path(os.path.realpath(body.path))
+    root = vault_root(base, roots)
+    if is_sensitive(base):
+        raise HTTPException(403, "受保护的凭据文件不能查询。")
+    scope = service.scope_for(roots, deny=is_sensitive)
+    return query_index.query_dbase(
+        root,
+        scope,
+        base,
+        view=body.view,
+        filters=body.filters,
+        sort=body.sort,
+        group_by=body.groupBy,
+        offset=body.offset,
+        limit=body.limit,
+        search=body.search,
+        include_aggregates=body.includeAggregates,
+        refresh=body.refresh,
+        deny=is_sensitive,
+    )
+
+
+@router.post("/projects/{project_id}/dbase/formula/preview")
+def dbase_formula_preview(project_id: str, body: DbaseFormulaPreviewRequest) -> dict:
+    folders = project_folders(body.owner, project_id)
+    if remote_files(body.owner, body.path):
+        raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持公式预览。")
+    if not body.path or "\0" in body.path or not os.path.isabs(body.path):
+        raise HTTPException(400, "路径无效。")
+    roots = _roots(folders)
+    if not roots:
+        raise HTTPException(404, "项目目录在这台机器上不存在。")
+    base = Path(os.path.realpath(body.path))
+    root = vault_root(base, roots)
+    if is_sensitive(base):
+        raise HTTPException(403, "受保护的凭据文件不能预览。")
+    scope = service.scope_for(roots, deny=is_sensitive)
+    return query_index.preview_formula(
+        root,
+        scope,
+        base,
+        body.formula,
+        sample_path=body.samplePath,
+        deny=is_sensitive,
+    )
+
+
+@router.post("/projects/{project_id}/dbase/formula/eval-column")
+def dbase_formula_eval_column(project_id: str, body: DbaseFormulaEvalColumnRequest) -> dict:
+    folders = project_folders(body.owner, project_id)
+    if remote_files(body.owner, body.path):
+        raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持单列公式计算。")
+    if not body.path or "\0" in body.path or not os.path.isabs(body.path):
+        raise HTTPException(400, "路径无效。")
+    roots = _roots(folders)
+    if not roots:
+        raise HTTPException(404, "项目目录在这台机器上不存在。")
+    base = Path(os.path.realpath(body.path))
+    root = vault_root(base, roots)
+    if is_sensitive(base):
+        raise HTTPException(403, "受保护的凭据文件不能计算。")
+    scope = service.scope_for(roots, deny=is_sensitive)
+    return query_index.eval_formula_column(
+        root,
+        scope,
+        base,
+        body.field,
+        body.formula,
+        paths=body.paths,
+        extra_computed=body.extraComputed,
+        deny=is_sensitive,
+    )
 
 
 class TrashRequest(BaseModel):
@@ -556,13 +559,13 @@ class TrashRequest(BaseModel):
     path: str
 
 
-def trash_target(path: Path, roots: list[Path]) -> Path:
-    """Where ``path`` goes: ``.trash`` under the vault root, never over an existing file."""
+def trash_target(path: Path, _roots: list[Path]) -> Path:
+    """Where ``path`` goes: ``.trash`` in its own directory, never over an existing file."""
     if not path.is_file() or path.is_symlink():
         raise HTTPException(404, "找不到这个文件。")
     if is_sensitive(path):
         raise HTTPException(403, "受保护的凭据文件不能删除。")
-    trash = vault_root(path, roots) / ".trash"
+    trash = path.parent / ".trash"
     if trash.is_symlink() or (trash.exists() and not trash.is_dir()):
         raise HTTPException(409, "回收站目录不可用。")
     target, index = trash / path.name, 1
@@ -603,9 +606,649 @@ def trash(project_id: str, body: TrashRequest) -> dict:
     try:
         target.parent.mkdir(exist_ok=True)
         os.rename(path, target)
+        ops.record_trashed(vault_root(path, roots), target, path.name)
     except OSError as exc:
         raise HTTPException(500, f"删除失败：{exc.strerror or exc}") from exc
     return {"trashed": str(target)}
+
+
+# --- Documents: ids, sub-document folders, indexes, links ------------------------
+
+class OwnerRequest(BaseModel):
+    owner: str
+
+
+class PathRequest(OwnerRequest):
+    path: str
+
+
+class FindRequest(OwnerRequest):
+    id: Optional[str] = None
+    name: Optional[str] = None
+
+
+class ResolveRequest(OwnerRequest):
+    document: str
+    path: Optional[str] = None
+    id: Optional[str] = None
+    label: Optional[str] = None
+
+
+class FolderRequest(OwnerRequest):
+    folder: str
+    offset: Optional[int] = None
+    limit: Optional[int] = None
+    sort: Optional[str] = None
+    mix: Optional[bool] = None
+    nestDocFolders: bool = True
+    knownSignature: Optional[str] = None
+
+
+class OrderRequest(FolderRequest):
+    order: Optional[list[str]] = None
+    mix: Optional[bool] = None
+    sort: Optional[str] = None
+
+
+class DocumentRequest(OwnerRequest):
+    document: str
+
+
+class ViewOrderRequest(OwnerRequest):
+    database: str
+    view: str
+    records: list[str] = []  # documents whose ids the caller needs
+
+
+class ViewOrderSave(OwnerRequest):
+    database: str
+    view: str
+    groups: list[dict]
+
+
+class CopyRequest(OwnerRequest):
+    source: str
+    target: str
+
+
+class DuplicateRequest(OwnerRequest):
+    id: str
+    keep: Optional[str] = None
+
+
+class LinksFixRequest(OwnerRequest):
+    documents: Optional[list[str]] = None
+
+
+class TrashPairRequest(PathRequest):
+    force: bool = False
+    onlyFolder: bool = False
+
+
+class MakeLinkRequest(OwnerRequest):
+    source: str
+    target: str
+    label: Optional[str] = None
+
+
+class JournalRequest(OwnerRequest):
+    limit: int = 50
+
+
+class DocContentTargetRequest(OwnerRequest):
+    path: Optional[str] = None
+    id: Optional[str] = None
+
+
+class DocContentPatchRequest(DocContentTargetRequest):
+    expectedVersion: Optional[str] = None
+    ops: list[dict]
+    actor: str = "agent"
+
+
+class DocContentSetPropRequest(DocContentTargetRequest):
+    expectedVersion: Optional[str] = None
+    key: str
+    value: object = None
+    delete: bool = False
+    actor: str = "agent"
+
+
+class DbaseRequest(OwnerRequest):
+    database: str
+
+
+class DbaseTemplateRequest(DbaseRequest):
+    name: str
+
+
+class DbaseTemplateSaveRequest(DbaseTemplateRequest):
+    content: str
+    createOnly: bool = False
+
+
+class DbaseTemplateCopyRequest(DbaseTemplateRequest):
+    source: str
+    overwrite: bool = True
+
+
+class DbaseTemplateRenameRequest(DbaseTemplateRequest):
+    newName: str
+
+
+class DbaseTemplateScheduleRequest(DbaseTemplateRequest):
+    repeat: Optional[str] = None
+    last: Optional[str] = None
+    clearRepeat: bool = False
+
+
+class DbaseTemplateMigrateRequest(DbaseRequest):
+    templates: list[dict]
+
+
+def _scoped(project_id: str, owner: str, *raw: str, allow_root: bool = False):
+    """``(scope, roots, resolved paths)`` for the paths a request names, each required to be inside the project.
+
+    ``allow_root`` lets a folder request name the project's top folder (listing and ordering only).
+    """
+    scope, roots = _context(project_id, owner, raw[0] if raw else "")
+    return scope, roots, [_resolve(item, roots, "操作", allow_root) if item else None for item in raw]
+
+
+@router.post("/projects/{project_id}/docs/status")
+def docs_status(project_id: str, body: OwnerRequest) -> dict:
+    """Reconcile now (indexes, missing ids, document/folder pairs) and report what still needs a decision."""
+    scope, roots = _context(project_id, body.owner)
+    report = scope.refresh()
+    return {"report": report, "pending": scope.pending, "links": {key: (len(value) if isinstance(value, list) else value)
+                                                                  for key, value in scope.stale_links().items()},
+            "refs": [refs_index.stats(root) for root in roots],
+            "watch": service.state(roots)}
+
+
+@router.post("/projects/{project_id}/docs/watch")
+def docs_watch(project_id: str, body: OwnerRequest) -> dict:
+    """Backward-compatible client-triggered single-flight ``index`` reconcile (NO Python timer loop)."""
+    _, roots = _context(project_id, body.owner)
+    return service.watch(roots, deny=is_sensitive)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/index")
+def docs_reconcile_index(project_id: str, body: OwnerRequest) -> dict:
+    """Client-triggered, idempotent, single-flight document/folder index reconcile."""
+    _, roots = _context(project_id, body.owner)
+    return service.trigger(roots, "index", deny=is_sensitive)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/dbase")
+def docs_reconcile_dbase(project_id: str, body: OwnerRequest) -> dict:
+    """Client-triggered, idempotent, single-flight ``.<stem>_dbase_config/`` global reconcile."""
+    _, roots = _context(project_id, body.owner)
+    return service.trigger(roots, "dbase", deny=is_sensitive)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/trash")
+def docs_reconcile_trash(project_id: str, body: OwnerRequest) -> dict:
+    """Client-triggered, idempotent, single-flight ``.trash`` index reconcile."""
+    _, roots = _context(project_id, body.owner)
+    return service.trigger(roots, "trash", deny=is_sensitive)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/status")
+def docs_reconcile_status(project_id: str, body: OwnerRequest) -> dict:
+    """Read current state of all three independent reconcile tasks without starting any scan."""
+    _, roots = _context(project_id, body.owner)
+    return service.reconcile_status(roots)
+
+
+@router.post("/projects/{project_id}/docs/find")
+def docs_find(project_id: str, body: FindRequest) -> dict:
+    scope, _ = _context(project_id, body.owner)
+    scope.ensure_loaded()
+    return {"documents": [{"path": str(path), "id": scope.id_of(path)} for path in scope.find(doc_id=body.id, name=body.name)]}
+
+
+@router.post("/projects/{project_id}/docs/backlinks")
+def docs_backlinks(project_id: str, body: PathRequest) -> dict:
+    scope, _, (path,) = _scoped(project_id, body.owner, body.path)
+    scope.ensure_loaded()
+    return {"documents": [str(item) for item in scope.backlinks(path)]}
+
+
+@router.post("/projects/{project_id}/docs/outgoing")
+def docs_outgoing(project_id: str, body: PathRequest) -> dict:
+    """References written in one document and where each points now (path or id)."""
+    scope, _, (path,) = _scoped(project_id, body.owner, body.path)
+    scope.ensure_loaded()
+    return {"links": scope.outgoing_status(path)}
+
+
+@router.post("/projects/{project_id}/docs/resolve")
+def docs_resolve(project_id: str, body: ResolveRequest) -> dict:
+    scope, _, (document,) = _scoped(project_id, body.owner, body.document)
+    scope.ensure_loaded()
+    result = scope.resolve_link(body.path, body.id, body.label, document)
+    # Cache-miss fallback: if the indexed path vanished on disk (external rename), refresh once to recover.
+    found_path = Path(result["路径"]) if isinstance(result.get("路径"), str) else None
+    if result.get("状态") == "断开" or (result.get("状态") == "路径过期" and found_path is not None and not found_path.is_file()):
+        scope.refresh(auto=False, stamp=False)
+        result = scope.resolve_link(body.path, body.id, body.label, document)
+    return result
+
+
+@router.post("/projects/{project_id}/docs/link")
+def docs_link(project_id: str, body: MakeLinkRequest) -> dict:
+    scope, _, (source, target) = _scoped(project_id, body.owner, body.source, body.target)
+    scope.ensure_loaded()
+    target_id = scope.id_of(target)
+    if target_id is None and target.is_file():
+        try:  # a reference is an explicit request: give the target its id now instead of waiting for the next round
+            target_id = ops.ensure_id(scope, target, refresh=False)
+        except DocStoreError:
+            target_id = None  # README and the like carry no id; the link is then a plain one
+    return {"markdown": links.make_link(body.label or target.name, source, target, target_id)}
+
+
+@router.post("/projects/{project_id}/docs/children")
+def docs_children(project_id: str, body: FolderRequest) -> dict:
+    scope, _, (folder,) = _scoped(project_id, body.owner, body.folder, allow_root=True)
+    return scope.children_page(
+        folder,
+        fresh=True,
+        offset=body.offset,
+        limit=body.limit,
+        sort=body.sort,
+        mix=body.mix,
+        nest_doc_folders=body.nestDocFolders,
+        known_signature=body.knownSignature,
+    )
+
+
+@router.post("/projects/{project_id}/docs/order")
+def docs_order(project_id: str, body: OrderRequest) -> dict:
+    scope, _, (folder,) = _scoped(project_id, body.owner, body.folder, allow_root=True)
+    if not folder.is_dir():
+        raise HTTPException(404, "找不到这个文件夹。")
+    return {"changed": _guard(scope.set_order, folder, body.order, mix=body.mix, sort=body.sort)}
+
+
+@router.post("/projects/{project_id}/docs/view-order")
+def docs_view_order(project_id: str, body: ViewOrderRequest) -> dict:
+    """The manual order of one database view, plus the ids of the records asked about."""
+    scope, roots, (database,) = _scoped(project_id, body.owner, body.database)
+    records = [_resolve(item, roots, "操作") for item in body.records]
+    if records:
+        scope.ensure_loaded()
+    ids = _guard(ops.view_ids, scope, records) if records else {}
+    return {"groups": _guard(ops.read_view_order, database, body.view), "ids": ids}
+
+
+@router.post("/projects/{project_id}/docs/view-order/save")
+def docs_view_order_save(project_id: str, body: ViewOrderSave) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    scope.ensure_loaded()
+    _guard(ops.write_view_order, scope, database, body.view, body.groups)
+    return {"ok": True}
+
+
+@router.post("/projects/{project_id}/docs/subfolder")
+def docs_subfolder(project_id: str, body: DocumentRequest) -> dict:
+    scope, _, (document,) = _scoped(project_id, body.owner, body.document)
+    return {"folder": str(_guard(ops.ensure_children_folder, scope, document))}
+
+
+@router.post("/projects/{project_id}/docs/unbind")
+def docs_unbind(project_id: str, body: DocumentRequest) -> dict:
+    scope, _, (document,) = _scoped(project_id, body.owner, body.document)
+    return {"unbound": _guard(ops.unbind_children_folder, scope, document)}
+
+
+@router.post("/projects/{project_id}/docs/dbase/ensure")
+def docs_dbase_ensure(project_id: str, body: DbaseRequest) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    return _guard(dbase_config.ensure_config_dir, scope, database, refresh_after=False, scan_all=False)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates")
+def docs_dbase_templates(project_id: str, body: DbaseRequest) -> dict:
+    _, _, (database,) = _scoped(project_id, body.owner, body.database)
+    return _guard(dbase_config.list_templates, database)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/read")
+def docs_dbase_template_read(project_id: str, body: DbaseTemplateRequest) -> dict:
+    _, _, (database,) = _scoped(project_id, body.owner, body.database)
+    return _guard(dbase_config.read_template, database, body.name)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/save")
+def docs_dbase_template_save(project_id: str, body: DbaseTemplateSaveRequest) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    scope.ensure_loaded()
+    return _guard(dbase_config.write_template, scope, database, body.name, body.content, create_only=body.createOnly)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/copy")
+def docs_dbase_template_copy(project_id: str, body: DbaseTemplateCopyRequest) -> dict:
+    scope, _, (database, source) = _scoped(project_id, body.owner, body.database, body.source)
+    if is_sensitive(source):
+        raise HTTPException(403, "受保护的凭据文件不能复制。")
+    scope.ensure_loaded()
+    return _guard(dbase_config.copy_doc_to_template, scope, database, source, body.name, overwrite=body.overwrite)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/rename")
+def docs_dbase_template_rename(project_id: str, body: DbaseTemplateRenameRequest) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    scope.ensure_loaded()
+    return _guard(dbase_config.rename_template, scope, database, body.name, body.newName)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/delete")
+def docs_dbase_template_delete(project_id: str, body: DbaseTemplateRequest) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    scope.ensure_loaded()
+    return _guard(dbase_config.delete_template, scope, database, body.name)
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/schedule")
+def docs_dbase_template_schedule(project_id: str, body: DbaseTemplateScheduleRequest) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    scope.ensure_loaded()
+    return _guard(
+        dbase_config.update_template_schedule,
+        scope,
+        database,
+        body.name,
+        repeat=body.repeat,
+        last=body.last,
+        clear_repeat=body.clearRepeat,
+    )
+
+
+@router.post("/projects/{project_id}/docs/dbase/templates/migrate")
+def docs_dbase_template_migrate(project_id: str, body: DbaseTemplateMigrateRequest) -> dict:
+    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
+    scope.ensure_loaded()
+    return _guard(dbase_config.migrate_legacy_templates, scope, database, body.templates)
+
+
+@router.post("/projects/{project_id}/docs/copy")
+def docs_copy(project_id: str, body: CopyRequest) -> dict:
+    scope, _, (source, target) = _scoped(project_id, body.owner, body.source, body.target)
+    if is_sensitive(source):
+        raise HTTPException(403, "受保护的凭据文件不能复制。")
+    scope.refresh(auto=False, stamp=False)
+    return _guard(ops.copy_pair, scope, source, target)
+
+
+@router.post("/projects/{project_id}/docs/duplicates/resolve")
+def docs_resolve_duplicate(project_id: str, body: DuplicateRequest) -> dict:
+    scope, _, (keep,) = _scoped(project_id, body.owner, body.keep or "")
+    return _guard(ops.resolve_duplicate, scope, body.id, keep)
+
+
+@router.post("/projects/{project_id}/docs/links/stale")
+def docs_stale_links(project_id: str, body: OwnerRequest) -> dict:
+    scope, _ = _context(project_id, body.owner)
+    scope.ensure_loaded()
+    return scope.stale_links()
+
+
+def _only(roots: list[Path], documents: Optional[list[str]]) -> Optional[list[Path]]:
+    return None if documents is None else [_resolve(item, roots, "操作") for item in documents]
+
+
+@router.post("/projects/{project_id}/docs/links/fix")
+def docs_fix_links(project_id: str, body: LinksFixRequest) -> dict:
+    scope, roots = _context(project_id, body.owner)
+    return _guard(ops.fix_stale_links, scope, _only(roots, body.documents))
+
+
+@router.post("/projects/{project_id}/docs/links/seal")
+def docs_seal_links(project_id: str, body: LinksFixRequest) -> dict:
+    scope, roots = _context(project_id, body.owner)
+    return _guard(ops.seal_links, scope, _only(roots, body.documents))
+
+
+@router.post("/projects/{project_id}/docs/trash")
+def docs_trash(project_id: str, body: TrashPairRequest) -> dict:
+    scope, _, (path,) = _scoped(project_id, body.owner, body.path)
+    if is_sensitive(path):
+        raise HTTPException(403, "受保护的凭据文件不能删除。")
+    return _guard(ops.trash_pair, scope, path, None, body.force, body.onlyFolder)
+
+
+class TrashListRequest(BaseModel):
+    owner: str
+
+
+class TrashFindRequest(BaseModel):
+    owner: str
+    path: str
+    docId: Optional[str] = None
+
+
+class TrashItemRequest(BaseModel):
+    owner: str
+    trashPath: str
+
+
+class TrashDeleteRequest(BaseModel):
+    owner: str
+    trashPath: Optional[str] = None
+
+
+def _trash_root_for(roots: list[Path], trash_path: Optional[str]) -> Path:
+    if not trash_path or Path(trash_path).is_absolute():
+        return roots[0]
+    for root in roots:
+        candidate = (root / trash_path).resolve()
+        if paths.inside(candidate, [root]) and candidate.parent.name == ops.TRASH_DIR and os.path.lexists(candidate):
+            return root
+    return roots[0]
+
+
+@router.post("/projects/{project_id}/docs/trash/list")
+def docs_trash_list(project_id: str, body: TrashListRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return {"items": ops.list_trash(roots[0])}
+
+
+@router.post("/projects/{project_id}/docs/trash/find")
+def docs_trash_find(project_id: str, body: TrashFindRequest) -> dict:
+    scope, _, (path,) = _scoped(project_id, body.owner, body.path)
+    root = scope._root_of(path)
+    return {"item": ops.find_in_trash(root, path, body.docId)}
+
+
+@router.post("/projects/{project_id}/docs/trash/restore")
+def docs_trash_restore(project_id: str, body: TrashItemRequest) -> dict:
+    scope, roots = _context(project_id, body.owner)
+    return _guard(ops.restore_trash, scope, _trash_root_for(roots, body.trashPath), body.trashPath)
+
+
+@router.post("/projects/{project_id}/docs/trash/delete")
+def docs_trash_delete(project_id: str, body: TrashDeleteRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return _guard(ops.delete_trash, _trash_root_for(roots, body.trashPath), body.trashPath)
+
+
+@router.post("/projects/{project_id}/docs/journal")
+def docs_journal(project_id: str, body: JournalRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return {"records": journal.read(roots[0], max(1, min(body.limit, 500)))}
+
+
+@router.post("/projects/{project_id}/docs/content/read")
+def docs_content_read(project_id: str, body: DocContentTargetRequest) -> dict:
+    scope, _ = _context(project_id, body.owner)
+    return _guard(store.content.read_doc, scope, path=body.path, doc_id=body.id)
+
+
+@router.post("/projects/{project_id}/docs/content/patch")
+def docs_content_patch(project_id: str, body: DocContentPatchRequest) -> dict:
+    scope, _ = _context(project_id, body.owner)
+    return _guard(
+        store.content.patch_doc,
+        scope,
+        path=body.path,
+        doc_id=body.id,
+        expected_version=body.expectedVersion,
+        ops=body.ops,
+        actor=body.actor,
+    )
+
+
+@router.post("/projects/{project_id}/docs/content/set-prop")
+def docs_content_set_prop(project_id: str, body: DocContentSetPropRequest) -> dict:
+    scope, _ = _context(project_id, body.owner)
+    return _guard(
+        store.content.set_prop,
+        scope,
+        path=body.path,
+        doc_id=body.id,
+        expected_version=body.expectedVersion,
+        key=body.key,
+        value=body.value,
+        delete=body.delete,
+        actor=body.actor,
+    )
+
+
+# --- Editor asset upload ------------------------------------------------------
+
+class AssetUploadRequest(BaseModel):
+    owner: str
+    document_path: str
+    filename: str
+    content_base64: str
+
+
+def _document_birthtime_stamp(doc: Path) -> str:
+    """Document creation timestamp formatted as ``YYYYMMDDHHmmss.SSS``."""
+    stat = os.stat(doc)
+    ns = getattr(stat, "st_birthtime_ns", None)
+    if ns is None:
+        birthtime = getattr(stat, "st_birthtime", None)
+        ns = int(round(birthtime * 1_000_000_000)) if birthtime is not None else getattr(stat, "st_ctime_ns", int(round(stat.st_ctime * 1_000_000_000)))
+    sec, rem_ns = divmod(int(ns), 1_000_000_000)
+    ms = rem_ns // 1_000_000
+    dt = datetime.fromtimestamp(sec)
+    return f"{dt:%Y%m%d%H%M%S}.{ms:03d}"
+
+
+def _sanitize_asset_filename(raw: str) -> str:
+    cleaned = raw.replace("\\", "/").split("/")[-1].replace("\0", "").strip()
+    if not cleaned or cleaned in {".", ".."}:
+        return "attachment"
+    return cleaned
+
+
+def _decode_asset_payload(raw: str, is_image: bool) -> bytes:
+    encoded = raw.strip()
+    if encoded.startswith("data:") and "," in encoded:
+        encoded = encoded.split(",", 1)[1]
+    try:
+        payload = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise HTTPException(400, "附件内容编码无效。") from exc
+    if not payload:
+        raise HTTPException(400, "不能上传空文件。")
+    limit = MAX_IMAGE_BYTES if is_image else MAX_ASSET_BYTES
+    if len(payload) > limit:
+        raise HTTPException(413, f"文件超过大小限制（最大 {limit // (1024 * 1024)} MB）。")
+    return payload
+
+
+def _ensure_asset_dir(assets_root: Path, stamp: str) -> Path:
+    if assets_root.is_symlink() or (assets_root.exists() and not assets_root.is_dir()):
+        raise HTTPException(409, "资源目录 .assets 不可用。")
+    assets_root.mkdir(exist_ok=True)
+    candidate = assets_root / stamp
+    if candidate.is_dir() and not candidate.is_symlink():
+        return candidate
+    if not os.path.lexists(candidate):
+        try:
+            candidate.mkdir(exist_ok=False)
+            return candidate
+        except FileExistsError:
+            if candidate.is_dir() and not candidate.is_symlink():
+                return candidate
+    for index in range(1, 1000):
+        numbered = assets_root / f"{stamp}-{index:02d}"
+        if numbered.is_dir() and not numbered.is_symlink():
+            return numbered
+        try:
+            numbered.mkdir(exist_ok=False)
+            return numbered
+        except FileExistsError:
+            continue
+    raise HTTPException(409, "无法创建不冲突的资源目录。")
+
+
+def _write_unique_asset(directory: Path, filename: str, payload: bytes) -> Path:
+    """Create a file atomically via O_CREAT|O_EXCL, appending ``-01`` on collision."""
+    parsed = Path(filename)
+    if filename.startswith(".") and filename.count(".") == 1:
+        stem, suffix = filename, ""
+    else:
+        stem, suffix = parsed.stem or "attachment", parsed.suffix
+
+    for index in range(0, 1000):
+        name = filename if index == 0 else f"{stem}-{index:02d}{suffix}"
+        target = directory / name
+        try:
+            with open(target, "xb") as handle:
+                handle.write(payload)
+            return target
+        except FileExistsError:
+            continue
+    raise HTTPException(409, "同名附件过多，无法生成不冲突的文件名。")
+
+
+def _save_asset(body: AssetUploadRequest, roots: list[Path]) -> dict:
+    if not roots:
+        raise HTTPException(404, "工作目录在这台机器上不存在。")
+    if remote_files(body.owner, body.document_path):
+        raise HTTPException(400, "这个 BOT 的文件在远程机器上，暂不支持上传附件。")
+    doc = _resolve(body.document_path, roots)
+    if not doc.is_file() or doc.is_symlink():
+        raise HTTPException(404, "找不到当前文档，请先保存后再上传。")
+    if is_sensitive(doc):
+        raise HTTPException(403, "受保护的凭据文件不能关联附件。")
+
+    filename = _sanitize_asset_filename(body.filename)
+    is_image = Path(filename).suffix.lower() in IMAGE_SUFFIXES
+    payload = _decode_asset_payload(body.content_base64, is_image)
+    stamp = _document_birthtime_stamp(doc)
+    asset_dir = _ensure_asset_dir(doc.parent / ".assets", stamp)
+    saved = _write_unique_asset(asset_dir, filename, payload)
+    rel = saved.relative_to(doc.parent).as_posix()
+    return {
+        "path": str(saved),
+        "relativePath": rel,
+        "filename": saved.name,
+        "isImage": is_image,
+        "timestamp": stamp,
+    }
+
+
+@router.post("/projects/{project_id}/assets/upload")
+def upload_project_asset(project_id: str, body: AssetUploadRequest) -> dict:
+    folders = project_folders(body.owner, project_id)
+    return _save_asset(body, _roots(folders))
+
+
+@router.post("/files/assets/upload")
+def upload_workspace_asset(body: AssetUploadRequest) -> dict:
+    from hermes_cli import profiles
+    from hermes_cli.web_routers.files import _fs_default_cwd
+
+    if not profiles.profile_exists(body.owner):
+        raise HTTPException(404, "找不到这个 BOT。")
+    cwd = _fs_default_cwd(body.owner)
+    return _save_asset(body, _roots([str(cwd)]))
 
 
 # --- Plugin health & aggregated bot metrics ----------------------------------
@@ -658,6 +1301,69 @@ def health() -> dict:
     return {"ok": True, "plugin": PLUGIN_NAME, "version": PLUGIN_VERSION}
 
 
+class ProjectSessionsRequest(BaseModel):
+    owner: str
+    offset: int = 0
+    limit: int = 5
+    includeDirectory: bool = True
+    minMessages: int = 1
+    excludeSources: Optional[list[str]] = None
+    search: Optional[str] = None
+
+
+@router.get("/sessions")
+def list_sessions(
+    request: Request,
+    profiles: Optional[str] = Query(default=None),
+    limit: int = Query(default=100, ge=0, le=500),
+    offset: int = Query(default=0, ge=0),
+    min_messages: int = Query(default=0, ge=0),
+    archived: str = Query(default="exclude"),
+    order: str = Query(default="recent"),
+    source: Optional[str] = Query(default=None),
+    exclude_sources: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    cwd_prefix: Optional[str] = Query(default=None),
+):
+    raw_profiles = (profiles or "all").strip()
+    wanted = None if raw_profiles.lower() == "all" else {item.strip() for item in raw_profiles.split(",") if item.strip()}
+    payload = sessions_api.query_sessions(
+        profile_homes=sessions_api.list_profile_homes(wanted),
+        limit=limit,
+        offset=offset,
+        min_messages=min_messages,
+        archived=archived,
+        order=order,
+        source=source,
+        exclude_sources=exclude_sources,
+        search=search,
+        cwd_prefix=cwd_prefix,
+    )
+    return sessions_api.conditional_json(request, payload)
+
+
+@router.post("/projects/{project_id}/sessions")
+def project_sessions(project_id: str, body: ProjectSessionsRequest) -> dict:
+    roots = project_folders(body.owner, project_id)
+    return sessions_api.query_project_sessions(
+        owner=body.owner,
+        project_id=project_id,
+        roots=roots,
+        profile_homes=sessions_api.list_profile_homes(),
+        offset=body.offset,
+        limit=body.limit,
+        include_directory=body.includeDirectory,
+        min_messages=body.minMessages,
+        exclude_sources=body.excludeSources,
+        search=body.search,
+    )
+
+
+@router.get("/workspace/bootstrap")
+def workspace_bootstrap() -> dict:
+    return sessions_api.workspace_bootstrap(sessions_api.list_profile_homes())
+
+
 @router.get("/bot-metrics")
 def bot_metrics(profiles: Optional[str] = Query(default=None)) -> dict:
     from hermes_cli import profiles as profiles_mod
@@ -692,3 +1398,593 @@ def bot_metrics(profiles: Optional[str] = Query(default=None)) -> dict:
             entry["projectsError"] = str(exc) or "Failed to read projects"
         result[name] = entry
     return {"profiles": result}
+
+
+# --- DayDayOS Hub account, multi-Hub discovery & .daydayos-hub.yaml bindings ---
+
+class HubLoginRequest(BaseModel):
+    endpoint: str
+    username: str
+    password: str
+
+
+class HubRegisterRequest(HubLoginRequest):
+    email: Optional[str] = None
+
+
+class HubLogoutRequest(BaseModel):
+    endpoint: Optional[str] = None
+
+
+class HubCreateRequest(BaseModel):
+    slug: str
+    display_name: str = ""
+    description: str = ""
+    visibility: str = "private"
+
+
+class HubCreateProjectRequest(BaseModel):
+    name: str
+    description: str = ""
+    visibility: str = "hub_internal"
+
+
+class HubBindProjectRequest(BaseModel):
+    owner: str
+    endpoint: str
+    hub_id: str
+    project_id: str
+    project_name: str = ""
+    collab_enabled: bool = True
+    sync_mode: str = "auto"
+
+
+class HubSyncTicketRequest(BaseModel):
+    owner: str
+    doc_id: Optional[str] = None
+    room_id: Optional[str] = None
+
+
+class HubMemberAddRequest(BaseModel):
+    username: str
+    role: str = "contributor"
+
+
+class HubKbSearchRequest(BaseModel):
+    query: str
+    top_k: int = 5
+
+
+class HubAssetInstallRequest(BaseModel):
+    target_profile: Optional[str] = None
+    folder: Optional[str] = None
+    target_dir: Optional[str] = None
+    hub_name: Optional[str] = None
+    version: Optional[str] = None
+
+
+class HubSyncRequest(BaseModel):
+    owner: str
+    direction: str = "bidirectional"
+
+
+class HubFileLockRequest(BaseModel):
+    owner: str
+    ttl_seconds: int = 900
+    force: bool = False
+
+
+class HubFileCommentCreateRequest(BaseModel):
+    owner: str
+    body: str
+    anchor: dict[str, Any] = {}
+
+
+class HubFileCommentUpdateRequest(BaseModel):
+    owner: str
+    resolved: Optional[bool] = None
+    body: Optional[str] = None
+
+
+@router.get("/hub/auth")
+def hub_auth_status() -> dict:
+    return hub_client.get_auth_status()
+
+
+@router.post("/hub/auth/login")
+def hub_auth_login(body: HubLoginRequest) -> dict:
+    return _hub_guard(hub_client.login, body.endpoint, body.username, body.password)
+
+
+@router.post("/hub/auth/register")
+def hub_auth_register(body: HubRegisterRequest) -> dict:
+    return _hub_guard(hub_client.register, body.endpoint, body.username, body.password, body.email)
+
+
+@router.post("/hub/auth/logout")
+def hub_auth_logout(body: HubLogoutRequest = HubLogoutRequest()) -> dict:
+    return _hub_guard(hub_client.logout, body.endpoint)
+
+
+@router.get("/hub/hubs")
+def hub_list_route(q: str = Query(default="")) -> dict:
+    return _hub_guard(hub_client.list_hubs, q)
+
+
+@router.post("/hub/hubs")
+def hub_create_route(body: HubCreateRequest) -> dict:
+    return _hub_guard(hub_client.create_hub, body.slug, body.display_name, body.description, body.visibility)
+
+
+@router.post("/hub/hubs/{hub_id}/subscribe")
+def hub_subscribe_route(hub_id: str) -> dict:
+    return _hub_guard(hub_client.subscribe_hub, hub_id)
+
+
+@router.get("/hub/hubs/{hub_id}/overview")
+def hub_overview_route(hub_id: str) -> dict:
+    return _hub_guard(hub_client.hub_overview, hub_id)
+
+
+@router.post("/hub/hubs/{hub_id}/projects")
+def hub_create_project_route(hub_id: str, body: HubCreateProjectRequest) -> dict:
+    return _hub_guard(hub_client.create_remote_project, hub_id, body.name, body.description, body.visibility)
+
+
+@router.get("/projects/{project_id}/hub-binding")
+def project_hub_binding_get(project_id: str, owner: str = Query(...)) -> dict:
+    _, roots = _context(project_id, owner)
+    return hub_client.project_hub_status(roots[0])
+
+
+@router.post("/projects/{project_id}/hub-binding")
+def project_hub_binding_set(project_id: str, body: HubBindProjectRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    binding = _hub_guard(
+        hub_client.write_project_binding,
+        roots[0],
+        endpoint=body.endpoint,
+        hub_id=body.hub_id,
+        project_id=body.project_id,
+        project_name=body.project_name,
+        collab_enabled=body.collab_enabled,
+        sync_mode=body.sync_mode,
+    )
+    return {"bound": True, "binding": binding, "status": "ready", "session": hub_client.get_auth_status()}
+
+
+@router.delete("/projects/{project_id}/hub-binding")
+def project_hub_binding_delete(project_id: str, owner: str = Query(...)) -> dict:
+    _, roots = _context(project_id, owner)
+    removed = hub_client.remove_project_binding(roots[0])
+    return {"removed": removed, "bound": False, "status": "local-only"}
+
+
+@router.post("/projects/{project_id}/hub-sync-ticket")
+def project_hub_sync_ticket(project_id: str, body: HubSyncTicketRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return _hub_guard(hub_client.mint_project_sync_ticket, roots[0], doc_id=body.doc_id, room_id=body.room_id)
+
+
+@router.get("/hub/hubs/{hub_id}/members")
+def hub_members_list(hub_id: str) -> list:
+    return _hub_guard(hub_client.list_members, hub_id)
+
+
+@router.post("/hub/hubs/{hub_id}/members")
+def hub_members_add(hub_id: str, body: HubMemberAddRequest) -> dict:
+    return _hub_guard(hub_client.add_member, hub_id, body.username, body.role)
+
+
+@router.delete("/hub/hubs/{hub_id}/members/{user_id}")
+def hub_members_remove(hub_id: str, user_id: str) -> dict:
+    return _hub_guard(hub_client.remove_member, hub_id, user_id)
+
+
+@router.get("/hub/hubs/{hub_id}/subscribers")
+def hub_subscribers_list(hub_id: str) -> list:
+    return _hub_guard(hub_client.list_subscribers, hub_id)
+
+
+@router.post("/hub/hubs/{hub_id}/subscribers/{user_id}/approve")
+def hub_subscribers_approve(hub_id: str, user_id: str) -> dict:
+    return _hub_guard(hub_client.approve_subscriber, hub_id, user_id)
+
+
+@router.post("/hub/hubs/{hub_id}/subscribers/{user_id}/reject")
+def hub_subscribers_reject(hub_id: str, user_id: str) -> dict:
+    return _hub_guard(hub_client.reject_subscriber, hub_id, user_id)
+
+
+class HubPublishProfileRequest(BaseModel):
+    hub_id: Optional[str] = None
+    name: Optional[str] = None
+    description: Optional[str] = None
+    version: Optional[str] = None
+    changelog: str = ""
+
+
+class HubPublishSkillRequest(BaseModel):
+    hub_id: Optional[str] = None
+    folder: Optional[str] = None
+    description: Optional[str] = None
+    version: Optional[str] = None
+    changelog: str = ""
+
+
+@router.get("/hub/managed-status")
+def hub_managed_status_route(
+    check_remote: bool = Query(default=True),
+    target_profile: Optional[str] = Query(default=None),
+    refresh: bool = Query(default=False),
+) -> dict:
+    # Avoid naming the query param ``profile``: Hermes binds ``profile`` into
+    # ``_plugin_route_secret_scope`` and forwards/rejects secondary profiles as 404.
+    return _hub_guard(hub_client.get_managed_status, check_remote=check_remote, profile=target_profile, refresh=refresh)
+
+
+@router.post("/hub/profiles/{target_profile}/publish")
+def hub_profile_publish(target_profile: str, body: HubPublishProfileRequest) -> dict:
+    # Must NOT name path param ``profile``: Hermes' ``_plugin_route_secret_scope``
+    # treats it as a secondary profile scope and rejects user plugins with 404 "Plugin not found".
+    return _hub_guard(
+        hub_client.publish_profile_to_hub,
+        target_profile,
+        hub_id=body.hub_id,
+        name=body.name,
+        description=body.description,
+        version=body.version,
+        changelog=body.changelog,
+    )
+
+
+@router.post("/hub/profiles/{target_profile}/skills/{skill_name:path}/publish")
+def hub_skill_publish(target_profile: str, skill_name: str, body: HubPublishSkillRequest) -> dict:
+    # Same as above: avoid ``profile`` parameter name collision with Hermes secret scope.
+    return _hub_guard(
+        hub_client.publish_skill_to_hub,
+        target_profile,
+        skill_name,
+        hub_id=body.hub_id,
+        folder=body.folder,
+        description=body.description,
+        version=body.version,
+        changelog=body.changelog,
+    )
+
+
+@router.get("/hub/assets/{asset_id}")
+def hub_asset_detail(asset_id: str) -> dict:
+    return _hub_guard(hub_client.get_asset, asset_id)
+
+
+@router.post("/hub/assets/{asset_id}/kb/search")
+def hub_asset_kb_search(asset_id: str, body: HubKbSearchRequest) -> dict:
+    return _hub_guard(hub_client.search_kb, asset_id, body.query, body.top_k)
+
+
+@router.post("/hub/assets/{asset_id}/install")
+def hub_asset_install(asset_id: str, body: HubAssetInstallRequest) -> dict:
+    return _hub_guard(
+        hub_client.install_asset,
+        asset_id,
+        target_profile=body.target_profile,
+        folder=body.folder,
+        target_dir=body.target_dir,
+        hub_name=body.hub_name,
+        version=body.version,
+    )
+
+
+@router.get("/projects/{project_id}/hub-files")
+def project_hub_files_list(project_id: str, owner: str = Query(...)) -> dict:
+    _, roots = _context(project_id, owner)
+    return _hub_guard(hub_client.list_project_files, roots[0])
+
+
+@router.post("/projects/{project_id}/hub-sync")
+def project_hub_sync(project_id: str, body: HubSyncRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return _hub_guard(hub_client.sync_project, roots[0], direction=body.direction)
+
+
+@router.get("/projects/{project_id}/hub-files/{file_id}/lock")
+def project_hub_file_lock_get(project_id: str, file_id: str, owner: str = Query(...)) -> dict:
+    _, roots = _context(project_id, owner)
+    return _hub_guard(hub_client.get_file_lock, roots[0], file_id)
+
+
+@router.post("/projects/{project_id}/hub-files/{file_id}/lock")
+def project_hub_file_lock_acquire(project_id: str, file_id: str, body: HubFileLockRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return _hub_guard(hub_client.acquire_file_lock, roots[0], file_id, ttl_seconds=body.ttl_seconds, force=body.force)
+
+
+@router.delete("/projects/{project_id}/hub-files/{file_id}/lock")
+def project_hub_file_lock_release(
+    project_id: str,
+    file_id: str,
+    owner: str = Query(...),
+    force: bool = Query(default=False),
+) -> dict:
+    _, roots = _context(project_id, owner)
+    return _hub_guard(hub_client.release_file_lock, roots[0], file_id, force=force)
+
+
+@router.get("/projects/{project_id}/hub-files/{file_id}/comments")
+def project_hub_file_comments_list(project_id: str, file_id: str, owner: str = Query(...)) -> list:
+    _, roots = _context(project_id, owner)
+    return _hub_guard(hub_client.list_file_comments, roots[0], file_id)
+
+
+@router.post("/projects/{project_id}/hub-files/{file_id}/comments")
+def project_hub_file_comments_create(project_id: str, file_id: str, body: HubFileCommentCreateRequest) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return _hub_guard(hub_client.create_file_comment, roots[0], file_id, body.body, anchor=body.anchor)
+
+
+@router.patch("/projects/{project_id}/hub-files/{file_id}/comments/{comment_id}")
+def project_hub_file_comments_update(
+    project_id: str,
+    file_id: str,
+    comment_id: str,
+    body: HubFileCommentUpdateRequest,
+) -> dict:
+    _, roots = _context(project_id, body.owner)
+    return _hub_guard(
+        hub_client.update_file_comment,
+        roots[0],
+        file_id,
+        comment_id,
+        resolved=body.resolved,
+        body=body.body,
+    )
+
+
+def _normalize_workdir_path(value: Optional[str]) -> Optional[Path]:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    return Path(os.path.realpath(os.path.expanduser(raw)))
+
+
+def _matches_workdir(job_workdir: Optional[str], target: Path, match: str) -> bool:
+    candidate = _normalize_workdir_path(job_workdir)
+    if candidate is None:
+        return False
+    if match == "exact":
+        return candidate == target
+    return candidate.is_relative_to(target)
+
+
+def _dedupe_cron_jobs(jobs: list[dict]) -> list[dict]:
+    by_id: dict[str, dict] = {}
+    unkeyed: list[dict] = []
+    for job in jobs:
+        if not isinstance(job, dict):
+            continue
+        jid = job.get("id") or job.get("job_id")
+        if not jid or jid == "unknown":
+            unkeyed.append(job)
+            continue
+        existing = by_id.get(jid)
+        if existing is None or (
+            job.get("is_default_profile") and not existing.get("is_default_profile")
+        ):
+            by_id[jid] = job
+    return list(by_id.values()) + unkeyed
+
+
+@router.get("/cron/jobs")
+def list_cron_jobs(
+    profiles: Optional[str] = Query(default=None),
+    workdir: Optional[str] = Query(default=None),
+    match: str = Query(default="exact"),
+    include_disabled: bool = Query(default=True),
+) -> list[dict]:
+    """List cron jobs across one or more profiles, optionally filtered by ``workdir``.
+
+    Uses ``profiles`` (comma-separated or ``all``) instead of ``?profile=`` because Hermes
+    routes ``?profile=`` to that profile's plugin host before reaching this handler.
+    """
+    if match not in {"exact", "prefix"}:
+        raise HTTPException(status_code=400, detail="match must be 'exact' or 'prefix'")
+    target_workdir = _normalize_workdir_path(workdir)
+    if workdir is not None and workdir.strip() and target_workdir is None:
+        raise HTTPException(status_code=400, detail="Invalid workdir")
+
+    from hermes_cli import profiles as profiles_mod
+    from hermes_cli.web_server_cron import _call_cron_for_profile
+
+    raw_profiles = (profiles or "all").strip()
+    if raw_profiles.lower() == "all":
+        profile_names = [
+            str(getattr(info, "name", "") or "").strip()
+            for info in profiles_mod.list_profiles(lazy_skill_count=True)
+            if str(getattr(info, "name", "") or "").strip()
+        ]
+    else:
+        profile_names = [item.strip() for item in raw_profiles.split(",") if item.strip()]
+
+    collected: list[dict] = []
+    for name in profile_names:
+        jobs = _call_cron_for_profile(name, "list_jobs", include_disabled)
+        if isinstance(jobs, list):
+            collected.extend(job for job in jobs if isinstance(job, dict))
+
+    deduped = _dedupe_cron_jobs(collected)
+    if target_workdir is None:
+        return deduped
+    return [job for job in deduped if _matches_workdir(job.get("workdir"), target_workdir, match)]
+
+
+# --- One-time per-profile DayDayOS plugin seeding ----------------------------
+
+
+def _is_plugin_seeded_in_config(config_path: Path) -> bool:
+    """Return True when ``plugins.entries.daydayos.settings.seeded`` is truthy in ``config.yaml``."""
+    import yaml
+
+    if not config_path.is_file():
+        return False
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        return False
+    plugins_cfg = loaded.get("plugins")
+    if not isinstance(plugins_cfg, dict):
+        return False
+    entries = plugins_cfg.get("entries")
+    if not isinstance(entries, dict):
+        return False
+    entry = entries.get(PLUGIN_NAME)
+    if not isinstance(entry, dict):
+        return False
+    settings = entry.get("settings")
+    return isinstance(settings, dict) and settings.get("seeded") is True
+
+
+def _mark_plugin_seeded_in_config(config_path: Path, *, enable: bool) -> bool:
+    """Record ``plugins.entries.daydayos.settings.seeded: true`` (and optionally enable) in ``config.yaml``."""
+    import yaml
+
+    data: dict = {}
+    if config_path.is_file():
+        loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+    plugins_cfg = data.get("plugins")
+    if not isinstance(plugins_cfg, dict):
+        plugins_cfg = {}
+        data["plugins"] = plugins_cfg
+
+    enabled_now = False
+    if enable:
+        disabled = plugins_cfg.get("disabled")
+        is_disabled = isinstance(disabled, list) and PLUGIN_NAME in disabled
+        if not is_disabled:
+            enabled = plugins_cfg.get("enabled")
+            if not isinstance(enabled, list):
+                enabled = []
+                plugins_cfg["enabled"] = enabled
+            if PLUGIN_NAME not in enabled:
+                enabled.append(PLUGIN_NAME)
+                enabled_now = True
+
+    entries = plugins_cfg.get("entries")
+    if not isinstance(entries, dict):
+        entries = {}
+        plugins_cfg["entries"] = entries
+    entry = entries.get(PLUGIN_NAME)
+    if not isinstance(entry, dict):
+        entry = {}
+        entries[PLUGIN_NAME] = entry
+    settings = entry.get("settings")
+    if not isinstance(settings, dict):
+        settings = {}
+        entry["settings"] = settings
+    settings["seeded"] = True
+
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = config_path.with_suffix(".yaml.tmp")
+    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    tmp.replace(config_path)
+    return enabled_now
+
+
+def _skill_tree_digest(skill_dir: Path) -> list[tuple[str, bytes]]:
+    files: list[tuple[str, bytes]] = []
+    for path in sorted(skill_dir.rglob("*")):
+        if path.is_file() and not path.name.startswith(".index."):
+            files.append((path.relative_to(skill_dir).as_posix(), path.read_bytes()))
+    return files
+
+
+def _sync_profile_skills(source_root: Path, target_root: Path) -> list[str]:
+    """Replace same-name skill directories under *target_root*/skills when content differs."""
+    import shutil
+
+    source_skills = source_root / "skills"
+    if not source_skills.is_dir() or target_root.is_symlink():
+        return []
+    replaced: list[str] = []
+    target_skills = target_root / "skills"
+    for child in sorted(source_skills.iterdir()):
+        if not child.is_dir() or not (child / "SKILL.md").is_file():
+            continue
+        dest = target_skills / child.name
+        if dest.is_symlink():
+            continue
+        if dest.is_dir() and _skill_tree_digest(dest) == _skill_tree_digest(child):
+            continue
+        target_skills.mkdir(parents=True, exist_ok=True)
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(child, dest, ignore=shutil.ignore_patterns(".index.*"))
+        replaced.append(child.name)
+    return replaced
+
+
+def seed_profile_daydayos(profile_name: str) -> dict:
+    """Install and enable the DayDayOS plugin for *profile_name* at most once.
+
+    For already-seeded profiles whose ``plugins/daydayos`` still exists, replace
+    same-name skill directories when they drift from the launch-scope plugin copy.
+    """
+    import shutil
+    from hermes_cli import profiles as profiles_mod
+
+    if not profiles_mod.profile_exists(profile_name):
+        raise HTTPException(404, "找不到这个 BOT。")
+    profile_dir = profiles_mod.get_profile_dir(profiles_mod.normalize_profile_name(profile_name))
+    config_path = profile_dir / "config.yaml"
+    plugin_root = Path(__file__).resolve().parents[1]
+    target = profile_dir / "plugins" / PLUGIN_NAME
+    if _is_plugin_seeded_in_config(config_path):
+        synced_skills: list[str] = []
+        if target.is_dir() and target.resolve() != plugin_root.resolve():
+            synced_skills = _sync_profile_skills(plugin_root, target)
+        return {"profile": profile_name, "seeded": False, "skipped": True, "syncedSkills": synced_skills}
+
+    plugins_dir = profile_dir / "plugins"
+    plugins_dir.mkdir(parents=True, exist_ok=True)
+    if (plugin_root / "plugin.yaml").is_file() and target.resolve() != plugin_root.resolve() and not target.exists():
+        shutil.copytree(
+            plugin_root,
+            target,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules", "release"),
+            dirs_exist_ok=True,
+        )
+    enabled_now = _mark_plugin_seeded_in_config(config_path, enable=True)
+    return {"profile": profile_name, "seeded": True, "enabled": enabled_now}
+
+
+def seed_all_unseeded_profiles() -> list[dict]:
+    """One-time backfill for every existing profile that lacks ``.daydayos-seeded``."""
+    from hermes_cli import profiles as profiles_mod
+
+    results: list[dict] = []
+    for info in profiles_mod.list_profiles(lazy_skill_count=True):
+        name = str(getattr(info, "name", "") or "").strip()
+        if not name:
+            continue
+        try:
+            results.append(seed_profile_daydayos(name))
+        except Exception:
+            continue
+    return results
+
+
+@router.post("/profiles/{profile}/seed-plugin")
+def seed_profile_plugin_route(profile: str) -> dict:
+    return seed_profile_daydayos(profile)
+
+
+def _start_initial_profile_seed() -> threading.Thread:
+    import threading
+
+    t = threading.Thread(target=seed_all_unseeded_profiles, name="daydayos-seed-profiles", daemon=True)
+    t.start()
+    return t
+
+
+_initial_seed_thread = _start_initial_profile_seed()

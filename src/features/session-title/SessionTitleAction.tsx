@@ -23,7 +23,13 @@ export type SessionTitleActionProps = {
   /** Incremented by an external menu to trigger title regeneration. */
   regenerateRequest?: number
 }
-export type SessionTitleStatus = { generating: boolean; error: string; updated: boolean }
+export type SessionTitleStatus = {
+  generating: boolean
+  error: string
+  updated: boolean
+  conflict?: boolean
+  needsRefreshRetry?: boolean
+}
 
 /** Ephemeral request state is scoped to both native runtime and stored owner identity. */
 export function SessionTitleAction(props: SessionTitleActionProps) {
@@ -34,6 +40,7 @@ function ScopedTitleAction({ request, profile, sessionId, storedId, title, messa
   const [error, setError] = useState('')
   const [updated, setUpdated] = useState(false)
   const [conflict, setConflict] = useState(false)
+  const [needsRefreshRetry, setNeedsRefreshRetry] = useState(false)
   // The trigger opens one title menu; it never performs a native action by itself.
   const [menuOpen, setMenuOpen] = useState(false)
   const previousTitle = useRef(title)
@@ -46,11 +53,11 @@ function ScopedTitleAction({ request, profile, sessionId, storedId, title, messa
   const menu = useRef<HTMLDivElement>(null)
   const callback = useRef(onTitleChanged)
   callback.current = onTitleChanged
-  useEffect(() => { onStatusChange?.({ generating, error, updated }) }, [generating, error, updated, onStatusChange])
+  useEffect(() => { onStatusChange?.({ generating, error, updated, conflict, needsRefreshRetry }) }, [generating, error, updated, conflict, needsRefreshRetry, onStatusChange])
   useEffect(() => {
     scope.current = Symbol('session title')
     busy.current = false; attempt.current = null; saved.current = null
-    setGenerating(false); setError(''); setUpdated(false); setConflict(false); setMenuOpen(false)
+    setGenerating(false); setError(''); setUpdated(false); setConflict(false); setNeedsRefreshRetry(false); setMenuOpen(false)
     return () => { scope.current = null; abort.current?.abort() }
   }, [request])
 
@@ -79,7 +86,7 @@ function ScopedTitleAction({ request, profile, sessionId, storedId, title, messa
       if (!saved.current) {
         abort.current?.abort(); abort.current = null; busy.current = false
         attempt.current = null; setGenerating(false); setConflict(false); setError('')
-      } else if (!busy.current) { attempt.current = null; saved.current = null; setConflict(false); setError('') }
+      } else if (!busy.current) { attempt.current = null; saved.current = null; setNeedsRefreshRetry(false); setConflict(false); setError('') }
     }
   }, [title])
   const hasSource = hasTitleSource(messages)
@@ -106,9 +113,11 @@ function ScopedTitleAction({ request, profile, sessionId, storedId, title, messa
       if (controller.signal.aborted || scope.current !== activeScope) return
       if (result.storedId !== storedId) throw new Error('Hermes 返回了其它会话的标题，已拒绝更新。')
       saved.current = result
+      setNeedsRefreshRetry(true)
       await callback.current?.(result.title)
       if (controller.signal.aborted || scope.current !== activeScope) return
       attempt.current = null; saved.current = null
+      setNeedsRefreshRetry(false)
       setUpdated(true)
     } catch (cause) {
       if (!controller.signal.aborted && scope.current === activeScope) {
@@ -124,7 +133,7 @@ function ScopedTitleAction({ request, profile, sessionId, storedId, title, messa
 
   runRef.current = run
   if (hideTrigger) return null
-  const regenerateHint = saved.current ? '重试刷新会话列表' : !sessionId || !storedId ? '恢复会话后可重新生成标题' : !hasSource ? '有对话正文后可重新生成标题' : conflict ? '标题已变化，请刷新会话后重新生成。' : '根据当前对话重新生成标题'
+  const regenerateHint = needsRefreshRetry ? '重试刷新会话列表' : !sessionId || !storedId ? '恢复会话后可重新生成标题' : !hasSource ? '有对话正文后可重新生成标题' : conflict ? '标题已变化，请刷新会话后重新生成。' : '根据当前对话重新生成标题'
   const editHint = onEdit ? (!sessionId || !storedId ? '恢复会话后可修改标题' : '修改会话标题') : '当前页面没有接入标题编辑'
   const move = (step: 1 | -1) => {
     const items = [...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])]
@@ -144,7 +153,7 @@ function ScopedTitleAction({ request, profile, sessionId, storedId, title, messa
       <button type="button" role="menuitem" className="session-title-menu-item" disabled={!available || generating} title={regenerateHint}
         onClick={() => { setMenuOpen(false); void run() }}>
         {generating ? <LoaderCircle size={13} className="session-title-spinner" aria-hidden="true" /> : <RotateCcw size={13} aria-hidden="true" />}
-        <span>{generating ? '生成中…' : saved.current ? '重试刷新' : '重新生成标题'}</span>
+        <span>{generating ? '生成中…' : needsRefreshRetry ? '重试刷新' : '重新生成标题'}</span>
       </button>
       <button type="button" role="menuitem" className="session-title-menu-item" disabled={!onEdit} title={editHint}
         onClick={() => { setMenuOpen(false); onEdit?.() }}>

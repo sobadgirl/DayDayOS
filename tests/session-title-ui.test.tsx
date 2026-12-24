@@ -199,4 +199,80 @@ describe('session title regeneration UI', () => {
     expect(p.onTitleChanged).not.toHaveBeenCalled()
   })
 
+  it('replaces 修改标题 in the compact conversation menu with a 重命名 submenu matching regenerate and edit actions', async () => {
+    const p = props()
+    const runSessionMenu = vi.fn()
+    const sessionMenu = { archived: false, disabled: false, run: runSessionMenu }
+    const openRenameSubmenu = async () => {
+      fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+      expect(screen.queryByRole('menuitem', { name: '修改标题' })).toBeNull()
+      const renameTrigger = await screen.findByRole('menuitem', { name: '重命名' })
+      renameTrigger.focus()
+      fireEvent.keyDown(renameTrigger, { key: 'ArrowRight' })
+      return {
+        regenerate: await screen.findByRole('menuitem', { name: /^(重新生成标题|生成中…|重试刷新)$/ }),
+        edit: screen.getByRole('menuitem', { name: '编辑标题' }),
+      }
+    }
+
+    native.run.mockResolvedValueOnce({ title: '子菜单生成标题', storedId: 'stored' })
+    const view = render(<ChatView {...chatProps(p)} workspace sessionActions={<span />} sessionMenu={sessionMenu} />)
+
+    let submenu = await openRenameSubmenu()
+    expect(submenu.regenerate.textContent).toBe('重新生成标题')
+    expect(submenu.regenerate.getAttribute('aria-disabled')).not.toBe('true')
+    fireEvent.click(submenu.regenerate)
+    await waitFor(() => expect(p.onTitleChanged).toHaveBeenCalledExactlyOnceWith('子菜单生成标题'))
+    expect(native.create).toHaveBeenCalledTimes(1)
+
+    submenu = await openRenameSubmenu()
+    fireEvent.click(submenu.edit)
+    expect(runSessionMenu).toHaveBeenCalledExactlyOnceWith('rename')
+    expect(native.run).toHaveBeenCalledTimes(1)
+
+    view.rerender(<ChatView {...chatProps({ ...p, messages: [] })} workspace sessionActions={<span />} sessionMenu={sessionMenu} />)
+    submenu = await openRenameSubmenu()
+    expect(submenu.regenerate.getAttribute('aria-disabled')).toBe('true')
+    expect(submenu.regenerate.getAttribute('title')).toBe('有对话正文后可重新生成标题')
+    expect(submenu.edit.getAttribute('aria-disabled')).not.toBe('true')
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    view.rerender(<ChatView {...chatProps(p)} workspace sessionActions={<span />} sessionMenu={{ ...sessionMenu, disabled: true }} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+    expect((await screen.findByRole('menuitem', { name: '重命名' })).getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('reflects refresh retry and conflict states inside the compact 重命名 submenu', async () => {
+    const p = props()
+    const onTitleChanged = vi.fn().mockRejectedValueOnce(new Error('refresh failed')).mockResolvedValueOnce(undefined)
+    const conflict = Object.assign(new TitleRegenerationError('标题已变化，请刷新会话后重新生成。'), { conflict: true })
+    const sessionMenu = { archived: false, disabled: false, run: vi.fn() }
+    const openSubmenu = async () => {
+      fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+      const renameTrigger = await screen.findByRole('menuitem', { name: '重命名' })
+      renameTrigger.focus()
+      fireEvent.keyDown(renameTrigger, { key: 'ArrowRight' })
+      return screen.findByRole('menuitem', { name: /^(重新生成标题|生成中…|重试刷新)$/ })
+    }
+
+    native.run.mockResolvedValueOnce({ title: '已保存标题', storedId: 'stored' }).mockRejectedValueOnce(conflict)
+    const view = render(<ChatView {...chatProps(p)} workspace onTitleChanged={onTitleChanged} sessionActions={<span />} sessionMenu={sessionMenu} />)
+
+    fireEvent.click(await openSubmenu())
+    expect((await screen.findByRole('alert')).textContent).toContain('标题已保存，但列表刷新失败')
+    const retryItem = await openSubmenu()
+    expect(retryItem.textContent).toBe('重试刷新')
+    expect(retryItem.getAttribute('title')).toBe('重试刷新会话列表')
+    fireEvent.click(retryItem)
+    await waitFor(() => expect(onTitleChanged).toHaveBeenCalledTimes(2))
+    expect(native.run).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(await openSubmenu())
+    expect((await screen.findByRole('alert')).textContent).toContain('请刷新会话')
+    const conflictItem = await openSubmenu()
+    expect(conflictItem.getAttribute('aria-disabled')).toBe('true')
+    expect(conflictItem.getAttribute('title')).toBe('标题已变化，请刷新会话后重新生成。')
+    view.unmount()
+  })
+
 })

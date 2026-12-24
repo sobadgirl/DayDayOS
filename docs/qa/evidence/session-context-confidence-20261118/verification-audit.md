@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNKW70ZW16
+---
 # 最终冻结产物独立核验
 
 结论：**最终源码、AUTO 结果与 5181 预览产物一致**。本记录对应 `index-MJ5JtDNN.js`，已包含直接透传原生 `thread.loading` 的修正。[完整逐项审计数据](verification-audit.json)

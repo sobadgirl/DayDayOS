@@ -10,8 +10,8 @@ const FORWARDED = /^\/(api|auth|login)(\/|\?|$)/
  * currently chosen, so switching connection needs no new local server.
  */
 export async function startServer({ root, port, api }) {
-  const host = `127.0.0.1:${port}`
-  const origin = `http://${host}`
+  let host = `127.0.0.1:${port}`
+  let origin = `http://${host}`
   const proxy = httpProxy.createProxyServer({ changeOrigin: true, ws: true, cookieDomainRewrite: '' })
   const dropBrowserOrigin = request => {
     for (const header of ['origin', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest']) request.removeHeader(header)
@@ -39,5 +39,8 @@ export async function startServer({ root, port, api }) {
     server.once('error', reject)
     server.listen(port, '127.0.0.1', resolve)
   })
-  return { origin, server }
+  const actualPort = server.address()?.port ?? port
+  host = `127.0.0.1:${actualPort}`
+  origin = `http://${host}`
+  return { origin, port: actualPort, server }
 }

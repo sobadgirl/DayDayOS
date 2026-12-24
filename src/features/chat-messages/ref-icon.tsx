@@ -19,6 +19,23 @@ export function linkRefKind(href: string): RefKind | null {
 
 export const refIconPaths = (kind: string) => referenceStyle(kind).paths
 
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
+/** 生成与对话和正文一致的引用类型图标 SVG。 */
+export function createRefIcon(kind: RefKind, attributes: Record<string, string> = {}) {
+  const icon = document.createElementNS(SVG_NS, 'svg')
+  for (const [name, value] of Object.entries({ class: 'cm-md-ref-icon', width: '16', height: '16', 'aria-hidden': 'true', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) {
+    icon.setAttribute(name, value)
+  }
+  for (const shape of refIconPaths(kind)) {
+    const path = document.createElementNS(SVG_NS, 'path')
+    path.setAttribute('d', shape)
+    icon.append(path)
+  }
+  for (const [name, value] of Object.entries(attributes)) icon.setAttribute(name, value)
+  return icon
+}
+
 export function RefIcon({ kind }: { kind: string }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{refIconPaths(kind).map(path => <path key={path} d={path} />)}</svg>
 }

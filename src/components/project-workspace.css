@@ -318,12 +318,19 @@
 .prj-workspace .prj-file-heading h2 { font-size: 13px; }
 
 /* 目录树：缩进收窄、隐藏体积；很深时整棵树横向滚动而不是把名字挤没 */
-.prj-workspace .hl-file-tree .hl-file-tree-entry { min-height: 30px; padding: 4px 6px; gap: 5px; border-radius: 6px; font-size: 13px; }
+.prj-workspace .hl-file-tree .hl-file-tree-entry { min-height: 34px; padding: 4px 6px; gap: 5px; border-radius: 6px; font-size: calc(15px + var(--ui-font-delta)); line-height: 1.4; }
 .prj-workspace .hl-file-tree-children { margin-left: 10px; padding-left: 4px; border-left-color: var(--line); }
 
 .prj-workspace .prj-shared-file-workspace .fw-editor { min-width: 0; }
 .prj-workspace .prj-shared-file-workspace .fw-file-editor { display: flex; flex-direction: column; flex: 1 1 auto; height: 100%; min-height: 0; }
 .prj-workspace .prj-shared-file-workspace .file-reading-surface { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: auto; }
+.prj-workspace .prj-shared-file-workspace .file-reading-surface:has(> .base-view),
+.prj-workspace .prj-shared-file-workspace .file-reading-surface:has(> .viewer-fullscreen-body > .base-view),
+.prj-workspace .prj-shared-file-workspace .file-reading-surface.is-markup-preview,
+.prj-workspace .prj-shared-file-workspace .file-reading-surface.is-binary-preview { display: flex; flex-direction: column; overflow: hidden; }
+.prj-workspace .prj-shared-file-workspace .file-reading-surface.is-base-fullscreen,
+.prj-workspace .prj-shared-file-workspace .file-reading-surface.is-viewer-fullscreen,
+.prj-workspace .prj-shared-file-workspace .live-file-stack.is-viewer-fullscreen { position: fixed; inset: 0; z-index: 1050; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); }
 .prj-workspace .prj-shared-file-workspace .fw-file-editor > .file-editor-empty { margin: auto; color: var(--faint); font-size: 13px; text-align: center; }
 
 @media (max-width: 640px) {
@@ -404,6 +411,38 @@
 .prj-member-row + .prj-member-row { margin-top: 22px; }
 .prj-member-row > h3 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px; color: var(--mute); font-size: 13px; font-weight: 500; }
 .prj-member-row > h3 span { color: var(--faint); font-weight: 400; }
+.prj-member-groups { display: grid; gap: 16px; }
+.prj-member-group-head { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+.prj-member-group-head svg { flex: 0 0 auto; color: var(--mute); }
+.prj-member-group-head small { color: var(--faint); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.prj-member-group-head.is-untagged { color: var(--mute); }
+.prj-workspace .prj-member-group-hide,
+.prj-workspace .prj-member-group-show { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--faint); cursor: pointer; opacity: 0; transition: opacity .12s ease, background-color .12s ease, color .12s ease; }
+.prj-member-group-head:hover .prj-member-group-hide,
+.prj-member-group-head:focus-within .prj-member-group-hide,
+.prj-workspace .prj-member-group-hide:focus-visible,
+.prj-member-hidden-item:hover .prj-member-group-show,
+.prj-member-hidden-item:focus-within .prj-member-group-show,
+.prj-workspace .prj-member-group-show:focus-visible { opacity: 1; }
+.prj-workspace .prj-member-group-hide:hover,
+.prj-workspace .prj-member-group-hide:focus-visible,
+.prj-workspace .prj-member-group-show:hover,
+.prj-workspace .prj-member-group-show:focus-visible { background: var(--hover); color: var(--ink-2); }
+@media (hover: none) {
+  .prj-workspace .prj-member-group-hide,
+  .prj-workspace .prj-member-group-show { opacity: 1; }
+}
+.prj-member-hidden { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.prj-workspace .prj-member-hidden-toggle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 0; border-radius: 7px; background: transparent; color: var(--mute); font-size: 13px; font-weight: 500; cursor: pointer; }
+.prj-workspace .prj-member-hidden-toggle:hover, .prj-workspace .prj-member-hidden-toggle:focus-visible { background: var(--hover); color: var(--ink-2); }
+.prj-workspace .prj-member-hidden-toggle small { color: var(--faint); font-size: 12px; font-weight: 400; }
+.prj-member-hidden-panel { display: grid; justify-items: start; gap: 8px; margin-top: 8px; padding-left: 20px; }
+.prj-details .prj-member-hidden-list { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
+.prj-details .prj-member-hidden-item { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; color: var(--mute); font: inherit; font-size: 13px; }
+.prj-member-hidden-item svg { flex: 0 0 auto; color: var(--faint); }
+.prj-member-hidden-item small { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.prj-member-show-all { font-size: 12px; }
+.prj-workspace .prj-member-add-grid { margin-top: 14px; }
 .prj-workspace .prj-member-edit { min-height: 32px; }
 .prj-workspace .prj-member-edit.is-active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .prj-workspace .prj-member-card.is-owner { border-color: var(--accent-line); background: var(--accent-soft); }
@@ -432,15 +471,29 @@
 .prj-create select, .prj-create textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 9px; color: inherit; background: white; font: inherit; }
 .prj-create textarea { resize: vertical; }
 .prj-create .prj-create-invalid { color: var(--bad); }
-/* 项目卡片的固定快速访问：与卡片并列的独立按钮，不嵌在打开项目的按钮里。 */
+/* 项目卡片的快捷操作（沉浸式工作、固定快速访问）：与卡片并列的独立按钮，不嵌在打开项目的按钮里。 */
 .prj-card-slot { position: relative; display: grid; min-width: 0; }
 .prj-card-slot .prj-card-heading { gap: 8px; }
-.prj-card-slot .prj-card-heading > svg { margin-left: 28px; }
+.prj-card-slot:has(.prj-card-actions) .prj-card-heading > svg { margin-left: 30px; }
+.prj-card-slot:has(.prj-card-immersive):has(.prj-card-pin) .prj-card-heading > svg,
+.prj-card-slot:has(.prj-card-immersive):has(.prj-card-more) .prj-card-heading > svg,
+.prj-card-slot:has(.prj-card-pin):has(.prj-card-more) .prj-card-heading > svg { margin-left: 60px; }
+.prj-card-slot:has(.prj-card-immersive):has(.prj-card-pin):has(.prj-card-more) .prj-card-heading > svg { margin-left: 90px; }
 .prj-card-slot.is-pinned .prj-card { border-color: var(--accent-line); }
-.prj-index .prj-card-pin { position: absolute; top: 21px; right: 40px; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: 7px; color: var(--mute); background: transparent; transition: background .15s, color .15s, border-color .15s; }
-.prj-index .prj-card-pin:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.prj-card-actions { position: absolute; top: 20px; right: 38px; display: flex; align-items: center; gap: 4px; }
+.prj-index .prj-card-action { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: 7px; color: var(--mute); background: transparent; transition: background .15s, color .15s, border-color .15s; }
+.prj-index .prj-card-action:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 .prj-index .prj-card-pin.is-pinned { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
-.prj-index .prj-card-pin:disabled { cursor: default; opacity: .5; }
+.prj-index .prj-card-action:disabled { cursor: default; opacity: .5; }
+.prj-manage-section { display: grid; gap: 10px; }
+.prj-manage-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.prj-manage-row > div { display: grid; gap: 3px; min-width: 0; flex: 1 1 220px; }
+.prj-manage-row strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+.prj-manage-row small { color: var(--mute); font-size: 13px; line-height: 1.5; }
+.prj-manage-row.is-danger { border-color: color-mix(in oklch, var(--bad) 28%, var(--line)); background: color-mix(in oklch, var(--bad-soft) 45%, var(--panel)); }
+.prj-danger-outline { min-height: 34px; padding: 6px 14px; border: 1px solid color-mix(in oklch, var(--bad) 55%, transparent); border-radius: 8px; background: var(--panel); color: var(--bad); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.prj-workspace .prj-danger-outline:hover:not(:disabled) { background: var(--bad-soft); border-color: var(--bad); }
+.prj-danger-outline:disabled { cursor: default; opacity: .5; }
 
 .prj-create .prj-dir-value { display: flex; align-items: center; gap: 10px; }
 .prj-create .prj-dir-value > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

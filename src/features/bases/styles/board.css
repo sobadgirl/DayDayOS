@@ -8,11 +8,38 @@
 .base-cards { display: grid; gap: 12px; padding-top: 4px; }
 .base-card { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; }
 .base-card:hover { background: var(--raise); }
-.base-card-cover { overflow: hidden; border-bottom: 1px solid var(--line); background: var(--raise); }
-.file-editor-panel .base-card-cover img { width: 100%; height: 100%; margin: 0; object-fit: cover; }
-.file-editor-panel .base-card-cover[data-fit="contain"] img { object-fit: contain; }
-.base-card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
-.base-card-title { padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
-.base-card-field { max-width: 100%; color: var(--ink-2); font-size: 12.5px; }
+.base-card-cover { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--raise); }
+.file-editor-panel .base-card-cover img,
+.file-editor-panel .base-card-cover video,
+.file-editor-panel .base-feed-preview img,
+.file-editor-panel .base-feed-preview video { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; }
+.file-editor-panel .base-card-cover video,
+.file-editor-panel .base-feed-preview video { background: color-mix(in oklch, var(--ink) 88%, var(--panel)); }
+.file-editor-panel .base-card-cover[data-fit="contain"] img,
+.file-editor-panel .base-card-cover[data-fit="contain"] video,
+.file-editor-panel .base-feed-preview[data-fit="contain"] img,
+.file-editor-panel .base-feed-preview[data-fit="contain"] video { object-fit: contain; }
+.base-card-cover-badge { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 999px; background: color-mix(in oklch, var(--ink) 68%, transparent); color: var(--panel); font-size: 11px; line-height: 1.5; font-variant-numeric: tabular-nums; pointer-events: none; }
+.base-attachment-unsupported { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; min-height: 76px; padding: 10px 12px; box-sizing: border-box; color: var(--mute); font-size: 12.5px; text-align: center; overflow-wrap: anywhere; }
+.base-feed-preview { position: relative; max-width: 480px; margin: 8px 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); background: var(--raise); }
+.base-card-body { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 11px 12px; }
+.base-card-title { align-self: flex-start; max-width: 100%; margin-bottom: 2px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.base-card-field { display: flex; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.base-card-field[data-layout="inline"] { flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.base-card-field[data-layout="inline"][data-show-label="false"] { justify-content: flex-start; }
+.base-card-field[data-layout="inline"][data-kind="checkbox"] { align-items: center; }
+.base-card-field[data-layout="stack"] { flex-direction: column; align-items: flex-start; gap: 2px; }
+.base-card-field-label { min-width: 0; max-width: 100%; color: var(--mute); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.base-card-field-value { min-width: 0; max-width: 100%; color: var(--ink); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.base-card-field-value .base-number { font-variant-numeric: tabular-nums; }
+.base-card-field[data-nowrap="true"] .base-card-field-value,
+.base-card-field[data-nowrap="true"] .base-card-field-value .base-text,
+.base-card-field[data-nowrap="true"] .base-card-field-value .base-editable,
+.base-card-field[data-nowrap="true"] .base-card-field-value .base-editable > span { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.base-card-field[data-nowrap="true"] .base-card-field-value .base-list-value { flex-wrap: nowrap; max-width: 100%; overflow: hidden; }
+.base-card-field[data-nowrap="true"] .base-card-field-value .base-md-text:has(> div) { max-height: 1.45em; overflow: hidden; }
+.base-card-field[data-nowrap="true"] .base-card-field-value .base-md-text:has(> div) > div + div { margin-top: 0; }
+.base-card-field:has(.base-inline-editor) { flex-direction: column; align-items: stretch; gap: 4px; }
+.base-card-field:has(.base-inline-editor) .base-card-field-value { width: 100%; }
 .base-card-new { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 60px; border: 1px dashed var(--line-2); border-radius: 8px; background: none; color: var(--mute); cursor: pointer; }
 .base-column-group { display: flex; flex-direction: column; gap: 8px; }

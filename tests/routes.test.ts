@@ -103,6 +103,32 @@ describe('hash routes', () => {
     expect(parseRoute('#/files?chatProfile=&chatSession=')).toMatchObject({ chatProfile: undefined, chatSession: undefined })
   })
 
+  it('round-trips preview fullscreen only when a file is selected on supported routes', () => {
+    const immersiveProject: AppRoute = {
+      view: 'projects', profile: 'default', projectId: 'project-1',
+      file: '/work/11-网页.html', immersive: true, previewFullscreen: true,
+    }
+    const projectHref = routeHref(immersiveProject)
+    expect(projectHref).toContain('fullscreen=1')
+    expect(parseRoute(projectHref)).toMatchObject(immersiveProject)
+
+    const filesRoute: AppRoute = { view: 'files', profile: 'designer', file: '/work/demo.html', previewFullscreen: true }
+    expect(parseRoute(routeHref(filesRoute))).toMatchObject(filesRoute)
+
+    const sessionRoute: AppRoute = {
+      view: 'sessions', mode: 'single', profile: 'designer', sessionId: 's1',
+      file: '/work/demo.html', previewFullscreen: true,
+    }
+    expect(parseRoute(routeHref(sessionRoute))).toMatchObject(sessionRoute)
+
+    // 没有 file 参数时，不保留或输出 fullscreen=1。
+    expect(routeHref({ view: 'projects', profile: 'default', projectId: 'project-1', immersive: true, previewFullscreen: true })).not.toContain('fullscreen=')
+    expect(parseRoute('#/projects/default/project-1?immersive=1&fullscreen=1').previewFullscreen).toBeUndefined()
+    for (const flag of ['', '0', 'false', 'true', 'yes']) {
+      expect(parseRoute(`#/files?file=%2Fwork%2Fa.html&fullscreen=${encodeURIComponent(flag)}`).previewFullscreen).toBeUndefined()
+    }
+  })
+
   it.each(['', 'all'])('normalizes the all-BOT filter %j without selecting a session', filter => {
     const href = routeHref({ view: 'sessions', mode: 'single', filter })
     expect(href).toBe('#/sessions')

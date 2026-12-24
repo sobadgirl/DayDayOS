@@ -4,7 +4,7 @@
  */
 import type { Base, PropertyKind, RowScope } from '@type32/obsidian-bases-parser'
 import type { Vault } from '../data/vault'
-import { isMultiple, readSchema, type Field, type FieldType, type NumberFormat, type Option } from './schema'
+import { isComputed, isMultiple, readSchema, type DateFormat, type Field, type FieldType, type NumberFormat, type Option } from './schema'
 
 export type Value = ReturnType<RowScope['property']>
 
@@ -49,6 +49,8 @@ export type Catalog = {
   keys: string[]
   field: (property: string) => Field | undefined
   kind: (property: string) => FieldType
+  /** 值实际是什么类型：公式按算出的结果推断，创建/编辑时间是日期时间；其他同 `kind`。 */
+  resultKind: (property: string) => FieldType
   options: (property: string) => Option[]
 }
 
@@ -57,7 +59,7 @@ function referenced(base: Base) {
   const ids = Object.keys(base.properties ?? {})
   for (const view of base.views ?? []) {
     ids.push(...view.order ?? [], ...(Array.isArray(view.sort) ? view.sort.map(item => item.property) : []))
-    for (const id of [view.groupBy?.property, view.start, view.end, view.image, view.parent, view.depends, view.subGroupBy, view.x, view.y]) if (typeof id === 'string') ids.push(id)
+    for (const id of [view.groupBy?.property, view.start, view.end, view.colorBy, view.image, view.parent, view.depends, view.subGroupBy, view.x, view.y]) if (typeof id === 'string') ids.push(id)
   }
   return [...new Set(ids.filter(isNoteProperty).map(bare))]
 }
@@ -80,14 +82,31 @@ export function buildCatalog(base: Base, vault: Vault, people: string[] = []): C
     if (kind(property) !== 'person') return own
     return [...own, ...people.filter(name => !own.some(option => option.name === name)).map(name => ({ name, color: 'gray' as const }))]
   }
-  return { defined: Boolean(schema), keys, field, kind, options }
+  const results = new Map<string, FieldType>()
+  const resultKind = (property: string): FieldType => {
+    const own = kind(property)
+    if (!isComputed(own)) return own
+    if (own !== 'formula') return 'datetime'
+    const key = bare(property)
+    let found = results.get(key)
+    if (!found) {
+      for (const path of vault.paths) {
+        if (!path.toLowerCase().endsWith('.md')) continue
+        found = inferType(vault.file(path)?.values[key])
+        if (found) break
+      }
+      results.set(key, found ??= 'text')
+    }
+    return found
+  }
+  return { defined: Boolean(schema), keys, field, kind, resultKind, options }
 }
 
 /** 为还没定义字段的数据库，从这些记录的现有值生成字段定义。 */
 export function fieldsFromRecords(vault: Vault, paths: string[]): Field[] {
   const found = new Map<string, { type?: FieldType; values: Set<string> }>()
   for (const path of paths) for (const [key, value] of Object.entries(vault.file(path)?.values ?? {})) {
-    if (key === 'comments') continue
+    if (key === 'comments' || key === '_id' || key === 'icon' || key === 'cover') continue
     const entry = found.get(key) ?? { values: new Set<string>() }
     entry.type ??= inferType(value)
     for (const item of Array.isArray(value) ? value : []) if (typeof item === 'string' && item) entry.values.add(item)
@@ -98,17 +117,40 @@ export function fieldsFromRecords(vault: Vault, paths: string[]): Field[] {
 
 /** 解析库筛选器需要的类型。 */
 export function filterKind(catalog: Catalog, property: string): PropertyKind {
-  const kind = catalog.kind(property)
+  const kind = catalog.resultKind(property)
   if (kind === 'number' || kind === 'checkbox') return kind
   return kind === 'date' || kind === 'datetime' ? 'date' : isMultiple(kind) ? 'list' : 'text'
 }
 
 export const isEmptyValue = (value: Value) => value.type === 'Null' || value.type === 'String' && !value.value || value.type === 'List' && !value.items.length
 
-export function formatNumber(value: number, format: NumberFormat | undefined) {
-  if (!Number.isFinite(value) || !format || format === 'plain') return String(value)
-  const comma = value.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
-  return format === 'comma' ? comma : format === 'percent' ? `${comma}%` : format === 'yuan' ? `¥${comma}` : `$${comma}`
+const CURRENCY: Partial<Record<NumberFormat, string>> = { yuan: '¥', dollar: '$', euro: '€', pound: '£', yen: 'JP¥', hkd: 'HK$' }
+
+export function formatNumber(value: number, format: NumberFormat | undefined, decimals?: number) {
+  if (!Number.isFinite(value)) return String(value)
+  if (!format || format === 'plain') return decimals === undefined ? String(value) : value.toFixed(decimals)
+  const comma = value.toLocaleString('zh-CN', decimals === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  return format === 'comma' ? comma : format === 'percent' ? `${comma}%` : `${CURRENCY[format]}${comma}`
+}
+
+const pad = (number: number) => String(number).padStart(2, '0')
+
+/** 字段设置的日期显示格式；相对格式只对前后一周内用词，再远显示日期。 */
+export function formatDateAs(ms: number, time: boolean, format: DateFormat | undefined, now = new Date()) {
+  const date = new Date(ms)
+  const clock = time ? ` ${pad(date.getHours())}:${pad(date.getMinutes())}` : ''
+  const full = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+  switch (format) {
+    case 'short': return `${date.getFullYear() === now.getFullYear() ? '' : `${date.getFullYear()}年`}${date.getMonth() + 1}月${date.getDate()}日${clock}`
+    case 'iso': return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}${clock}`
+    case 'slash': return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}${clock}`
+    case 'relative': {
+      const days = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000)
+      const word = days === 0 ? '今天' : days === -1 ? '昨天' : days === 1 ? '明天' : days < 0 && days >= -7 ? `${-days} 天前` : days > 0 && days <= 7 ? `${days} 天后` : full
+      return `${word}${clock}`
+    }
+    default: return `${full}${clock}`
+  }
 }
 
 /** 文本框里的内容换成要写入的值；空内容表示删除属性。 */

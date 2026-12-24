@@ -11,29 +11,32 @@ const makeApi = () => ({ getWorkspacePath: vi.fn(async () => ({ cwd: '/work' }))
 const initial = { enabled: true, scope: 'files', profile: 'default', file: '/work/a.md' }
 
 describe('file workspace state and native writes', () => {
-  it('resolves the selected profile workspace and verifies content before saving', async () => {
+  it('resolves the selected profile workspace and reads/writes through the target-scoped live channel', async () => {
     const api = makeApi()
     const { result } = renderHook(() => useFileWorkspace(api, initial))
     await waitFor(() => expect(result.current.fileContent?.text).toBe('original'))
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(api.getWorkspacePath).toHaveBeenCalledWith('default')
     expect(api.listFiles).toHaveBeenCalledWith('default', '/work')
-    await act(() => result.current.save('new', result.current.fileContent!))
+    await expect(result.current.live!.read()).resolves.toEqual(content('/work/a.md', 'original'))
+    await act(() => result.current.live!.write('new'))
     expect(api.readFileContent).toHaveBeenCalledTimes(2)
     expect(api.writeFile).toHaveBeenCalledExactlyOnceWith('/work/a.md', 'new', 'default')
     expect(result.current.fileContent?.text).toBe('new')
   })
 
-  it('rejects external changes, incomplete previews and mismatched targets without writing', async () => {
+  it('maps missing disk files to null in live.read and skips text reads for binary preview formats', async () => {
     const api = makeApi()
-    const { result } = renderHook(() => useFileWorkspace(api, initial))
-    await waitFor(() => expect(result.current.fileContent).not.toBeNull())
-    const original = result.current.fileContent!
-    api.readFileContent.mockResolvedValue(content('/work/a.md', 'external change'))
-    await expect(result.current.save('draft', original)).rejects.toThrow('其它窗口或 Agent')
-    await expect(result.current.save('draft', { ...original, truncated: true })).rejects.toThrow('不完整预览')
-    await expect(result.current.save('draft', { ...original, binary: true })).rejects.toThrow('二进制')
-    await expect(result.current.save('draft', content('/other.md'))).rejects.toThrow('不一致')
+    const { result, rerender } = renderHook(props => useFileWorkspace(api, props), { initialProps: initial })
+    await waitFor(() => expect(result.current.live).not.toBeNull())
+    api.readFileContent.mockRejectedValueOnce(Object.assign(new Error('not found'), { status: 404 }))
+    await expect(result.current.live!.read()).resolves.toBeNull()
+    api.readFileContent.mockRejectedValueOnce(Object.assign(new Error('denied'), { status: 403 }))
+    await expect(result.current.live!.read()).rejects.toThrow('denied')
+    const readsBeforeBinary = api.readFileContent.mock.calls.length
+    rerender({ ...initial, file: '/work/diagram.png' })
+    await waitFor(() => expect(result.current.fileContent?.binary).toBe(true))
+    expect(api.readFileContent).toHaveBeenCalledTimes(readsBeforeBinary)
     expect(api.writeFile).not.toHaveBeenCalled()
   })
 
@@ -54,67 +57,74 @@ describe('file workspace state and native writes', () => {
     api.writeFile.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
     const { result, rerender } = renderHook(props => useFileWorkspace(api, props), { initialProps: initial })
     await waitFor(() => expect(result.current.fileContent).not.toBeNull())
+    const oldLive = result.current.live!
     let saving!: Promise<void>
-    act(() => { saving = result.current.save('owner draft', result.current.fileContent!) })
+    act(() => { saving = oldLive.write('owner draft') })
     await waitFor(() => expect(api.writeFile).toHaveBeenCalled())
     api.readFileContent.mockResolvedValue(content('/work/a.md', 'designer version'))
     rerender({ ...initial, profile: 'designer' })
     expect(result.current.fileContent).toBeNull()
     await waitFor(() => expect(result.current.fileContent?.text).toBe('designer version'))
-    await act(async () => { finish({ path: '/work/a.md' }); await saving })
+    const readsBeforeLateClose = api.readFileContent.mock.calls.length
+    await act(async () => { finish({ path: '/work/a.md' }); await saving; oldLive.close() })
     expect(api.writeFile).toHaveBeenCalledWith('/work/a.md', 'owner draft', 'default')
     expect(result.current.fileContent?.text).toBe('designer version')
+    expect(api.readFileContent).toHaveBeenCalledTimes(readsBeforeLateClose)
   })
 
-  it.each(['account', 'file', 'disabled'] as const)('cancels preflight writes after a change of %s, even if the same file opens again', async change => {
+  it.each(['account', 'file', 'disabled'] as const)('isolates captured live writes and close hooks after a change of %s, even if the same file opens again', async change => {
     const api = makeApi()
     const original = { ...initial, identity: 1 }
     const { result, rerender } = renderHook(props => useFileWorkspace(api, props), { initialProps: original })
     await waitFor(() => expect(result.current.fileContent).toBeTruthy())
-    let finish!: (value: FileContent) => void
-    api.readFileContent.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-    const saving = result.current.save('old draft', result.current.fileContent!)
-    if (change === 'account') rerender({ ...original, identity: 2 })
-    else {
+    const captured = result.current.live!
+    if (change === 'account') {
+      rerender({ ...original, identity: 2 })
+      await waitFor(() => expect(api.readFileContent).toHaveBeenCalledTimes(2))
+      await expect(captured.read()).rejects.toMatchObject({ status: 401 })
+      await expect(captured.write('old draft')).rejects.toMatchObject({ status: 401 })
+      expect(api.writeFile).not.toHaveBeenCalled()
+    } else {
       rerender(change === 'file' ? { ...original, file: '/work/b.md' } : { ...original, enabled: false })
       rerender(original)
+      await waitFor(() => expect(result.current.fileContent).toBeTruthy())
     }
-    finish(content())
-    await expect(saving).rejects.toThrow('已取消本次保存')
-    expect(api.writeFile).not.toHaveBeenCalled()
+    const readsBeforeClose = api.readFileContent.mock.calls.length
+    act(() => captured.close())
+    expect(api.readFileContent).toHaveBeenCalledTimes(readsBeforeClose)
   })
 
-  it('ignores a write receipt from another login at the same profile and path', async () => {
+  it('ignores a write receipt and close reload from another login at the same profile and path', async () => {
     const api = makeApi()
     const original = { ...initial, identity: 1 }
     const { result, rerender } = renderHook(props => useFileWorkspace(api, props), { initialProps: original })
     await waitFor(() => expect(result.current.fileContent).toBeTruthy())
+    const oldLive = result.current.live!
     let finish!: (value: { path: string }) => void
     api.writeFile.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-    const saving = result.current.save('first account', result.current.fileContent!)
+    const saving = oldLive.write('first account')
     await waitFor(() => expect(api.writeFile).toHaveBeenCalledOnce())
     api.readFileContent.mockResolvedValue(content(initial.file, 'second account'))
     rerender({ ...original, identity: 2 })
     await waitFor(() => expect(result.current.fileContent?.text).toBe('second account'))
     const reads = api.readFileContent.mock.calls.length
-    await act(async () => { finish({ path: initial.file }); await saving })
+    await act(async () => { finish({ path: initial.file }); await saving; oldLive.close() })
     expect(result.current.fileContent?.text).toBe('second account')
     expect(api.readFileContent).toHaveBeenCalledTimes(reads)
   })
 
-  it('rereads disk when an earlier write finishes after reopening the same target', async () => {
+  it('discards stale pre-write retry reads and rereads disk when live.close runs on the active target', async () => {
     const api = makeApi()
-    const { result, rerender } = renderHook(props => useFileWorkspace(api, props), { initialProps: initial })
+    const { result } = renderHook(() => useFileWorkspace(api, initial))
     await waitFor(() => expect(result.current.fileContent).toBeTruthy())
-    let finish!: (value: { path: string }) => void
-    api.writeFile.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-    const saving = result.current.save('submitted draft', result.current.fileContent!)
-    await waitFor(() => expect(api.writeFile).toHaveBeenCalledOnce())
-    rerender({ ...initial, file: '/work/b.md' })
-    rerender(initial)
-    await waitFor(() => expect(result.current.fileContent?.text).toBe('original'))
-    api.readFileContent.mockResolvedValue(content(initial.file, 'latest on disk'))
-    await act(async () => { finish({ path: initial.file }); await saving })
+    let finishRead!: (value: FileContent) => void
+    api.readFileContent.mockImplementationOnce(() => new Promise(resolve => { finishRead = resolve }))
+    act(() => result.current.retryFile())
+    await act(() => result.current.live!.write('submitted draft'))
+    await act(async () => finishRead(content(initial.file, 'stale before write')))
+    expect(result.current.fileContent?.text).toBe('submitted draft')
+    api.readFileContent.mockResolvedValueOnce(content(initial.file, 'latest on disk'))
+    act(() => result.current.live!.close())
     await waitFor(() => expect(result.current.fileContent?.text).toBe('latest on disk'))
     expect(api.writeFile).toHaveBeenCalledOnce()
   })
@@ -124,6 +134,47 @@ describe('file workspace state and native writes', () => {
     const { result } = renderHook(() => useFileWorkspace(api, { ...initial, scope: 'project', file: undefined, requireRoot: true }))
     await waitFor(() => expect(result.current.error).toContain('没有配置文件目录'))
     expect(api.listFiles).not.toHaveBeenCalled()
+  })
+
+  it('auto-refreshes directory listings on poll and window focus and bumps treeRefreshSignal', async () => {
+    const api = makeApi()
+    api.listFiles.mockResolvedValueOnce([{ name: 'a.md', path: '/work/a.md', kind: 'file', meta: '1 KB', color: '#6655cc' }])
+    vi.useFakeTimers()
+    try {
+      const { result, unmount } = renderHook(() => useFileWorkspace(api, { ...initial, file: undefined }))
+      await act(async () => {})
+      expect(result.current.files.map(item => item.name)).toEqual(['a.md'])
+      const initialSignal = result.current.treeRefreshSignal
+
+      // 5s 内不再轮询；15s 后未变化轮询不递增 treeRefreshSignal，避免无意义触发整棵目录树重拉。
+      const callsAfterInit = api.listFiles.mock.calls.length
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+      expect(api.listFiles).toHaveBeenCalledTimes(callsAfterInit)
+
+      api.listFiles.mockResolvedValueOnce([{ name: 'a.md', path: '/work/a.md', kind: 'file', meta: '1 KB', color: '#6655cc' }])
+      await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
+      expect(api.listFiles).toHaveBeenCalledTimes(callsAfterInit + 1)
+      expect(result.current.treeRefreshSignal).toBe(initialSignal)
+
+      api.listFiles.mockResolvedValueOnce([
+        { name: 'a.md', path: '/work/a.md', kind: 'file', meta: '1 KB', color: '#6655cc' },
+        { name: 'b.md', path: '/work/b.md', kind: 'file', meta: '2 KB', color: '#6655cc' },
+      ])
+      await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
+      expect(result.current.files.map(item => item.name)).toEqual(['a.md', 'b.md'])
+      expect(result.current.treeRefreshSignal).toBeGreaterThan(initialSignal)
+
+      const signalBeforeFocus = result.current.treeRefreshSignal
+      api.listFiles.mockResolvedValueOnce([
+        { name: 'a.md', path: '/work/a.md', kind: 'file', meta: '1 KB', color: '#6655cc' },
+        { name: 'b.md', path: '/work/b.md', kind: 'file', meta: '2 KB', color: '#6655cc' },
+        { name: 'c.md', path: '/work/c.md', kind: 'file', meta: '3 KB', color: '#6655cc' },
+      ])
+      await act(async () => { window.dispatchEvent(new Event('focus')) })
+      expect(result.current.files.map(item => item.name)).toEqual(['a.md', 'b.md', 'c.md'])
+      expect(result.current.treeRefreshSignal).toBeGreaterThan(signalBeforeFocus)
+      unmount()
+    } finally { vi.useRealTimers() }
   })
 })
 

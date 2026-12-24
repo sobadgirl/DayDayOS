@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConversationWorkspace } from '../src/components/ConversationWorkspace'
 
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
+
 let resizeObservers: Array<{ callback: ResizeObserverCallback; nodes: Set<Element> }>
 beforeEach(() => {
   resizeObservers = []
@@ -40,7 +42,7 @@ function resize(node: Element, width: number) {
   act(() => { for (const observer of resizeObservers) if (observer.nodes.has(node)) observer.callback([{ target: node, contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver) })
 }
 describe('conversation materials on laptop space', () => {
-  it('keeps conversation and files available together, then switches their outer tabs at compact width', () => {
+  it('keeps conversation and files available together, then switches their outer tabs at compact width', async () => {
     const subject = setup(false)
     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '查看目录' }))
@@ -54,12 +56,15 @@ describe('conversation materials on laptop space', () => {
     fireEvent.click(tabs.getByRole('button', { name: '产物与文件', exact: true }))
     expect(screen.getByRole('button', { name: 'a.md', exact: true })).toBeTruthy()
     subject.changeFile(true)
-    expect(screen.getByRole('heading', { name: '工作材料' })).toBeTruthy()
+    const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/a.md' }, { timeout: 3000 })
+    expect(viewer.textContent).toContain('继续原来的讨论。')
+    expect(viewer.getAttribute('aria-readonly')).toBe('true')
   })
 
-  it('keeps the side bar closed until reopened and returns from a file without writing', () => {
+  it('keeps the side bar closed until reopened and returns from a file without writing', async () => {
     const subject = setup()
-    expect(screen.getByRole('heading', { name: '工作材料' })).toBeTruthy()
+    const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/a.md' }, { timeout: 3000 })
+    expect(viewer.textContent).toContain('继续原来的讨论。')
     fireEvent.click(screen.getByRole('button', { name: '返回文件树' }))
     expect(subject.onCloseFile).toHaveBeenCalledTimes(1)
     subject.changeFile(false)
@@ -70,23 +75,24 @@ describe('conversation materials on laptop space', () => {
     expect(subject.onSave).not.toHaveBeenCalled()
   })
 
-  it('switches by actual available width without unmounting the read-only document or conversation draft', () => {
+  it('switches by actual available width without unmounting the read-only document or conversation draft', async () => {
     const subject = setup()
-    expect(screen.queryByRole('button', { name: '编辑文件' })).toBeNull()
-    const heading = screen.getByRole('heading', { name: '工作材料' })
+    expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
+    const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/a.md' }, { timeout: 3000 })
+    expect(viewer.getAttribute('aria-readonly')).toBe('true')
     const chat = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '聊天草稿' })
     fireEvent.change(chat, { target: { value: '请保留讨论草稿' } })
     const workspace = subject.container.querySelector('.conversation-workspace')!
     resize(workspace, 780)
     expect(workspace.getAttribute('data-compact')).toBe('true')
-    expect(screen.getByRole('heading', { name: '工作材料' })).toBe(heading)
+    expect(screen.getByRole('textbox', { name: '查看文件 /work/a.md' })).toBe(viewer)
     expect(screen.queryByRole('textbox', { name: '聊天草稿' })).toBeNull()
     const tabs = within(screen.getByRole('navigation', { name: '工作区面板' }))
     fireEvent.click(tabs.getByRole('button', { name: '对话', exact: true }))
     expect(screen.getByRole('textbox', { name: '聊天草稿' })).toBe(chat)
     expect(chat.value).toBe('请保留讨论草稿')
     resize(workspace, 1038)
-    expect(screen.getByRole('heading', { name: '工作材料' })).toBe(heading)
+    expect(screen.getByRole('textbox', { name: '查看文件 /work/a.md' })).toBe(viewer)
     expect(subject.onSave).not.toHaveBeenCalled()
   })
 })

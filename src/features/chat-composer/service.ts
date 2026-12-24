@@ -1,6 +1,14 @@
 import { loadModelCatalog } from './model-service'
 import { looksLikeSlashCommand, parseCommandDispatch, parseSlashCommand } from '@hermes/shared'
-import { desktopSlashUnavailableMessage, desktopSubcommandUnavailableMessage, isDesktopSlashCommand, resolveDesktopCommand } from '../../vendor/hermes-desktop/lib/desktop-slash-commands'
+import {
+  type CommandsCatalogLike,
+  desktopRetiredSlashNotice,
+  desktopSlashUnavailableMessage,
+  desktopSubcommandUnavailableMessage,
+  isDesktopSlashCommand,
+  rememberDesktopCommandsCatalog,
+  resolveDesktopCommand,
+} from '../../vendor/hermes-desktop/lib/desktop-slash-commands'
 import type { CommandOutcome, ComposerApi, ComposerCatalog, ComposerContext, ComposerRequest, NativeCompletion, PreparedSkillSubmission, SlashCompletion } from './types'
 
 function ownerParams(context: ComposerContext, cwd = false): Record<string, unknown> {
@@ -22,12 +30,18 @@ export class HermesComposerApi implements ComposerApi {
   async catalog(context: ComposerContext): Promise<ComposerCatalog> {
     const result = await this.request<Partial<ComposerCatalog>>('commands.catalog', ownerParams(context))
     if (!Array.isArray(result.pairs)) throw new Error('Hermes 没有返回有效的命令目录。')
-    return {
+    const retired = result.retired && typeof result.retired === 'object' && !Array.isArray(result.retired)
+      ? Object.fromEntries(Object.entries(result.retired).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+      : undefined
+    const mapped: ComposerCatalog = {
       pairs: result.pairs.filter((row): row is [string, string] => Array.isArray(row) && typeof row[0] === 'string' && typeof row[1] === 'string'),
       canon: result.canon ?? {}, commands: result.commands ?? {}, sub: result.sub ?? {}, skills: result.skills ?? {},
+      ...(retired && Object.keys(retired).length ? { retired } : {}),
       // Discovery errors can contain local configuration values. Expose the limitation, not raw payloads.
       ...(result.warning ? { warning: 'Hermes 的部分命令或技能暂时无法读取，请重试。' } : {})
     }
+    rememberDesktopCommandsCatalog(mapped as CommandsCatalogLike, context.sessionId)
+    return mapped
   }
 
   async completeSlash(context: ComposerContext, text: string): Promise<SlashCompletion> {
@@ -46,6 +60,8 @@ export class HermesComposerApi implements ComposerApi {
   async runCommand(context: ComposerContext, text: string, aliasDepth = 0): Promise<CommandOutcome> {
     if (!context.sessionId) throw new Error('请先发送一条消息创建会话，再执行这个命令。')
     const command = text.trim()
+    const retired = desktopRetiredSlashNotice(command, context.sessionId)
+    if (retired) return { kind: 'output', text: retired }
     const { name, arg } = parseSlashCommand(command)
     if (!isDesktopSlashCommand(name, arg)) return { kind: 'output', text: desktopSlashUnavailableMessage(name) ?? `/${name} 不能在这里执行。` }
     const blocked = desktopSubcommandUnavailableMessage(name, arg)

@@ -1,6 +1,8 @@
 import { ArrowUpRight, Loader2, MessageSquare, Mic, RotateCcw } from 'lucide-react'
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { BotAvatar } from './BotAvatar'
+import { BotCardHubMark, BotCardHubUpdatePill } from './HubVersionBadge'
+import type { HubProfileManagedStatus } from '../features/hub/service'
 import type { Bot } from '../domain/types'
 import type { BotDirectoryMetrics, CronMetricValue, McpMetricValue, Metric } from '../features/bot-directory/metrics-types'
 import { botRoleDescription } from '../features/bot-directory/presentation'
@@ -18,6 +20,7 @@ export type BotCardProps = {
   onRetryMetrics?: () => void
   /** 卡片底部的标签控件（BOT 页传入）。 */
   tagControl?: ReactNode
+  hubStatus?: HubProfileManagedStatus
   selection?: { checked: boolean; disabled: boolean; toggle: () => void }
 }
 
@@ -43,7 +46,7 @@ function PairValue({ metric, kind }: { metric?: Metric<CronMetricValue> | Metric
   return <b className={`bd-stat-pair${primary > 0 ? ' is-active' : ''}`}>{primary.toLocaleString('zh-CN')}<span>/{secondary.toLocaleString('zh-CN')}</span></b>
 }
 
-export function BotCard({ bot, selected, onOpen, onChat, onDetails, onTagClick, dialogOpen, metrics, tagControl, selection, onRetryMetrics }: BotCardProps) {
+export function BotCard({ bot, selected, onOpen, onChat, onDetails, onTagClick, dialogOpen, metrics, tagControl, hubStatus, selection, onRetryMetrics }: BotCardProps) {
   const id = useId(), description = botRoleDescription(bot.description)
   const tags = bot.tags ?? []
   const failed = Boolean(metrics && Object.entries(metrics).some(([key, metric]) => key !== 'model' && metric?.status === 'error'))
@@ -56,7 +59,11 @@ export function BotCard({ bot, selected, onOpen, onChat, onDetails, onTagClick, 
           <BotAvatar bot={bot} showOnline={false} />
         </span>
         <span className="bd-card-identity">
-          <strong className="bd-card-title" title={bot.name}>{bot.name}</strong>
+          <span className="hb-card-title-row">
+            <strong className="bd-card-title" title={bot.name}>{bot.name}</strong>
+            <BotCardHubMark info={hubStatus} />
+          </span>
+          <BotCardHubUpdatePill info={hubStatus} />
           {!tagControl && tags.length > 0 && <span className="bd-card-tags">{tags.map(tag => onTagClick && !selection
             ? <button type="button" className="bd-inline-tag" key={tag} onClick={event => { event.stopPropagation(); onTagClick(tag) }}>#{tag}</button>
             : <span className="bd-inline-tag" key={tag}>#{tag}</span>)}</span>}

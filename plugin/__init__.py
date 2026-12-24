@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -68,7 +69,7 @@ def _check_node() -> None:
 
 def _run(label: str, command: list[str], cwd: Path, **env: str) -> None:
     print(f"\n==> {label}", flush=True)
-    if subprocess.run(command, cwd=cwd, env={**os.environ, **env}).returncode != 0:
+    if subprocess.run(command, cwd=cwd, env={**os.environ, **env}, shell=(os.name == "nt")).returncode != 0:
         raise LiteError(f"{label}失败。")
 
 
@@ -95,21 +96,24 @@ def _install_packages(desktop: Path) -> None:
 
 
 def _app_path(work: Path) -> Path:
-    arch = "-arm64" if os.uname().machine in ("arm64", "aarch64") else ""
+    arch = "-arm64" if platform.machine().lower() in ("arm64", "aarch64") else ""
     release = work / "desktop" / "release"
     if sys.platform == "darwin":
         return release / f"mac{arch}" / f"{APP_NAME}.app"
+    if sys.platform == "win32":
+        return release / f"win{arch}-unpacked" / f"{APP_NAME}.exe"
     return release / f"linux{arch}-unpacked" / "daydayos"
 
 
 def _running(app: Path) -> bool:
+    if sys.platform == "win32":
+        out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {app.name}", "/NH"], capture_output=True, text=True).stdout
+        return app.name.lower() in out.lower()
     executable = app / "Contents" / "MacOS" / APP_NAME if sys.platform == "darwin" else app
     return subprocess.run(["pgrep", "-f", str(executable)], capture_output=True).returncode == 0
 
 
 def _desktop(args) -> None:
-    if os.name == "nt":
-        raise LiteError("桌面应用的插件命令暂不支持 Windows。")
     work = _work_dir()
     app, stamp = _app_path(work), work / "desktop.stamp"
     wanted = _fingerprint(WEB_DIR, "desktop")
@@ -131,6 +135,9 @@ def _desktop(args) -> None:
         return
     if sys.platform == "darwin":
         subprocess.run(["open", str(app)], check=False)
+    elif sys.platform == "win32":
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        subprocess.Popen([str(app)], creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         subprocess.Popen([str(app)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -207,6 +214,36 @@ def _handle(args) -> None:
         sys.exit(1)
 
 
+_SYSTEM_PROMPT_HINT = """\
+当前环境配套了 DayDayOS（连接 Hermes 原生后端的图形化 Web/桌面工作台，与官方客户端共享底层数据，并在文档、`.dbase` 数据库、BOT 标签与项目成员上增加了轻量本地约定）。
+当用户询问 DayDayOS 功能/用法，或涉及 `.dbase`、文档 `_id` 与同名文件夹、编辑器语法、`ui_meta['daydayos']` 标签或 `projectMembers` 时，请先调用 `skill_view("daydayos:daydayos")` 查看总览与路由表，再按需加载对应的 `references/*.md`，勿凭空猜测。"""
+
+
+def _skill_description(skill_md: Path) -> str:
+    """Extract the one-line description from a SKILL.md YAML frontmatter block."""
+    text = skill_md.read_text(encoding="utf-8-sig")
+    if not text.startswith("---"):
+        return ""
+    for line in text.splitlines()[1:]:
+        if line.strip() == "---":
+            break
+        if line.startswith("description:"):
+            return line.split(":", 1)[1].strip().strip("\"'")
+    return ""
+
+
+def _register_skills(ctx) -> None:
+    if not hasattr(ctx, "register_skill"):
+        return
+    skills_dir = PLUGIN_DIR / "skills"
+    if not skills_dir.is_dir():
+        return
+    for child in sorted(skills_dir.iterdir()):
+        skill_md = child / "SKILL.md"
+        if child.is_dir() and skill_md.is_file():
+            ctx.register_skill(child.name, skill_md, description=_skill_description(skill_md))
+
+
 def register(ctx) -> None:
     ctx.register_cli_command(
         "daydayos",
@@ -215,3 +252,6 @@ def register(ctx) -> None:
         handler_fn=_handle,
         description="不带子命令时构建（如需要）并打开桌面应用；webapp 子命令打开网页版。",
     )
+    _register_skills(ctx)
+    if hasattr(ctx, "register_system_prompt_section"):
+        ctx.register_system_prompt_section("daydayos-context", _SYSTEM_PROMPT_HINT, position="after_memory")

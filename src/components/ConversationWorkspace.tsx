@@ -43,12 +43,14 @@ type Props = {
   onOpenFile: (file: FileItem) => boolean | void
   onCloseFile: () => boolean | void
   loadFolder: (path: string) => Promise<FileItem[]>
+  /** 变化时静默重读已展开的子目录。 */
+  treeRefreshSignal?: unknown
   fileActions?: (showChat: () => void) => ReactNode
   children: (actions: ConversationSideActions) => ReactNode
 }
 
 /** Same native file reader, scoped to the selected conversation's cwd and stored identity. */
-export function ConversationWorkspace({ cwd, path, routePath, files, file, filePath, contextKey, loading, error, fileLoading, fileError, onRetry, onRetryFile, onNavigate, onOpenFile, onCloseFile, loadFolder, fileActions, previewProfile, filesRoot, filesUnavailable, children, artifacts = [], artifactsPartial, side: controlledSide, onSideChange }: Props) {
+export function ConversationWorkspace({ cwd, path, routePath, files, file, filePath, contextKey, loading, error, fileLoading, fileError, onRetry, onRetryFile, onNavigate, onOpenFile, onCloseFile, loadFolder, treeRefreshSignal, fileActions, previewProfile, filesRoot, filesUnavailable, children, artifacts = [], artifactsPartial, side: controlledSide, onSideChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const directoryTarget = routePath === undefined ? path : routePath
   const previousRoute = useRef({ directoryTarget, filePath })
@@ -201,6 +203,7 @@ export function ConversationWorkspace({ cwd, path, routePath, files, file, fileP
           selectedFilePath={filePath ?? null}
           fileContent={file ?? null}
           loadFolder={loadFolder}
+          treeRefreshSignal={treeRefreshSignal}
           onOpenFile={openFromTree}
           // A followed link keeps the same way back as the document it came from.
           onOpenLink={item => {

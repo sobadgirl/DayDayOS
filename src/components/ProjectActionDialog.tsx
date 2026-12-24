@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import '../features/session-management/session-management.css'
 
+export type ProjectDialogAction = 'rename' | 'delete'
+
 export type ProjectActionDialogProps = {
-  action: 'rename' | 'delete'
+  action: ProjectDialogAction
   name: string
   onSubmit: (name: string) => Promise<void>
   onClose: () => void
@@ -28,7 +30,7 @@ export function ProjectActionDialog({ action, name, onSubmit, onClose }: Project
   }, [action])
   const submit = async () => {
     const next = draft.trim()
-    if (busy || action === 'rename' && !next) return
+    if (busy || action === 'rename' && (!next || next === name)) return
     setBusy(true); setError('')
     try { await onSubmit(next); onClose() }
     catch (cause) { setError(cause instanceof Error ? cause.message : '项目操作未完成。'); setBusy(false) }
@@ -39,7 +41,7 @@ export function ProjectActionDialog({ action, name, onSubmit, onClose }: Project
       <header><h2>{title}</h2></header>
       {action === 'rename'
         ? <label className="sm-title-field">项目名称<input aria-label="项目名称" value={draft} disabled={busy} onChange={event => setDraft(event.target.value)} /></label>
-        : <p>确定删除项目“{name}”？只删除 Hermes 的项目记录和本站点的成员名单；目录、文件、会话和看板都会保留。</p>}
+        : <p>确定删除项目“{name}”？只删除 Hermes 的项目记录和该项目保存的成员名单；目录、文件、会话和看板都会保留。</p>}
       {error && <p role="alert" className="sm-error">{error}</p>}
       <footer>
         <button type="submit" className={action === 'delete' ? 'sm-danger-action' : 'primary-action'} disabled={busy || action === 'rename' && (!draft.trim() || draft.trim() === name)}>{busy ? '正在处理…' : action === 'rename' ? '保存' : '确认删除'}</button>

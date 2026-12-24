@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, Folder, LoaderCircle, Maximize2, PanelRight, Plus, RotateCcw, Send, Square, SquarePen, Trash2, UserRound } from 'lucide-react'
+import { Archive, ArrowLeft, Folder, LoaderCircle, Maximize2, PanelRight, Pencil, Plus, RotateCcw, Send, Square, SquarePen, Trash2, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { looksLikeSlashCommand } from '@hermes/shared'
 import { SessionTitleAction, type SessionTitleStatus } from '../features/session-title/SessionTitleAction'
@@ -19,6 +19,8 @@ import { useSessionCommand } from '../features/chat-composer/useSessionCommand'
 import { SessionCommandStatus } from '../features/chat-composer/SessionCommandStatus'
 import { ComposerSettings } from '../features/chat-composer/ComposerSettings'
 import { ComposerQueue, type QueueActions } from '../features/chat-composer/ComposerQueue'
+import { ComposerStatusStack } from '../features/chat-composer/ComposerStatusStack'
+import type { ChatBackgroundWork } from '../app/hooks/useBackgroundWork'
 import { readBusyMode, type BusyMode, type SpeedTier } from '../features/chat-composer/session-controls'
 import { userHistory } from '../features/chat-composer/input-text'
 import type { DraftAttachment } from '../features/chat-composer/attachments'
@@ -82,6 +84,8 @@ export type ChatBusyInput = {
 export type ChatViewProps = {
   /** Approval / clarify cards for exactly this conversation, shown inline above the composer. */
   pendingRequests?: ReactNode
+  /** Live background processes / subagents owned by this conversation, shown above the composer. */
+  backgroundWork?: ChatBackgroundWork
   busyInput?: ChatBusyInput
   bot: Bot
   messages: ChatMessage[]
@@ -121,7 +125,7 @@ export type ChatViewProps = {
   onOpenBot?: () => void
   onOpenFiles?: () => void
   sidePanel?: { open: boolean; onToggle: () => void }
-  onOpenDelivery?: (path: string) => void
+  onOpenDelivery?: (path: string, options?: { newTab?: boolean }) => void
   onOpenFolderRef?: (path: string) => void
   showSessionSwitcher?: boolean
   sessionActions?: ReactNode
@@ -139,7 +143,7 @@ export type ChatViewProps = {
   onNavigationFocusHandled?: (token: number) => void
 }
 
-export function ChatView({ pendingRequests, busyInput, bot, messages, isStreaming, onBack, onSend, onSystemNotice, onStop, session, sessions, onSessionChange, onNewSession, loading = false, error, onRetry, composerApi, request, runtimeSessionId, cwd, hasOlder = false, loadingOlder = false, olderError, onLoadOlder, onTitleChanged, onEditTitle, projectName, workspaceOwner, contextPresentation, projectLoading, contextError, onRetryContext, onOpenProject, onEnterImmersive, onOpenBot, onOpenFiles, sidePanel, onOpenDelivery, onOpenFolderRef, showSessionSwitcher = true, sessionActions, sessionMenu, onCollapse, workspace = false, focused = false, projectHistory: suppliedHistory, draftBotSelection, draftScope, focusRequest, navigationFocus, onNavigationFocusHandled }: ChatViewProps) {
+export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, messages, isStreaming, onBack, onSend, onSystemNotice, onStop, session, sessions, onSessionChange, onNewSession, loading = false, error, onRetry, composerApi, request, runtimeSessionId, cwd, hasOlder = false, loadingOlder = false, olderError, onLoadOlder, onTitleChanged, onEditTitle, projectName, workspaceOwner, contextPresentation, projectLoading, contextError, onRetryContext, onOpenProject, onEnterImmersive, onOpenBot, onOpenFiles, sidePanel, onOpenDelivery, onOpenFolderRef, showSessionSwitcher = true, sessionActions, sessionMenu, onCollapse, workspace = false, focused = false, projectHistory: suppliedHistory, draftBotSelection, draftScope, focusRequest, navigationFocus, onNavigationFocusHandled }: ChatViewProps) {
   const projectHistory = focused ? undefined : suppliedHistory
   const { draft, setDraft, beginSubmission, files, setFiles, dropFiles } = useConversationDraft({ kind: 'session', profile: bot.id, sessionId: session?.id, scope: draftScope })
   const [sendError, setSendError] = useState('')
@@ -341,16 +345,26 @@ export function ChatView({ pendingRequests, busyInput, bot, messages, isStreamin
   const compact = workspace && !focused
   const compactPicker = Boolean(compact && projectHistory)
   const canRegenerateTitle = Boolean(session && request && runtimeSessionId && bot.id.trim() && hasTitleSource(messages) && !loading)
+  const regenerateGenerating = Boolean(visibleTitleStatus?.generating)
+  const regenerateConflict = Boolean(visibleTitleStatus?.conflict)
+  const regenerateRetryRefresh = Boolean(visibleTitleStatus?.needsRefreshRetry)
+  const canRunRegenerate = Boolean(canRegenerateTitle && !regenerateConflict && !regenerateGenerating && !sessionMenu?.disabled)
+  const regenerateLabel = regenerateGenerating ? '生成中…' : regenerateRetryRefresh ? '重试刷新' : '重新生成标题'
+  const regenerateHint = regenerateRetryRefresh ? '重试刷新会话列表'
+    : !session || !runtimeSessionId ? '恢复会话后可重新生成标题'
+      : !hasTitleSource(messages) ? '有对话正文后可重新生成标题'
+        : regenerateConflict ? '标题已变化，请刷新会话后重新生成。'
+          : '根据当前对话重新生成标题'
   const title = projectHistory ? <ProjectConversationPicker history={projectHistory} bot={bot} session={session} projectName={projectName} triggerRef={projectHistoryControl}
     canRegenerateTitle={canRegenerateTitle} onRegenerateTitle={() => setTitleRegenerateRequest(value => value + 1)} />
     : <h2 className="chat-session-title" title={session?.title}>{session ? session.title.trim() || '未命名会话' : (workspace ? '新对话' : '新会话')}</h2>
 
   const titleAction = session && <SessionTitleAction request={request} profile={bot.id} sessionId={runtimeSessionId} storedId={session.id} title={session.title} messages={messages} disabled={loading} onTitleChanged={onTitleChanged} onEdit={sessionActions ? onEditTitle : undefined} onStatusChange={onTitleStatus} hideTrigger={compactPicker} regenerateRequest={titleRegenerateRequest} />
   const fileAccess = { profile: bot.id, cwd: cwd ?? session?.cwd ?? undefined, onOpen: onOpenDelivery, onOpenFolder: onOpenFolderRef }
-  const openReference = (kind: string, id: string) => {
+  const openReference = (kind: string, id: string, options?: { newTab?: boolean }) => {
     const action = refAction(kind, id, fileAccess)
     if (!action) return
-    if ('open' in action) action.open()
+    if ('open' in action) action.open(options)
     else if (action.external) window.open(action.href, '_blank', 'noopener,noreferrer')
     else window.location.hash = action.href.slice(action.href.indexOf('#') + 1)
   }
@@ -365,7 +379,13 @@ export function ChatView({ pendingRequests, busyInput, bot, messages, isStreamin
       ...(onOpenBot ? [{ label: `查看 ${bot.name} 资料`, icon: UserRound, opensDialog: true, onSelect: onOpenBot }] : [])
     ],
     sessionActions && sessionMenu ? [
-      { label: '修改标题', icon: SquarePen, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run('rename') },
+      {
+        label: '重命名', icon: Pencil, disabled: sessionMenu.disabled,
+        children: [[
+          { label: regenerateLabel, icon: RotateCcw, disabled: !canRunRegenerate, title: regenerateHint, onSelect: () => setTitleRegenerateRequest(value => value + 1) },
+          { label: '编辑标题', icon: SquarePen, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run('rename') },
+        ]],
+      },
       { label: sessionMenu.archived ? '恢复会话' : '归档会话', icon: Archive, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run(sessionMenu.archived ? 'restore' : 'archive') },
       { label: '删除会话', icon: Trash2, danger: true, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run('delete') }
     ] : []
@@ -468,6 +488,7 @@ export function ChatView({ pendingRequests, busyInput, bot, messages, isStreamin
       {sendError && <div className="hl-chat-error" role="alert"><span>{sendError}</span><button type="button" onClick={() => void submit(lastIntent.current?.text.trim() === draft.trim() ? lastIntent.current : undefined)} disabled={!canSend || Boolean(lastIntent.current && lastIntent.current.text.trim() !== draft.trim())}><RotateCcw size={13} /> 重试发送</button></div>}
       {pendingRequests}
       <SessionCommandStatus command={command} />
+      <ComposerStatusStack key={`status-${readingScope}`} backgroundWork={backgroundWork} />
       {busyInput && <ComposerQueue key={readingScope} items={busyInput.queue} running={isStreaming} actions={busyInput.actions} />}
       {busyNotice && <p className="composer-command-notice" role="status">{busyNotice}</p>}
       {!session && command.draftModel && <p className="composer-command-notice">新会话模型：{command.draftModel.model} · {command.draftModel.provider}</p>}

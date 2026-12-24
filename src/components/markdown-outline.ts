@@ -9,9 +9,6 @@ export type OutlineHeading = {
 function cleanHeadingText(raw: string): string {
   return raw
     .replace(/[ \t]+#+[ \t]*$/, '')
-    .replace(/!\[\[([^|\]]+)(?:\|[^\]]*)?\]\]/g, '$1')
-    .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '$2')
-    .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/(\*\*|__|~~)(.*?)\1/g, '$2')

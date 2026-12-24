@@ -2,26 +2,75 @@
 .hl-file-tree { width: max-content; min-width: 100%; padding-bottom: 28px; border-radius: 7px; }
 .hl-file-tree-list { margin: 0; padding: 0; list-style: none; }
 .hl-file-tree-item { margin: 0; min-width: 0; }
-.hl-file-tree .hl-file-tree-entry { display: flex; flex: 1 0 auto; align-items: center; gap: 6px; min-height: 36px; padding: 6px 8px 6px 6px; border: 0; border-radius: 7px; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.hl-file-tree .hl-file-tree-entry { display: flex; flex: 1 0 auto; align-items: center; gap: 6px; min-height: 36px; padding: 6px 8px 6px 6px; border: 0; border-radius: 7px; color: inherit; background: transparent; font-size: calc(15px + var(--ui-font-delta)); line-height: 1.4; text-align: left; cursor: pointer; }
 .hl-file-tree .hl-file-tree-entry.is-selected { color: var(--accent); font-weight: 600; }
 .hl-file-tree .hl-file-tree-entry:focus-visible, .hl-file-tree-error button:focus-visible { outline: 2px solid var(--accent, var(--accent)); outline-offset: -2px; }
 .hl-file-tree .hl-file-tree-entry:disabled { cursor: default; opacity: .6; }
+.hl-file-tree .hl-file-tree-more { color: var(--muted, var(--mute)); font-size: calc(13px + var(--ui-font-delta)); padding-left: 24px; }
+.hl-file-tree .hl-file-tree-more:hover { background: var(--hover); color: var(--ink); }
 .hl-file-tree-disclosure { display: flex; width: 12px; flex: 0 0 12px; margin-right: -2px; color: var(--muted, var(--mute)); }
-.hl-file-tree-icon { display: flex; flex: 0 0 16px; }
+/* 所有图标占用同一宽度，带角标的文档文件夹不会把名称多推右（角标落在预留的右侧留白里）。 */
+.hl-file-tree-icon { display: flex; flex: 0 0 16px; margin-right: 6px; }
+.hl-file-tree-icon.is-doc-folder { position: relative; }
+/* 直接裁掉文件夹 SVG 右下角，避免透明高亮底色（--accent-soft）下文字描边重影或透出轮廓线。 */
+.hl-file-tree-icon.is-doc-folder[data-badge] > svg {
+  clip-path: polygon(0 0, 100% 0, 100% 9px, 6px 9px, 6px 100%, 0 100%);
+}
+.hl-file-tree-icon.is-doc-folder[data-badge="md"] > svg {
+  clip-path: polygon(0 0, 100% 0, 100% 9px, 5px 9px, 5px 100%, 0 100%);
+}
+.hl-file-tree-icon.is-doc-folder[data-badge="db"] > svg {
+  clip-path: polygon(0 0, 100% 0, 100% 9px, 5px 9px, 5px 100%, 0 100%);
+}
+.hl-file-tree-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  padding: 0;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.02em;
+  text-transform: lowercase;
+  pointer-events: none;
+}
 .hl-file-tree-name { white-space: nowrap; }
 .hl-file-tree-children { margin-left: 12px; padding-left: 10px; border-left: 1px solid var(--line); }
-.hl-file-tree-status { display: flex; align-items: center; gap: 6px; padding: 8px; color: var(--muted, var(--mute)); font-size: 13px; }
-.hl-file-tree-error { padding: 7px 8px; color: var(--bad); font-size: 13px; overflow-wrap: anywhere; }
+.hl-file-tree-status { display: flex; align-items: center; gap: 6px; padding: 8px; color: var(--muted, var(--mute)); font-size: calc(14px + var(--ui-font-delta)); }
+.hl-file-tree-error { position: sticky; top: 0; z-index: 4; margin-bottom: 6px; padding: 7px 9px; border: 1px solid color-mix(in oklch, var(--bad) 30%, transparent); border-radius: 7px; background: var(--bad-soft, var(--panel)); color: var(--bad); font-size: calc(13px + var(--ui-font-delta)); overflow-wrap: anywhere; }
 .hl-file-tree-error button { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 6px; padding: 3px 5px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 
 /* 整行高亮：悬停、键盘聚焦、菜单打开时加底色。 */
 .hl-file-tree-row { display: flex; align-items: center; border-radius: 7px; }
 .hl-file-tree-row:hover, .hl-file-tree-row:focus-within, .hl-file-tree-row[data-state="open"], .hl-file-tree-row:has(.hl-file-tree-menu[data-state="open"]) { background: var(--hover); }
 .hl-file-tree-row.is-selected { background: var(--accent-soft); }
+.hl-file-tree-row.is-dragging { opacity: .45; }
 .hl-file-tree-row.is-drop, .hl-file-tree.is-drop { background: var(--accent-soft); outline: 1.5px dashed var(--accent); outline-offset: -2px; }
+.hl-file-tree-row.is-drop::after { content: '移入'; position: sticky; right: 6px; margin-left: auto; margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: var(--panel); font-size: 11px; font-weight: 600; line-height: 1.4; pointer-events: none; }
+.hl-file-tree-row.is-drop > .hl-file-tree-actions,
+.hl-file-tree-row.is-reorder > .hl-file-tree-actions { opacity: 0; pointer-events: none; }
 /* 行内按钮贴在可视区域右边，横向滚动时也够得着。 */
 .hl-file-tree-actions { position: sticky; right: 2px; display: flex; flex: 0 0 auto; gap: 4px; margin-right: 2px; opacity: 0; }
 .hl-file-tree .hl-file-tree-menu { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
 .hl-file-tree .hl-file-tree-menu svg { width: 15px; height: 15px; }
 .hl-file-tree-row:hover > .hl-file-tree-actions, .hl-file-tree-row:focus-within > .hl-file-tree-actions, .hl-file-tree-row[data-state="open"] > .hl-file-tree-actions, .hl-file-tree-actions:has([data-state="open"]) { opacity: 1; }
 @media (hover: none) { .hl-file-tree-actions { opacity: 1; } }
+
+/* 带子文档的文档：展开按钮叠在名称前的空位上；同一文件夹内拖到另一个文件上是改顺序。 */
+.hl-file-tree-row { position: relative; }
+.hl-file-tree-subtoggle { position: absolute; left: 3px; top: 50%; z-index: 1; display: flex; align-items: center; justify-content: center; width: 18px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--mute); cursor: pointer; transform: translateY(-50%); }
+.hl-file-tree-subtoggle:hover { background: var(--hover); color: var(--ink); }
+.hl-file-tree-subtoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hl-file-tree-row.is-reorder::before { content: ''; position: absolute; left: 4px; right: 4px; z-index: 3; height: 2.5px; border-radius: 999px; background: var(--accent); pointer-events: none; }
+.hl-file-tree-row.is-reorder::after { content: ''; position: absolute; left: 0; z-index: 3; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+.hl-file-tree-row.is-reorder-before::before { top: -1px; }
+.hl-file-tree-row.is-reorder-before::after { top: -4px; }
+.hl-file-tree-row.is-reorder-after::before { bottom: -1px; }
+.hl-file-tree-row.is-reorder-after::after { bottom: -4px; }
+.hl-file-tree-virtual .hl-file-tree-vrow { height: 36px; overflow: hidden; }
+.hl-file-tree-spacer { pointer-events: none; }

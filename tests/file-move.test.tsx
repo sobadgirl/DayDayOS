@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileTree } from '../src/components/FileTree'
 import { FileMoveContext } from '../src/features/file-move/context'
 import { MoveDialog } from '../src/features/file-move/MoveDialog'
-import { movedPath } from '../src/features/file-move/service'
+import { movedPath, movedPathAfter } from '../src/features/file-move/service'
 
 const plan = { source: '/p/docs/a.md', target: '/p/归档/a.md', isFolder: false, token: 't1', truncated: false, skipped: [],
   files: [{ path: '/p/README.md', newPath: '/p/README.md', changes: [{ before: 'docs/a.md', after: '归档/a.md' }] }] }
@@ -139,6 +139,21 @@ describe('文件树入口', () => {
     await screen.findByRole('button', { name: 'b.md' })
     drag('b.md', document.querySelector('.hl-file-tree')!)
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/p/docs/b.md' }), { into: '/p' })
+  })
+
+  it('同名文件夹一起移动时，两边的路径都跟着换算', () => {
+    const result = { source: '/p/做官网.md', target: '/p/归档/做官网.md', updated: [], failed: [], companion: { source: '/p/做官网', target: '/p/归档/做官网' } }
+    expect(movedPathAfter('/p/做官网.md', result)).toBe('/p/归档/做官网.md')
+    expect(movedPathAfter('/p/做官网/会议.md', result)).toBe('/p/归档/做官网/会议.md')
+    expect(movedPathAfter('/p/做官网2/会议.md', result)).toBe('/p/做官网2/会议.md')
+    expect(movedPathAfter('/p/做官网/会议.md', { ...result, companion: null })).toBe('/p/做官网/会议.md')
+  })
+
+  it('预览里说明同名文件夹会一起移动', async () => {
+    fetchMock.mockResolvedValueOnce(reply({ ...plan, source: '/p/docs/a.md', target: '/p/归档/a.md', companion: { source: '/p/docs/a', target: '/p/归档/a' } }))
+    open()
+    fireEvent.click(screen.getByText('预览'))
+    expect(await screen.findByText(/同名文件夹 docs\/a 会一起移到 归档\/a/)).toBeTruthy()
   })
 
   it('移动后的路径换算', () => {

@@ -19,6 +19,8 @@ export type FilesViewProps = {
   onNavigatePath?: (path: string) => boolean | void
   /** 打开文件的读写通道。 */
   liveFile?: LiveFileSource['io'] | null
+  /** 变化时静默重读已展开的子目录。 */
+  treeRefreshSignal?: unknown
   onDirtyChange?: (dirty: boolean) => void
   fileContent?: FileContent | null
   selectedFilePath?: string | null
@@ -26,6 +28,8 @@ export type FilesViewProps = {
   fileOwnerName?: string
   /** 图片、音视频、Office 等二进制预览要用文件所属的 profile。 */
   previewProfile?: string
+  previewFullscreen?: boolean
+  onPreviewFullscreenChange?: (fullscreen: boolean) => void
   loading?: boolean
   error?: string
   onRetry?: () => void
@@ -34,7 +38,7 @@ export type FilesViewProps = {
   onRetryFile?: () => void
 }
 
-export function FilesView({ files, loadFolder, onOpenFile, viewer, onClose, onEnterImmersive, path, roots, onOpenFolder, onNavigatePath, liveFile, onDirtyChange, fileContent, selectedFilePath, contextKey, fileOwnerName, previewProfile, loading = false, error, onRetry, fileLoading = false, fileError, onRetryFile }: FilesViewProps) {
+export function FilesView({ files, loadFolder, onOpenFile, viewer, onClose, onEnterImmersive, path, roots, onOpenFolder, onNavigatePath, liveFile, treeRefreshSignal, onDirtyChange, fileContent, selectedFilePath, contextKey, fileOwnerName, previewProfile, previewFullscreen, onPreviewFullscreenChange, loading = false, error, onRetry, fileLoading = false, fileError, onRetryFile }: FilesViewProps) {
   const legacyPreview = viewer ? { path: viewer.name, text: viewer.text, truncated: viewer.truncated, binary: viewer.binary } : null
   const activeContent = fileContent ?? legacyPreview
   const routeFile = selectedFilePath === undefined ? activeContent?.path : selectedFilePath
@@ -57,7 +61,10 @@ export function FilesView({ files, loadFolder, onOpenFile, viewer, onClose, onEn
       selectedFilePath={routeFile}
       fileContent={activeContent}
       live={live}
+      treeRefreshSignal={treeRefreshSignal}
       previewProfile={previewProfile}
+      previewFullscreen={previewFullscreen}
+      onPreviewFullscreenChange={onPreviewFullscreenChange}
       onDirtyChange={onDirtyChange}
       onCloseFile={onClose}
       loading={loading}

@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fileMention, fileMentionSource, relinkChanges } from '../src/components/markdown-file-links'
 import { markdownLivePreview } from '../src/components/markdown-live-preview'
 import { useLinkRepair, type Relink } from '../src/features/file-links/BrokenLink'
-import { markdownFileLink } from '../src/features/file-links/file-links'
+import { markdownFileLink, normalizeLocalDestination } from '../src/features/file-links/file-links'
+import { LinkPreview } from '../src/features/file-links/LinkPreview'
 import { WikiScope, type WikiScopeValue } from '../src/features/wiki-links/wiki-links'
 
 const search = vi.fn(async () => [{ text: '@file:归档/会议 纪要.md' }, { text: '@folder:归档/' }] as never)
@@ -26,26 +27,36 @@ const state = (doc: string) => EditorState.create({ doc, extensions: [markdown({
 const complete = (doc: string) => fileMentionSource('/work/docs/当前.md', () => scope)(new CompletionContext(state(doc), doc.length, false))
 
 describe('@ 引用文件', () => {
-  it('写成相对路径链接，转义空格；图片同样按文件链接', () => {
-    expect(markdownFileLink('/work/docs/当前.md', '/work/归档/会议 纪要.md')).toBe('[会议 纪要](../归档/会议%20纪要.md)')
+  it('写成相对路径链接并保留文件名后缀，中文与空格保持原样（含空格用尖括号）；图片同样按文件链接', () => {
+    expect(markdownFileLink('/work/docs/当前.md', '/work/归档/会议 纪要.md')).toBe('[会议 纪要.md](<../归档/会议 纪要.md>)')
     expect(markdownFileLink('/work/a.md', '/work/img/截图.png')).toBe('[截图.png](img/截图.png)')
+    expect(normalizeLocalDestination('04%20%E8%AF%BE%E7%A8%8B%E8%AE%BE%E8%AE%A1/00%20%E8%AF%BE%E7%A8%8B%E8%AE%BE%E8%AE%A1%E6%80%BB%E8%A7%88.md'))
+      .toBe('<04 课程设计/00 课程设计总览.md>')
   })
 
-  it('列出文件而不是文件夹', async () => {
+  it('列出文件而不是文件夹，显示完整文件名（含后缀）', async () => {
     const result = await complete('见 @会议')
     expect(search).toHaveBeenCalledWith('@file:会议')
-    expect(result!.options.map(item => [item.label, item.detail])).toEqual([['会议 纪要', '归档']])
+    expect(result!.options.map(item => [item.label, item.detail])).toEqual([['会议 纪要.md', '归档']])
   })
 
-  it('在编辑器里打 @ 弹出列表，子目录可逐级进入后插入链接', async () => {
+  it('在编辑器里打 @ 弹出列表，子目录可逐级进入后插入链接，并在项目内异步补上编号时保留后缀', async () => {
     // 与 Hermes 一致：不足两个字时只看这一层，文件和文件夹分开返回。
     const nested = vi.fn(async (word: string) => ({
       '@folder:': [{ text: '@folder:docs/' }],
       '@file:docs/': [{ text: '@file:docs/计划.md' }],
     } as Record<string, { text: string }[]>)[word] ?? [])
+    const linkFetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/docs/link')) {
+        expect(JSON.parse(String(init?.body))).toMatchObject({ source: '/work/当前.md', target: '/work/docs/计划.md', label: '计划.md' })
+        return { ok: true, status: 200, json: async () => ({ markdown: '[计划.md](docs/计划.md "id:DOCID123")' }) } as Response
+      }
+      return fetchMock(url)
+    })
+    vi.stubGlobal('fetch', linkFetch)
     const current: WikiScopeValue = { profile: 'writer', root: '/work', search: nested as never }
     const view = new EditorView({ parent: document.body, state: EditorState.create({ extensions: [
-      markdown({ base: markdownLanguage }), fileMention('/work/当前.md', () => current),
+      markdown({ base: markdownLanguage }), fileMention('/work/当前.md', () => current, undefined, () => ({ projectId: 'p1', owner: 'writer' })),
       markdownLivePreview({ path: '/work/当前.md', openLink: vi.fn(), wiki: { scope: () => current } }),
     ] }) })
     view.focus()
@@ -56,10 +67,22 @@ describe('@ 引用文件', () => {
     expect(document.querySelector('.cm-tooltip-autocomplete li')!.getAttribute('title')).toBe('/work/docs')
     // 官方补全在弹出后有短暂保护期，避免误选。
     await waitFor(() => expect(acceptCompletion(view)).toBe(true))
-    await waitFor(() => expect(labels()).toEqual(['计划']))
+    await waitFor(() => expect(labels()).toEqual(['计划.md']))
     await waitFor(() => expect(acceptCompletion(view)).toBe(true))
-    expect(view.state.doc.toString()).toBe('[计划](docs/计划.md) ')
+    await waitFor(() => expect(view.state.doc.toString()).toBe('[计划.md](docs/计划.md "id:DOCID123") '))
     view.destroy()
+  })
+
+  it('悬停预览仅在传入编辑回调时显示“编辑”按钮', () => {
+    const onEdit = vi.fn()
+    const { rerender } = render(<LinkPreview scope={scope} target={{ path: '/work/docs/计划.md' }} />)
+    expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
+    rerender(<LinkPreview scope={scope} target={{ path: '/work/docs/计划.md' }} onEdit={onEdit} />)
+    fireEvent.click(screen.getByRole('button', { name: '编辑' }))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    rerender(<LinkPreview scope={scope} target={{ url: 'https://example.com' }} onEdit={onEdit} />)
+    fireEvent.click(screen.getByRole('button', { name: '编辑' }))
+    expect(onEdit).toHaveBeenCalledTimes(2)
   })
 
   it('邮箱和代码里的 @ 不触发', async () => {
@@ -97,9 +120,11 @@ describe('断链修复', () => {
     expect(onOpen).toHaveBeenCalledWith('/work/归档/会议 纪要.md')
   })
 
-  it('只改指向失效目标的链接，保留锚点', () => {
-    const doc = '[a](%E4%BC%9A.md#节) [b](<会.md>) [c](别的.md)'
-    const changes = relinkChanges(state(doc), '/work/docs/当前.md', '/work/docs/会.md', '/work/归档/会.md')
-    expect(state(doc).update({ changes }).state.doc.toString()).toBe('[a](../归档/会.md#节) [b](<../归档/会.md>) [c](别的.md)')
+  it('只改指向失效目标的链接，保留锚点；显示文字与旧文件名一致时同步，自定义文字保留', () => {
+    const doc = '[a](%E4%BC%9A.md#节) [b](<会.md>) [会.md](%E4%BC%9A.md#节) [会](会.md) [c](别的.md)'
+    const changes = relinkChanges(state(doc), '/work/docs/当前.md', '/work/docs/会.md', '/work/归档/新 纪要.md')
+    expect(state(doc).update({ changes }).state.doc.toString()).toBe(
+      '[a](<../归档/新 纪要.md#节>) [b](<../归档/新 纪要.md>) [新 纪要.md](<../归档/新 纪要.md#节>) [新 纪要](<../归档/新 纪要.md>) [c](别的.md)',
+    )
   })
 })

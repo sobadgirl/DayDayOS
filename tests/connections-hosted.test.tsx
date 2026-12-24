@@ -29,21 +29,21 @@ describe('generic Hermes hosted connectors', () => {
     expect(request).toHaveBeenCalledWith('connectors.connect', expect.objectContaining({ reconnect: true, connection_id: 'native-account' })); expect(request.mock.calls[0][1]).not.toHaveProperty('alias')
   })
   it('renders real catalog entries and confirms account removal', async () => {
-    const request = rpc(); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText('文档服务'); expect(screen.queryByText('Notion')).toBeNull()
+    const request = rpc(); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText('文档服务'); expect(screen.queryByText('Notion')).toBeNull(); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' }))
     fireEvent.click(screen.getByRole('button', { name: '断开账号' })); expect(request.mock.calls.some(([method]) => method === 'connectors.accounts.remove')).toBe(false); fireEvent.click(screen.getByRole('button', { name: '确认断开账号' })); await waitFor(() => expect(request).toHaveBeenCalledWith('connectors.accounts.remove', { profile: 'owner', connection_id: 'native-account' }))
   })
   it('starts native authorization, carries its safe link across snapshots, and stops waiting explicitly', async () => {
-    const request = rpc(); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText('work'); fireEvent.click(screen.getByRole('button', { name: '重新授权' })); await screen.findByRole('link', { name: '打开 documents 授权页面' }); expect(request).toHaveBeenCalledWith('connectors.connect', expect.objectContaining({ profile: 'owner', owner: { type: 'account' }, connection_id: 'native-account' })); fireEvent.click(screen.getByRole('button', { name: '停止等待' })); await waitFor(() => expect(request).toHaveBeenCalledWith('connection.respond', { profile: 'owner', op_id: 'op-native', owner: { type: 'account' }, result: { settled_by: 'continue' } }))
+    const request = rpc(); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText('文档服务'); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' })); await screen.findByText('work'); fireEvent.click(screen.getByRole('button', { name: '重新授权' })); await screen.findByRole('link', { name: '打开 documents 授权页面' }); expect(request).toHaveBeenCalledWith('connectors.connect', expect.objectContaining({ profile: 'owner', owner: { type: 'account' }, connection_id: 'native-account' })); fireEvent.click(screen.getByRole('button', { name: '停止等待' })); await waitFor(() => expect(request).toHaveBeenCalledWith('connection.respond', { profile: 'owner', op_id: 'op-native', owner: { type: 'account' }, result: { settled_by: 'continue' } }))
   })
   it('reports alias edits as dirty, clears on cancel, and retains dirty after failed save', async () => {
-    const request = rpc(), dirty = vi.fn(); request.mockImplementation((method: string) => method === 'connectors.accounts.rename' ? Promise.reject(new Error('private failure')) : Promise.resolve(responses[method])); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} onDirtyChange={dirty} />); await screen.findByText('work'); fireEvent.click(screen.getByRole('button', { name: '修改账号别名' })); fireEvent.change(screen.getByLabelText('账号别名'), { target: { value: 'new-alias' } }); expect(dirty).toHaveBeenLastCalledWith(true); fireEvent.click(screen.getByRole('button', { name: '保存别名' })); await screen.findByRole('alert'); expect((screen.getByLabelText('账号别名') as HTMLInputElement).value).toBe('new-alias'); fireEvent.click(screen.getByRole('button', { name: '取消别名编辑' })); expect(dirty).toHaveBeenLastCalledWith(false)
+    const request = rpc(), dirty = vi.fn(); request.mockImplementation((method: string) => method === 'connectors.accounts.rename' ? Promise.reject(new Error('private failure')) : Promise.resolve(responses[method])); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} onDirtyChange={dirty} />); await screen.findByText('文档服务'); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' })); await screen.findByText('work'); fireEvent.click(screen.getByRole('button', { name: '修改账号别名' })); fireEvent.change(screen.getByLabelText('账号别名'), { target: { value: 'new-alias' } }); expect(dirty).toHaveBeenLastCalledWith(true); fireEvent.click(screen.getByRole('button', { name: '保存别名' })); await screen.findByRole('alert'); expect((screen.getByLabelText('账号别名') as HTMLInputElement).value).toBe('new-alias'); fireEvent.click(screen.getByRole('button', { name: '取消别名编辑' })); expect(dirty).toHaveBeenLastCalledWith(false)
   })
   it('shows native unavailable or auth failures instead of a fake empty account', async () => {
     const request = rpc(); request.mockImplementation((method: string) => Promise.resolve(method === 'connectors.list' ? { available: false, connectors: [] } : responses[method])); const view = render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText(/当前 Hermes 未启用账号托管的应用连接/); expect(screen.queryByText('日历服务')).toBeNull(); expect(request.mock.calls.some(([method]) => method === 'connectors.policy.get')).toBe(false); view.unmount()
     const denied = vi.fn().mockRejectedValue({ data: { reason: 'NEEDS_NOUS_AUTH' }, message: 'credential secret' }); render(<HostedConnectorsPanel profile="owner" request={denied as NativeRpcRequest} />); await screen.findByText('请先在 Hermes 官方客户端登录支持应用连接的 Nous 账号，再刷新。'); expect(document.body.textContent).not.toContain('credential secret')
   })
   it('uses fresh native member revision and respects organization locks', async () => {
-    const request = rpc(); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText('work'); fireEvent.click(screen.getAllByRole('button', { name: '停用应用' })[0]); await waitFor(() => expect(request).toHaveBeenCalledWith('connectors.policy.set', { profile: 'owner', expected_revision: 'revision-1', change: { type: 'connector', connector: 'documents', enabled: false } }))
+    const request = rpc(); render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} />); await screen.findByText('文档服务'); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' })); await screen.findByText('work'); fireEvent.click(screen.getAllByRole('button', { name: '停用应用' })[0]); await waitFor(() => expect(request).toHaveBeenCalledWith('connectors.policy.set', { profile: 'owner', expected_revision: 'revision-1', change: { type: 'connector', connector: 'documents', enabled: false } }))
   })
   it('rejects unsafe URLs and maps sensitive errors to fixed messages', () => {
     expect(safeAuthorizationUrl('javascript:alert(1)')).toBeNull(); expect(safeAuthorizationUrl('https://auth.example/x')).toBe('https://auth.example/x'); expect(connectorError({ message: 'secret' }).message).not.toContain('secret')
@@ -80,9 +80,11 @@ describe('generic Hermes hosted connectors', () => {
     let complete!: (value: unknown) => void
     const request = rpc(); request.mockImplementation((method: string) => method === 'connectors.connect' ? new Promise(resolve => { complete = resolve }) : Promise.resolve(responses[method]))
     const view = render(<HostedConnectorsPanel key="first" profile="first" request={request as NativeRpcRequest} />)
+    await screen.findByText('文档服务'); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' }))
     await screen.findByText('work'); fireEvent.click(screen.getByRole('button', { name: '重新授权' }))
     await waitFor(() => expect(request).toHaveBeenCalledWith('connectors.connect', expect.objectContaining({ profile: 'first', connection_id: 'native-account' })))
     view.rerender(<HostedConnectorsPanel key="second" profile="second" request={request as NativeRpcRequest} />)
+    await screen.findByText('文档服务'); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' }))
     await screen.findByText('work')
     await act(async () => complete(responses['connectors.connect']))
     expect(screen.queryByRole('link', { name: '打开 documents 授权页面' })).toBeNull()
@@ -94,6 +96,7 @@ describe('generic Hermes hosted connectors', () => {
     const view = render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} mode="connected" />)
     await screen.findByText('文档服务')
     expect(screen.queryByText('日历服务')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' }))
     expect(screen.getByRole('button', { name: '断开账号' })).toBeTruthy()
     const reads = request.mock.calls.length
     view.rerender(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} mode="catalog" />)
@@ -106,6 +109,7 @@ describe('generic Hermes hosted connectors', () => {
   it('preserves the hosted native authorization operation across mode changes', async () => {
     const request = rpc()
     const view = render(<HostedConnectorsPanel profile="owner" request={request as NativeRpcRequest} mode="connected" />)
+    await screen.findByText('文档服务'); fireEvent.click(screen.getByRole('button', { name: '管理 文档服务' }))
     await screen.findByText('work')
     fireEvent.click(screen.getByRole('button', { name: '重新授权' }))
     const link = await screen.findByRole('link', { name: '打开 documents 授权页面' })

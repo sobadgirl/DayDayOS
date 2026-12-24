@@ -27,6 +27,8 @@ export function useHashRoute(guard?: RouteGuard) {
       // Opening a recent conversation must not replace the user's list filters
       // or selected row. Detail and browse share identities, not navigation memory.
       if (route.view === 'sessions' && route.layout === 'detail') return
+      // Immersive mode is a full-screen overlay, not a section browse position.
+      if (route.immersive) return
       sections = { ...sections, [route.view]: routeHref(route) }
       seedCurrent = true
     }
@@ -116,7 +118,8 @@ export function useHashRoute(guard?: RouteGuard) {
         const fallback: AppRoute = returningToBrowse
           ? { view: 'sessions', mode: current.mode, filter: current.filter, query: current.query, archived: current.archived }
           : sectionRoot(view)
-        return navigate(sections[view] ? parseRoute(sections[view]!) : fallback)
+        const remembered = sections[view] ? parseRoute(sections[view]!) : undefined
+        return navigate(remembered && !remembered.immersive ? remembered : fallback)
       },
       forgetProjectSessions: (profile: string, ids: string[]) => {
         synchronizeEpoch()

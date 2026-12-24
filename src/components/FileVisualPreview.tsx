@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { binaryVisualKind, type BinaryKind } from '../features/viewers/kinds'
-import { previewDocument } from '../features/chat-messages/DeliveryBlocks'
+import { HtmlFilePreview, type HtmlPreviewDevice } from '../features/viewers/HtmlPreview'
 
 export { binaryVisualKind }
 const BinaryViewer = lazy(() => import('../features/viewers/BinaryViewers'))
@@ -32,11 +32,22 @@ function ImagePreview({ path, profile }: { path: string; profile: string }) {
   return <div className="file-visual-image"><img src={current.source} alt={path.split('/').at(-1)} /></div>
 }
 
+export type MarkupFilePreviewProps = {
+  text: string
+  kind: 'html' | 'svg'
+  title: string
+  path?: string
+  device?: HtmlPreviewDevice
+  fullscreen?: boolean
+  reloadKey?: number
+  onFullscreenChange?: (fullscreen: boolean) => void
+  onReload?: () => void
+  hideControls?: boolean
+}
+
 /** SVG renders as an image (no scripts); HTML runs in the same opaque-origin sandbox as chat previews. */
-export function MarkupFilePreview({ text, kind, title }: { text: string; kind: 'html' | 'svg'; title: string }) {
-  const [token] = useState(() => Math.random().toString(36).slice(2))
-  const document = useMemo(() => kind === 'html' ? previewDocument(text, token) : '', [kind, text, token])
+export function MarkupFilePreview({ text, kind, title, path, device, fullscreen, reloadKey, onFullscreenChange, onReload, hideControls }: MarkupFilePreviewProps) {
   return kind === 'svg'
     ? <div className="file-visual-image"><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`} alt={title} /></div>
-    : <iframe className="file-visual-frame" sandbox="allow-scripts" srcDoc={document} title={`预览 ${title}`} />
+    : <HtmlFilePreview text={text} title={title} path={path} device={device} fullscreen={fullscreen} reloadKey={reloadKey} onFullscreenChange={onFullscreenChange} onReload={onReload} hideControls={hideControls} />
 }

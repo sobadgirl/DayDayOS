@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/components/assistant-ui/reference-kinds.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/components/assistant-ui/reference-kinds.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Whole file. Local changes: import paths only.
  */
 /**
@@ -190,7 +190,8 @@ export const isAttachmentRef = (ref: string): boolean => /^@(?:file|folder):/.te
  * mid-prose stays where the user put it.
  */
 export function splitLeadingAttachmentRefs(text: string): { refs: string[]; text: string } {
-  const lines = text.split('\n')
+  // An image-ref line lifted off the top first leaves its blank separator behind.
+  const lines = text.trimStart().split('\n')
   const refs: string[] = []
 
   while (lines.length && isAttachmentRef(lines[0]) && REFERENCE_LINE_RE.test(lines[0].trimEnd())) {

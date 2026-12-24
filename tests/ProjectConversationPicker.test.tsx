@@ -165,7 +165,8 @@ describe('project conversation discovery', () => {
     open()
     const nativeOption = screen.getByRole('option', { name: /项目 BOT.*部署计划/ })
     expect(nativeOption.textContent).not.toContain('/work/project')
-    const avatar = within(nativeOption).getByText('P')
+    const avatar = nativeOption.querySelector('.bot-avatar') as HTMLElement
+    expect(avatar).toBeTruthy()
     fireEvent.mouseEnter(avatar)
     const tip = screen.getByRole('tooltip')
     expect(tip.textContent).toContain('项目 BOT · owner')

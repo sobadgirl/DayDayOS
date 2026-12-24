@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNPXCCRY6H
+---
 # 目录对话 API 与显式发现 hook
 
 日期：2026-11-18。此记录仅覆盖 quality_audit 所有的 API、hook 与定向测试；App/UI 接线及最终全量、构建、浏览器由根 Agent 统一验收。

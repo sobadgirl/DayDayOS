@@ -99,12 +99,27 @@ describe('不会误触发结构', () => {
     expect(count('.cm-md-frontmatter')).toBe(4)
   })
 
-  it('双链与文件引用图标带明确尺寸属性，避免渲染成超大图标', () => {
-    open('先读本页，再读 [[总览]]')
-    const icon = view.contentDOM.querySelector('.cm-md-ref-icon')
-    expect(icon).not.toBeNull()
-    expect(icon?.getAttribute('width')).toBe('16')
-    expect(icon?.getAttribute('height')).toBe('16')
+  it('以下划线开头的程序属性（如 `_id`）不显示，只有它时整块隐藏、不渲染成分隔线', () => {
+    open('---\n_id: 01ABCDEFGH23\n---\n\n# 标题')
+    expect(count('.cm-md-frontmatter-card')).toBe(0)
+    expect(count('.cm-md-frontmatter-wrap.is-hidden')).toBe(1)
+    expect(count('.cm-md-hr')).toBe(0)
+    expect(count('.cm-md-h1')).toBe(1)
+    expect(view.contentDOM.textContent).not.toContain('01ABCDEFGH23')
+
+    open('---\n_id: 01ABCDEFGH23\n状态: 进行中\n---\n\n# 标题')
+    expect(count('.cm-md-frontmatter-row')).toBe(1)
+    expect(view.contentDOM.textContent).not.toContain('01ABCDEFGH23')
+    expect(view.state.doc.toString()).toContain('_id: 01ABCDEFGH23')
+  })
+
+  it('标准文件引用图标带明确尺寸属性，Obsidian `[[...]]` 不按链接渲染', () => {
+    open('先读本页，再读 [总览.md](总览.md) 与 [[总览]]')
+    const icons = view.contentDOM.querySelectorAll('.cm-md-ref-icon')
+    expect(icons).toHaveLength(1)
+    expect(icons[0]?.getAttribute('width')).toBe('16')
+    expect(icons[0]?.getAttribute('height')).toBe('16')
+    expect(view.contentDOM.textContent).toContain('[[总览]]')
   })
 })
 

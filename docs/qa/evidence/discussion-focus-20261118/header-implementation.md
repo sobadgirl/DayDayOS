@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNSYQCNHT9
+---
 # 讨论优先：标题与上下文实现交接
 
 2026-11-18。UX Agent 执行 STATIC 与 AUTO；本文件不代表本轮 BROWSER、实体 Mac 或完整 AT 已通过。最终页面验收由 root 统一执行。

@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNDHKR8SDK
+---
 # 第 2 轮独立产品复核
 
 角色方法：延续 Agency Agents 的 Product Manager、UX Researcher、Persona Walkthrough 与 Technical Writer，采用用户任务链、状态转换和失败恢复走查。此次为只读源码复核；没有启动真实浏览器、没有发送真实消息或编辑真实文件。

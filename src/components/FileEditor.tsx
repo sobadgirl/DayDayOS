@@ -1,12 +1,21 @@
-import { ArrowUp, Folder, LoaderCircle, RotateCcw } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { ArrowUp, Folder, LoaderCircle, Maximize2, RotateCcw } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FileContent } from '../domain/types'
+import { LaserPointerButton } from '../features/laser-pointer/LaserPointerButton'
+import { useLaserAvailabilitySync, useLaserPointer } from '../features/laser-pointer/LaserPointerContext'
+import { LASER_POINTER_SHORTCUT, usePointerScopedShortcut } from '../features/laser-pointer/shortcut'
 import { hasDecodeLoss } from '../features/live-file/text-format'
 import type { LiveFileSource } from '../features/live-file/useLiveFile'
+import { useViewerFullscreen, ViewerFullscreenBar } from '../features/viewers/ViewerFullscreen'
 import { LiveFileSession } from './LiveFileSession'
 import { Select } from './ui/Select'
 import { BinaryFilePreview, binaryVisualKind } from './FileVisualPreview'
 import './file-reading.css'
+
+const BINARY_FULLSCREEN_META: Partial<Record<NonNullable<ReturnType<typeof binaryVisualKind>>, { badge: string; label: string }>> = {
+  pdf: { badge: 'PDF 全屏', label: '全屏查看 PDF' },
+  image: { badge: '图片全屏', label: '全屏查看图片' },
+}
 
 export type FileRoot = { path: string; label?: string | null }
 export type FileEditorProps = {
@@ -22,46 +31,145 @@ export type FileEditorProps = {
   headerActions?: ReactNode
   /** Enables image and PDF previews; names the profile that owns the file. */
   previewProfile?: string
+  /** 受控的 HTML 预览全屏状态（由 URL 驱动时传入）。 */
+  previewFullscreen?: boolean
+  onPreviewFullscreenChange?: (fullscreen: boolean) => void
   /** Opens a local file linked from a Markdown document. */
-  onOpenLink?: (path: string) => void
+  onOpenLink?: (path: string, options?: { newTab?: boolean }) => void
   /** Markdown 打开时的默认显示，默认阅读。 */
   defaultView?: 'reading' | 'live'
+  /** 未打开文件时的空态提示。 */
+  emptyMessage?: string
+  /** 所属项目的根目录列表；文件位于其中时文件头从项目根目录名开始显示，悬停保留完整路径。 */
+  displayRoots?: readonly FileRoot[]
+  /** 当前编辑器是否处于可见激活态；后台常驻标签传 false 以暂停副作用请求。 */
+  active?: boolean
 }
 
 /**
  * 全站唯一的文件查看与编辑组件：文本文件一律用 CodeMirror（Markdown 另有阅读模式），
  * 图片和 PDF 走预览。业务页面只提供内容和读写通道。
  */
-export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading = false, error, onRetry, className = '', headerActions, previewProfile, onOpenLink, defaultView }: FileEditorProps) {
+export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading = false, error, onRetry, className = '', headerActions, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, defaultView, emptyMessage = '从文件列表选择一个文件。', displayRoots, active = true }: FileEditorProps) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const laser = useLaserPointer()
   const visual = file && previewProfile ? binaryVisualKind(file.path) : null
+  const displayPath = file ? formatProjectFilePath(file.path, displayRoots) : ''
+  const name = file ? file.path.split(/[\\/]/).at(-1)! : ''
+  const binaryFullscreenMeta = visual ? BINARY_FULLSCREEN_META[visual] : undefined
+  const canFullscreenBinary = Boolean(binaryFullscreenMeta)
+  const isFullscreenControlled = onPreviewFullscreenChange !== undefined
+  const [innerBinaryFullscreen, setInnerBinaryFullscreen] = useState(false)
+  const binaryFullscreen = Boolean(canFullscreenBinary && (isFullscreenControlled ? previewFullscreen : innerBinaryFullscreen))
+  const setBinaryFullscreen = useCallback((next: boolean) => {
+    if (!isFullscreenControlled) setInnerBinaryFullscreen(next)
+    onPreviewFullscreenChange?.(next)
+  }, [isFullscreenControlled, onPreviewFullscreenChange])
+  const { exitBtnRef: binaryExitBtnRef, rememberTrigger: rememberBinaryTrigger } = useViewerFullscreen({
+    active: binaryFullscreen,
+    blockEscape: laser.active,
+    onExit: () => setBinaryFullscreen(false),
+  })
+  const canUseBinaryLaser = Boolean(visual && laser.available)
+  useLaserAvailabilitySync(canUseBinaryLaser, active && Boolean(visual))
+  usePointerScopedShortcut({
+    enabled: active && canUseBinaryLaser,
+    shortcut: LASER_POINTER_SHORTCUT,
+    scopeRef: sectionRef,
+    onTrigger: laser.toggle,
+  })
   // 能否编辑在打开文件时决定一次；之后保存回写的内容不改变这个判断。
   const editable = useMemo(() => Boolean(live && file && !file.truncated && !hasDecodeLoss(file.text)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [contextKey, file?.path, file === null, Boolean(live)])
 
-  return <section className={`file-editor-panel is-live-file ${className}`} aria-label="文件内容" aria-busy={loading}>
+  return <section ref={sectionRef} className={`file-editor-panel is-live-file${laser.active && canUseBinaryLaser ? ' is-laser-enabled' : ''} ${className}`} aria-label="文件内容" aria-busy={loading}>
     {loading && !file && <div className="hl-chat-loading" role="status"><LoaderCircle size={17} />正在读取文件…</div>}
     {error && <div className="hl-chat-error" role="alert"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry}><RotateCcw size={13} />重试</button>}</div>}
-    {!file ? !loading && !error && <div className="file-editor-empty">从文件列表选择一个文件。</div>
+    {!file ? !loading && !error && <div className="file-editor-empty">{emptyMessage}</div>
       : visual || file.binary ? <>
         <header>
-          <div><strong title={file.path}>{file.path}</strong><small role="status">文件内容</small></div>
+          <div><strong title={file.path}>{displayPath}</strong><small role="status">文件内容</small></div>
           {headerActions && <div className="file-editor-actions">{headerActions}</div>}
         </header>
-        {visual ? <BinaryFilePreview path={file.path} profile={previewProfile!} kind={visual} /> : <div className="file-editor-empty">这是二进制文件，不能直接编辑为文本。</div>}
+        {visual && (canUseBinaryLaser || canFullscreenBinary) && (
+          <div className={`file-reading-toolbar${canUseBinaryLaser ? ' has-laser-center' : ''}`}>
+            <div className="viewer-toolbar-left" aria-hidden="true" />
+            {canUseBinaryLaser && (
+              <div className="viewer-toolbar-center">
+                <LaserPointerButton active={laser.active} onToggle={laser.toggle} />
+              </div>
+            )}
+            <div className="viewer-toolbar-actions">
+              {binaryFullscreenMeta && (
+                <button
+                  type="button"
+                  className="html-preview-toolbar-btn is-fullscreen"
+                  aria-label="全屏查看"
+                  title={binaryFullscreenMeta.label}
+                  onClick={() => {
+                    rememberBinaryTrigger()
+                    setBinaryFullscreen(true)
+                  }}
+                >
+                  <Maximize2 size={14} aria-hidden="true" />
+                  <span>全屏查看</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {visual ? (
+          <div
+            className={binaryFullscreen ? 'file-reading-surface is-binary-preview is-viewer-fullscreen' : 'file-reading-surface is-binary-preview'}
+            role={binaryFullscreen ? 'dialog' : 'region'}
+            aria-modal={binaryFullscreen || undefined}
+            aria-label={binaryFullscreen && binaryFullscreenMeta ? `${name} 全屏视图` : '文件预览'}
+            tabIndex={binaryFullscreen ? 0 : undefined}
+          >
+            {binaryFullscreen && binaryFullscreenMeta && (
+              <ViewerFullscreenBar
+                name={name}
+                path={file.path}
+                badge={binaryFullscreenMeta.badge}
+                exitBtnRef={binaryExitBtnRef}
+                centerActions={canUseBinaryLaser ? <LaserPointerButton active={laser.active} onToggle={laser.toggle} /> : undefined}
+                onExit={() => setBinaryFullscreen(false)}
+              />
+            )}
+            <div key="body" className="viewer-fullscreen-body">
+              <BinaryFilePreview path={file.path} profile={previewProfile!} kind={visual} />
+            </div>
+          </div>
+        ) : <div className="file-editor-empty">这是二进制文件，不能直接编辑为文本。</div>}
       </>
-      : <LiveFileSession key={`${contextKey}:${file.path}:${editable}`} file={file} source={editable ? live : undefined} headerActions={headerActions} onDirtyChange={onDirtyChange} onOpenLink={onOpenLink} defaultView={defaultView} />}
+      : <LiveFileSession key={`${contextKey}:${file.path}:${editable}`} file={file} source={editable ? live : undefined} headerActions={headerActions} onDirtyChange={onDirtyChange} onOpenLink={onOpenLink} defaultView={defaultView} profile={previewProfile} displayPath={displayPath} previewFullscreen={previewFullscreen} onPreviewFullscreenChange={onPreviewFullscreenChange} active={active} scopeRef={sectionRef} />}
   </section>
 }
 
 function normalizePath(path: string) { return path === '/' ? '/' : path.replace(/\/+$/, '') }
+function matchFileRoot(path: string, roots: readonly FileRoot[] = []) {
+  const current = normalizePath(path)
+  if (!current) return undefined
+  return [...roots]
+    .map(root => ({ root, rootPath: normalizePath(root.path) }))
+    .filter(item => item.rootPath && (current === item.rootPath || current.startsWith(item.rootPath === '/' ? '/' : `${item.rootPath}/`)))
+    .sort((left, right) => right.rootPath.length - left.rootPath.length)[0]
+}
+export function formatProjectFilePath(path: string, roots: readonly FileRoot[] = []): string {
+  const matched = matchFileRoot(path, roots)
+  if (!matched) return path
+  const current = normalizePath(path)
+  const rootName = matched.root.label || matched.rootPath.split('/').pop() || '/'
+  const remaining = current.slice(matched.rootPath.length).replace(/^\/+/, '')
+  if (!remaining) return rootName
+  return rootName === '/' ? `/${remaining}` : `${rootName}/${remaining}`
+}
 export function FileNavigation({ path = '', roots = [], onNavigatePath, disabled = false, compact = false }: { path?: string; roots?: FileRoot[]; onNavigatePath?: (path: string) => void; disabled?: boolean; compact?: boolean }) {
   const current = normalizePath(path)
-  const activeRoot = [...roots].sort((left, right) => right.path.length - left.path.length).find(root => {
-    const base = normalizePath(root.path)
-    return current === base || current.startsWith(base === '/' ? '/' : `${base}/`)
-  })
-  const rootPath = activeRoot ? normalizePath(activeRoot.path) : undefined
+  const matched = matchFileRoot(path, roots)
+  const activeRoot = matched?.root
+  const rootPath = matched?.rootPath
   const parent = current.slice(0, current.lastIndexOf('/')) || (current.startsWith('/') ? '/' : '')
   const canGoUp = Boolean(onNavigatePath && current && parent && current !== '/' && current !== rootPath)
   // Show the native project root name and its relative directory, keeping the full path available.

@@ -21,6 +21,7 @@ const backend = vi.hoisted(() => {
 vi.mock('../src/services/gateway/client', () => ({ gatewayConfigFromEnv: () => ({}), HermesLiteGateway: class { constructor() { return backend.gateway } } }))
 vi.mock('../src/services/gateway/domain-api', () => ({ HermesDomainApi: class { constructor() { return backend.api } } }))
 vi.mock('../src/services/auth', async original => ({ ...await original<object>(), currentHermesUser: backend.currentUser, listAuthProviders: vi.fn(async () => []), logoutHermes: vi.fn(async () => undefined), passwordLogin: vi.fn(async () => undefined) }))
+vi.mock('../src/services/plugin-health', async original => ({ ...await original<typeof import('../src/services/plugin-health')>(), checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })) }))
 import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
 
@@ -140,7 +141,7 @@ describe('App persisted session management integration', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/sessions/designer/shared?profile=designer&archived=1'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const archivedList = await readyList()
-    expect(archivedList.getByRole('button', { name: '已归档', exact: true }).getAttribute('aria-pressed')).toBe('true')
+    expect(archivedList.getByRole('button', { name: '返回常规会话', exact: true }).getAttribute('aria-pressed')).toBe('true')
     expect(await archivedList.findByRole('button', { name: /设计交付计划/ })).toBeTruthy()
     expect(backend.api.listSessionPage).toHaveBeenCalledWith('designer', 0, expect.any(AbortSignal), 'only')
 
@@ -165,13 +166,13 @@ describe('App persisted session management integration', () => {
     nativeRow('designer', 'shared')!.archived = true
     window.history.replaceState(null, '', '#/sessions/designer/shared?profile=designer&archived=1')
     render(<App />); await rename('归档后的新标题')
-    fireEvent.click(list().getByRole('button', { name: '会话', exact: true }))
+    fireEvent.click(list().getByRole('button', { name: '返回常规会话', exact: true }))
     expect(list().queryByRole('button', { name: /归档后的新标题/ })).toBeNull()
-    fireEvent.click(list().getByRole('button', { name: '已归档', exact: true }))
+    fireEvent.click(list().getByRole('button', { name: '查看已归档会话', exact: true }))
     expect(await list().findByRole('button', { name: /归档后的新标题/ })).toBeTruthy()
     fireEvent.click(list().getByRole('button', { name: '群聊', exact: true }))
     expect(window.location.hash).toBe('#/groups?profile=designer')
-    expect(list().queryByRole('button', { name: '已归档', exact: true })).toBeNull()
+    expect(list().queryByRole('button', { name: /已归档/ })).toBeNull()
   })
 
   it('keeps the read-only conversation file open while the title changes and the conversation is archived', async () => {
@@ -252,7 +253,8 @@ describe('App BOT create/settings entry integration', () => {
   it('persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions', async () => {
     window.history.replaceState(null, '', '#/bots/designer?tab=settings'); render(<App />)
     await screen.findByRole('textbox', { name: '显示名称' })
-    expect(screen.getByRole('tab', { name: '基本设置' }).getAttribute('aria-selected')).toBe('true')
+    const dialog = screen.getByRole('dialog', { name: '设计 BOT 基本设置' })
+    expect(within(dialog).getAllByRole('heading', { name: '基本设置' })[0]).toBeTruthy()
     fireEvent.change(field('显示名称'), { target: { value: '体验设计师' } })
     fireEvent.change(field('简介'), { target: { value: '负责完整的产品体验' } })
     fireEvent.click(screen.getByRole('combobox', { name: 'BOT 默认模型' }))
@@ -264,7 +266,7 @@ describe('App BOT create/settings entry integration', () => {
     expect(profiles.find(row => row.name === 'designer')).toMatchObject({ description: '负责完整的产品体验', model: 'large' })
     expect(profiles.find(row => row.name === 'default')).toMatchObject({ description: '开发产品', model: 'small' })
     const unload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(unload); expect(unload.defaultPrevented).toBe(false)
-    expect(screen.getByRole('tab', { name: '基本设置', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('dialog', { name: '体验设计师 基本设置' })).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'BOT 默认模型' }).textContent).toContain('large')
     expect(backend.gateway.request.mock.calls.filter(([method]) => method === 'profiles.configure').every(([, params]) => params.profile === 'designer' && params.name === 'designer')).toBe(true)
     expect(writes()).toHaveLength(0)
@@ -320,7 +322,7 @@ describe('App sidebar row menus', () => {
     window.history.replaceState(null, '', '#/home')
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: '在 协作项目 中新建对话' }))
-    expect(window.location.hash).toBe('#/sessions/default/new?layout=detail&cwd=%2Fwork%2Fcollab')
+    expect(window.location.hash).toBe('#/sessions/default/new?layout=detail&cwd=%2Fworkspace')
     expect(backend.api.createSession).not.toHaveBeenCalled()
 
     window.history.replaceState(null, '', '#/projects/default/work'); await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')) })

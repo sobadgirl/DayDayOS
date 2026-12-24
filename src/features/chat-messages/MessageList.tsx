@@ -19,7 +19,7 @@ function groupTurns(messages: ChatMessage[], author?: (message: ChatMessage) => 
   const turns: ChatMessage[][] = []
   for (const message of messages) {
     const previous = turns.at(-1)?.[0]
-    if (previous && message.role === 'assistant' && previous.role === 'assistant' && previous.botId === message.botId && author?.(previous) === author?.(message)) turns.at(-1)!.push(message)
+    if (previous && !noticeLabel(previous) && !noticeLabel(message) && message.role === 'assistant' && previous.role === 'assistant' && previous.botId === message.botId && author?.(previous) === author?.(message)) turns.at(-1)!.push(message)
     else turns.push([message])
   }
   return turns
@@ -64,8 +64,9 @@ export function MessageList({ messages, bot, running = false, author, onReadingC
       const notice = noticeLabel(first)
       if (notice) return <div key={turnKeys[index]} data-message-id={first.id}><SystemNotice label={notice} text={first.text} /></div>
       const steps = first.role === 'assistant' ? processSteps(turn) : []
-      const replies = turn.filter(message => message.text.trim())
-      return <div key={turnKeys[index]} className={`message-row ${first.role}`} data-message-id={first.id}>
+      const replies = turn.filter(message => message.text.trim() || message.contentRefused)
+      const refusedNotice = turn.find(message => message.contentRefused)?.contentRefused
+      return <div key={turnKeys[index]} className={`message-row ${first.role}${refusedNotice ? ' is-refused' : ''}`} data-message-id={first.id}>
         {first.role === 'assistant' && bot && <BotAvatar bot={bot} size={38} className="message-avatar" showOnline={false} state={running && index === turns.length - 1 ? 'running' : 'idle'} />}
         <div className={`message-bubble ${turn.some(message => message.streaming) ? 'is-streaming' : ''}`}>
           {author && <small className="group-author">{author(first) ?? 'Hermes'}</small>}
@@ -73,6 +74,7 @@ export function MessageList({ messages, bot, running = false, author, onReadingC
           {replies.map(message => <div key={message.id} className="message-text">
             {message.role === 'user' ? <UserMessageContent text={message.text} contextReferences={message.contextReferences} onReadingChange={onReadingChange} /> : <AssistantMarkdown text={message.text} streaming={message.streaming} files={files} />}
           </div>)}
+          {refusedNotice && <p className="message-refusal-note" role="note">{refusedNotice.notice || '这条消息触发了安全策略，未继续生成回复。'}</p>}
         </div>
       </div>
     })}

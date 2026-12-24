@@ -1,4 +1,20 @@
+---
+_id: 01MA13XNWD8HARYP
+---
 # 本轮交付与验收结果
+
+**2026-12-16 追加：数据库关联改为链接写法**（FEATURE:DB-12，R-DB-06）。`.dbase` 的关联写成 `[显示内容](路径 "id:编号")`，应用内改名同步、应用外改名按编号找回；插件 0.3.1 已装进本机；typecheck、插件 87 项、前端全量 1432 通过 / 14 跳过、build 通过。真实环境结果见[实现结果第七节](dbase-results.md#七关联改为链接写法)。
+
+**2026-12-16 增量：`.dbase` 数据库**（FEATURE:DB-01～11，需求 R-DB-01～05）。已实现并装进本机（插件 0.3.0）；typecheck、插件 81 项、build 通过；前端全量限 4 并发时 1427 通过 / 0 失败 / 14 跳过（默认并发在高负载下有一个已有用例超时）；隔离项目里主要操作实测通过，部分细项未在浏览器点过。详见[实现结果](dbase-results.md)。
+
+**2026-12-16 增量：文档存储与管理层（第一层）**（FEATURE:DOC-01～17，需求 R-DOC-01～10，场景 DOC-S01～09）。核心库、插件接口 0.2.0、命令行、前端接线以及文件树顺序与子文档展开、上移/下移与拖放、复制/回收对话框、引用面板已实现，STATIC / AUTO / BUILD 通过（插件 76 项、Vitest 1371 项通过 / 0 失败、typecheck、build、plugin 组装；含同日追加的自动认领同名文件夹 DOC-17）；**LIVE 与 BROWSER 部分通过**：插件 0.2.0 已装进本机真实 Hermes 并重启，在一个隔离 QA 项目里走通补编号、文件树折叠/换序（含真实指针拖放）、复制、回收确认、外部改名跟随、重复编号处理、`@` 引用补编号和过期路径更新，真实验收发现并修复了“项目顶层文件夹被接口拒绝”（见[第五节](document-storage-layer-results.md#五真实-hermes-与浏览器验收2026-12-16)）；**AT 未执行**；应用内移动/改名对话框、点开失效链接按编号找回、非空反向链接、性能、多进程与长时间运行未在真实环境验；`.dbase` 未开始，正文链接状态标记、编辑页内子文档区、自动改动回退未做。**本机现已装着 0.2.0：之后第一次打开任何项目，里面没有 `_id` 的 `.md` 都会被补一行。**详见[实现结果](document-storage-layer-results.md)。根 `AGENTS.md` 的数据边界补充句待用户确认。
+
+**2026-12-09 Hermes Agent `v1.0.0` 适配与源码红线对齐**，详见[适配说明](../hermes-v1-0-adaptation-20261209.md)与[RESULTS](../RESULTS.md)：
+- `~/.hermes/hermes-agent` 已还原为纯正上游 `v1.0.0`（`2e0157dd93`，0 本地修改），并在根 [AGENTS.md](../../../../AGENTS.md) 明确严禁修改任何 Hermes 源码；此前核心补丁 `context_references_v1` 已回滚，未修改上游下 `CHAT-22` 自动退回 `CHAT-21` 长消息折叠。
+- 完成 Desktop 共享层重同步（42 文件 0 差异）与 v1.0 适配：`catalog-service.ts` HTTP `410` 降级与 `McpPanel` “发现” 自定义 MCP 引导、`commands.catalog.retired` 退役斜杠命令拦截、`native-transcript.ts` / `MessageList.tsx` 转录投影与通知分组修复、`domain-api.ts` `pagination.has_more`，并修复 `UserRefText.tsx`、`LiveCodeEditor.tsx` 与 `DraftBotAvatarPicker.tsx`。
+- 最终验证：`npm run sync:hermes -- --check` 通过；`npm run typecheck` 通过；`npm test` **111 文件通过 / 1 跳过（`DepartmentManager.test.tsx` 14 项），1311 通过 / 14 跳过，0 失败 / 0 未捕获异常**；`npm run test:comments-upstream` **21 文件 536 通过**；`npm run test:plugin` **10 项通过**；`npm run build`、`npm run plugin` 与只读 `127.0.0.1:9120` 网关健康/插件路由探针通过。真实登录聊天与浏览器走查本轮未执行。
+
+---
 
 2026-11-27 增量：**沉浸工作区实时编辑**（FEATURE:FILE-10 / R-FILE-07 / F10）。已接线，typecheck、build 与同步引擎 20 项、App 集成用例通过；真实 Hermes 写盘、浏览器与 Windows/Electron 未验证，见[本轮记录](live-file-editing-20261127.md)。
 

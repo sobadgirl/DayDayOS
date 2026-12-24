@@ -2,7 +2,7 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { RecordTitle } from '../components/PropertyCell'
-import { noteName, toneOf } from '../components/ValueView'
+import { toneOf } from '../components/ValueView'
 import { addDays, dayKey, daysBetween, formatDate } from '../model/dates'
 import { setOptions } from '../model/config'
 import { bare } from '../model/properties'
@@ -13,25 +13,31 @@ import { DateFieldHint } from './DateFieldHint'
 import { useRowLimit } from './useRowLimit'
 import '../styles/schedule.css'
 
-type Scale = 'day' | 'week' | 'month'
-const DAY_WIDTH: Record<Scale, number> = { day: 36, week: 16, month: 5 }
-const SCALE_LABELS: Record<Scale, string> = { day: '日', week: '周', month: '月' }
+type Scale = 'day' | 'week' | 'month' | 'quarter' | 'year'
+const DAY_WIDTH: Record<Scale, number> = { day: 36, week: 16, month: 5, quarter: 2, year: 0.8 }
+const SCALE_LABELS: Record<Scale, string> = { day: '日', week: '周', month: '月', quarter: '季', year: '年' }
+/** 时间轴右端留白的天数。 */
+const PADDING: Record<Scale, number> = { day: 45, week: 45, month: 180, quarter: 400, year: 1100 }
+const tickLabel = (date: Date, scale: Scale, index: number) => scale === 'year' ? `${date.getFullYear()}`
+  : scale === 'quarter' ? `${date.getFullYear()} Q${date.getMonth() / 3 + 1}`
+    : scale === 'month' ? `${date.getFullYear()}/${date.getMonth() + 1}`
+      : date.getDate() === 1 || index === 0 ? `${date.getMonth() + 1}/${date.getDate()}` : date.getDate()
 type Mode = 'move' | 'start' | 'end'
 /** 与 schedule.css 里的行高一致。 */
 const ROW = 34
 
 function ticks(first: Date, days: number, scale: Scale) {
   return Array.from({ length: days }, (_, index) => ({ index, date: addDays(first, index) })).filter(({ date }) =>
-    scale === 'day' ? true : scale === 'week' ? date.getDay() === 1 : date.getDate() === 1)
+    scale === 'day' ? true : scale === 'week' ? date.getDay() === 1 : date.getDate() === 1 && (scale === 'month' || scale === 'quarter' && date.getMonth() % 3 === 0 || scale === 'year' && date.getMonth() === 0))
 }
 
 type Move = (event: Event, startDays: number, endDays: number) => void
 
 function Bar({ event, fields, first, width, writable, onMove }: { event: Event; fields: Fields; first: Date; width: number; writable: boolean; onMove: Move }) {
-  const { openRecord } = useBase()
+  const { openRecord, recordName } = useBase()
   const [drag, setDrag] = useState<{ mode: Mode; days: number }>()
   const moved = useRef(false)
-  const name = noteName(event.row.path)
+  const name = recordName(event.row.path)
   const resizable = writable && Boolean(fields.end)
   const startDays = drag && drag.mode !== 'end' ? drag.days : 0
   const endDays = drag && drag.mode !== 'start' ? drag.days : 0
@@ -87,7 +93,7 @@ export function TimelineView() {
   const { view, result, vault, catalog, editable, configure, create, update } = useBase()
   const scroller = useRef<HTMLDivElement>(null)
   const fields = dateFields(view, catalog)
-  const scale: Scale = view.scale === 'week' || view.scale === 'month' ? view.scale : 'day'
+  const scale: Scale = typeof view.scale === 'string' && view.scale in DAY_WIDTH ? view.scale as Scale : 'day'
   const width = DAY_WIDTH[scale]
   const { events, undated } = schedule(result.rows, fields)
   const { take, more } = useRowLimit(result.rows.length)
@@ -96,14 +102,14 @@ export function TimelineView() {
   const latest = events.reduce((max, event) => event.end > max ? event.end : max, today)
   const first = addDays(earliest, -14)
   // 时间轴最长 4000 天，避免个别异常日期撑爆页面。
-  const days = Math.min(4000, daysBetween(first, latest) + (scale === 'month' ? 180 : 45))
+  const days = Math.min(4000, daysBetween(first, latest) + PADDING[scale])
   const todayLeft = daysBetween(first, today) * width
   const scrollToToday = () => { if (scroller.current) scroller.current.scrollLeft = Math.max(0, todayLeft - 120) }
   // 打开视图或换刻度时定位到今天。
   useLayoutEffect(scrollToToday, [scale, view.name])
   useEffect(() => { if (scroller.current && !scroller.current.scrollLeft) scrollToToday() }, [events.length])
   if (!fields.start) return <DateFieldHint />
-  const writable = editable && canReschedule(fields)
+  const writable = editable && canReschedule(fields, catalog)
   const visible = take(events)
   // 改完日期后，按设置把重叠的后续任务往后推。
   const move: Move = (event, startDays, endDays) => void (async () => {
@@ -143,7 +149,7 @@ export function TimelineView() {
       <div className="base-timeline-scroll" ref={scroller}>
         <div style={{ width: days * width, position: 'relative' }}>
           <div className="base-timeline-head">{ticks(first, days, scale).map(({ index, date }) => <span key={index} style={{ left: index * width }}>
-            {scale === 'month' ? `${date.getFullYear()}/${date.getMonth() + 1}` : date.getDate() === 1 || index === 0 ? `${date.getMonth() + 1}/${date.getDate()}` : date.getDate()}
+            {tickLabel(date, scale, index)}
           </span>)}</div>
           <div className="base-today" style={{ left: todayLeft + width / 2 }} aria-hidden="true" />
           {links.length > 0 && <svg className="base-dependencies" width={days * width} height={visible.length * ROW} aria-hidden="true">

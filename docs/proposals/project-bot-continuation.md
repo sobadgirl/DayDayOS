@@ -1,3 +1,6 @@
+---
+_id: 01MA13XP0MTQPJRW
+---
 # 在项目中选择 BOT 讨论，再从项目找回
 
 状态：**已按分层证据限定交付，DF-04核心旅程关闭**。轮次`project-bot-continuation-20261118`，稳定链为 **FEATURE:PROJECT-07 → R-PRJ-04 → J07**，需求来源U16。真实首发、离开刷新后从项目主动重新发现同一会话、读回并续稿已取得证据，见[报告](../qa/customer-acceptance/project-bot-continuation-20261118.md)。DF-05重试焦点、DF-06 Escape关闭未通过与CW-01B可信材料分层仍开放；不称完整AT或真人成效已验证。

@@ -1,22 +1,26 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { bracketMatching, HighlightStyle, indentOnInput, LanguageDescription, syntaxHighlighting } from '@codemirror/language'
+import { bracketMatching, indentOnInput, LanguageDescription } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
 import { getChunks, unifiedMergeView } from '@codemirror/merge'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { Annotation, Compartment, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers } from '@codemirror/view'
-import { tags } from '@lezer/highlight'
 import { memo, useContext, useEffect, useRef } from 'react'
 import { BaseScope } from '../features/bases/context'
 import { commentCommands, docComments, type CommentCommand } from '../features/doc-comments/editor'
+import type { DocTarget } from '../features/doc-store/service'
+import { EditorAssetContext } from '../features/editor-assets/service'
 import { WikiScope } from '../features/wiki-links/wiki-links'
+import { cmYjsSyncExtension } from '../features/collab/cm-yjs-sync'
+import type { YjsCollabDoc } from '../features/collab/yjs-collab-doc'
 import type { Relink } from '../features/file-links/BrokenLink'
-import type { LiveFileConflict, LiveFileSync } from '../features/live-file/sync-engine'
+import type { BodyEditorEngine } from '../features/doc-properties/split-body'
+import type { LiveFileConflict } from '../features/live-file/sync-engine'
 import { toDiskText, toEditorText, type TextFormat } from '../features/live-file/text-format'
 import { fileMention, relinkChanges } from './markdown-file-links'
 import { markdownLinkTarget } from './markdown-link-target'
 import { markdownLists } from './markdown-lists'
-import { markdownSyntax } from './markdown-syntax'
+import { markdownHighlight, markdownSyntax } from './markdown-syntax'
 import { markdownLivePreview, previewFocus } from './markdown-live-preview'
 import { selectionMenu } from './markdown-selection-menu'
 import { wikiScopeChanged, wikiScopeKey } from './markdown-live-wiki'
@@ -32,25 +36,8 @@ const readOnlyState = (readOnly: boolean): Extension => [
   readOnly ? EditorState.changeFilter.of(transaction => Boolean(transaction.annotation(fromEngine))) : [],
 ]
 
-const highlight = HighlightStyle.define([
-  { tag: [tags.keyword, tags.controlKeyword, tags.moduleKeyword, tags.operatorKeyword], color: 'var(--code-keyword)' },
-  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: 'var(--code-string)' },
-  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: 'var(--code-number)' },
-  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--code-comment)', fontStyle: 'italic' },
-  { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--code-type)' },
-  { tag: [tags.propertyName, tags.attributeName, tags.definition(tags.variableName)], color: 'var(--code-property)' },
-  { tag: [tags.tagName, tags.function(tags.variableName)], color: 'var(--code-function)' },
-  { tag: [tags.meta, tags.processingInstruction, tags.punctuation], color: 'var(--code-meta)' },
-  { tag: tags.heading, color: 'var(--ink)', fontWeight: '700' },
-  { tag: [tags.link, tags.url], color: 'var(--accent)' },
-  { tag: tags.emphasis, fontStyle: 'italic' },
-  { tag: tags.strong, fontWeight: '700' },
-  { tag: tags.strikethrough, textDecoration: 'line-through' },
-  { tag: tags.invalid, color: 'var(--bad)' },
-])
-
 const theme = EditorView.theme({
-  '&': { height: '100%', color: 'var(--ink)', backgroundColor: 'var(--panel)', fontSize: '13px' },
+  '&': { height: '100%', color: 'var(--ink)', backgroundColor: 'var(--panel)', fontSize: 'max(11px, calc(var(--editor-font-size) - 2px))' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.65' },
   '.cm-content': { padding: '14px 0 48px', caretColor: 'var(--accent)' },
@@ -86,7 +73,7 @@ const markdownFile = (path: string) => /\.(md|markdown)$/i.test(path)
  * Markdown 例外：直接用带 GFM（表格、任务列表、删除线）的解析，代码块按语言高亮，实时预览依赖这棵语法树。
  */
 async function languageFor(path: string): Promise<Extension> {
-  const description = LanguageDescription.matchFilename(languages, fileName(path).replace(/\.base$/i, '.yaml'))
+  const description = LanguageDescription.matchFilename(languages, fileName(path).replace(/\.dbase$/i, '.yaml'))
   return description ? await description.load() : []
 }
 const proseFile = (path: string) => /\.(md|markdown|mdx|txt|rst|adoc)$/i.test(path) || !/\.[^/]+$/.test(path)
@@ -107,7 +94,7 @@ function replaceContent(view: EditorView, next: string) {
 }
 
 type Props = {
-  engine: LiveFileSync
+  engine: BodyEditorEngine
   path: string
   format: TextFormat
   readOnly: boolean
@@ -117,7 +104,7 @@ type Props = {
   label: string
   /** Markdown 实时预览：按渲染样子显示，光标所在行露出源码。 */
   preview?: boolean
-  onOpenLink?: (path: string) => void
+  onOpenLink?: (path: string, id?: string, options?: { newTab?: boolean }) => void
   /** 供链接修复改写当前文档。 */
   relinkRef?: { current: Relink | null }
   /** 供工具栏执行批注命令（命令 ID 与 Obsidian 插件一致）。 */
@@ -128,29 +115,60 @@ type Props = {
   focusBodyRef?: { current: (() => void) | null }
   /** 供目录大纲平滑滚动到指定字符位置。 */
   scrollToPosRef?: { current: ((pos: number) => void) | null }
+  /** 供目录大纲读取任意字符位置在视口中的 Y 坐标（不受虚拟滚动影响）。 */
+  posTopRef?: { current: ((pos: number) => number | null) | null }
+  /** 编辑器首次挂载或切换文件就绪时通知外层。 */
+  onReady?: () => void
   onFocusTitle?: () => void
+  /** 粘贴或拖拽文件到编辑器时触发上传。 */
+  onUploadFiles?: (files: File[], pos?: number) => void
+  /** 斜杠命令选择插入图片或附件时触发。 */
+  onRequestUpload?: (kind: 'image' | 'file', pos: number) => void
+  /** 斜杠命令选择创建子文档时触发。 */
+  onRequestSubPage?: (pos: number) => void
+  /** 供外层在异步上传完成后把链接插入编辑器。 */
+  insertRef?: { current: ((text: string, pos?: number) => void) | null }
+  /** 可选：项目绑定 Hub 协同房间时传入，启用 Y.Text 双向实时同步与远端光标。 */
+  collab?: {
+    doc: YjsCollabDoc
+    userName?: string
+    userColor?: string
+    readOnly?: boolean
+  }
 }
 
 /** CodeMirror 6 编辑器：每次输入交给同步引擎，引擎替换的内容在这里局部更新。 */
-function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflict, label, preview = false, onOpenLink, relinkRef, commentRef, commentCards = true, focusBodyRef, scrollToPosRef, onFocusTitle }: Props) {
+function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflict, label, preview = false, onOpenLink, relinkRef, commentRef, commentCards = true, focusBodyRef, scrollToPosRef, posTopRef, onReady, onFocusTitle, onUploadFiles, onRequestUpload, onRequestSubPage, insertRef, collab }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const readOnlySlot = useRef(new Compartment())
   const mergeSlot = useRef(new Compartment())
   const languageSlot = useRef(new Compartment())
   const previewSlot = useRef(new Compartment())
+  const labelSlot = useRef(new Compartment())
+  const collabSlot = useRef(new Compartment())
   const openLinkRef = useRef(onOpenLink)
   openLinkRef.current = onOpenLink
   const canToggleTaskRef = useRef(canToggleTask ?? !readOnly)
   canToggleTaskRef.current = canToggleTask ?? !readOnly
   const onFocusTitleRef = useRef(onFocusTitle)
   onFocusTitleRef.current = onFocusTitle
+  const uploadFilesRef = useRef(onUploadFiles)
+  uploadFilesRef.current = onUploadFiles
+  const uploadRequestRef = useRef(onRequestUpload)
+  uploadRequestRef.current = onRequestUpload
+  const subPageRequestRef = useRef(onRequestSubPage)
+  subPageRequestRef.current = onRequestSubPage
   const baseScope = useContext(BaseScope)
   const baseScopeRef = useRef(baseScope)
   baseScopeRef.current = baseScope
   const wikiScope = useContext(WikiScope)
   const wikiScopeRef = useRef(wikiScope)
   wikiScopeRef.current = wikiScope
+  // 项目里引用文档时补上编号；文件视图没有项目，不补。
+  const assetTarget = useContext(EditorAssetContext)
+  const docsRef = useRef<DocTarget | undefined>(undefined)
+  docsRef.current = assetTarget?.projectId ? { projectId: assetTarget.projectId, owner: assetTarget.owner } : undefined
   const wikiKey = wikiScopeKey(wikiScope)
   const previewExtension = useRef<Extension | null>(null)
   const livePreview = () => previewExtension.current ??= markdownLivePreview({
@@ -158,16 +176,25 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
     wiki: {
       scope: () => wikiScopeRef.current,
       base: () => baseScopeRef.current,
-      openFile: onOpenLink ? target => openLinkRef.current?.(target) : undefined,
+      openFile: onOpenLink ? (target, options) => {
+        if (options?.newTab) openLinkRef.current?.(target, undefined, options)
+        else openLinkRef.current?.(target)
+      } : undefined,
     },
     table: {
       save: () => { void engine.flush() },
       composing: active => { engine.setComposing(active) },
     },
-    openLink: href => {
+    docs: () => docsRef.current,
+    openLink: (href, id, options) => {
       const target = markdownLinkTarget(href, path)
       if (target?.kind === 'web') window.open(target.url, '_blank', 'noopener,noreferrer')
-      else if (target?.kind === 'file') openLinkRef.current?.(target.path)
+      else if (target?.kind === 'file') {
+        if (id && options?.newTab) openLinkRef.current?.(target.path, id, options)
+        else if (id) openLinkRef.current?.(target.path, id)
+        else if (options?.newTab) openLinkRef.current?.(target.path, undefined, options)
+        else openLinkRef.current?.(target.path)
+      }
     },
     canToggleTask: () => canToggleTaskRef.current,
   })
@@ -189,9 +216,9 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
           highlightSpecialChars(markdownFile(path) ? { specialChars: /[\u0000-\u0008\u000a-\u001f\u007f-\u009f\u00ad\u061c\u200e\u200f\u2028\u2029\u202d\u202e\u2066\u2067\u2069\ufeff\ufff9-\ufffc]/g } : {}),
           history(), drawSelection(),
           indentOnInput(), bracketMatching(), highlightActiveLine(), highlightSelectionMatches(),
-          syntaxHighlighting(highlight), theme, phrases,
+          markdownHighlight, theme, phrases,
           proseFile(path) ? EditorView.lineWrapping : [],
-          EditorView.contentAttributes.of({ 'aria-label': label }),
+          labelSlot.current.of(EditorView.contentAttributes.of({ 'aria-label': label })),
           keymap.of([
             { key: 'Mod-s', preventDefault: true, run: () => { void engine.flush(); return true } },
             ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab,
@@ -212,6 +239,26 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
             compositionstart: () => { engine.setComposing(true) },
             compositionend: () => { engine.setComposing(false) },
             blur: () => { void engine.flush() },
+            paste: (event, editorView) => {
+              const files = event.clipboardData?.files
+              if (editorView.state.readOnly || !uploadFilesRef.current || !files?.length) return false
+              event.preventDefault()
+              uploadFilesRef.current(Array.from(files), editorView.state.selection.main.from)
+              return true
+            },
+            dragover: (event, editorView) => {
+              if (editorView.state.readOnly || !uploadFilesRef.current || !event.dataTransfer?.types.includes('Files')) return false
+              event.preventDefault()
+              return true
+            },
+            drop: (event, editorView) => {
+              const files = event.dataTransfer?.files
+              if (editorView.state.readOnly || !uploadFilesRef.current || !files?.length) return false
+              event.preventDefault()
+              const pos = editorView.posAtCoords({ x: event.clientX, y: event.clientY }) ?? editorView.state.selection.main.from
+              uploadFilesRef.current(Array.from(files), pos)
+              return true
+            },
           }),
           EditorView.updateListener.of(update => {
             if (update.docChanged && !update.transactions.some(transaction => transaction.annotation(fromEngine))) {
@@ -231,7 +278,14 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
           markdownFile(path) ? selectionMenu({ comment: view => { commentCommands['add-comment'](view) } }) : [],
           readOnlySlot.current.of(readOnlyState(readOnly)),
           mergeSlot.current.of([]),
-          languageSlot.current.of(markdownFile(path) ? [markdownSyntax(), fileMention(path, () => wikiScopeRef.current)] : []),
+          collabSlot.current.of(collab ? cmYjsSyncExtension({
+            doc: collab.doc,
+            externalAnnotation: fromEngine,
+            userName: collab.userName,
+            userColor: collab.userColor,
+            readOnly: collab.readOnly ?? readOnly,
+          }) : []),
+          languageSlot.current.of(markdownFile(path) ? [markdownSyntax(), fileMention(path, () => wikiScopeRef.current, () => uploadRequestRef.current, () => docsRef.current, () => subPageRequestRef.current)] : []),
           previewSlot.current.of(preview ? livePreview() : []),
         ],
       }),
@@ -248,8 +302,25 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
       if (line) line.scrollIntoView({ behavior: 'smooth', block: 'start' })
       else editor.dispatch({ effects: EditorView.scrollIntoView(clamped, { y: 'start' }) })
     }
+    if (posTopRef) posTopRef.current = pos => {
+      const clamped = Math.max(0, Math.min(pos, editor.state.doc.length))
+      return editor.documentTop + editor.lineBlockAt(clamped).top
+    }
+    onReady?.()
     if (commentRef) commentRef.current = command => {
       if (!editor.state.readOnly) commentCommands[command](editor)
+    }
+    if (insertRef) insertRef.current = (text, pos) => {
+      if (editor.state.readOnly) return
+      const anchor = pos === undefined ? editor.state.selection.main.from : Math.max(0, Math.min(pos, editor.state.doc.length))
+      const to = pos === undefined ? editor.state.selection.main.to : anchor
+      editor.dispatch({
+        changes: { from: anchor, to, insert: text },
+        selection: { anchor: anchor + text.length },
+        userEvent: 'input.paste',
+        scrollIntoView: true,
+      })
+      editor.focus()
     }
     if (relinkRef) relinkRef.current = (missing, next) => {
       if (editor.state.readOnly) return false
@@ -268,8 +339,10 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
       editor.destroy()
       if (relinkRef) relinkRef.current = null
       if (commentRef) commentRef.current = null
+      if (insertRef) insertRef.current = null
       if (focusBodyRef) focusBodyRef.current = null
       if (scrollToPosRef) scrollToPosRef.current = null
+      if (posTopRef) posTopRef.current = null
       view.current = null
       previewExtension.current = null
     }
@@ -291,6 +364,26 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
   useEffect(() => {
     view.current?.dispatch({ effects: readOnlySlot.current.reconfigure(readOnlyState(readOnly)) })
   }, [readOnly])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: labelSlot.current.reconfigure(EditorView.contentAttributes.of({ 'aria-label': label })) })
+  }, [label])
+
+  const collabDoc = collab?.doc ?? null
+  const collabUserName = collab?.userName
+  const collabUserColor = collab?.userColor
+  const collabReadOnly = collab?.readOnly ?? readOnly
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: collabSlot.current.reconfigure(collabDoc ? cmYjsSyncExtension({
+        doc: collabDoc,
+        externalAnnotation: fromEngine,
+        userName: collabUserName,
+        userColor: collabUserColor,
+        readOnly: collabReadOnly,
+      }) : []),
+    })
+  }, [collabDoc, collabUserName, collabUserColor, collabReadOnly])
 
   useEffect(() => {
     const editor = view.current

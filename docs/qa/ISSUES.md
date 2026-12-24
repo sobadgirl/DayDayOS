@@ -1,3 +1,6 @@
+---
+_id: 01MA13XN9A9NCY04
+---
 # 可追踪问题与验收状态
 
 当前增量为[可信发送时材料、原问题与回复分层](customer-acceptance/material-provenance-20261118.md)。CW-01B的来源、持久化、刷新恢复与错误终态限定关闭；CW-01C成功模型回答、DF-05重试焦点、DF-06 Escape继续开放，DF-04和DF-01/02/03历史限定关闭保持。当前状态见[客户问题入口](customer-acceptance/issues.md)。

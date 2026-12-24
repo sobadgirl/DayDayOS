@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNBEDAHMG9
+---
 # 第 6 轮：Section 与 Cron 运行记录核对
 
 本报告按 [Product Manager](../../../../tools/agency-agents/product/product-manager.md)、[API Tester](../../../../tools/agency-agents/testing/testing-api-tester.md) 与 [Reality Checker](../../../../tools/agency-agents/testing/testing-reality-checker.md) 的证据方法，区分原生存储事实、当前入口、隔离回归和真实验收。官方源码基准为 `~/.hermes/hermes-agent`。不把本地展示配置描述为 Agent 完整业务实体，也不将没有实现的入口称为已完成。

@@ -1,0 +1,71 @@
+/* 沉浸式阅读激光笔：覆盖整个沉浸式工作区屏幕的透明 SVG 渐隐轨迹与快捷键提示。 */
+.laser-pointer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.laser-pointer-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.laser-pointer-core {
+  fill: red;
+}
+
+.laser-pointer-tooltip {
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in oklab, var(--panel) 18%, transparent);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 12px;
+  line-height: 1.2;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 20%);
+  pointer-events: none;
+}
+
+.laser-pointer-tooltip kbd {
+  padding: 1px 5px;
+  border: 1px solid color-mix(in oklab, var(--panel) 32%, transparent);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--panel) 14%, transparent);
+  font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.file-editor-panel .file-reading-toolbar .laser-pointer-btn,
+.html-preview-fullscreen-bar .laser-pointer-btn,
+.laser-pointer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.file-editor-panel .file-reading-toolbar .laser-pointer-btn[aria-pressed="true"],
+.html-preview-fullscreen-bar .laser-pointer-btn[aria-pressed="true"],
+.laser-pointer-btn.is-active {
+  border-color: #e03131;
+  background: color-mix(in oklab, #e03131 12%, var(--panel));
+  color: #c92a2a;
+}
+
+.laser-surface-host {
+  position: relative;
+}
+
+/* 当文件查看区处于阅读激光笔模式时，避免浏览器误触底层文字高亮。 */
+.is-laser-enabled {
+  user-select: none;
+}

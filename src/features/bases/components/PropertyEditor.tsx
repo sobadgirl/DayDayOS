@@ -2,6 +2,7 @@
 import { Check, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseInput } from '../model/properties'
+import { parseRef, refName } from '../model/refs'
 import { hasOptions, isMultiple, type FieldType, type Option } from '../model/schema'
 import { OptionChip } from './ValueView'
 
@@ -19,8 +20,11 @@ type Props = {
 }
 
 const asList = (value: unknown) => Array.isArray(value) ? value.map(String) : value === undefined || value === null || value === '' ? [] : [String(value)]
-/** 关联值显示笔记名，不带 `[[ ]]`。 */
-const shown = (item: string) => item.replace(/^\[\[(?:[^|\]]*\|)?([^\]]*)\]\]$/, '$1')
+/** 关联值只显示名字，不带链接写法。 */
+const shown = (item: string) => {
+  const ref = parseRef(item)
+  return !ref ? item : ref.kind === 'wiki' ? ref.label ?? ref.path : refName(ref, null)
+}
 const composing = (event: KeyboardEvent) => event.nativeEvent.isComposing
 
 function OptionEditor({ label, kind, value, options, onCommit, onAddOption, onUpload, close }: Props) {

@@ -3,18 +3,33 @@
  * 这里把它整理成解析库要的 BaseHost；筛选、公式、排序和分组都由库在浏览器里完成。
  */
 import { readYaml, type BaseHost } from '@type32/obsidian-bases-parser'
+import { parseRef, refName } from '../model/refs'
 
 type Link = { link: string; display: string }
-export type ScanFile = { path: string; size: number; ctime: number; mtime: number; frontmatter?: string | null; tags?: string[]; links?: Link[]; embeds?: Link[] }
-export type Scan = { root: string; files: ScanFile[]; truncated: boolean; unread: number }
+export type ScanFile = { path: string; size: number; ctime: number; mtime: number; id?: string; frontmatter?: string | null; tags?: string[]; links?: Link[]; embeds?: Link[] }
+export type Scan = {
+  root: string
+  files: ScanFile[]
+  folders?: string[]
+  truncated: boolean
+  unread: number
+  signature?: string
+  mode?: string
+  scopedFolders?: string[]
+  unchanged?: boolean
+}
 
 export type Vault = {
   /** 库根目录（绝对路径），文件路径都相对它。 */
   root: string
   paths: string[]
+  /** 扫描得到的全部文件夹（相对库根，含空目录）。 */
+  folders: string[]
   host: BaseHost
   /** 全部文件的原始元数据；编辑属性时取这里的 frontmatter。 */
   file: (path: string) => (ScanFile & { values: Record<string, unknown> }) | undefined
+  /** 一个关联值（`[显示内容](路径 "id:编号")` 或 `[[名称]]`）指向库里哪个文件。 */
+  resolveRef: (value: unknown, from: string) => string | null
   truncated: boolean
   /** 太大或非 UTF-8、没读到属性的笔记数。 */
   unread: number
@@ -22,12 +37,14 @@ export type Vault = {
   invalid: string[]
 }
 
-export async function scanVault(projectId: string, owner: string, path: string, signal?: AbortSignal): Promise<Scan> {
+export async function scanVault(projectId: string, owner: string, path: string, signal?: AbortSignal, knownSignature?: string): Promise<Scan> {
+  const body: { owner: string; path: string; knownSignature?: string } = { owner, path }
+  if (knownSignature) body.knownSignature = knownSignature
   const response = await fetch(`/api/plugins/daydayos/projects/${encodeURIComponent(projectId)}/scan`, {
-    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner, path }), signal,
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   })
   const data = await response.json().catch(() => null) as (Scan & { detail?: unknown }) | null
-  if (response.ok && data?.files) return data
+  if (response.ok && data && (Array.isArray(data.files) || data.unchanged === true)) return data
   const detail = typeof data?.detail === 'string' ? data.detail : ''
   // 插件没装、没启用或是旧版本时，Hermes 回英文的 404 / 405。
   if (response.status === 405 || /^(Not Found|Plugin not found|No such API endpoint.*)$/i.test(detail) || response.status === 404 && !detail) {
@@ -67,10 +84,8 @@ export function buildVault(scan: Scan): Vault {
       } catch { invalid.push(file.path) }
     }
     records.set(file.path, { ...file, values: frontmatter ?? {} })
-    const links: Link[] = []
-    frontmatterLinks(frontmatter, links)
     const embeds = file.embeds ?? []
-    return [file.path, { path: file.path, size: file.size, ctime: file.ctime, mtime: file.mtime, frontmatter, tags: file.tags ?? [], links: [...links, ...file.links ?? [], ...embeds], embeds }]
+    return [file.path, { path: file.path, size: file.size, ctime: file.ctime, mtime: file.mtime, frontmatter, tags: file.tags ?? [], links: [...file.links ?? [], ...embeds], embeds }]
   }))
 
   // 按文件名找链接目标，重名时路径短的优先。
@@ -86,6 +101,9 @@ export function buildVault(scan: Scan): Vault {
       const relative = join(folderOf(from), candidate)
       if (/^\.\.?\//.test(candidate)) { if (relative && files.has(relative)) return relative; continue }
       if (files.has(candidate)) return candidate
+      // 同名伴生目录（如 `文档.md` 旁的 `文档/视频.mp4`）优先于全库按名匹配，避免多个记录同名附件串台。
+      const bundle = /\.md$/i.test(from) ? `${from.slice(0, -3)}/${candidate}` : ''
+      if (bundle && files.has(bundle)) return bundle
       if (relative && files.has(relative)) return relative
       const suffix = `/${candidate.toLowerCase()}`
       const named = (byName.get(parts(candidate).at(-1)!.toLowerCase()) ?? []).filter(path => `/${path.toLowerCase()}`.endsWith(suffix))
@@ -93,6 +111,47 @@ export function buildVault(scan: Scan): Vault {
       if (found) return found
     }
     return null
+  }
+
+  const byId = new Map<string, string[]>()
+  for (const [path, record] of records) {
+    const id = typeof record.values._id === 'string' && record.values._id ? record.values._id : record.id
+    if (typeof id === 'string' && id) byId.set(id, [...byId.get(id) ?? [], path])
+  }
+  const resolveRef = (value: unknown, from: string) => {
+    const ref = parseRef(value)
+    if (!ref) return null
+    if (ref.kind === 'wiki') return resolve(ref.path, from)
+    const written = ref.path.startsWith('/') ? null : join(folderOf(from), ref.path)
+    const exists = written && files.has(written) ? written : null
+    if (!ref.id) return exists
+    const heldRecord = exists ? records.get(exists)! : undefined
+    const held = heldRecord && (typeof heldRecord.values._id === 'string' && heldRecord.values._id ? heldRecord.values._id : heldRecord.id)
+    if (held === ref.id) return exists
+    const named = byId.get(ref.id) ?? []
+    if (named.length === 1) return named[0]
+    // 目标的编号还没读到（刚补上，或文件太大没读属性）时按路径认。
+    return exists && !held && !named.length ? exists : null
+  }
+
+  // 查询引擎只认 `[[ ]]`：把链接写法换给它看；`file(path).values` 仍是磁盘上的原样。
+  const plain = (text: string) => text.replace(/[[\]|#]+/g, ' ')
+  const forQuery = (value: unknown, from: string): unknown => {
+    const ref = parseRef(value)
+    if (ref?.kind !== 'markdown') return value
+    const target = resolveRef(value, from)
+    if (!target && !ref.id) return value
+    const to = target ? target.replace(/\.md$/i, '') : `断开:${plain(ref.path)}`
+    return /[[\]|#]/.test(to) ? value : `[[${to}|${plain(refName(ref, target))}]]`
+  }
+  for (const file of files.values()) {
+    if (!file.frontmatter) continue
+    const frontmatter = Object.fromEntries(Object.entries(file.frontmatter).map(([key, value]) =>
+      [key, Array.isArray(value) ? value.map(item => forQuery(item, file.path)) : forQuery(value, file.path)]))
+    const links: Link[] = []
+    frontmatterLinks(frontmatter, links)
+    file.frontmatter = frontmatter
+    file.links = [...links, ...file.links]
   }
 
   let incoming: Map<string, Set<string>> | undefined
@@ -107,5 +166,10 @@ export function buildVault(scan: Scan): Vault {
     return [...incoming.get(path) ?? []]
   }
 
-  return { root: scan.root.replace(/\/+$/, ''), paths: [...files.keys()], host: { file: path => files.get(path) ?? null, resolve, backlinks }, file: path => records.get(path), truncated: scan.truncated, unread: scan.unread, invalid }
+  const folders = new Set<string>(scan.folders ?? [])
+  for (const path of files.keys()) {
+    const segs = path.split('/').slice(0, -1)
+    for (let index = 1; index <= segs.length; index++) folders.add(segs.slice(0, index).join('/'))
+  }
+  return { root: scan.root.replace(/\/+$/, ''), paths: [...files.keys()], folders: [...folders].sort((a, b) => a.localeCompare(b, 'zh')), host: { file: path => files.get(path) ?? null, resolve, backlinks }, file: path => records.get(path), resolveRef, truncated: scan.truncated, unread: scan.unread, invalid }
 }

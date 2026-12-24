@@ -1,3 +1,6 @@
+---
+_id: 01MA13XN994P402M
+---
 # 整体目标完成度核对
 
 > 当前入口已更新至 2026-11-21：BOT 文档分栏与唯一共享文件工作区已完成代码、路由、测试源码和文档同步，但统一 AUTO、TYPE、BUILD、LIVE、BROWSER 与 AT 尚未执行。2026-11-17 的 67 文件 797 项、构建及集中界面验收仍是上一验证基线，不继承为本轮通过。见[当前交付结果](customer-acceptance/completion.md)、[当前检查门槛](customer-acceptance/final-gates.md)、[BOT文档栏目](customer-acceptance/bot-document-tabs-20261121.md)与[当前问题清单](customer-acceptance/issues.md)。下文保留早期轮次原始记录，不作为当前待办或停止条件。

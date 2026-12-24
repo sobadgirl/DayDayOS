@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNCN24V8Z1
+---
 # 第 3 轮独立工程复核
 
 范围：只读复核主流程新改的 `App.tsx`、`useFileWorkspace.ts`、`useProjectSessions.ts`、`routing/useHashRoute.ts`、`FileEditor.tsx`，关注owner/path、保存、路由离开保护、认证生命周期、首次发送。没有修改生产源码，也没有操作真实Hermes内容。

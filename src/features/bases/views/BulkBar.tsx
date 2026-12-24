@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Popover } from '../components/Popover'
 import { PropertyEditor } from '../components/PropertyEditor'
 import { labelOf } from '../model/properties'
-import { addOption } from '../model/schema'
+import { addOption, isComputed } from '../model/schema'
 import { useBase } from '../session'
 
 export function BulkBar({ paths, onDone }: { paths: string[]; onDone: () => void }) {
@@ -14,7 +14,7 @@ export function BulkBar({ paths, onDone }: { paths: string[]; onDone: () => void
   const forEach = async (task: (path: string) => Promise<void>) => { for (const path of paths) await task(path) }
   return <div className="base-bulk" role="toolbar" aria-label="批量操作">
     <span>已选 {paths.length} 条</span>
-    {catalog.keys.filter(key => !['relation', 'files', 'id', 'button'].includes(catalog.kind(key))).map(key => {
+    {catalog.keys.filter(key => !isComputed(catalog.kind(key)) && !['relation', 'files', 'id', 'button'].includes(catalog.kind(key))).map(key => {
       const field = catalog.field(key)
       const kind = catalog.kind(key)
       return <Popover key={key} label={`批量设置${labelOf(base, key)}`} trigger={<button type="button" className="base-quiet">{labelOf(base, key)}</button>}>

@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNTMZ5RPF1
+---
 # MR-02：跨入单面布局之前的滚轮尾帧
 
 状态：生产实现与定向 AUTO 已完成；BROWSER 已实际捕获原交叠顺序并通过，已知“跨入 compact 前的旧栏尾帧覆盖任务”缺口可限定关闭。[独立事件复核](wheel-overlap-review.md)说明证据与边界，原 RED 不改写。

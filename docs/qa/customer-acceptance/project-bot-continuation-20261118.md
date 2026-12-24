@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNZ23M9P48
+---
 # 在项目中选择 BOT 讨论，再从项目找回：2026-11-18
 
 状态：**已按分层证据限定交付，DF-04核心旅程关闭；DF-05、DF-06、CW-01B开放。** 在专用原生QA项目中，选assistant并保固定目录和原稿，明确首发获得真实回复；换聊、离开刷新后，从原项目主动查找重新发现同一profile/stored ID，读回消息并续稿。追踪 **FEATURE:PROJECT-07 → R-PRJ-04 → J07**，需求来源U16；[五层方案](../../proposals/project-bot-continuation.md)保留基线与取舍。没有真人研究或任务效率数据。

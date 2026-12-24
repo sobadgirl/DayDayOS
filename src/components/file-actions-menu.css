@@ -1,0 +1,7 @@
+.file-actions-menu-wrap { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; }
+.file-editor-actions .file-actions-menu-wrap button.file-header-more { display: inline-grid; flex: 0 0 auto; place-items: center; width: 36px; min-width: 36px; min-height: 36px; padding: 0; }
+.file-editor-actions .file-actions-menu-wrap button.file-header-more svg { width: 16px; height: 16px; }
+.file-editor-actions .file-actions-menu-wrap button.file-header-more[aria-expanded="true"],
+.file-editor-actions .file-actions-menu-wrap button.file-header-more[data-state="open"] { background: var(--hover); color: var(--ink); }
+.file-actions-menu-notice { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; max-width: min(300px, 80vw); padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg); box-shadow: var(--shadow); color: var(--ink); font-size: 12px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.file-actions-menu-notice.is-error { border-color: color-mix(in oklch, var(--bad) 35%, transparent); background: var(--bad-soft); color: var(--bad); white-space: normal; overflow-wrap: anywhere; }

@@ -73,7 +73,9 @@ export type ChatMessage = {
   /** Validated, display-safe provenance from the native user row; absent means legacy text. */
   contextReferences?: MessageContextReferences
   /** A backend-authored row or local command output that nobody sent. */
-  notice?: 'process' | 'delegation' | 'command'
+  notice?: 'process' | 'delegation' | 'command' | 'model_switch' | 'auto_continue' | 'personality_switch' | 'failed_turn' | 'plugin_card'
+  /** Safety-refused prompt retained by Hermes v1.0 for timeline display. */
+  contentRefused?: { notice?: string }
   /** Tool result rows are folded into their matching call by the view projection. */
   toolResultOnly?: boolean
 }
@@ -312,5 +314,29 @@ export type FileContent = {
   mimeType?: string
 }
 
-export type AppView = 'home' | 'bots' | 'sessions' | 'projects' | 'boards' | 'files' | 'login'
+export type BackgroundProcess = {
+  id: string
+  command: string
+  status: 'running' | 'done' | 'failed'
+  exitCode?: number
+  outputTail?: string
+  uptimeSeconds?: number
+  pid?: number
+}
+
+export type LiveWorkRosterTask = {
+  subagentId: string
+  goal: string
+  status: string
+  startedAt: number
+}
+
+export type LiveWorkRosterEntry = {
+  sessionId: string
+  subagents: number
+  background: number
+  tasks: LiveWorkRosterTask[]
+}
+
+export type AppView = 'home' | 'bots' | 'sessions' | 'projects' | 'boards' | 'hubs' | 'files' | 'login'
 

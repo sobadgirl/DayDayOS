@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNYS9EAJWH
+---
 # Markdown 实时预览：本轮记录（2026-11-27）
 
 对应 FEATURE:FILE-11 / R-FILE-08 / F11，建立在[沉浸工作区实时编辑](live-file-editing-20261127.md)（FILE-10）之上。用户询问“编辑器能否渲染成所见即所得”，确认采用推荐方案：在现有 CodeMirror 上做 Markdown 实时预览，不换成富文本编辑器；只用于沉浸工作区的 Markdown；界面由用户自行查看。

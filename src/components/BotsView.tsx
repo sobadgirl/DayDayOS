@@ -2,6 +2,7 @@ import { Bot as BotIcon, Pencil, Plus, RefreshCw, Search, Tag, Trash2, Users } f
 import { useEffect, useRef, useState } from 'react'
 import type { Bot } from '../domain/types'
 import { BotCard } from './BotCard'
+import { useHubManagedStatus } from './HubVersionBadge'
 import { CreateBotDialog } from '../features/bot-directory/CreateBotDialog'
 import { BotPreviewDialog } from '../features/bot-directory/BotPreviewDialog'
 import { applyTag, mergeTags, normalizeTag } from '../features/bot-directory/bot-tags'
@@ -45,6 +46,7 @@ function BotDirectory({ bots, selectedBot, onOpenBot, onChatBot, query: controll
   const [saving, setSaving] = useState(false)
   const [tagError, setTagError] = useState('')
   const allTags = mergeTags(bots)
+  const { status: hubManaged } = useHubManagedStatus({ checkRemote: true })
   const query = controlledQuery ?? localQuery
   const setQuery = (value: string) => { if (controlledQuery === undefined) setLocalQuery(value); onQueryChange?.(value) }
   const activeTags = controlledTags ?? localTags
@@ -164,7 +166,8 @@ function BotDirectory({ bots, selectedBot, onOpenBot, onChatBot, query: controll
     />}
     {visible.length > 0 && <div className="bd-bot-grid">{visible.map(bot => {
       return <BotCard key={bot.id} bot={bot} selected={bot.id === selectedBot?.id}
-        metrics={metrics?.[bot.id]} dialogOpen={previewBotId === bot.id} onOpen={() => setPreviewBotId(bot.id)}
+        metrics={metrics?.[bot.id]}
+        hubStatus={hubManaged?.profiles?.[bot.id]} dialogOpen={previewBotId === bot.id} onOpen={() => setPreviewBotId(bot.id)}
         onChat={onChatBot ? () => onChatBot(bot) : undefined}
         onDetails={() => onOpenBot(bot, 'soul')}
         onTagClick={selectTag}

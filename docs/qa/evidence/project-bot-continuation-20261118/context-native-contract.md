@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNPQP4HQ8Q
+---
 # 项目目录对话发现：原生契约
 
 日期：2026-11-18。证据层：STATIC / CONTRACT（本机原生源码与现有原生测试只读核对）。本文件不代表 LIVE 请求、真实发送或 BROWSER 验收；没有读取数据库内容或凭据。原生源码根为 `/Users/bin.chen/.hermes/hermes-agent`。

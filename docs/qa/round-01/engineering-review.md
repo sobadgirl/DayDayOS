@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNDV26Z0AR
+---
 # 第 1 轮工程与原生 API 审核
 
 审核角色：Agency Agents 的 Code Reviewer、Software Architect、API Tester。角色来源位于 `tools/agency-agents/engineering/engineering-code-reviewer.md`、`engineering/engineering-software-architect.md`、`testing/testing-api-tester.md`。采用契约对照、状态边界检查、失败路径分析和可执行局部复现；不将角色文件里的通用性能数字当作本项目已经达成的指标。

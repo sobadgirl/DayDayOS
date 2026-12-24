@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNJS6DKBR5
+---
 # App 上下文旅程：首次失败与最终定向
 
 2026-11-18。首次独立 [日志](app-context-first.log)/[JSON](app-context-first.json) 为53项中50通过、3失败；同一时间UX组合 [header-first.json](header-first.json) 包含了该文件，因协调消息与已启动执行交错产生一次重复。两份原始结果均保留，不相加为覆盖率，也未为消除记录而覆写。

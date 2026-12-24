@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNKHTB0ZYA
+---
 # 首次冻结产物核验：历史记录
 
 本记录对应 `index-BNDwFUUi.js`，不是本轮最终结论。[首次审计数据](verification-audit-first.json)保留原时间与完整 SHA。

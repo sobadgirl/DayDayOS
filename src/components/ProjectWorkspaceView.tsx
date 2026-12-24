@@ -1,10 +1,13 @@
-import { ArrowLeft, ArrowUpRight, Check, Columns3, FolderOpen, Folders, Maximize2, MessagesSquare, PencilLine, Pin, PinOff, Plus, RefreshCw, RotateCcw, Search, TriangleAlert, UserRound, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, Columns3, Eye, EyeOff, FolderOpen, Folders, Maximize2, MessagesSquare, Pencil, PencilLine, Pin, PinOff, Plus, RefreshCw, RotateCcw, Search, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { BoardItem, BoardSnapshot, Bot, FileContent, FileItem, ProjectItem, ProjectMember, SessionSummary } from '../domain/types'
 import { FileWorkspacePanel, type FileRoot } from './FileWorkspacePanel'
 import { Select } from './ui/Select'
 import { BotAvatar } from './BotAvatar'
 import { KanbanColumns } from './KanbanColumns'
+import { ProjectHubBadge } from './ProjectHubBadge'
+import { RowMenu } from './SidebarMenu'
+import type { ProjectDialogAction } from './ProjectActionDialog'
 import { projectPinKey } from '../features/project-pins'
 import { useWorkspacePanels, type WorkspacePanelState } from './WorkspacePanels'
 import type { BoardProgress } from '../app/hooks/useBlockedTasks'
@@ -24,6 +27,8 @@ export type ProjectWorkspaceViewProps = {
   fileContent?: FileContent | null
   /** 读取子目录，用于只读目录树逐级展开。 */
   loadFolder?: (path: string) => Promise<FileItem[]>
+  /** 变化时静默重读已展开的子目录。 */
+  treeRefreshSignal?: unknown
   onSelectProject: (project: ProjectItem) => void
   onAllProjects?: () => void
   /** 打开新建项目对话框；未连接时由调用方禁用。 */
@@ -36,6 +41,9 @@ export type ProjectWorkspaceViewProps = {
   pinDisabled?: boolean
   onTogglePin?: (project: ProjectItem, pinned: boolean) => void
   onRetryPins?: () => void
+  /** 打开项目操作对话框（重命名、删除项目）。 */
+  onProjectAction?: (project: ProjectItem, action: ProjectDialogAction) => void
+  projectActionDisabled?: boolean
   query?: string
   onQueryChange?: (query: string) => void
   panelState?: WorkspacePanelState
@@ -43,8 +51,12 @@ export type ProjectWorkspaceViewProps = {
   onOpenFile: (file: FileItem) => boolean | void
   onCloseFile: () => boolean | void
   onOpenFolder: (file: FileItem) => void
+  previewFullscreen?: boolean
+  onPreviewFullscreenChange?: (fullscreen: boolean) => void
   /** 进入工作区（沉浸模式）：编辑文件与对话都在那里进行。 */
   onEnterImmersive: () => void
+  /** 从项目列表卡片直接进入指定项目的沉浸式工作模式。 */
+  onEnterImmersiveProject?: (project: ProjectItem) => void
   onAddMember: (profileId: string) => void
   onRemoveMember: (memberId: string) => void
   roots?: FileRoot[]
@@ -58,6 +70,7 @@ export type ProjectWorkspaceViewProps = {
   onOpenBot?: (bot: Bot) => void
   linkedBoard?: BoardItem | null
   onOpenBoard?: (board: BoardItem) => void
+  onOpenHubs?: () => void
   /** 关联看板的读数；受阻任务来自原生看板，读取失败时为空。 */
   blockedTasks?: Array<{ key: string; title: string; assignee?: string }>
   /** 关联看板按状态的任务数（原生看板快照）。 */
@@ -199,6 +212,69 @@ function formatDate(seconds?: number) {
   return new Date(seconds * 1000).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
+type MemberEntry = { member: ProjectMember; bot?: Bot; name: string; tags: string[] }
+type MemberTagGroup = { key: string; label: string; tag?: string; entries: MemberEntry[] }
+
+const HIDDEN_MEMBER_GROUPS_KEY = 'daydayos.project-member-hidden-groups.v1'
+
+function readAllHiddenMemberGroups(): Record<string, string[]> {
+  try {
+    const raw = JSON.parse(globalThis.localStorage?.getItem(HIDDEN_MEMBER_GROUPS_KEY) ?? 'null')
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+    const out: Record<string, string[]> = {}
+    for (const [key, value] of Object.entries(raw)) {
+      if (Array.isArray(value)) out[key] = [...new Set(value.filter((item): item is string => typeof item === 'string' && Boolean(item)))]
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+function readHiddenMemberGroups(projectKey: string): string[] {
+  if (!projectKey) return []
+  return readAllHiddenMemberGroups()[projectKey] ?? []
+}
+
+function writeHiddenMemberGroups(projectKey: string, keys: string[]) {
+  if (!projectKey) return
+  try {
+    const all = readAllHiddenMemberGroups()
+    if (keys.length) all[projectKey] = [...new Set(keys)]
+    else delete all[projectKey]
+    if (Object.keys(all).length) globalThis.localStorage?.setItem(HIDDEN_MEMBER_GROUPS_KEY, JSON.stringify(all))
+    else globalThis.localStorage?.removeItem(HIDDEN_MEMBER_GROUPS_KEY)
+  } catch { /* ignore storage restrictions */ }
+}
+
+/** 按 BOT 标签分组项目成员；多标签成员会出现在每个对应标签组内，无标签成员排在末尾。 */
+function groupMembersByTag(members: ProjectMember[], bots: Bot[]): { entries: MemberEntry[]; groups: MemberTagGroup[]; hasTags: boolean } {
+  const entries: MemberEntry[] = members.map(member => {
+    const bot = bots.find(item => item.id === member.profileId)
+    const tags = [...new Set((bot?.tags ?? []).map(tag => tag.trim()).filter(Boolean))]
+    return { member, bot, name: bot?.name ?? member.profileId, tags }
+  })
+  const byTag = new Map<string, MemberEntry[]>()
+  const untagged: MemberEntry[] = []
+  for (const entry of entries) {
+    if (!entry.tags.length) {
+      untagged.push(entry)
+      continue
+    }
+    for (const tag of entry.tags) {
+      const list = byTag.get(tag)
+      if (list) list.push(entry)
+      else byTag.set(tag, [entry])
+    }
+  }
+  if (!byTag.size) return { entries, groups: [], hasTags: false }
+  const groups: MemberTagGroup[] = [...byTag.entries()]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh-Hans-CN'))
+    .map(([tag, groupEntries]) => ({ key: `tag:${tag}`, label: tag, tag, entries: groupEntries }))
+  if (untagged.length) groups.push({ key: 'untagged', label: '未打标签', entries: untagged })
+  return { entries, groups, hasTags: true }
+}
+
 export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
   const { projects, selectedProject, selectedFilePath, fileContent, fileLoading, fileError, loading, error, path, members, bots, files, onOpenBot, onAllProjects, onOpenFile, onOpenFolder, onCloseFile } = props
   const [localQuery, setLocalQuery] = useState('')
@@ -246,6 +322,59 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
   const owner = bots.find(bot => bot.id === selectedProject?.ownerProfile)
   const ownerName = owner?.name ?? selectedProject?.ownerProfile ?? '未提供'
   const availableMembers = bots.filter(bot => bot.id !== selectedProject?.ownerProfile && !members.some(member => member.profileId === bot.id))
+  const currentProjectKey = selectedProject ? `${selectedProject.ownerProfile ?? ''}:${selectedProject.id}` : ''
+  const hiddenListId = useId()
+  const [hiddenState, setHiddenState] = useState<{ projectKey: string; keys: string[] }>(() => ({ projectKey: currentProjectKey, keys: readHiddenMemberGroups(currentProjectKey) }))
+  const [hiddenExpandedState, setHiddenExpandedState] = useState<{ projectKey: string; open: boolean }>({ projectKey: currentProjectKey, open: false })
+  useEffect(() => {
+    setHiddenExpandedState(prev => prev.projectKey === currentProjectKey ? prev : { projectKey: currentProjectKey, open: false })
+  }, [currentProjectKey])
+  const hiddenKeys = hiddenState.projectKey === currentProjectKey ? hiddenState.keys : readHiddenMemberGroups(currentProjectKey)
+  const hiddenSet = new Set(hiddenKeys)
+  const pendingGroupFocus = useRef<{ type: 'show' | 'hide' | 'toggle-hidden'; key?: string } | null>(null)
+  const { entries: memberEntries, groups: memberGroups, hasTags: hasTagGroups } = groupMembersByTag(members, bots)
+  const visibleGroups = hasTagGroups ? memberGroups.filter(group => !hiddenSet.has(group.key)) : []
+  const hiddenGroups = hasTagGroups ? memberGroups.filter(group => hiddenSet.has(group.key)) : []
+  const hiddenExpanded = hiddenGroups.length > 0 && hiddenExpandedState.projectKey === currentProjectKey && hiddenExpandedState.open
+  const visibleMemberIds = new Set(visibleGroups.flatMap(group => group.entries.map(entry => entry.member.id)))
+  const hiddenOnlyCount = hasTagGroups && hiddenGroups.length ? memberEntries.filter(entry => !visibleMemberIds.has(entry.member.id)).length : 0
+  const updateHiddenKeys = (next: string[]) => {
+    const unique = [...new Set(next)]
+    setHiddenState({ projectKey: currentProjectKey, keys: unique })
+    writeHiddenMemberGroups(currentProjectKey, unique)
+  }
+  const hideGroup = (key: string) => {
+    if (hiddenSet.has(key)) return
+    pendingGroupFocus.current = hiddenExpanded ? { type: 'show', key } : { type: 'toggle-hidden' }
+    updateHiddenKeys([...hiddenKeys, key])
+  }
+  const showGroup = (key: string) => {
+    if (!hiddenSet.has(key)) return
+    pendingGroupFocus.current = { type: 'hide', key }
+    if (hiddenGroups.length <= 1) setHiddenExpandedState({ projectKey: currentProjectKey, open: false })
+    updateHiddenKeys(hiddenKeys.filter(item => item !== key))
+  }
+  const showAllGroups = () => {
+    const present = new Set(hiddenGroups.map(group => group.key))
+    if (hiddenGroups[0]) pendingGroupFocus.current = { type: 'hide', key: hiddenGroups[0].key }
+    setHiddenExpandedState({ projectKey: currentProjectKey, open: false })
+    updateHiddenKeys(hiddenKeys.filter(item => !present.has(item)))
+  }
+  const renderMemberItem = ({ member, bot, name }: MemberEntry) => (
+    <li key={member.id}><div className="prj-member-card">
+      <button type="button" className="member-profile" onClick={() => bot && onOpenBot?.(bot)} disabled={!bot || !onOpenBot} aria-label={'查看 ' + name + ' 的资料'}>
+        <BotAvatar bot={bot ?? { id: member.profileId, name }} />
+        <span className="prj-member-text"><strong title={name}>{name}</strong><small>成员</small></span>
+      </button>
+      {editingMembers && <button type="button" className="prj-member-remove" onClick={() => setPendingRemoval({ id: member.id, name })} aria-label={'移除成员 ' + name} title="移除成员"><X size={14} /></button>}
+    </div></li>
+  )
+  const addMemberCard = (
+    <div className="prj-member-card is-add">
+      <span className="bot-avatar"><Plus size={16} aria-hidden="true" /></span>
+      <Select aria-label="添加项目成员" value="" placeholder={availableMembers.length ? '添加成员' : '没有可添加的 BOT'} disabled={!availableMembers.length} onChange={value => value && props.onAddMember(value)} options={availableMembers.map(bot => ({ value: bot.id, label: bot.name }))} className="prj-member-add-select" />
+    </div>
+  )
   const roots = props.roots ?? (selectedProject?.folderPaths?.length ? selectedProject.folderPaths.map(folder => ({ path: folder })) : selectedProject?.primaryPath ? [{ path: selectedProject.primaryPath }] : [])
   const fileSurface = useRef<HTMLDivElement>(null)
   const details = useRef<HTMLElement>(null)
@@ -253,6 +382,14 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
   const conversationsRef = useRef<HTMLElement>(null)
   const boardRef = useRef<HTMLElement>(null)
   const previousFile = useRef(filePath)
+  useEffect(() => {
+    const request = pendingGroupFocus.current
+    if (!request) return
+    pendingGroupFocus.current = null
+    const button = Array.from(membersRef.current?.querySelectorAll<HTMLButtonElement>('[data-member-group-action]') ?? [])
+      .find(element => element.dataset.memberGroupAction === request.type && (request.key === undefined || element.dataset.groupKey === request.key))
+    button?.focus({ preventScroll: true })
+  }, [hiddenKeys])
   useLayoutEffect(() => {
     const previous = previousFile.current
     previousFile.current = filePath
@@ -295,10 +432,24 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
             {project.boardSlug && <span className="prj-card-meta"><Columns3 size={13} aria-hidden="true" />看板</span>}
           </span>
         </button>
-        {props.onTogglePin && project.ownerProfile && <button type="button" className={'prj-card-pin' + (pinned ? ' is-pinned' : '')} aria-pressed={pinned} aria-label={`${pinned ? '取消快速访问' : '固定快速访问'}：${project.name}`} title={pinned ? '取消快速访问' : '固定快速访问'}
-          disabled={props.pinDisabled || !props.pinnedProjects || props.pinBusy?.has(pinKey)} onClick={() => props.onTogglePin?.(project, !pinned)}>
-          {pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
-        </button>}
+        {(props.onEnterImmersiveProject || (props.onTogglePin && project.ownerProfile) || (props.onProjectAction && project.ownerProfile)) && <div className="prj-card-actions">
+          {props.onEnterImmersiveProject && <button type="button" className="prj-card-action prj-card-immersive" aria-label={`沉浸式工作：${project.name}`} title="沉浸式工作"
+            onClick={() => props.onEnterImmersiveProject?.(project)}>
+            <Maximize2 size={14} aria-hidden="true" />
+          </button>}
+          {props.onTogglePin && project.ownerProfile && <button type="button" className={'prj-card-action prj-card-pin' + (pinned ? ' is-pinned' : '')} aria-pressed={pinned} aria-label={`${pinned ? '取消快速访问' : '固定快速访问'}：${project.name}`} title={pinned ? '取消快速访问' : '固定快速访问'}
+            disabled={props.pinDisabled || !props.pinnedProjects || props.pinBusy?.has(pinKey)} onClick={() => props.onTogglePin?.(project, !pinned)}>
+            {pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+          </button>}
+          {props.onProjectAction && project.ownerProfile && <RowMenu className="prj-card-action prj-card-more" label={`${project.name} 的项目操作`} title={`${project.name} 的项目操作`} groups={[
+            [
+              { label: '重命名', icon: Pencil, opensDialog: true, disabled: props.projectActionDisabled, onSelect: () => props.onProjectAction?.(project, 'rename') },
+            ],
+            [
+              { label: '删除项目…', icon: Trash2, danger: true, opensDialog: true, disabled: props.projectActionDisabled, onSelect: () => props.onProjectAction?.(project, 'delete') },
+            ],
+          ]} />}
+        </div>}
         </div>
       })}</div>}
       {!activeProjects.length && <p className="prj-note">还没有可用的项目。</p>}
@@ -358,6 +509,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
           </button>}
         </div>}
         {!props.linkedBoard && <p className="prj-hero-note">{selectedProject.boardSlug ? '关联看板暂不可用' : '未绑定看板'}</p>}
+        <ProjectHubBadge project={selectedProject} onOpenHubs={props.onOpenHubs} />
 
         <div className="prj-hero-actions">
           <button type="button" className="primary-action" title={props.latestSession && props.onContinueLatest ? `在工作区继续 ${props.latestSession.botName}：${props.latestSession.title}` : '在工作区开始对话'}
@@ -382,7 +534,10 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
             selectedFilePath={filePath ?? null}
             fileContent={fileContent ?? null}
             previewProfile={selectedProject.ownerProfile}
+            previewFullscreen={props.previewFullscreen}
+            onPreviewFullscreenChange={props.onPreviewFullscreenChange}
             loadFolder={props.loadFolder}
+            treeRefreshSignal={props.treeRefreshSignal}
             onOpenFile={onOpenFile}
             onOpenLink={onOpenFile}
             onOpenFolder={onOpenFolder}
@@ -425,6 +580,17 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
               <dt>项目目录</dt><dd>{roots.length ? <ul>{roots.map(root => <li key={root.path}><code>{root.path}</code></li>)}</ul> : '未设置'}</dd>
             </dl>
           </section>
+          {props.onProjectAction && selectedProject.ownerProfile && <section className="prj-section prj-manage-section" aria-label="项目管理">
+            <h2>项目管理</h2>
+            <div className="prj-manage-row">
+              <div><strong>重命名项目</strong><small>修改项目在 Hermes 中的显示名称。</small></div>
+              <button type="button" className="ghost-action" disabled={props.projectActionDisabled} onClick={() => props.onProjectAction?.(selectedProject, 'rename')}>重命名</button>
+            </div>
+            <div className="prj-manage-row is-danger">
+              <div><strong>删除项目</strong><small>只删除 Hermes 的项目记录和该项目保存的成员名单；目录、文件、会话和看板都会保留。</small></div>
+              <button type="button" className="prj-danger-outline" disabled={props.projectActionDisabled} onClick={() => props.onProjectAction?.(selectedProject, 'delete')}>删除项目…</button>
+            </div>
+          </section>}
         </div></section>
 
         <section ref={conversationsRef} tabIndex={-1} className="prj-scroll" aria-label="项目对话面板" hidden={!conversationsOpen} {...panels.interactionProps('conversations')}>
@@ -457,7 +623,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
                 {editingMembers ? <><Check size={14} />完成</> : <><PencilLine size={14} />编辑成员</>}
               </button>
             </div>
-            <p className="prj-note">负责人来自 Hermes 原生项目归属；成员只保存在当前浏览器，用于协作提示，不会自动授权或调度。</p>
+            <p className="prj-note">负责人来自 Hermes 原生项目归属；成员随负责人保存在 Hermes 配置中，用于协作提示，不会自动授权或调度。</p>
 
             <div className="prj-member-row">
               <h3>项目负责人</h3>
@@ -471,27 +637,59 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
 
             <div className="prj-member-row">
               <h3>成员<span>{members.length}</span></h3>
-              <ul className={'prj-member-grid' + (editingMembers ? ' is-editing' : '')} aria-label="成员">
-                {members.map(member => {
-                  const bot = bots.find(item => item.id === member.profileId)
-                  const name = bot?.name ?? member.profileId
-                  return <li key={member.id}><div className="prj-member-card">
-                    <button type="button" className="member-profile" onClick={() => bot && onOpenBot?.(bot)} disabled={!bot || !onOpenBot} aria-label={'查看 ' + name + ' 的资料'}>
-                      <BotAvatar bot={bot ?? { id: member.profileId, name }} />
-                      <span className="prj-member-text"><strong title={name}>{name}</strong><small>成员</small></span>
-                    </button>
-                    {editingMembers && <button type="button" className="prj-member-remove" onClick={() => setPendingRemoval({ id: member.id, name })} aria-label={'移除成员 ' + name} title="移除成员"><X size={14} /></button>}
-                  </div></li>
-                })}
-                {editingMembers && <li><div className="prj-member-card is-add">
-                  <span className="bot-avatar"><Plus size={16} aria-hidden="true" /></span>
-                  <Select aria-label="添加项目成员" value="" placeholder={availableMembers.length ? '添加成员' : '没有可添加的 BOT'} disabled={!availableMembers.length} onChange={value => value && props.onAddMember(value)} options={availableMembers.map(bot => ({ value: bot.id, label: bot.name }))} className="prj-member-add-select" />
-                </div></li>}
-              </ul>
+              {hasTagGroups ? <>
+                {visibleGroups.length > 0 ? <div className="prj-member-groups">
+                  {visibleGroups.map(group => (
+                    <section key={group.key} className="prj-member-group" aria-label={group.tag ? `标签 ${group.label}` : group.label}>
+                      <h4 className={'prj-member-group-head' + (group.tag ? '' : ' is-untagged')}>
+                        {group.tag && <Tag size={13} aria-hidden="true" />}
+                        <span>{group.label}</span>
+                        <small>{group.entries.length}</small>
+                        <button type="button" className="prj-member-group-hide" data-member-group-action="hide" data-group-key={group.key}
+                          onClick={() => hideGroup(group.key)} aria-label={`隐藏分组 ${group.label}`} title="隐藏此分组">
+                          <EyeOff size={13} aria-hidden="true" />
+                        </button>
+                      </h4>
+                      <ul className={'prj-member-grid' + (editingMembers ? ' is-editing' : '')} aria-label={group.tag ? `标签 ${group.label} 的成员` : '未打标签的成员'}>
+                        {group.entries.map(renderMemberItem)}
+                      </ul>
+                    </section>
+                  ))}
+                </div> : <p className="prj-member-empty">所有分组已隐藏，可展开下方“已隐藏”重新显示。</p>}
+                {editingMembers && <div className="prj-member-grid is-editing prj-member-add-grid">{addMemberCard}</div>}
+                {hiddenGroups.length > 0 && <div className="prj-member-hidden" role="region" aria-label="已隐藏的分组">
+                  <button type="button" className="prj-member-hidden-toggle" data-member-group-action="toggle-hidden"
+                    aria-expanded={hiddenExpanded} aria-controls={hiddenListId}
+                    onClick={() => setHiddenExpandedState({ projectKey: currentProjectKey, open: !hiddenExpanded })}>
+                    {hiddenExpanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+                    <span>已隐藏 {hiddenGroups.length} 个分组</span>
+                    {hiddenOnlyCount > 0 && <small>另有 {hiddenOnlyCount} 位成员仅在已隐藏分组中</small>}
+                  </button>
+                  {hiddenExpanded && <div id={hiddenListId} className="prj-member-hidden-panel">
+                    <ul className="prj-member-hidden-list" aria-label="已隐藏的分组标签">
+                      {hiddenGroups.map(group => (
+                        <li key={group.key} className={'prj-member-hidden-item' + (group.tag ? '' : ' is-untagged')}>
+                          {group.tag && <Tag size={13} aria-hidden="true" />}
+                          <span>{group.label}</span>
+                          <small>{group.entries.length}</small>
+                          <button type="button" className="prj-member-group-show" data-member-group-action="show" data-group-key={group.key}
+                            onClick={() => showGroup(group.key)} aria-label={`显示分组 ${group.label}`} title="显示此分组">
+                            <Eye size={13} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {hiddenGroups.length > 1 && <button type="button" className="prj-link prj-member-show-all" onClick={showAllGroups}>显示全部</button>}
+                  </div>}
+                </div>}
+              </> : <ul className={'prj-member-grid' + (editingMembers ? ' is-editing' : '')} aria-label="成员">
+                {memberEntries.map(renderMemberItem)}
+                {editingMembers && <li>{addMemberCard}</li>}
+              </ul>}
               {!members.length && !editingMembers && <p className="prj-member-empty">还没有其他成员。点击右上角“编辑成员”添加。</p>}
             </div>
             {pendingRemoval && <ConfirmDialog title="移除这位成员？"
-              body={`将“${pendingRemoval.name}”从“${selectedProject.name}”的成员中移除。只影响本浏览器里的成员记录，不会删除这个 BOT。`}
+              body={`将“${pendingRemoval.name}”从“${selectedProject.name}”的成员中移除。只影响项目保存的成员记录，不会删除这个 BOT。`}
               confirmLabel="移除" onCancel={() => setPendingRemoval(null)}
               onConfirm={() => { props.onRemoveMember(pendingRemoval.id); setPendingRemoval(null) }} />}
           </section>

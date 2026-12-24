@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/lib/path-compare.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/lib/path-compare.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Whole file. Local changes: import paths only.
  */
 /** Comparing two paths for identity or containment, across host spellings.
@@ -21,6 +21,10 @@ export const cleanPath = (path: string): string => path.trim().replace(/\\/g, '/
  *  so fold only the key. Expects an already-`cleanPath`ed value. */
 export const comparisonPath = (path: string): string =>
   /^[A-Za-z]:(?:\/|$)/.test(path) || path.startsWith('//') ? path.toLowerCase() : path
+
+/** True when `a` and `b` name the same folder. */
+export const isSamePath = (a: string, b: string): boolean =>
+  comparisonPath(cleanPath(a)) === comparisonPath(cleanPath(b))
 
 /** True when `child` IS `parent` or lives underneath it. */
 export const isUnderPath = (parent: string, child: string): boolean => {

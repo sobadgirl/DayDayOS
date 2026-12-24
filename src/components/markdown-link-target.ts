@@ -1,3 +1,4 @@
+import type { Ref } from '../features/bases/model/refs'
 import { isPreviewFileHref, noteDirectory } from '../vendor/hermes-desktop/lib/preview-markdown-links'
 
 /** The platform URL resolver turns a document-relative target into the local file it names. */
@@ -15,4 +16,20 @@ export function markdownLinkTarget(href: string, from: string): { kind: 'web'; u
   if (!isPreviewFileHref(raw)) return null
   const path = linkedFile(raw, from)
   return path ? { kind: 'file', path } : null
+}
+
+/** 解析 frontmatter 关联属性（markdown 相对路径或 wiki 名称）为本机绝对路径。 */
+export function resolvePropertyRefPath(ref: Ref, fromFile: string, root?: string): string | undefined {
+  const raw = ref.path.trim()
+  if (!raw) return undefined
+  if (ref.kind === 'markdown') {
+    const encoded = raw.split('/').map(segment => segment === '.' || segment === '..' ? segment : encodeURIComponent(segment)).join('/')
+    return linkedFile(encoded, fromFile)
+  }
+  const withExt = /\.[^/]+$/.test(raw) ? raw : `${raw}.md`
+  if (root && !/^\.\.?\//.test(withExt)) {
+    return `${root.replace(/\/+$/, '')}/${withExt.replace(/^\/+/, '')}`
+  }
+  const encoded = withExt.split('/').map(segment => segment === '.' || segment === '..' ? segment : encodeURIComponent(segment)).join('/')
+  return linkedFile(encoded, fromFile)
 }

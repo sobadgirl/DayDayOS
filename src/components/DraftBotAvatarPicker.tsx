@@ -126,8 +126,8 @@ export function DraftBotAvatarPicker({ bot, bots, moreBots, disabled = false, co
           onMouseEnter={() => setMoreOpen(false)}
           onClick={() => {
             setOpen(false)
-            if (item.id !== bot.id) onSelect(item)
             triggerRef.current?.focus({ preventScroll: true })
+            if (item.id !== bot.id) onSelect(item)
           }}
         >
           <BotAvatar bot={item} className="draft-bot-option-avatar" showOnline={false} />
@@ -165,8 +165,8 @@ export function DraftBotAvatarPicker({ bot, bots, moreBots, disabled = false, co
           onClick={() => {
             setOpen(false)
             setMoreOpen(false)
-            if (item.id !== bot.id) onSelect(item)
             triggerRef.current?.focus({ preventScroll: true })
+            if (item.id !== bot.id) onSelect(item)
           }}
         >
           <BotAvatar bot={item} className="draft-bot-option-avatar" showOnline={false} />

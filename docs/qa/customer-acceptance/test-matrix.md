@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNZPCSQS8X
+---
 # 客户验收场景矩阵与基线快照
 
 **当前界面增量：2026-11-21 BOT文档分栏、唯一共享文件工作区、技能文件工作区与项目文件/文件夹混排。** BOT文档新增B11 / R-BOT-10，技能对应B09 / R-BOT-08，侧栏沿用N04 / R-NAV-03，项目目录沿用F09 / R-FILE-06。按用户要求，测试源码已同步但最终统一测试尚未执行，旧测试数字及结果不继承。
@@ -224,3 +227,33 @@
 | --- | --- | --- |
 | F10 / R-FILE-07 | 沉浸工作区打开文本文件→直接输入→停止后状态变“已自动保存”，重新读取磁盘为新内容；⌘S、失焦、切文件、退出沉浸立即写；Agent 在对话中改同一文件→编辑器自动载入；本地与外部改不同处→自动合并并写回；改同一处→冲突提示、自动保存暂停、逐块“保留我的/用外部的”或全部保留/放弃（放弃需确认）；外部删除→提示并可按原路径重建；断网→自动重试，恢复后写入且不重复；403/413→提示并手动重试；CRLF/BOM 文件写回逐字节一致；非 UTF-8、>512KB、二进制只读；输入法组字中不保存、不载入 | AUTO：同步引擎 20 项、App 集成 1 项通过（2026-11-27）；BROWSER、LIVE（真实 Hermes 写盘、Agent 改文件、冲突界面）、Windows/Electron 未执行，见[本轮记录](live-file-editing-20261127.md) |
 | F11 / R-FILE-08 | 沉浸工作区打开 Markdown→默认“实时预览”按下：标题放大且不显示 `#`、粗体/链接不显示标记、表格画成表格、任务显示复选框；点进某行→该行露出原始标记，离开恢复；点复选框→`[ ]` 变 `[x]` 并显示“已自动保存”，磁盘只改这一个字符；⌘/Ctrl 点网页链接开新窗口、点文件链接在工作区打开，普通点击只放光标；切“源码”显示全部标记和行号，切“阅读”只读；含 front matter 的文件开头不被当成标题；CRLF/BOM 文件在实时预览中编辑后写回逐字节一致；外部同处修改→自动切源码处理冲突，处理完回到实时预览 | STATIC 通过；AUTO：App 集成在默认实时预览下输入并自动写回通过，预览渲染/复选框/链接临时核对通过（未留为常驻测试）；BROWSER、LIVE 未执行，见[本轮记录](markdown-live-preview-20261127.md) |
+
+## 2026-12-16 文档存储与管理层（第一层）
+
+“隔离 QA”指 2026-12-16 在本机真实 Hermes（插件 0.2.0）里新建的专用项目，逐项记录见[实现结果第五节](document-storage-layer-results.md#五真实-hermes-与浏览器验收2026-12-16)；该项目与临时目录已删除，截图与最终磁盘状态存于 [evidence](../evidence/document-storage-layer-20261216/)。
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 当前口径 |
+| --- | --- | --- |
+| DOC-S01 / R-DOC-01 | 项目里新放一篇没有 `_id` 的 `.md`→后台补上且只多一行（CRLF/BOM 保持）；README 等标准文件、隐藏目录不补；刚写入的文件等静止期；写入时文件被改→放弃；编辑器属性卡片不显示 `_id`，只有它时整块隐藏 | AUTO：`test_doc_store.py`（Stamping、IdsAndFrontMatter）、`markdown-syntax.test.ts`；隔离 QA：LIVE/BROWSER 通过（6 篇补编号、README 未动、CRLF 保持、卡片不显示）；AT 未执行 |
+| DOC-S02 / R-DOC-02 | 应用内改名/移动文档→同名文件夹一起走，打开的文件换到新路径；Finder 里只改一边→几秒内另一边跟上；两边都改、目标被占用→不动并提示；孤立文件夹只报告；回滚：成对改名失败会还原 | AUTO：`test_doc_store.py`（Pairs、MovesAndPairs）、`test_doc_api.py`、`file-move.test.tsx`、`App.file-reference.test.tsx`；隔离 QA：终端改名后约 1 秒文件夹跟随（LIVE 通过）；**应用内移动/改名对话框、Finder 本身、两边都改的冲突在真实环境未走** |
+| DOC-S03 / R-DOC-03 | `@` 选文档→先出普通链接再补 `id:`（被改动则放弃）；路径失效的链接→按编号找回、确认后才改；“引用”面板列出反向链接、各链接状态；“更新本文里 N 个过期路径”只在点击后改本文；接口失败给原因 | AUTO：`test_doc_store.py`（Links）、`doc-store.test.tsx`、`doc-tree.test.tsx`（引用面板）、`test_doc_api.py`；隔离 QA：`@` 补编号、终端改名后面板显示“路径过期”并更新本文（LIVE/BROWSER 通过）；**点开失效链接按编号找回、反向链接非空在真实环境未看** |
+| DOC-S04 / R-DOC-04 | 文件树“复制（含子文档）…”→整体复制、副本换编号、内部链接改指副本；名字不合法/重名→不可提交或显示服务端原因；Finder 复制产生重复编号→左下角提示，对话框默认保留原件，分不出时让用户选 | AUTO：`test_doc_store.py`（Copies）、`doc-tree.test.tsx`、`doc-store.test.tsx`；隔离 QA：整体复制与终端复制后的重复编号处理 LIVE/BROWSER 通过；Finder 本身、“分不出原件”分支在真实环境未走 |
+| DOC-S05 / R-DOC-05 | 文件树按保存顺序显示，同名文件夹并入文档、`_config.yaml` 隐藏；展开子文档；添加子文档；上移/下移（首尾置灰）；同文件夹拖到文件行换序；保存失败显示原因；插件缺失时文件树照原样 | AUTO：`doc-tree.test.tsx`（26 项）、`test_doc_store.py`（FolderView）、`test_doc_api.py`（含项目顶层文件夹）；隔离 QA：LIVE/BROWSER 通过（含真实指针拖放；**真实验收先失败后修复**：项目顶层文件夹被拒绝，见结果页）；1920/1280/1024/390 版式已看；键盘走查未执行 |
+| DOC-S06 / R-DOC-06 | “移入回收站…”→未被引用直接移走；被引用先列出引用者，确认才带 `force`；回收的是文档连同同名文件夹；整理对话框与引用面板里能看到最近的自动改动（只读） | AUTO：`test_doc_store.py`（Trash、Journal）、`doc-tree.test.tsx`、`doc-store.test.tsx`；隔离 QA：被引用的回收确认与整体进入 `.trash` LIVE/BROWSER 通过；“未被引用直接移走”、从 `.trash` 取回在真实环境未走，日志无界面回退 |
+| DOC-S07 / R-DOC-07 | 打开项目期间每分钟心跳；后台约 3 秒对账；180 秒无心跳停止；插件缺失/过旧时静默；删掉 `.index.jsonl` 后重建结果一致 | AUTO：`test_doc_store.py`（Watching、Indexes）、`doc-store.test.tsx`、`App.file-reference.test.tsx`；隔离 QA：真实 Hermes 加载插件，后台线程补编号、跟随改名、发现重复编号（LIVE 通过）；**多进程重复加载、180 秒停止、长时间运行、数千文件性能未验** |
+| DOC-S08 / R-DOC-08 | 命令行的 `status/find/backlinks/resolve/link/move/copy/children/order/duplicates/fix-links/journal/trash`；`move` 不带 `--yes` 只预览，被引用的 `trash` 需 `--force`；从 `npm run plugin` 的打包副本运行 | AUTO：`test_doc_store.py`（CommandLine）与打包副本手动冒烟；MCP/工具注册未做；未在真实项目上运行命令行 |
+| DOC-S09 / R-DOC-10 | 已有同名文件夹打开项目后自动并入文档，深层目录同样；随后改文档名文件夹跟随；`属于: ""`、读不懂的配置、同名两篇、重复编号、文档已有别处配对、只读/截断扫描都不认领；手写注释保留；文件树无需手动刷新 | AUTO：`test_doc_store.py`、`doc-store.test.tsx`；隔离 QA：LIVE/BROWSER 通过（顶层与三层深各一对、不认领一对、改名跟随、打开约 6 秒后树自动折叠）；代码目录、大量同名对的性能、AT 未执行 |
+
+## 2026-12-16 `.dbase` 数据库
+
+“隔离 QA”指本机真实 Hermes（插件 0.3.0）里新建的专用项目，见[实现结果](dbase-results.md#四真实验收隔离项目)。AUTO 指 [bases-notion](../../../tests/bases-notion.test.tsx)、[notion-formula](../../../tests/notion-formula.test.ts)、[test_doc_store](../../../tests/plugin/test_doc_store.py)（`Databases`）。
+
+| 场景 / 需求 | 操作、失败和恢复验收条件 | 当前口径 |
+| --- | --- | --- |
+| DB-S01 / R-DB-01 | 新建数据库→同名文件夹、`_id`、视图编号；新建记录写笔记；`.base` 另存后原文件不变；复制文件夹后视图顺序指向副本 | AUTO；隔离 QA 通过（复制仅 AUTO） |
+| DB-S02 / R-DB-02 | 公式计算且不写盘；循环引用、未知属性显示原因；计算属性不可编辑和拖动 | AUTO；公式显示隔离 QA 通过 |
+| DB-S03 / R-DB-03 | 相对日期不含空值；手动排序刷新后保持、排序文件夹隐藏；设排序规则时手动顺序让位；无顺序时按文件夹 | AUTO；相对日期与键盘排序隔离 QA 通过；鼠标拖动未执行 |
+| DB-S04 / R-DB-04 | 各视图能显示记录且无查询错误；公式可作图表数值 | AUTO（jsdom 渲染）；看板、日历、图表、动态隔离 QA 通过 |
+| DB-S05 / R-DB-05 | 撤销含自动化写入；锁定后无字段和视图入口且可解锁；CSV 引号、换行、公式样开头往返；单步自动化触发值不丢 | AUTO；撤销、锁定、CSV、自动化隔离 QA 通过 |
+| DB-S06 / R-DB-06 | 关联选中后写成带编号链接，目标无编号时先补；应用内改名更新路径与显示内容；应用外改名按编号找回；`.base` 仍写 `[[ ]]`；属性区普通链接文字不被改动 | AUTO；隔离 QA 见[结果第七节](dbase-results.md#七关联改为链接写法) |
+

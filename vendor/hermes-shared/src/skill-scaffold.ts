@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/skill-scaffold.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/skill-scaffold.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Whole file, unchanged.
  */
 /**

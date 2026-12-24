@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNHHGFE70H
+---
 # 阅读位置连续性：定向证据与边界
 
 最终 AUTO：`reading-position-targeted.log/json`，7 文件 81/81 通过，其中新 `task-continuity-scroll.test.tsx` 17 项。`reading-position-typecheck.log` 无类型诊断。没有执行浏览器或全量测试。

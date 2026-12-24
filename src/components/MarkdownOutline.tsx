@@ -5,17 +5,24 @@ import './markdown-outline.css'
 type Props = {
   text: string
   scrollContainerRef: RefObject<HTMLDivElement | null>
+  posTopRef?: RefObject<((pos: number) => number | null) | null>
+  editorReady?: number
   onSelect: (from: number) => void
+  onActiveChange?: (from: number) => void
 }
 
 const HEADING_SELECTOR = '.cm-editor.cm-md-live .cm-line.cm-md-h1, .cm-editor.cm-md-live .cm-line.cm-md-h2, .cm-editor.cm-md-live .cm-line.cm-md-h3, .cm-editor.cm-md-live .cm-line.cm-md-h4, .cm-editor.cm-md-live .cm-line.cm-md-h5, .cm-editor.cm-md-live .cm-line.cm-md-h6'
 const DOCK_RADIUS = 68
 
 /** Notion + macOS Dock 风格右侧浮动目录：无底框，平时为右对齐短线，悬停时在短线左侧自然浮现标题并随指针呈现波浪凸起。 */
-export function MarkdownOutline({ text, scrollContainerRef, onSelect }: Props) {
+export function MarkdownOutline({ text, scrollContainerRef, posTopRef, editorReady, onSelect, onActiveChange }: Props) {
   const headings = useMemo(() => extractMarkdownOutline(text), [text])
   const [activeIndex, setActiveIndex] = useState(0)
   const itemRefs = useRef<(HTMLLIElement | null)[]>([])
+  const activeIndexRef = useRef(0)
+  activeIndexRef.current = activeIndex
+  const onActiveChangeRef = useRef(onActiveChange)
+  onActiveChangeRef.current = onActiveChange
 
   const minLevel = useMemo(
     () => headings.reduce((min, item) => Math.min(min, item.level), 6),
@@ -27,34 +34,70 @@ export function MarkdownOutline({ text, scrollContainerRef, onSelect }: Props) {
     if (!container || headings.length === 0) return
 
     let raf = 0
-    const updateActive = () => {
+    let scheduled = false
+    const computeActive = (notify: boolean) => {
+      scheduled = false
       raf = 0
+      const threshold = Math.max(0, container.getBoundingClientRect().top) + 88
+      let current = 0
+      const getPosTop = posTopRef?.current
+      if (getPosTop) {
+        let measured = false
+        for (let i = 0; i < headings.length; i++) {
+          const top = getPosTop(headings[i].from)
+          if (top === null) continue
+          measured = true
+          if (top <= threshold) current = i
+          else break
+        }
+        if (measured) {
+          if (current !== activeIndexRef.current) {
+            setActiveIndex(current)
+            if (notify) onActiveChangeRef.current?.(headings[current].from)
+          }
+          return
+        }
+      }
       const elements = [...container.querySelectorAll<HTMLElement>(HEADING_SELECTOR)]
       if (elements.length === 0) return
-      const threshold = container.getBoundingClientRect().top + 88
-      let current = 0
       for (let i = 0; i < elements.length && i < headings.length; i++) {
         if (elements[i].getBoundingClientRect().top <= threshold) current = i
         else break
       }
-      setActiveIndex(current)
+      if (current !== activeIndexRef.current) {
+        setActiveIndex(current)
+        if (notify) onActiveChangeRef.current?.(headings[current].from)
+      }
     }
 
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(updateActive)
+    const schedule = (notify: boolean) => {
+      if (scheduled) return
+      scheduled = true
+      raf = requestAnimationFrame(() => computeActive(notify))
     }
+    const onScroll = () => schedule(true)
+    const onResize = () => schedule(false)
 
-    updateActive()
+    computeActive(false)
     container.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    window.addEventListener('resize', onResize, { passive: true })
+    const observer = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => schedule(false))
+      : null
+    observer?.observe(container, { childList: true, subtree: true })
     return () => {
       if (raf) cancelAnimationFrame(raf)
       container.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      document.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
+      observer?.disconnect()
     }
-  }, [headings, scrollContainerRef])
+  }, [headings, scrollContainerRef, posTopRef, editorReady])
 
   const handleMouseMove = (event: MouseEvent<HTMLElement>) => {
+    const navRect = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty('--dock-y', `${(event.clientY - navRect.top).toFixed(1)}px`)
     const y = event.clientY
     for (let i = 0; i < headings.length; i++) {
       const el = itemRefs.current[i]
@@ -101,6 +144,7 @@ export function MarkdownOutline({ text, scrollContainerRef, onSelect }: Props) {
                   onMouseDown={event => event.preventDefault()}
                   onClick={() => {
                     setActiveIndex(index)
+                    onActiveChangeRef.current?.(item.from)
                     onSelect(item.from)
                   }}
                 >

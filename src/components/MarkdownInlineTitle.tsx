@@ -14,10 +14,25 @@ export function countDocumentWords(text: string) {
   return cjk + words
 }
 
-function formatByteSize(bytes: number) {
+export function formatByteSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(/\.0$/, '')} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`
+}
+
+/** 与独立 `.md` 标题下方完全一致的文档信息行：`字数 · 行数 · 体积 [· 最后保存 HH:MM]`。 */
+export function formatDocumentMeta(text: string, savedAt?: number, activeStatusText?: string) {
+  const wordCount = countDocumentWords(text)
+  const lineCount = text ? text.split(/\r?\n/).length : 0
+  const byteSize = new TextEncoder().encode(text).length
+  const parts = [
+    `${wordCount} 字`,
+    `${lineCount} 行`,
+    formatByteSize(byteSize),
+  ]
+  if (activeStatusText) parts.push(activeStatusText)
+  else if (savedAt) parts.push(`最后保存 ${new Date(savedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`)
+  return parts.join(' · ')
 }
 
 type Props = {
@@ -103,16 +118,6 @@ export function MarkdownInlineTitle({ path, text, savedAt, editable, titleRef, o
     }
   }
 
-  const wordCount = countDocumentWords(text)
-  const lineCount = text ? text.split(/\r?\n/).length : 0
-  const byteSize = new TextEncoder().encode(text).length
-  const metaParts = [
-    `${wordCount} 字`,
-    `${lineCount} 行`,
-    formatByteSize(byteSize),
-    ...(savedAt ? [`最后保存 ${new Date(savedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`] : []),
-  ]
-
   return (
     <div className="md-inline-title-wrap">
       <textarea
@@ -131,7 +136,7 @@ export function MarkdownInlineTitle({ path, text, savedAt, editable, titleRef, o
         onBlur={() => { void commit() }}
         onKeyDown={handleKeyDown}
       />
-      <div className="md-inline-meta" aria-label="文档信息">{metaParts.join(' · ')}</div>
+      <div className="md-inline-meta" aria-label="文档信息">{formatDocumentMeta(text, savedAt)}</div>
       {error && <p className="md-inline-title-error" role="alert">{error}</p>}
     </div>
   )

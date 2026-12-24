@@ -17,7 +17,10 @@
 .base-day button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink-2); cursor: pointer; opacity: 0; }
 .base-day:hover button, .base-day button:focus-visible { opacity: 1; }
 @media (hover: none) { .base-day button { opacity: 1; } }
-.base-view .base-event { z-index: 1; align-self: center; min-width: 0; height: 21px; margin: 0 4px; padding: 0 7px; overflow: hidden; border: 0; border-radius: 4px; background: color-mix(in oklab, var(--tone) 18%, var(--panel)); color: color-mix(in oklab, var(--tone) 55%, var(--ink)); font-size: 12.5px; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.base-view .base-event { z-index: 1; align-self: start; min-width: 0; min-height: 21px; height: auto; margin: 2px 4px; padding: 2px 7px; overflow: hidden; border: 0; border-radius: 4px; background: color-mix(in oklab, var(--tone) 18%, var(--panel)); color: color-mix(in oklab, var(--tone) 55%, var(--ink)); font-size: 12.5px; line-height: 1.35; text-align: left; cursor: pointer; }
+.base-view .base-event-text { display: block; white-space: normal; overflow-wrap: anywhere; }
+.base-calendar[data-mode="month"] .base-event-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.base-view .base-event-time { margin-right: 4px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .82; }
 .base-view .base-event[data-before] { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .base-view .base-event[data-after] { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .base-undated { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0; color: var(--mute); font-size: 12.5px; }

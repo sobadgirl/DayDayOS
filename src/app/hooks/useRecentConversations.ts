@@ -8,7 +8,17 @@ export type RecentConversation = (({ kind: 'session' } & SessionItem) | { kind: 
   /** Set on pinned rows, which leave their project group but keep its context. */
   project?: ProjectItem
 }
-export type RecentConversationGroup = { key: string; label: string; project?: ProjectItem; pinned?: boolean; quickAccess?: boolean; items: RecentConversation[] }
+export type RecentConversationGroup = {
+  key: string
+  label: string
+  project?: ProjectItem
+  pinned?: boolean
+  quickAccess?: boolean
+  hasMore?: boolean
+  loadingMore?: boolean
+  error?: string
+  items: RecentConversation[]
+}
 
 type Options = {
   sessions: SessionItem[]
@@ -20,6 +30,8 @@ type Options = {
   enabled: boolean
   identityKey: number | string
   revision?: number
+  skipWindowBackfill?: boolean
+  skipProjectLookup?: boolean
 }
 type Api = Pick<HermesDomainApi, 'getRecentSessionProjects' | 'getRecentSessionWindow'>
 const limit = 8
@@ -52,10 +64,11 @@ function latestConversations(sessions: SessionItem[], groups: BotGroup[]) {
   return [...pinned.values(), ...latest.values()]
 }
 
-function useIncompleteRecentWindows(api: Api, { sessions, bots, sessionStates, enabled, identityKey, revision }: Options, attempt: number) {
+function useIncompleteRecentWindows(api: Api, { sessions, bots, sessionStates, enabled, identityKey, revision, skipWindowBackfill = false }: Options, attempt: number) {
   const roster = useMemo(() => new Map((bots ?? sessions.map(row => row.bot)).map(bot => [bot.id, bot])), [bots, sessions])
   const [result, setResult] = useState<{ api: Api; key: string; windows: Map<string, SessionSummary[]>; failed: boolean }>()
   const needsWindow = useMemo(() => {
+    if (skipWindowBackfill) return []
     const incomplete: Array<[string, string | undefined, number | undefined]> = []
     for (const [profile, status] of Object.entries(sessionStates ?? {})) {
       if (!status.loaded || (status.nextOffset === undefined && !status.notice)) continue
@@ -66,7 +79,7 @@ function useIncompleteRecentWindows(api: Api, { sessions, bots, sessionStates, e
       }
     }
     return incomplete
-  }, [sessionStates, sessions])
+  }, [sessionStates, sessions, skipWindowBackfill])
   const requestKey = JSON.stringify(needsWindow)
   const key = JSON.stringify([identityKey, revision, attempt, requestKey])
   useEffect(() => {
@@ -101,7 +114,7 @@ function useIncompleteRecentWindows(api: Api, { sessions, bots, sessionStates, e
 
 /** The flat native indexes define recency. The project tree supplies identity, never a locally guessed cwd. */
 export function useRecentConversations(api: Api, options: Options) {
-  const { groups, projects, projectErrors, enabled, identityKey, revision = 0 } = options
+  const { groups, projects, projectErrors, enabled, identityKey, revision = 0, skipProjectLookup = false } = options
   const [attempt, retry] = useState(0)
   const windows = useIncompleteRecentWindows(api, options, attempt)
   const latest = useMemo(() => latestConversations(windows.candidates, groups), [windows.candidates, groups])
@@ -119,7 +132,7 @@ export function useRecentConversations(api: Api, options: Options) {
     return byOwner
   }, [projects])
   // Titles, timestamps and fresh instances of unchanged rows need no new tree request.
-  const lookups = latest.flatMap(item => {
+  const lookups = skipProjectLookup ? [] : latest.flatMap(item => {
     if (item.kind === 'group') return []
     const { bot, session } = item
     const owned = registry.get(bot.id)
@@ -158,7 +171,7 @@ export function useRecentConversations(api: Api, options: Options) {
       const { bot, session } = item
       const owned = registry.get(bot.id)
       project = session.projectId ? owned?.get(session.projectId) : undefined
-      if (!project && (owned || projectErrors?.[bot.id] || session.projectId)) {
+      if (!skipProjectLookup && !project && (owned || projectErrors?.[bot.id] || session.projectId)) {
         const projectedId = current?.byProfile.get(bot.id)?.get(session.id)
         if (projectedId) project = owned?.get(projectedId)
         pending = projectedId !== null && !project

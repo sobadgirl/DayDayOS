@@ -11,6 +11,8 @@ export type TableHost = {
   /** 应用一次相对表格开头的改动。 */
   apply: (change: TextChange) => void
   undo: (redoInstead: boolean) => void
+  readOnly?: boolean
+  onFullscreenChange?: (active: boolean) => void
 }
 
 type Axis = 'row' | 'column'
@@ -20,6 +22,9 @@ const ICONS = {
   up: 'M12 19V5M5 12l7-7 7 7', down: 'M12 5v14M19 12l-7 7-7-7', left: 'M19 12H5M12 19l-7-7 7-7', right: 'M5 12h14M12 5l7 7-7 7',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', clear: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9 9l6 6M15 9l-6 6',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', plus: 'M12 5v14M5 12h14',
+  maximize: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  minimize: 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7',
+  pin: 'M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',
 } as const
 
 function svg(path: string) {
@@ -41,9 +46,166 @@ const position = (cell: HTMLElement) => ({ row: Number(cell.dataset.row), column
 export function tableControls(wrap: HTMLElement, box: HTMLElement, table: HTMLTableElement, host: TableHost) {
   let menu: { node: HTMLElement; close: () => void } | null = null
   let picked: CellRect | null = null
+  let fullscreen = false
   const cells = () => [...table.querySelectorAll<HTMLElement>('.cm-md-cell')]
 
   const closeMenu = () => { menu?.close(); menu = null }
+
+  // --- 全屏模态框查看/编辑 ----------------------------------------------------
+  const fullscreenBtn = element('button', 'cm-md-table-fullscreen', '全屏') as HTMLButtonElement
+  fullscreenBtn.innerHTML = svg(ICONS.maximize)
+  fullscreenBtn.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation() })
+
+  const modalBackdrop = element('div', 'cm-md-table-modal-backdrop')
+  modalBackdrop.setAttribute('role', 'dialog')
+  modalBackdrop.setAttribute('aria-modal', 'true')
+  modalBackdrop.setAttribute('aria-label', '表格全屏视图')
+  const modalDialog = element('div', 'cm-md-table-modal')
+  const fullscreenBar = element('div', 'cm-md-table-fullscreen-bar')
+  const fullscreenTitle = element('span', 'cm-md-table-fullscreen-title')
+  const fullscreenActions = element('div', 'cm-md-table-fullscreen-actions')
+  const stickyColBtn = element('button', 'cm-md-table-fullscreen-action', '固定首列') as HTMLButtonElement
+  stickyColBtn.setAttribute('aria-pressed', 'false')
+  stickyColBtn.innerHTML = `${svg(ICONS.pin)}<span>固定首列</span>`
+  stickyColBtn.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation() })
+  const exitFullscreenBtn = element('button', 'cm-md-table-fullscreen-exit', '退出全屏') as HTMLButtonElement
+  exitFullscreenBtn.innerHTML = `${svg(ICONS.minimize)}<span>退出全屏</span>`
+  exitFullscreenBtn.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation() })
+  fullscreenActions.append(stickyColBtn, exitFullscreenBtn)
+  fullscreenBar.append(fullscreenTitle, fullscreenActions)
+  const modalBody = element('div', 'cm-md-table-modal-body')
+  modalDialog.append(fullscreenBar, modalBody)
+  modalBackdrop.append(modalDialog)
+
+  let stickyCol = false
+  stickyColBtn.addEventListener('click', event => {
+    event.stopPropagation()
+    stickyCol = !stickyCol
+    stickyColBtn.setAttribute('aria-pressed', String(stickyCol))
+    modalBody.classList.toggle('is-sticky-col', stickyCol)
+  })
+
+  const onFullscreenEscape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !fullscreen || menu) return
+    event.preventDefault()
+    event.stopPropagation()
+    setFullscreen(false, true)
+  }
+
+  const mountModal = () => {
+    wrap.style.minHeight = wrap.offsetHeight ? `${wrap.offsetHeight}px` : ''
+    modalBody.append(box)
+    document.body.append(modalBackdrop)
+  }
+
+  const unmountModal = () => {
+    if (modalBackdrop.isConnected) modalBackdrop.remove()
+    if (box.parentElement !== wrap) wrap.append(box)
+    wrap.style.minHeight = ''
+  }
+
+  const setFullscreen = (next: boolean, notify = false) => {
+    if (fullscreen === next) return
+    fullscreen = next
+    wrap.classList.toggle('is-fullscreen', next)
+    fullscreenBtn.setAttribute('aria-label', next ? '退出全屏' : '全屏')
+    fullscreenBtn.title = next ? '退出全屏' : '全屏'
+    if (next) {
+      const found = host.current()
+      fullscreenTitle.textContent = found
+        ? `表格 · ${found.table.rows.length} 行 × ${found.table.columns} 列`
+        : '表格全屏'
+      mountModal()
+      document.addEventListener('keydown', onFullscreenEscape, true)
+    } else {
+      document.removeEventListener('keydown', onFullscreenEscape, true)
+      unmountModal()
+    }
+    if (notify) host.onFullscreenChange?.(next)
+  }
+
+  modalBackdrop.addEventListener('mousedown', event => {
+    if (event.target === modalBackdrop) {
+      event.preventDefault()
+      closeMenu()
+      setFullscreen(false, true)
+    }
+  })
+
+  fullscreenBtn.addEventListener('click', event => {
+    event.stopPropagation()
+    closeMenu()
+    setFullscreen(!fullscreen, true)
+  })
+  exitFullscreenBtn.addEventListener('click', event => {
+    event.stopPropagation()
+    closeMenu()
+    setFullscreen(false, true)
+  })
+  box.append(fullscreenBtn)
+
+  const appendFullscreenItem = (node: HTMLElement) => {
+    const button = element('button', 'cm-md-table-menu-item') as HTMLButtonElement
+    button.setAttribute('role', 'menuitem')
+    button.innerHTML = svg(fullscreen ? ICONS.minimize : ICONS.maximize)
+    button.append(fullscreen ? '退出全屏' : '全屏')
+    button.addEventListener('click', () => { closeMenu(); setFullscreen(!fullscreen, true) })
+    node.append(button)
+  }
+
+  const showFloatingMenu = (node: HTMLElement, x: number, y: number, onDismiss?: () => void) => {
+    document.body.append(node)
+    node.style.left = `${Math.max(8, Math.min(x, window.innerWidth - node.offsetWidth - 8))}px`
+    node.style.top = `${y + node.offsetHeight + 8 > window.innerHeight ? Math.max(8, y - node.offsetHeight - 4) : y + 4}px`
+    const away = (event: Event) => { if (!node.contains(event.target as Node)) { closeMenu(); onDismiss?.() } }
+    const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeMenu(); onDismiss?.() } }
+    document.addEventListener('mousedown', away, true)
+    document.addEventListener('keydown', keys, true)
+    window.addEventListener('wheel', away, true)
+    menu = { node, close: () => {
+      document.removeEventListener('mousedown', away, true)
+      document.removeEventListener('keydown', keys, true)
+      window.removeEventListener('wheel', away, true)
+      node.remove()
+    } }
+    node.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+  }
+
+  box.addEventListener('contextmenu', event => {
+    event.preventDefault()
+    event.stopPropagation()
+    closeMenu()
+    const node = element('div', 'cm-md-table-menu')
+    node.setAttribute('role', 'menu')
+    node.setAttribute('aria-label', '表格操作')
+    appendFullscreenItem(node)
+    const cell = !host.readOnly ? cellOf(event.target) : null
+    const found = cell ? host.current() : null
+    if (cell && found) {
+      const { row, column } = position(cell)
+      const addItem = (label: string, icon: keyof typeof ICONS, build: (data: { text: string; table: Table }) => TextChange | null) => {
+        const button = element('button', 'cm-md-table-menu-item') as HTMLButtonElement
+        button.setAttribute('role', 'menuitem')
+        button.innerHTML = svg(ICONS[icon])
+        button.append(label)
+        button.addEventListener('click', () => { closeMenu(); clearPick(); run(build) })
+        node.append(button)
+      }
+      const empty = () => Array<string>(found.table.columns).fill('')
+      addItem('在上面插入行', 'up', ({ text, table: parsed }) => editRows(text, parsed, all => { all.splice(row, 0, empty()) }))
+      addItem('在下面插入行', 'down', ({ text, table: parsed }) => editRows(text, parsed, all => { all.splice(row + 1, 0, empty()) }))
+      addItem('在左侧插入列', 'left', ({ text, table: parsed }) => editColumns(text, parsed, (line, blank) => { line.splice(column, 0, blank) }))
+      addItem('在右侧插入列', 'right', ({ text, table: parsed }) => editColumns(text, parsed, (line, blank) => { line.splice(column + 1, 0, blank) }))
+    }
+    showFloatingMenu(node, event.clientX, event.clientY)
+  })
+
+  if (host.readOnly) {
+    return {
+      setFullscreen: (next: boolean) => setFullscreen(next, false),
+      destroy: () => { closeMenu(); document.removeEventListener('keydown', onFullscreenEscape, true); unmountModal() },
+    }
+  }
 
   // --- 选中范围 --------------------------------------------------------------
   const paint = () => {
@@ -162,22 +324,9 @@ export function tableControls(wrap: HTMLElement, box: HTMLElement, table: HTMLTa
       item('清除内容', 'clear', ({ text, table: parsed }) => clearCells(text, parsed, lineRect('column', index)))
       item('删除', 'trash', columns(line => { line.splice(index, 1) }), found.table.columns < 2)
     }
-    document.body.append(node)
+    appendFullscreenItem(node)
     const rect = anchor.getBoundingClientRect()
-    node.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - node.offsetWidth - 8))}px`
-    node.style.top = `${rect.bottom + node.offsetHeight + 8 > window.innerHeight ? Math.max(8, rect.top - node.offsetHeight - 4) : rect.bottom + 4}px`
-    const away = (event: Event) => { if (!node.contains(event.target as Node)) { closeMenu(); clearPick() } }
-    const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); closeMenu(); clearPick() } }
-    document.addEventListener('mousedown', away, true)
-    document.addEventListener('keydown', keys, true)
-    window.addEventListener('wheel', away, true)
-    menu = { node, close: () => {
-      document.removeEventListener('mousedown', away, true)
-      document.removeEventListener('keydown', keys, true)
-      window.removeEventListener('wheel', away, true)
-      node.remove()
-    } }
-    node.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+    showFloatingMenu(node, rect.left, rect.bottom, clearPick)
   }
 
   // --- 手柄与拖动排序 ----------------------------------------------------------
@@ -230,19 +379,97 @@ export function tableControls(wrap: HTMLElement, box: HTMLElement, table: HTMLTa
     })
     return node
   }
+  // --- 列宽拖动调整 ------------------------------------------------------------
+  const colResizer = element('div', 'cm-md-col-resize', '拖动调整列宽，双击恢复默认')
+  colResizer.setAttribute('role', 'separator')
+  colResizer.setAttribute('aria-orientation', 'vertical')
+  colResizer.hidden = true
+  let resizingCol = 0
+  let draggingCol = false
+  let colWidths: number[] | null = null
+
+  const applyColWidths = (widths: number[]) => {
+    colWidths = widths
+    let group = table.querySelector('colgroup')
+    if (!group) {
+      group = document.createElement('colgroup')
+      table.prepend(group)
+    }
+    group.replaceChildren(...widths.map(width => {
+      const col = document.createElement('col')
+      col.style.width = `${width}px`
+      return col
+    }))
+    table.style.tableLayout = 'fixed'
+    table.style.width = `${widths.reduce((sum, width) => sum + width, 0)}px`
+  }
+
+  colResizer.addEventListener('mousedown', event => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    closeMenu()
+    const headerCells = [...(table.rows[0]?.cells ?? [])]
+    if (!headerCells.length) return
+    const widths = colWidths && colWidths.length === headerCells.length
+      ? [...colWidths]
+      : headerCells.map(cell => Math.max(48, Math.round(cell.getBoundingClientRect().width)))
+    const colIndex = Math.min(resizingCol, widths.length - 1)
+    const startX = event.clientX
+    const startWidth = widths[colIndex]
+    draggingCol = true
+    colResizer.classList.add('is-dragging')
+    applyColWidths(widths)
+
+    const onMove = (moveEvent: MouseEvent) => {
+      widths[colIndex] = Math.max(48, Math.round(startWidth + (moveEvent.clientX - startX)))
+      applyColWidths(widths)
+      const targetCell = table.rows[0]?.cells[colIndex]
+      if (targetCell) {
+        colResizer.style.left = `${targetCell.offsetLeft + targetCell.offsetWidth - 3}px`
+        colResizer.style.height = `${table.offsetHeight}px`
+      }
+    }
+    const onUp = () => {
+      draggingCol = false
+      colResizer.classList.remove('is-dragging')
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  })
+
+  colResizer.addEventListener('dblclick', event => {
+    event.preventDefault()
+    event.stopPropagation()
+    colWidths = null
+    table.querySelector('colgroup')?.remove()
+    table.style.tableLayout = ''
+    table.style.width = ''
+  })
+
   const rowHandle = handle('row')
   const columnHandle = handle('column')
   box.addEventListener('mouseover', event => {
     const cell = cellOf(event.target)
-    if (!cell) return
+    if (!cell || draggingCol) return
     Object.assign(hovered, position(cell))
     const outer = cell.parentElement!
     rowHandle.hidden = false
     rowHandle.style.top = `${outer.offsetTop + outer.offsetHeight / 2}px`
     columnHandle.hidden = false
     columnHandle.style.left = `${outer.offsetLeft + outer.offsetWidth / 2}px`
+    resizingCol = hovered.column
+    colResizer.hidden = false
+    colResizer.style.left = `${outer.offsetLeft + outer.offsetWidth - 3}px`
+    colResizer.style.height = `${table.offsetHeight}px`
   })
-  box.addEventListener('mouseleave', () => { rowHandle.hidden = true; columnHandle.hidden = true })
+  box.addEventListener('mouseleave', () => {
+    rowHandle.hidden = true
+    columnHandle.hidden = true
+    if (!draggingCol) colResizer.hidden = true
+  })
 
   // --- 末尾加号 ----------------------------------------------------------------
   const adder = (axis: Axis) => {
@@ -258,6 +485,9 @@ export function tableControls(wrap: HTMLElement, box: HTMLElement, table: HTMLTa
     return node
   }
 
-  box.append(rowHandle, columnHandle, marker, adder('row'), adder('column'))
-  return () => { closeMenu(); clearPick() }
+  box.append(rowHandle, columnHandle, colResizer, marker, adder('row'), adder('column'))
+  return {
+    setFullscreen: (next: boolean) => setFullscreen(next, false),
+    destroy: () => { closeMenu(); clearPick(); document.removeEventListener('keydown', onFullscreenEscape, true); unmountModal() },
+  }
 }

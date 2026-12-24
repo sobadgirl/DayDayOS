@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNZVX5AAPF
+---
 # 界面改版记录（2026-11-25，亮色为主）
 
 方案：[整体设计方案](../../proposals/ui-design-diagnosis-and-plan.md)；视觉稿：[ui-board.html](../../proposals/ui-board.html)。功能 ID：FEATURE:UI-01…UI-09（见 [FEATURES](../../FEATURES.md)）。深色模式不在本轮。

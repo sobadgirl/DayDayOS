@@ -1,4 +1,9 @@
+---
+_id: 01MA13XNYVTT5SJC
+---
 # 可信发送时材料：原问题、材料与回复分层
+
+> **2026-12-09 状态说明**：按照根 `AGENTS.md` “禁止改动任何 Hermes 源码”的红线要求，`~/.hermes/hermes-agent` 已还原为纯正官方上游 `v1.0.0`，下方记载的 `native-context-references.patch`（`context_references_v1` 核心补丁）**已随上游升级一并移除且不再重新打补丁**。未修改上游环境下，DayDayOS 会自动安全退回 CW-01A 长消息折叠与全文复制；本页历史数据与实机证据仅对应当时 `2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19` 补丁版本，插件可行性边界详见 [Hermes v1.0.0 适配说明](../hermes-v1-0-adaptation-20261209.md)。
 
 完成日期：2026-11-20。对应 **FEATURE:CHAT-22 / R-SES-08 / S14**，并处理开放问题 **CW-01B**。本轮按分层证据限定关闭 CW-01B；真实模型成功回答分支因本机默认路由返回 `model_not_found`，单列 **CW-01C** 继续开放。
 

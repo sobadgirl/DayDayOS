@@ -1,6 +1,7 @@
 import type { FileContent, FileItem } from '../domain/types'
 import type { BotDocument, BotDocumentSection, BotProfileManagementApi, BotSkill } from '../features/bot-profile/types'
 import { HermesAuthError } from './auth'
+import { postWriteText } from './write-text'
 
 type DirectoryEntry = {
   name: string
@@ -53,6 +54,15 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
       method, credentials: 'include',
       ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     })
+    return this.read<T>(response)
+  }
+
+  private async write(profile: string, path: string, content: string) {
+    if (!profile.trim()) throw new Error('请选择要管理的 BOT。')
+    return this.read<{ path?: string; byteSize?: number }>(await postWriteText(path, content, profile))
+  }
+
+  private async read<T>(response: Response): Promise<T> {
     if (response.status === 401) throw new HermesAuthError('Hermes 登录状态已失效，请重新登录。', response.status)
     if (response.status === 403) throw new Error('Hermes 拒绝了这个操作，请检查当前 BOT 的访问权限（HTTP 403）。')
     // Backend errors can contain config values. Never echo their raw payload into this settings surface.
@@ -164,7 +174,7 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
   }
 
   async writeFile(path: string, content: string, profile: string): Promise<{ path: string; byteSize?: number }> {
-    return this.request<{ path?: string; byteSize?: number }>(profile, '/api/fs/write-text', 'POST', { path, content })
+    return this.write(profile, path, content)
       .then(result => ({ path: result.path ?? path, byteSize: result.byteSize }))
   }
 
@@ -185,7 +195,7 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
       const result = await this.request<{ ok: boolean }>(profile, `/api/profiles/${encodeURIComponent(profile)}/soul`, 'PUT', { content })
       if (!result.ok) throw new Error('Hermes 未保存人格文件，请重试。')
     } else {
-      await this.request(profile, '/api/fs/write-text', 'POST', { path: document.path, content })
+      await this.write(profile, document.path, content)
     }
   }
 

@@ -1,5 +1,5 @@
 export type NativeRpcRequest = <T>(method: string, params: Record<string, unknown>) => Promise<T>
-export type McpServer = { name: string; transport: string; url?: string | null; command?: string | null; args?: string[]; env?: Record<string, string>; auth?: string | null; enabled: boolean; tools?: string[] | null; source?: 'config' | 'plugin'; plugin?: string | null }
+export type McpServer = { name: string; transport: string; url?: string | null; command?: string | null; args?: string[]; env?: Record<string, string>; auth?: string | null; enabled: boolean; tools?: string[] | null; source?: 'config' | 'plugin'; plugin?: string | null; description?: string | null }
 export type McpConfig = Record<string, unknown>
 /** Native Hermes optional-mcps catalog; configuration state is not connection health. */
 export type McpCatalogEntry = {

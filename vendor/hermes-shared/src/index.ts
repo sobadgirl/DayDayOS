@@ -1,11 +1,21 @@
 /*
- * Copied from hermes-agent apps/shared/src/index.ts @ 2bd378ed1b (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/index.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
  * Excerpt: the export statements for the modules copied here.
  */
 export { hasAnsi, sanitizeAnsiForRender, stripAnsi } from './ansi'
-export { fileUrlToNativePath } from './file-url'
+export { fileUrlToNativePath, pathToFileUrl } from './file-url'
 export { compactNumber } from './format'
 export * from './gateway-events'
+export {
+  decideLivenessForceClose,
+  LIVENESS_PROBE_FAILURE_STREAK,
+  LIVENESS_PROBE_TIMEOUT_MS,
+  LIVENESS_REPROBE_DELAY_MS,
+  type LivenessForceCloseDecision,
+  type LivenessForceCloseInput,
+  type LivenessForceCloseReason,
+  probeGatewayLiveness
+} from './gateway-liveness-policy'
 export {
   DEFAULT_HEARTBEAT_DEADLINE_MS,
   DEFAULT_HEARTBEAT_INTERVAL_MS,
@@ -15,6 +25,7 @@ export {
   JSON_RPC_METHOD_NOT_FOUND,
   jsonRpcErrorFromFrame,
   type JsonRpcErrorPayload,
+  jsonRpcErrorReason,
   type JsonRpcFrame,
   JsonRpcGatewayError,
   JsonRpcRequestChannel,
@@ -31,8 +42,12 @@ export {
   type GatewayClientOptions,
   GatewayEventHub,
   isGatewayWebSocketUrl,
+  isRelayGatewayCloseCode,
   JsonRpcGatewayClient,
-  type WebSocketLike
+  type SocketCloseInfo,
+  type WebSocketLike,
+  WS_CLOSE_GATEWAY_LOST,
+  WS_CLOSE_GATEWAY_UNAVAILABLE
 } from './json-rpc-gateway'
 export {
   DEFAULT_REASONING_EFFORT,
@@ -42,21 +57,25 @@ export {
   type ReasoningEffort,
   type ReasoningEffortValue
 } from './reasoning-effort'
-export { randomUuid } from './session-http-mutations'
+export { isDefinitiveSessionMutationRejection, randomUuid } from './session-http-mutations'
 export { skillInvocationText } from './skill-scaffold'
 export {
   type AliasCommandDispatchResponse,
   type CommandDispatchResponse,
   type ExecCommandDispatchResponse,
+  hyphenatedSlashName,
   looksLikeSlashCommand,
+  lookupSlashName,
   parseCommandDispatch,
   type ParsedSlashCommand,
   parseSlashCommand,
   type PrefillCommandDispatchResponse,
+  registeredSlashKey,
   type SendCommandDispatchResponse,
   type SkillCommandDispatchResponse,
   SLASH_COMMAND_RE
 } from './slash'
+export * from './user-device'
 export {
   BROWSER_NATIVE_DIAL,
   buildHermesWebSocketUrl,

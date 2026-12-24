@@ -1,6 +1,9 @@
 import { nativeHttp } from '../../services/native-http'
 import type { McpCatalogEntry, McpCatalogResponse, McpServer } from './types'
 
+const isHttpStatus = (error: unknown, status: number) =>
+  typeof error === 'object' && error !== null && 'status' in error && (error as { status?: unknown }).status === status
+
 const POLL_INTERVAL = 1500
 const INSTALL_TIMEOUT = 10 * 60_000
 export class McpCatalogInstallError extends Error {
@@ -33,7 +36,15 @@ function delay(signal: AbortSignal): Promise<void> {
 }
 
 async function list(profile: string, signal?: AbortSignal): Promise<McpCatalogResponse> {
-  const result = await nativeHttp<unknown>('/api/mcp/catalog', profile, { sensitive: true, signal })
+  let result: unknown
+  try {
+    result = await nativeHttp<unknown>('/api/mcp/catalog', profile, { sensitive: true, signal })
+  } catch (error) {
+    if (isHttpStatus(error, 410)) {
+      throw new McpCatalogInstallError('Hermes v1.0 已移除内置 MCP 目录，请在“已安装”中添加自定义 MCP。', false)
+    }
+    throw error
+  }
   aborted(signal)
   if (!record(result) || !Array.isArray(result.entries) || !result.entries.every(isEntry)
     || !Array.isArray(result.diagnostics) || !result.diagnostics.every(item => record(item)
@@ -105,6 +116,9 @@ async function install(profile: string, entry: McpCatalogEntry, env: Record<stri
       await delay(controller.signal)
     }
   } catch (error) {
+    if (isHttpStatus(error, 410)) {
+      throw new McpCatalogInstallError('Hermes v1.0 已移除内置 MCP 目录，请在“已安装”中添加自定义 MCP。', false)
+    }
     if (timedOut) throw new McpCatalogInstallError('等待安装超时，Hermes 可能仍在安装。请稍后刷新目录核对结果，不要重复添加。', true)
     // DOMException can come from another realm and need not be instanceof Error.
     aborted(controller.signal)

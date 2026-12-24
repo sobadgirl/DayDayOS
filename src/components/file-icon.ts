@@ -45,7 +45,7 @@ const byExtension = new Map<string, FileIconKind>(([
   [DB, 'db sqlite sqlite3 parquet'],
   [KEY, 'pem key crt cer p12 pfx pub'],
   [LOCK, 'lock lockb'],
-  [BASE, 'base'],
+  [BASE, 'dbase'],
 ] as const).flatMap(([value, extensions]) => extensions.split(' ').map(extension => [extension, value] as const)))
 
 /** 按整名匹配，优先于扩展名。键为小写。 */

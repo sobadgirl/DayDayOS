@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { conversationKey, type ConversationThread } from '../app/hooks/useConversations'
+import type { ChatBackgroundWork } from '../app/hooks/useBackgroundWork'
 import type { PendingRequest } from '../app/hooks/usePendingRequests'
 import type { Bot, SessionSummary } from '../domain/types'
 import { ChatView, type ChatSendOptions, type ChatViewProps, type ProjectChatHistory } from './ChatView'
@@ -20,6 +21,8 @@ export type CollapsedRailController = {
   sessionsByProfile?: Record<string, SessionSummary[]>
   pendingRequests?: PendingRequest[]
   onRespondPending?: ComponentProps<typeof PendingRequestsPanel>['onRespond']
+  hasBackgroundWork?: (key: string) => boolean
+  getBackgroundWork?: (profile: string, storedId: string, runtimeId?: string) => ChatBackgroundWork | undefined
   ensureLoaded: (bot: Bot, session: SessionSummary) => void
   onLoadOlder: (bot: Bot, session: SessionSummary) => Promise<void> | void
   onSend: (bot: Bot, session: SessionSummary, text: string, options?: ChatSendOptions) => Promise<void> | void
@@ -34,7 +37,7 @@ type Props = {
   rail?: CollapsedRailController
   chatOptions?: Pick<ChatViewProps, 'composerApi' | 'request' | 'projectName' | 'onOpenBot' | 'onTitleChanged' | 'onEditTitle' | 'draftScope' | 'workspaceOwner' | 'contextPresentation'>
   onOpenFiles: () => void
-  onOpenDelivery: (path: string) => void
+  onOpenDelivery: (path: string, options?: { newTab?: boolean }) => void
   onOpenFolderRef: (path: string) => void
   onExpandSession: (bot: Bot, session: SessionSummary) => void
   onExpandDefault: () => void
@@ -50,13 +53,14 @@ type KeptEntry = {
 
 const itemKey = (bot: Bot, session: SessionSummary) => conversationKey(bot.id, session.id)
 
-type SessionLampKind = 'waiting' | 'error' | 'running' | 'queued' | 'unread' | 'idle'
+type SessionLampKind = 'waiting' | 'error' | 'running' | 'background' | 'queued' | 'unread' | 'idle'
 
 function sessionStatusKind(
   bot: Bot,
   session: SessionSummary,
   thread?: ConversationThread,
   pendingRequests?: PendingRequest[],
+  hasBackground = false,
 ): SessionLampKind {
   const runtimeId = thread?.runtimeSessionId
   const waiting = pendingRequests?.some(prompt =>
@@ -67,6 +71,7 @@ function sessionStatusKind(
   if (thread?.error) return 'error'
   if (thread?.running || session.running) return 'running'
   if (thread?.queued || (thread?.queue?.length ?? 0) > 0) return 'queued'
+  if (hasBackground) return 'background'
   if (session.unread) return 'unread'
   return 'idle'
 }
@@ -221,7 +226,7 @@ export function CollapsedChatRail({
       {allItems.map(({ bot, session }) => {
         const key = itemKey(bot, session)
         const thread = rail?.threads[key]
-        const status = sessionStatusKind(bot, session, thread, rail?.pendingRequests)
+        const status = sessionStatusKind(bot, session, thread, rail?.pendingRequests, rail?.hasBackgroundWork?.(key))
         const isCurrent = Boolean(currentBot && currentSession && itemKey(currentBot, currentSession) === key)
         const title = session.title?.trim() || '未命名对话'
         return <div key={key} role="listitem" className="rail-avatar-item">
@@ -297,6 +302,7 @@ export function CollapsedChatRail({
           workspace
           focused={false}
           {...chatOptions}
+          backgroundWork={rail?.getBackgroundWork?.(entry.bot.id, entry.session.id, thread?.runtimeSessionId)}
           pendingRequests={entryPrompts.length && rail?.onRespondPending ? <PendingRequestsPanel prompts={entryPrompts} onRespond={rail.onRespondPending} /> : undefined}
         />
       </div>, document.body)

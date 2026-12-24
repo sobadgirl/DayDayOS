@@ -30,7 +30,7 @@ describe('explicit project directory conversation discovery', () => {
     expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(1)
   })
 
-  it('caps active reads at three while covering each distinct profile/root only once', async () => {
+  it('caps active reads at two via the shared background queue while covering each distinct profile/root only once', async () => {
     const pending: ReturnType<typeof deferred<SessionPage>>[] = []
     let active = 0, maximum = 0
     const api = { listDirectorySessionsPage: vi.fn((_profile: string, _root: string, _offset = 0, _signal?: AbortSignal) => {
@@ -40,11 +40,13 @@ describe('explicit project directory conversation discovery', () => {
     const { result } = renderHook(() => useProjectDirectoryConversations(api, { ...options,
       profiles: ['assistant', 'designer', 'assistant'], roots: ['/work', '/docs', '/work'] }))
     act(() => result.current.start())
-    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(3)
+    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(2)
     await act(async () => pending[0].resolve({ sessions: [], total: 0 }))
+    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(3)
+    await act(async () => pending[1].resolve({ sessions: [], total: 0 }))
     expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(4)
     await act(async () => { for (const task of pending) task.resolve({ sessions: [], total: 0 }) })
-    expect(maximum).toBe(3)
+    expect(maximum).toBe(2)
     expect(result.current.loading).toBe(false)
     expect(api.listDirectorySessionsPage.mock.calls.map(([profile, root]) => [profile, root])).toEqual([
       ['assistant', '/docs'], ['assistant', '/work'], ['designer', '/docs'], ['designer', '/work']
@@ -128,15 +130,15 @@ describe('explicit project directory conversation discovery', () => {
     act(() => result.current.start())
     rerender({ ...initial, profiles: ['designer', 'assistant', 'assistant'], roots: ['/docs', '/work'] })
     expect(result.current.started).toBe(true)
-    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(3)
+    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(2)
     rerender({ ...initial, roots: ['/other'] })
     expect(result.current.started).toBe(false)
     expect(api.listDirectorySessionsPage.mock.calls.every(([, , , signal]) => signal?.aborted)).toBe(true)
     await act(async () => { for (const task of pending) task.resolve(resolvedPage('assistant', 'late')) })
-    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(3)
+    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(2)
     expect(result.current.sessions).toEqual([])
     act(() => result.current.start())
-    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(5)
+    expect(api.listDirectorySessionsPage).toHaveBeenCalledTimes(4)
     rerender({ ...initial, roots: ['/other'], profiles: ['designer'] })
     expect(result.current.started).toBe(false)
     expect(result.current.sessions).toEqual([])

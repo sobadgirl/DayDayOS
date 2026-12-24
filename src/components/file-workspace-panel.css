@@ -12,14 +12,12 @@
 .file-workspace-panel [hidden] { display: none !important; }
 .file-workspace-panel .wl-columns { min-height: 0; }
 .file-workspace-panel .fw-tree { flex-basis: 220px; background: var(--raise); }
-.fw-tree-create { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; background: transparent; color: var(--ink-2); }
-.fw-tree-create:hover { background: var(--hover); color: var(--ink); }
-.fw-tree-create:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fw-tree-error { flex: 0 0 auto; margin: 0 8px 6px; padding: 7px 9px; border: 1px solid color-mix(in oklch, var(--bad) 30%, transparent); border-radius: 7px; background: var(--bad-soft, var(--panel)); color: var(--bad); font-size: calc(12px + var(--ui-font-delta)); line-height: 1.5; overflow-wrap: anywhere; }
 .file-workspace-panel .fw-editor { flex: 1 1 0; }
 .fw-search { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; margin: 8px; padding: 7px 9px; border: 1px solid var(--hover); border-radius: 7px; color: var(--ink-2); background: var(--panel); }
-.fw-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; font-size: 13px; }
-.fw-search-note { margin: 0 10px 6px; color: var(--mute); font-size: 12px; line-height: 1.5; }
-.fw-empty { padding: 12px 10px; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+.fw-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; font-size: calc(14px + var(--ui-font-delta)); }
+.fw-search-note { margin: 0 10px 6px; color: var(--mute); font-size: calc(12px + var(--ui-font-delta)); line-height: 1.5; }
+.fw-empty { padding: 12px 10px; color: var(--ink-2); font-size: calc(14px + var(--ui-font-delta)); line-height: 1.6; }
 .file-workspace-panel .fw-file-editor { min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; }
 .file-workspace-panel .fw-file-editor > header { flex: 0 0 auto; }
 .file-workspace-panel .fw-file-editor pre,
@@ -45,3 +43,22 @@
 
 .fw-hidden-toggle { display: block; margin: 8px 0 4px; padding: 6px 10px; border-radius: 7px; background: transparent; color: var(--mute); font-size: 13px; }
 .fw-hidden-toggle:hover { background: var(--hover); color: var(--ink-2); }
+.fw-tree-footer { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 6px 8px; border-top: 1px solid var(--hover); background: var(--raise); }
+.fw-tree-settings-btn { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: calc(14px + var(--ui-font-delta)); text-align: left; white-space: nowrap; }
+.fw-tree-settings-btn:hover { background: var(--hover); color: var(--ink); }
+.fw-tree-settings-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fw-trash-dialog { width: min(560px, 92vw); }
+.fw-trash-list { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; margin: 10px 0; padding: 0; list-style: none; overflow: auto; }
+.fw-trash-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--hover); border-radius: 8px; background: var(--raise); }
+.fw-trash-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fw-trash-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); }
+.fw-trash-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 12px; }
+.fw-trash-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+.fw-tree-settings-dialog { width: min(480px, 92vw); max-height: 86vh; overflow: auto; }
+.fw-tree-settings-list { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 4px; }
+.fw-tree-setting-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--hover); border-radius: 8px; cursor: pointer; user-select: none; }
+.fw-tree-setting-item:hover { background: var(--raise); }
+.fw-tree-setting-item input { flex: 0 0 auto; margin: 3px 0 0; accent-color: var(--accent); }
+.fw-tree-setting-item > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fw-tree-setting-item strong { color: var(--ink); font-size: calc(13px + var(--ui-font-delta)); font-weight: 600; }
+.fw-tree-setting-item small { color: var(--ink-2); font-size: calc(12px + var(--ui-font-delta)); line-height: 1.5; }

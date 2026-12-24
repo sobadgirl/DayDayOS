@@ -23,7 +23,7 @@ const installed: McpCatalogEntry = { ...available, name: 'notes', description: '
 const list = vi.mocked(mcpCatalogService.list), install = vi.mocked(mcpCatalogService.install)
 const directory = (entries = [available, installed]) => ({ entries, diagnostics: [] })
 const configure = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: '配置并添加 calendar' }))
+  fireEvent.click(await screen.findByRole('button', { name: '查看 calendar' }))
   return screen.getByRole('form', { name: '添加目录 MCP calendar' })
 }
 
@@ -33,15 +33,17 @@ beforeEach(() => {
   list.mockResolvedValue(directory())
   install.mockResolvedValue(undefined)
 })
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('MCP directory user journeys', () => {
-  it('offers unconfigured native services even when hosted application connections are unavailable', async () => {
+  it('offers custom MCP setup in 发现 without calling removed /api/mcp/catalog even when hosted connectors are unavailable', async () => {
     const request = vi.fn().mockImplementation((method: string) => Promise.resolve(method === 'connectors.list' ? { available: false, connectors: [] } : method === 'connectors.catalog' ? { connectors: [] } : { accounts: [] }))
     render(<McpPanel profile="designer" profileName="设计师" request={request as NativeRpcRequest} />)
-    fireEvent.click(screen.getByRole('tab', { name: '连接器市场' }))
-    expect(await screen.findByRole('button', { name: '配置并添加 calendar' })).toBeTruthy()
-    expect(list).toHaveBeenCalledWith('designer', expect.any(AbortSignal))
+    fireEvent.click(screen.getByRole('tab', { name: /发现/ }))
+    expect(await screen.findByRole('heading', { name: '自定义 MCP 服务' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '添加自定义 MCP' })).toBeTruthy()
+    expect(await screen.findByText(/当前 Hermes 未启用账号托管的应用连接/)).toBeTruthy()
+    expect(list).not.toHaveBeenCalled()
     expect(install).not.toHaveBeenCalled()
   })
 
@@ -49,15 +51,16 @@ describe('MCP directory user journeys', () => {
     render(<McpCatalogPanel profile="owner" />)
     const search = await screen.findByRole('searchbox', { name: '搜索 MCP 目录' })
     fireEvent.change(search, { target: { value: 'team-calendar' } })
-    expect(screen.getByRole('button', { name: '配置并添加 calendar' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '管理 notes' })).toBeNull()
+    expect(screen.getByRole('button', { name: '查看 calendar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '查看 notes' })).toBeNull()
     fireEvent.change(search, { target: { value: '文档服务' } })
-    expect((screen.getByRole('button', { name: '已配置' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.queryByRole('button', { name: '配置并添加 notes' })).toBeNull()
+    expect(screen.getByRole('button', { name: '查看 notes' }).textContent).toMatch(/已安装|已停用/)
+    expect(screen.queryByRole('button', { name: '查看 calendar' })).toBeNull()
     expect(install).not.toHaveBeenCalled()
   })
 
   it('opens the setup form without writing and masks native credential fields', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const dirty = vi.fn()
     render(<McpCatalogPanel profile="designer" onDirtyChange={dirty} />)
     const form = await configure()
@@ -67,7 +70,7 @@ describe('MCP directory user journeys', () => {
     expect(document.body.textContent).not.toContain('private-ui-secret')
     expect(install).not.toHaveBeenCalled()
     expect(dirty).toHaveBeenLastCalledWith(true)
-    fireEvent.click(within(form).getByRole('button', { name: '取消添加' }))
+    fireEvent.click(screen.getByRole('button', { name: '发现' }))
     expect(screen.queryByDisplayValue('private-ui-secret')).toBeNull()
     expect(dirty).toHaveBeenLastCalledWith(false)
   })
@@ -83,7 +86,7 @@ describe('MCP directory user journeys', () => {
     expect(install).toHaveBeenCalledExactlyOnceWith('designer', available, { CALENDAR_TOKEN: 'private-ui-secret' }, expect.any(AbortSignal), expect.any(Function))
     await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(1))
     expect(screen.queryByDisplayValue('private-ui-secret')).toBeNull()
-    expect(screen.queryByRole('button', { name: '配置并添加 calendar' })).toBeNull()
+    expect(screen.queryByRole('form', { name: '添加目录 MCP calendar' })).toBeNull()
     expect(document.body.textContent).not.toContain('private-ui-secret')
   })
 
@@ -96,7 +99,7 @@ describe('MCP directory user journeys', () => {
     fireEvent.submit(form)
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(onInstalled).not.toHaveBeenCalled()
-    expect(document.body.textContent).not.toContain('calendar 已配置。')
+    expect(document.body.textContent).not.toContain('calendar 已安装。')
     expect(install).toHaveBeenCalledTimes(1)
   })
 
@@ -120,9 +123,9 @@ describe('MCP directory user journeys', () => {
     list.mockImplementation(profile => profile === 'first' ? new Promise(resolve => { complete = resolve }) : Promise.resolve(directory([{ ...available, name: 'second-only' }])))
     const view = render(<McpCatalogPanel profile="first" />)
     view.rerender(<McpCatalogPanel profile="second" />)
-    await screen.findByRole('button', { name: '配置并添加 second-only' })
+    await screen.findByRole('button', { name: '查看 second-only' })
     await act(async () => complete(directory([{ ...available, name: 'first-only' }])))
-    expect(screen.queryByRole('button', { name: '配置并添加 first-only' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '查看 first-only' })).toBeNull()
   })
 
   it('clears a profile-owned secret and ignores old completion after switching BOT', async () => {
@@ -136,12 +139,12 @@ describe('MCP directory user journeys', () => {
     await waitFor(() => expect(install).toHaveBeenCalledTimes(1))
     const signal = install.mock.calls[0][3]!
     view.rerender(<McpCatalogPanel profile="second" onInstalled={onInstalled} />)
-    await screen.findByRole('button', { name: '配置并添加 calendar' })
+    await screen.findByRole('button', { name: '查看 calendar' })
     expect(signal.aborted).toBe(true)
     expect(screen.queryByDisplayValue('first-private-secret')).toBeNull()
     await act(async () => complete())
     expect(onInstalled).not.toHaveBeenCalled()
-    expect(document.body.textContent).not.toContain('calendar 已配置。')
+    expect(document.body.textContent).not.toContain('calendar 已安装。')
   })
 
   it('aborts observation on unmount and never calls a late installation callback', async () => {
@@ -180,7 +183,7 @@ describe('MCP directory user journeys', () => {
   it('keeps a partially available directory usable while reporting diagnostics without raw details', async () => {
     list.mockResolvedValue({ entries: [available], diagnostics: [{ name: 'broken', kind: 'parse-error', message: 'private-diagnostic-secret' }] })
     render(<McpCatalogPanel profile="owner" />)
-    await screen.findByRole('button', { name: '配置并添加 calendar' })
+    await screen.findByRole('button', { name: '查看 calendar' })
     expect(screen.getByText(/1 个目录条目未能读取/)).toBeTruthy()
     expect(screen.getByRole('button', { name: '重试目录条目' })).toBeTruthy()
     expect(document.body.textContent).not.toContain('private-diagnostic-secret')
@@ -203,87 +206,78 @@ describe('MCP directory user journeys', () => {
     fireEvent.submit(form)
     expect(install).toHaveBeenCalledTimes(1)
     expect(onInstalled).not.toHaveBeenCalled()
-    fireEvent.click(within(form).getByRole('button', { name: '取消添加' }))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    fireEvent.click(screen.getByRole('button', { name: '发现' }))
     expect(screen.queryByDisplayValue('private-ui-secret')).toBeNull()
-    expect((screen.getByRole('button', { name: '配置并添加 calendar' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(await screen.findByRole('button', { name: '查看 calendar' }))
+    expect((screen.getByRole('button', { name: '等待确认安装结果' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
 describe('connected and connector-market tabs', () => {
-  it('defaults to current connections and exposes the 66-entry market through keyboard-accessible tabs', async () => {
-    list.mockResolvedValue(directory(Array.from({ length: 66 }, (_, index) => ({ ...available, name: `service-${index}`, required_env: [] }))))
+  const hostedRpc = (catalogSize = 18) => vi.fn().mockImplementation((method: string) => Promise.resolve(
+    method === 'connectors.list' ? { available: true, connectors: [] }
+      : method === 'connectors.catalog' ? {
+          connectors: Array.from({ length: catalogSize }, (_, index) => ({
+            slug: `app-${index}`, name: `应用 ${index}`, description: `托管应用说明 ${index}`,
+          })),
+        }
+        : method === 'connectors.accounts' ? { accounts: [] }
+          : { ok: true, status: 'pending' },
+  ))
+
+  it('defaults to 已安装 and exposes 发现 with custom MCP and hosted connectors through keyboard-accessible tabs', async () => {
+    const request = hostedRpc(18)
     vi.mocked(mcpService.list).mockResolvedValue([{ name: 'my-current-tool', transport: 'http', url: 'https://tools.example/mcp', enabled: true }])
-    render(<McpPanel profile="owner" />)
-    const current = screen.getByRole('tab', { name: '已连接' }), market = screen.getByRole('tab', { name: '连接器市场' })
+    render(<McpPanel profile="owner" request={request as NativeRpcRequest} />)
+    const current = screen.getByRole('tab', { name: /^已安装/ }), market = screen.getByRole('tab', { name: /^发现/ })
     expect(current.getAttribute('aria-selected')).toBe('true')
     expect(market.getAttribute('aria-selected')).toBe('false')
     await screen.findByRole('article', { name: 'MCP my-current-tool' })
-    expect(screen.queryByRole('searchbox', { name: '搜索 MCP 目录' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '自定义 MCP 服务' })).toBeNull()
     current.focus(); fireEvent.keyDown(current, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(market)
     expect(current.getAttribute('aria-selected')).toBe('true')
-    fireEvent.keyDown(market, { key: 'Enter' }); fireEvent.click(market) // jsdom does not synthesize a native button click from keyboard events.
+    fireEvent.keyDown(market, { key: 'Enter' }); fireEvent.click(market)
     expect(market.getAttribute('aria-selected')).toBe('true')
-    const panel = screen.getByRole('tabpanel', { name: '连接器市场' })
+    const panel = screen.getByRole('tabpanel', { name: /^发现/ })
     expect(panel.id).toBe(market.getAttribute('aria-controls'))
     expect(panel.getAttribute('aria-labelledby')).toBe(market.id)
-    await within(panel).findByText(/目录中有 66 个 MCP/)
+    expect(within(panel).getByRole('heading', { name: '自定义 MCP 服务' })).toBeTruthy()
+    await within(panel).findByText('应用 0')
     expect(screen.queryByRole('article', { name: 'MCP my-current-tool' })).toBeNull()
-    expect(within(panel).getAllByRole('button', { name: /^配置并添加 / })).toHaveLength(6)
-    fireEvent.click(within(panel).getByRole('button', { name: /查看更多 MCP/ }))
-    expect(within(panel).getAllByRole('button', { name: /^配置并添加 / })).toHaveLength(12)
+    expect(within(panel).getAllByRole('button', { name: '连接账号' })).toHaveLength(12)
+    fireEvent.click(within(panel).getByRole('button', { name: /显示更多连接/ }))
+    expect(within(panel).getAllByRole('button', { name: '连接账号' })).toHaveLength(18)
+    expect(mcpCatalogService.list).not.toHaveBeenCalled()
     fireEvent.keyDown(market, { key: 'Home' })
     expect(document.activeElement).toBe(current)
     fireEvent.keyDown(current, { key: ' ' }); fireEvent.click(current)
     expect(current.getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('tabpanel', { name: '已连接' })).toBeTruthy()
-    expect(install).not.toHaveBeenCalled()
+    expect(screen.getByRole('tabpanel', { name: /^已安装/ })).toBeTruthy()
   })
 
-  it('preserves a market draft across tabs but clears it when changing BOT', async () => {
+  it('opens custom MCP creation from 发现, preserves draft across tabs, and clears when changing BOT', async () => {
     const dirty = vi.fn()
-    const view = render(<McpPanel profile="first" onDirtyChange={dirty} />)
-    fireEvent.click(screen.getByRole('tab', { name: '连接器市场' }))
-    const form = await configure()
-    fireEvent.change(within(form).getByLabelText(/日程访问密钥/), { target: { value: 'first-market-private' } })
-    fireEvent.click(screen.getByRole('tab', { name: '已连接' }))
-    expect(screen.queryByRole('form', { name: '添加目录 MCP calendar' })).toBeNull()
+    const request = hostedRpc(2)
+    const view = render(<McpPanel profile="first" request={request as NativeRpcRequest} onDirtyChange={dirty} />)
+    fireEvent.click(screen.getByRole('tab', { name: /^发现/ }))
+    fireEvent.click(screen.getByRole('button', { name: '添加自定义 MCP' }))
+    expect(screen.getByRole('tab', { name: /^已安装/ }).getAttribute('aria-selected')).toBe('true')
+    const form = await screen.findByRole('form', { name: '添加 MCP' })
+    fireEvent.change(within(form).getByLabelText('MCP 名称'), { target: { value: 'custom-notes' } })
+    fireEvent.click(screen.getByRole('tab', { name: /^发现/ }))
+    expect(screen.queryByRole('form', { name: '添加 MCP' })).toBeNull()
     expect(dirty).toHaveBeenLastCalledWith(true)
-    fireEvent.click(screen.getByRole('tab', { name: '连接器市场' }))
-    expect((screen.getByLabelText(/日程访问密钥/) as HTMLInputElement).value).toBe('first-market-private')
-    expect(install).not.toHaveBeenCalled()
-    view.rerender(<McpPanel profile="second" onDirtyChange={dirty} />)
-    expect(screen.getByRole('tab', { name: '已连接' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.queryByDisplayValue('first-market-private')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: '连接器市场' }))
-    await screen.findByRole('button', { name: '配置并添加 calendar' })
-    expect(screen.queryByRole('form', { name: '添加目录 MCP calendar' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /^已安装/ }))
+    expect((screen.getByLabelText('MCP 名称') as HTMLInputElement).value).toBe('custom-notes')
+    view.rerender(<McpPanel profile="second" request={request as NativeRpcRequest} onDirtyChange={dirty} />)
+    expect(screen.getByRole('tab', { name: /^已安装/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.queryByRole('form', { name: '添加 MCP' })).toBeNull()
+    expect(screen.queryByDisplayValue('custom-notes')).toBeNull()
   })
 
-  it('returns from a completed market install to the current native configuration without stealing later focus', async () => {
-    install.mockImplementation(async () => {
-      list.mockResolvedValue(directory([{ ...available, installed: true, enabled: true }]))
-      vi.mocked(mcpService.list).mockResolvedValue([{ name: 'calendar', transport: 'stdio', command: 'npx', enabled: true }])
-    })
-    render(<McpPanel profile="owner" />)
-    fireEvent.click(screen.getByRole('tab', { name: '连接器市场' }))
-    const form = await configure()
-    fireEvent.change(within(form).getByLabelText(/日程访问密钥/), { target: { value: 'private-market-input' } })
-    fireEvent.submit(form)
-    const success = await screen.findByText('calendar 已配置。')
-    fireEvent.click(within(success.closest('[role="status"]') as HTMLElement).getByRole('button', { name: '管理配置' }))
-    expect(screen.getByRole('tab', { name: '已连接' }).getAttribute('aria-selected')).toBe('true')
-    const card = await screen.findByRole('article', { name: 'MCP calendar' })
-    await waitFor(() => expect(document.activeElement).toBe(card))
-    const refresh = screen.getByRole('button', { name: '刷新 MCP' })
-    refresh.focus(); fireEvent.click(refresh)
-    await waitFor(() => expect((refresh as HTMLButtonElement).disabled).toBe(false))
-    // The disabled-while-loading button may lose focus; the configured card must not take it back.
-    expect(document.activeElement).not.toBe(screen.getByRole('article', { name: 'MCP calendar' }))
-    expect(screen.queryByDisplayValue('private-market-input')).toBeNull()
-  })
-
-  it('keeps the same native OAuth flow alive while switching market tabs', async () => {
+  it('keeps the same native OAuth flow alive while switching tabs', async () => {
     vi.mocked(mcpService.list).mockResolvedValue([{ name: 'calendar', transport: 'http', url: 'https://calendar.example/mcp', auth: 'oauth', enabled: true }])
     const request = vi.fn().mockImplementation((method: string) => Promise.resolve(
       method === 'connectors.list' ? { available: false, connectors: [] }
@@ -293,11 +287,12 @@ describe('connected and connector-market tabs', () => {
               : { ok: true, status: 'pending' }
     ))
     render(<McpPanel profile="designer" request={request as NativeRpcRequest} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'OAuth 授权' }))
+    fireEvent.click(await screen.findByRole('button', { name: '查看 calendar' }))
+    fireEvent.click(screen.getByRole('button', { name: /^OAuth 授权/ }))
     const link = await screen.findByRole('link', { name: '打开授权页面' })
-    fireEvent.click(screen.getByRole('tab', { name: '连接器市场' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^发现/ }))
     expect(screen.queryByRole('link', { name: '打开授权页面' })).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: '已连接' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^已安装/ }))
     expect(screen.getByRole('link', { name: '打开授权页面' })).toBe(link)
     expect(request.mock.calls.filter(([method]) => method === 'mcp.servers.oauth.start')).toHaveLength(1)
     expect(request.mock.calls.some(([method]) => method === 'mcp.servers.oauth.cancel')).toBe(false)

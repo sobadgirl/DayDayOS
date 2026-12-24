@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mcpCatalogService } from '../src/features/connections/catalog-service'
+import { McpCatalogInstallError, mcpCatalogService } from '../src/features/connections/catalog-service'
 import { nativeHttp } from '../src/services/native-http'
 
 vi.mock('../src/services/native-http', () => ({ nativeHttp: vi.fn() }))
@@ -172,6 +172,37 @@ describe('official MCP catalog HTTP contract', () => {
     const install = mcpCatalogService.install('owner', entry, env).catch(cause => cause)
     await vi.advanceTimersByTimeAsync(10 * 60_000)
     expect(await install).toMatchObject({ uncertain: true })
+    expect(posts()).toHaveLength(1)
+  })
+
+  it('maps Hermes v1.0 HTTP 410 on removed catalog list and install endpoints to non-uncertain errors', async () => {
+    const gone = Object.assign(new Error('HTTP 410 Gone'), { status: 410 })
+    http.mockImplementation(async path => {
+      if (path === '/api/mcp/servers') return { servers: [] }
+      throw gone
+    })
+    const listError = await mcpCatalogService.list('owner').catch(cause => cause)
+    expect(listError).toBeInstanceOf(McpCatalogInstallError)
+    expect(listError.uncertain).toBe(false)
+    expect(listError.message).toContain('v1.0')
+    expect(listError.message).toContain('自定义 MCP')
+
+    const installPreflightError = await mcpCatalogService.install('owner', entry, env).catch(cause => cause)
+    expect(installPreflightError).toBeInstanceOf(McpCatalogInstallError)
+    expect(installPreflightError.uncertain).toBe(false)
+    expect(installPreflightError.message).toContain('v1.0')
+    expect(posts()).toHaveLength(0)
+
+    http.mockImplementation(async path => {
+      if (path === '/api/mcp/catalog') return { entries: [entry], diagnostics: [] }
+      if (path === '/api/mcp/servers') return { servers: [] }
+      if (path === '/api/mcp/catalog/install') throw gone
+      throw new Error(`Unexpected test path: ${path}`)
+    })
+    const installPostError = await mcpCatalogService.install('owner', entry, env).catch(cause => cause)
+    expect(installPostError).toBeInstanceOf(McpCatalogInstallError)
+    expect(installPostError.uncertain).toBe(false)
+    expect(installPostError.message).toContain('v1.0')
     expect(posts()).toHaveLength(1)
   })
 })

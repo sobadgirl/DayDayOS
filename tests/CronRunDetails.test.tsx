@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CronRunDetails } from '../src/features/bot-automation/CronRunDetails'
 import { readRunMessages, readScriptRunOutput, type RunMessagePage } from '../src/features/bot-automation/run-records'
 vi.mock('../src/features/bot-automation/run-records', async original => ({ ...await original<typeof import('../src/features/bot-automation/run-records')>(), readRunMessages: vi.fn(), readScriptRunOutput: vi.fn() }))
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () { /* jsdom */ } } as unknown as DOMRectList }
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
 beforeEach(() => vi.resetAllMocks())
 afterEach(cleanup)
 
@@ -31,7 +33,9 @@ describe('read-only run details', () => {
     render(<CronRunDetails profile="owner" jobId="job" run={{ id: 'cron_output:job:2026-11-16_22-03-04' }} onClose={vi.fn()} />)
     await screen.findByText('脚本真实输出'); expect(screen.getByText(/只返回了部分预览/)).toBeTruthy(); expect(screen.getByRole('link', { name: '下载完整运行结果' }).getAttribute('href')).toContain('profile=owner')
     expect(screen.getByRole('heading', { name: '运行输出 · 只读' })).toBeTruthy(); expect(screen.queryByRole('heading', { name: '脚本运行结果 · 只读' })).toBeNull()
-    expect(readRunMessages).not.toHaveBeenCalled(); expect(screen.queryByRole('textbox')).toBeNull()
+    expect(readRunMessages).not.toHaveBeenCalled()
+    expect(screen.queryAllByRole('textbox').filter(node => node.getAttribute('aria-readonly') !== 'true')).toEqual([])
+    expect(screen.getByRole('textbox', { name: '查看文件 output.md' }).getAttribute('aria-readonly')).toBe('true')
   })
   it('does not display repeated pages as new complete history', async () => {
     vi.mocked(readRunMessages).mockResolvedValue({ messages: [{ id: 1, role: 'assistant', content: '原生记录' }], nextOffset: 100 })

@@ -1,22 +1,26 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FileContent, FileItem } from '../../domain/types'
 import type { HermesDomainApi } from '../../services/gateway/domain-api'
-import { httpStatusOf, type LiveFileIo } from '../../features/live-file/sync-engine'
+import { httpStatusOf, type DiskStat, type LiveFileIo } from '../../features/live-file/sync-engine'
 import { binaryVisualKind } from '../../features/viewers/kinds'
+import { statTextFile } from '../../services/file-text'
 
 type FileApi = Pick<HermesDomainApi, 'getWorkspacePath' | 'listFiles' | 'readFileContent' | 'writeFile'>
-type Options = { enabled: boolean; scope: string; profile?: string; path?: string; file?: string; root?: string; requireRoot?: boolean; identity?: number }
+type Options = { enabled: boolean; scope: string; profile?: string; path?: string; file?: string; root?: string; requireRoot?: boolean; identity?: number; skipFile?: boolean }
 type Directory = { key: string; files: FileItem[]; path: string; root: string; loading: boolean; error: string }
 type Preview = { key: string; file: FileContent | null; loading: boolean; error: string }
+const VISIBLE_POLL_MS = 15000
+const HIDDEN_POLL_MS = 30000
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error)
+const directorySignature = (files: FileItem[]) => JSON.stringify(files.map(item => [item.path, item.kind, item.meta]))
 
 /** URL-owned file selection. Async results and writes stay scoped to their original owner/file. */
 export function useFileWorkspace(api: FileApi, options: Options) {
-  const { enabled, scope, profile, path, file, root, requireRoot, identity } = options
+  const { enabled, scope, profile, path, file, root, requireRoot, identity, skipFile = false } = options
   const directoryKey = JSON.stringify([identity, scope, profile, path, root])
   const fileKey = JSON.stringify([identity, scope, profile, file])
   // Reopening the same path creates a new editor lifetime. A layout-only change keeps it.
-  const target = useMemo(() => enabled && profile && file ? { key: fileKey, writes: 0 } : null, [enabled, profile, file, fileKey])
+  const target = useMemo(() => enabled && !skipFile && profile && file ? { key: fileKey, writes: 0 } : null, [enabled, skipFile, profile, file, fileKey])
   const activeTarget = useRef(target)
   useLayoutEffect(() => {
     activeTarget.current = target
@@ -26,10 +30,12 @@ export function useFileWorkspace(api: FileApi, options: Options) {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [directoryRevision, reloadDirectory] = useState(0)
   const [fileRevision, reloadFile] = useState(0)
+  const [treeRefreshSignal, setTreeRefreshSignal] = useState(0)
   const identityRef = useRef(identity)
   identityRef.current = identity
   const directoryRef = useRef(directory)
   directoryRef.current = directory
+  const refreshingKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!enabled || !profile) { setDirectory(null); return }
@@ -84,6 +90,15 @@ export function useFileWorkspace(api: FileApi, options: Options) {
           throw cause
         }
       },
+      stat: async (): Promise<DiskStat | null | undefined> => {
+        ensureIdentity()
+        try {
+          return await statTextFile(file, profile)
+        } catch (cause) {
+          if (httpStatusOf(cause) === 404) return null
+          throw cause
+        }
+      },
       write: async text => {
         ensureIdentity()
         await api.writeFile(file, text, profile)
@@ -96,16 +111,53 @@ export function useFileWorkspace(api: FileApi, options: Options) {
     }
   }, [api, target, profile, file, identity])
 
-  /** 静默重读当前目录（外部新建或删除了文件）；不显示加载状态，内容没变不触发更新。 */
-  const refreshDirectory = useCallback(() => {
+  /** 静默重读当前目录并通知已展开的子目录刷新（手动刷新、移动/创建/删除、对账版本变化或切回窗口）。 */
+  const refreshDirectory = useCallback((notifyTree = true) => {
     const current = directoryRef.current
     if (!enabled || !profile || !current || current.key !== directoryKey || current.loading || current.error) return
-    const signature = (files: FileItem[]) => JSON.stringify(files.map(item => [item.path, item.kind, item.meta]))
+    if (notifyTree) setTreeRefreshSignal(value => value + 1)
+    if (refreshingKeyRef.current === current.key) return
+    refreshingKeyRef.current = current.key
     void api.listFiles(profile, current.path).then(files => {
-      setDirectory(latest => latest && latest.key === current.key && !latest.loading && signature(latest.files) !== signature(files)
-        ? { ...latest, files } : latest)
-    }).catch(() => undefined)
+      let changed = false
+      setDirectory(latest => {
+        if (!latest || latest.key !== current.key || latest.loading) return latest
+        if (directorySignature(latest.files) === directorySignature(files)) return latest
+        changed = true
+        return { ...latest, files }
+      })
+      if (!notifyTree && changed) setTreeRefreshSignal(value => value + 1)
+    }).catch(() => undefined).finally(() => {
+      if (refreshingKeyRef.current === current.key) refreshingKeyRef.current = null
+    })
   }, [api, enabled, profile, directoryKey])
+
+  // 定时静默检查当前打开目录（无变化时不触发整棵目录树重拉），窗口切回时立即刷新一次。
+  useEffect(() => {
+    if (!enabled || !profile) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const schedule = () => {
+      clearTimeout(timer)
+      timer = setTimeout(tick, document.visibilityState === 'visible' ? VISIBLE_POLL_MS : HIDDEN_POLL_MS)
+    }
+    const tick = () => {
+      if (document.visibilityState === 'visible') refreshDirectory(false)
+      schedule()
+    }
+    const wake = () => {
+      if (document.visibilityState !== 'visible') { schedule(); return }
+      refreshDirectory(true)
+      schedule()
+    }
+    schedule()
+    window.addEventListener('focus', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [enabled, profile, refreshDirectory])
 
   const currentDirectory = enabled && directory?.key === directoryKey ? directory : null
   const currentPreview = enabled && file && preview?.key === fileKey ? preview : null
@@ -113,6 +165,6 @@ export function useFileWorkspace(api: FileApi, options: Options) {
     files: currentDirectory?.files ?? [], path: currentDirectory?.path ?? path ?? root ?? '', root: currentDirectory?.root ?? root ?? '',
     loading: enabled && (!currentDirectory || currentDirectory.loading), error: currentDirectory?.error ?? '',
     fileContent: currentPreview?.file ?? null, fileLoading: Boolean(enabled && file && (!currentPreview || currentPreview.loading)), fileError: currentPreview?.error ?? '',
-    retryDirectory: () => reloadDirectory(value => value + 1), retryFile: () => reloadFile(value => value + 1), live, refreshDirectory,
+    retryDirectory: () => reloadDirectory(value => value + 1), retryFile: () => reloadFile(value => value + 1), live, refreshDirectory, treeRefreshSignal,
   }
 }

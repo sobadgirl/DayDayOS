@@ -1,9 +1,10 @@
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
+import { tags } from '@lezer/highlight'
 import { InlineContext, type MarkdownConfig } from '@lezer/markdown'
 import { mathSyntax } from './markdown-live-math'
 import { tableEndsWithoutPipe } from './markdown-table-end'
-import { wikiSyntax } from './markdown-live-wiki'
 
 /*
  * 实时预览用的 Markdown 解析规则。按 Notion 的体验取舍：
@@ -24,6 +25,23 @@ const noIndentedCode = { remove: ['IndentedCode'] }
 
 // 普通笔记里的 `<div>`、未闭合 `<!--` 或 `[注1]: 说明` 不吞掉后续段落格式或整行内容。
 const noAccidentalHtmlOrRef = { remove: ['HTMLBlock', 'LinkReference'] }
+
+export const markdownHighlight = syntaxHighlighting(HighlightStyle.define([
+  { tag: [tags.keyword, tags.controlKeyword, tags.moduleKeyword, tags.operatorKeyword], color: 'var(--code-keyword)' },
+  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: 'var(--code-string)' },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: 'var(--code-number)' },
+  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--code-comment)', fontStyle: 'italic' },
+  { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--code-type)' },
+  { tag: [tags.propertyName, tags.attributeName, tags.definition(tags.variableName)], color: 'var(--code-property)' },
+  { tag: [tags.tagName, tags.function(tags.variableName)], color: 'var(--code-function)' },
+  { tag: [tags.meta, tags.processingInstruction, tags.punctuation], color: 'var(--code-meta)' },
+  { tag: tags.heading, color: 'var(--ink)', fontWeight: '700' },
+  { tag: [tags.link, tags.url], color: 'var(--accent)' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strong, fontWeight: '700' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: tags.invalid, color: 'var(--bad)' },
+]))
 
 const PUNCT = /[\p{S}\p{P}]/u
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
@@ -70,14 +88,13 @@ const notionBlockBoundaries: MarkdownConfig = {
 
 /**
  * 主编辑器（实时预览与源码同用一份解析）的 Markdown 语法：
- * GFM（表格、任务列表、删除线）+ Obsidian 双链 + `$…$` 公式，去掉易误触写法并补齐中文/块边界规则。
- * 只影响显示，写回磁盘的文本仍是用户输入的原始 Markdown。
+ * GFM（表格、任务列表、删除线）+ 标准 Markdown 超链接/图片 + `$…$` 公式，去掉易误触写法并补齐中文/块边界规则。
+ * 明确不支持 Obsidian `[[...]]` / `![[...]]` 语法。只影响显示，写回磁盘的文本仍是用户输入的原始 Markdown。
  */
 export const markdownSyntax = () => markdown({
   base: markdownLanguage,
   codeLanguages: languages,
   extensions: [
-    wikiSyntax,
     mathSyntax,
     noSubSuperscript,
     atxHeadingsOnly,

@@ -4,6 +4,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { ChatView, type ChatViewProps } from '../src/components/ChatView'
 import { ImmersiveWorkspaceView } from '../src/components/ImmersiveWorkspaceView'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
+import type { ComposerApi } from '../src/features/chat-composer/types'
+
+const draftComposerApi = (): ComposerApi => ({
+  catalog: vi.fn(async () => ({ pairs: [], canon: {}, commands: {}, skills: {}, sub: {} })),
+  models: vi.fn(async () => ({ options: [] })),
+  completeSlash: vi.fn(async () => ({ items: [] })),
+  completeReferences: vi.fn(async () => []),
+  prepareSkillSubmission: vi.fn(),
+})
 
 const props = (): ChatViewProps => ({
   bot: { id: 'designer', name: '设计师', group: '设计', subtitle: '', description: '', emoji: 'D', accent: '#6755df', online: true, lastSeen: '' },
@@ -19,9 +28,11 @@ describe('project chat', () => {
     expect(screen.getByRole('heading', { name: '新对话' })).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: '选择会话' })).toBeNull()
     expect(screen.queryByRole('button', { name: '新建会话' })).toBeNull()
-    fireEvent.click(screen.getByTitle('查看 BOT 资料'))
+    fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: '查看 设计师 资料' }))
     expect(openBot).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByRole('button', { name: /^会话详情/ }))
+    fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: '会话详情' }))
     expect(screen.getByText('/repo/miniprogram', { selector: 'code' }).closest('[hidden]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '小程序' }))
     expect(openProject).toHaveBeenCalledOnce()
@@ -52,7 +63,7 @@ describe('project chat', () => {
     render(<ChatView {...p} workspace projectName="小程序" projectHistory={{ sessions: [], onSelect: vi.fn() }} />)
     expect(screen.getByRole<HTMLButtonElement>('combobox', { name: '切换项目对话' }).disabled).toBe(true)
     const draft = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '发送消息给 设计师' })
-    fireEvent.click(screen.getByRole('button', { name: '新建项目对话' }))
+    fireEvent.click(screen.getByRole('button', { name: '新建对话' }))
     expect(p.onNewSession).toHaveBeenCalledOnce()
     expect(document.activeElement).toBe(draft)
     expect(p.onSend).not.toHaveBeenCalled()
@@ -79,15 +90,16 @@ describe('project chat', () => {
   it('offers a BOT choice only for the draft and preserves input when the host refuses a switch', () => {
     const p = props(), peer = { ...p.bot, id: 'writer', name: '撰稿人' }, select = vi.fn(() => false), openBot = vi.fn()
     render(<ChatView {...p} workspace projectName="小程序" cwd="/repo/miniprogram" onOpenBot={openBot}
-      draftBotSelection={{ bots: [p.bot, peer], onSelect: select }} />)
+      composerApi={draftComposerApi()} draftBotSelection={{ bots: [p.bot, peer], onSelect: select }} />)
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '发送消息给 设计师' })
     fireEvent.change(input, { target: { value: '需要保留的项目问题' } })
     fireEvent.click(screen.getByRole('combobox', { name: '选择新对话 BOT' }))
     fireEvent.click(screen.getByRole('option', { name: /撰稿人/ }))
     expect(select).toHaveBeenCalledExactlyOnceWith(peer)
     expect(input.value).toBe('需要保留的项目问题')
-    expect(screen.getByRole('combobox', { name: '选择新对话 BOT' }).textContent).toContain('设计师')
-    fireEvent.click(screen.getByRole('button', { name: /^会话详情/ }))
+    expect(screen.getByRole('combobox', { name: '选择新对话 BOT' }).getAttribute('title')).toContain('设计师')
+    fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: '会话详情' }))
     expect(screen.getByText('/repo/miniprogram', { selector: 'code' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '查看 BOT 资料' }))
     expect(openBot).toHaveBeenCalledOnce()
@@ -104,10 +116,10 @@ describe('project chat', () => {
 
   it('disables draft recipient selection while creating and retains the chosen BOT label', () => {
     const p = props(), select = vi.fn()
-    render(<ChatView {...p} workspace loading draftBotSelection={{ bots: [p.bot], onSelect: select }} />)
+    render(<ChatView {...p} workspace loading composerApi={draftComposerApi()} draftBotSelection={{ bots: [p.bot], onSelect: select }} />)
     const choice = screen.getByRole<HTMLButtonElement>('combobox', { name: '选择新对话 BOT' })
     expect(choice.disabled).toBe(true)
-    expect(choice.textContent).toContain('设计师')
+    expect(choice.getAttribute('title')).toContain('设计师')
     fireEvent.click(choice)
     expect(screen.queryByRole('option')).toBeNull()
     expect(select).not.toHaveBeenCalled()
@@ -127,18 +139,22 @@ describe('explicit workspace navigation focus handoff', () => {
   it('focuses the new entry once with preventScroll while retaining draft selection and subsequent user focus', async () => {
     const p = props(), handled = vi.fn(), request = { token: 1, target: 'draft-bot' as const, origin: removedSource() }
     const selection = { bots: [p.bot], onSelect: vi.fn() }
-    const view = render(<ChatView {...p} draftBotSelection={selection} navigationFocus={request} onNavigationFocusHandled={handled} />)
+    const composerApi = draftComposerApi()
+    const view = render(<ChatView {...p} composerApi={composerApi} draftBotSelection={selection} navigationFocus={request} onNavigationFocusHandled={handled} />)
     const trigger = screen.getByRole('combobox', { name: '选择新对话 BOT' }), focus = vi.spyOn(trigger, 'focus')
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '发送消息给 设计师' })
-    fireEvent.change(input, { target: { value: '保住这段原稿与光标' } }); input.setSelectionRange(2, 5)
+    fireEvent.change(input, { target: { value: '保住这段原稿与光标' } })
     await waitFor(() => expect(document.activeElement).toBe(trigger))
     expect(focus).toHaveBeenCalledWith({ preventScroll: true })
-    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 5])
+    expect(input.value).toBe('保住这段原稿与光标')
     input.focus()
-    view.rerender(<ChatView {...p} bot={{ ...p.bot, description: '资料异步补齐' }} draftBotSelection={selection} navigationFocus={request} onNavigationFocusHandled={handled} />)
+    input.setSelectionRange(2, 5)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 5])
+    view.rerender(<ChatView {...p} composerApi={composerApi} bot={{ ...p.bot, description: '资料异步补齐' }} draftBotSelection={selection} navigationFocus={request} onNavigationFocusHandled={handled} />)
     await frame()
     expect(document.activeElement).toBe(input); expect(handled).toHaveBeenCalledExactlyOnceWith(1)
     expect(input.value).toBe('保住这段原稿与光标')
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 5])
     focus.mockRestore()
   })
 
@@ -275,5 +291,24 @@ describe('focused conversation', () => {
     fireEvent.change(input, { target: { value: '继续之前的讨论' } })
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(p.onSend).toHaveBeenCalledExactlyOnceWith('继续之前的讨论'))
+  })
+
+  it('shows the background status stack above the composer even after the LLM turn is idle', () => {
+    const p = props()
+    const onStopProc = vi.fn(async () => {})
+    render(<ChatView {...p} isStreaming={false} session={{ id: 's1', title: '长任务', preview: '' }}
+      backgroundWork={{
+        processes: [{ id: 'proc_1', command: 'claude -p "refactor"', status: 'running' }],
+        subagents: [],
+        killingIds: [],
+        error: '',
+        onStop: onStopProc,
+        onDismiss: vi.fn(),
+      }} />)
+    const stack = screen.getByRole('region', { name: '后台运行状态' })
+    const input = screen.getByRole('textbox', { name: '发送消息给 设计师' })
+    expect(stack.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('1 个后台任务运行中')).toBeTruthy()
+    expect(screen.getByText('claude -p "refactor"')).toBeTruthy()
   })
 })

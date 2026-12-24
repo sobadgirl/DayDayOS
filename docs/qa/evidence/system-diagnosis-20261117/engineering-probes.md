@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNJ7D27TV3
+---
 # 工程诊断复现记录
 
 2026-11-17 · Hermes Lite 0.1.0 · Node 22.22.3 · Vitest 5.1.0 · darwin-arm64

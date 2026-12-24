@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNB9SK4TPS
+---
 # 第 7 轮：模型选择与输入命令独立核对
 
 本轮沿用 [Reality Checker](../../../../tools/agency-agents/testing/testing-reality-checker.md)、[Evidence Collector](../../../../tools/agency-agents/testing/testing-evidence-collector.md)、[Accessibility Auditor](../../../../tools/agency-agents/testing/testing-accessibility-auditor.md) 与 [UI Designer](../../../../tools/agency-agents/design/design-ui-designer.md) 的审计分工。用户已明确“对话框”指 `/` 命令弹出和参数提示；没有因此扩展审批或澄清组件。该部分仅进行了只读核对，没有修改。

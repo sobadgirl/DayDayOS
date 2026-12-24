@@ -34,8 +34,12 @@ vi.mock('../src/services/gateway/domain-api', () => ({
 vi.mock('../src/services/auth', async importOriginal => ({
   ...(await importOriginal<typeof import('../src/services/auth')>()),
   currentHermesUser: backend.currentUser,
-  listAuthProviders: vi.fn(async () => []),
+  listAuthProviders: vi.fn(async () => [{ name: 'local', displayName: '本地账号', supportsPassword: true }]),
   logoutHermes: vi.fn(async () => undefined), passwordLogin: vi.fn(async () => undefined),
+}))
+vi.mock('../src/services/plugin-health', async importOriginal => ({
+  ...(await importOriginal<typeof import('../src/services/plugin-health')>()),
+  checkPluginHealth: vi.fn(async () => ({ ok: true, plugin: 'daydayos', version: '1.0.0' })),
 }))
 import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
@@ -115,23 +119,31 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearConversationDrafts(); vi.restoreAllMocks() })
 
 
+import { EditorView } from '@codemirror/view'
 import { HermesAuthError } from '../src/services/auth'
 
+Range.prototype.getClientRects ??= function () { return { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList }
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never
+
 describe('App authentication lifecycle and unsaved work', () => {
-  it('retains a dirty file through auth expiry until the user explicitly cancels editing', async () => {
+  it('retains a dirty file through auth expiry until the blocked save is resolved', async () => {
+    backend.api.writeFile.mockRejectedValueOnce(Object.assign(new Error('认证已失效'), { status: 401 })).mockResolvedValue({ path: '/workspace/a.md' })
     window.history.replaceState(null, '', '#/files?profile=default&file=%2Fworkspace%2Fa.md')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: '编辑文件', exact: true }))
-    fireEvent.change(screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }), { target: { value: '未保存但必须保留的草稿' } })
+    fireEvent.click(await screen.findByRole('button', { name: '编辑', exact: true }, { timeout: 3000 }))
+    const editorDom = await screen.findByRole('textbox', { name: '编辑文件 /workspace/a.md' }, { timeout: 3000 })
+    const view = EditorView.findFromDOM(editorDom)!
+    act(() => { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '未保存但必须保留的草稿' } }) })
+    await waitFor(() => expect(screen.getByRole('button', { name: '立即重试' })).toBeTruthy(), { timeout: 3000 })
     act(() => { for (const callback of backend.stateHandlers) callback('error') })
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true })) })
     expect(screen.queryByRole('heading', { name: '登录你的工作空间' })).toBeNull()
-    expect((screen.getByRole('textbox', { name: '编辑文件 /workspace/a.md' }) as HTMLTextAreaElement).value).toBe('未保存但必须保留的草稿')
-    expect(backend.api.writeFile).not.toHaveBeenCalled()
-    // Discard is explicit. Once the user leaves editing, a repeated expired
-    // login response may show the login form without losing unsaved content.
-    fireEvent.click(screen.getByRole('button', { name: '取消编辑', exact: true }))
+    expect(view.state.doc.toString()).toBe('未保存但必须保留的草稿')
+    expect(backend.api.writeFile).toHaveBeenCalledTimes(1)
+    // Once the failed draft is saved on retry, dirty clears and auth expiry redirects to login.
+    fireEvent.click(screen.getByRole('button', { name: '立即重试' }))
+    await screen.findByText(/已自动保存/)
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
     await screen.findByRole('heading', { name: '登录你的工作空间' })
@@ -149,7 +161,13 @@ describe('App authentication lifecycle and unsaved work', () => {
     fireEvent.click(screen.getAllByRole('button', { name: '退出登录', exact: true })[0])
     await screen.findByRole('heading', { name: '登录你的工作空间' })
     expect(backend.api.createSession).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '重新读取登录方式' }))
+    fireEvent.change(screen.getByLabelText('用户名'), { target: { value: 'alice' } })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'secret' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录 Hermes' }))
+    await screen.findByText('已连接 Hermes', { selector: '.connection-pill' })
+    window.history.replaceState(null, '', '#/sessions/designer/new?profile=designer')
+    await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')) })
+    await screen.findByRole('textbox', { name: '发送消息给 设计 BOT' })
     await screen.findByRole('textbox', { name: '发送消息给 设计 BOT' })
     await act(async () => cwd.resolve({ cwd: '/designer/workspace' }))
     expect(backend.api.createSession).not.toHaveBeenCalled()

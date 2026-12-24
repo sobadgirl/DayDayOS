@@ -38,9 +38,10 @@
 .media-viewer audio { width: min(520px, 100%); }
 /* Mermaid 编辑：源码在左，图在右。 */
 .live-file-split { display: flex; flex: 1 1 0; min-height: 0; }
-.live-file-split > .live-file-editor-slot, .live-file-split > .viewer-surface { flex: 1 1 0; min-width: 0; }
-.live-file-split > .viewer-surface { border-left: 1px solid var(--line); }
-@media (max-width: 700px) { .live-file-split { flex-direction: column; } .live-file-split > .viewer-surface { border-left: 0; border-top: 1px solid var(--line); } }
+.live-file-split > .viewer-fullscreen-body { flex-direction: row; }
+.live-file-split > .viewer-fullscreen-body > .live-file-editor-slot, .live-file-split > .viewer-fullscreen-body > .viewer-surface { flex: 1 1 0; min-width: 0; }
+.live-file-split > .viewer-fullscreen-body > .viewer-surface { border-left: 1px solid var(--line); }
+@media (max-width: 700px) { .live-file-split, .live-file-split > .viewer-fullscreen-body { flex-direction: column; } .live-file-split > .viewer-fullscreen-body > .viewer-surface { border-left: 0; border-top: 1px solid var(--line); } }
 .canvas-viewer .react-flow { --xy-background-color: var(--panel); }
 .canvas-viewer .react-flow__controls button { min-height: 0; width: 28px; height: 28px; padding: 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ink-2); }
 .canvas-viewer .react-flow__controls button svg { fill: currentColor; }

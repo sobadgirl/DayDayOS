@@ -24,6 +24,7 @@ export type ComposerCatalog = {
   commands: Record<string, NativeCommandMeta>
   sub: Record<string, string[]>
   skills: Record<string, { usage?: number; origin?: string }>
+  retired?: Record<string, string>
   warning?: string
 }
 export type NativeCompletion = { text: string; display?: string; meta?: string; kind?: string | null; current?: boolean; unavailable?: boolean }
@@ -73,7 +74,7 @@ export type ChatComposerProps = {
   /** The turn is parked on an approval or question: only queueing can reach it, and Esc must not stop it. */
   awaitingInput?: boolean
   /** A click on a reference chip in the input. */
-  onOpenReference?: (kind: string, id: string) => void
+  onOpenReference?: (kind: string, id: string, options?: { newTab?: boolean }) => void
   /** Model, thinking and context controls under the box. */
   controls?: ReactNode
   /** Append a slash-command output or notice into the conversation stream instead of pinning it below the composer. */

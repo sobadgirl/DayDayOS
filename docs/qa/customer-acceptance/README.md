@@ -1,5 +1,9 @@
 # 客户验收记录
 
+**最新增量：2026-12-16 `.dbase` 数据库。** [实现结果](dbase-results.md)。
+
+**增量：2026-12-16 文档存储与管理层（第一层）。** [实现结果](document-storage-layer-results.md)：核心库、插件接口、命令行、前端接线与文件树/换序/复制回收/引用面板已实现，AUTO 通过；已在本机真实 Hermes 与浏览器里用隔离 QA 项目验收主要路径（LIVE/BROWSER 部分通过，[第五节](document-storage-layer-results.md#五真实-hermes-与浏览器验收2026-12-16)），辅助技术与真人试用未做，`.dbase`、正文链接状态标记、编辑页内子文档区、自动改动回退未做。需求 R-DOC-01～09 与场景 DOC-S01～08 已追加到[需求基线](requirements.md)与[场景矩阵](test-matrix.md)，状态为 AUTO 加部分 LIVE/BROWSER，不是客户验收通过。
+
 **当前增量：2026-11-21 BOT文档分栏与唯一共享文件工作区。** [BOT文档栏目](bot-document-tabs-20261121.md)对应FEATURE:BOT-14 / R-BOT-10 / B11：工作台默认SOUL，记忆、日记与其它根文件分开；`MEMORY.md`/`USER.md`优先，nested记忆属于profile-local，日记只收合法日期文件。六个文件入口统一到FEATURE:BOT-12 / R-BOT-08 / B09使用的`FileWorkspacePanel`。测试源码已同步，按用户要求统一AUTO/TYPE/BUILD/LIVE/BROWSER/AT待后续执行。
 
 同日[技能记录](skill-file-workspace-20261121.md)保持技能卡片网格与“概述 / Skill / 文件”层级；[快速访问与项目文件记录](quick-access-and-project-files-20261121.md)对应NAV-05 / R-NAV-03 / N04及FILE-09 / R-FILE-06 / F09。

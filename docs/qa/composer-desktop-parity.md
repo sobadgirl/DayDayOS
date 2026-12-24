@@ -1,3 +1,6 @@
+---
+_id: 01MA13XN9YM5GBEC
+---
 # 输入框能力对照：官方 Desktop 与 Lite（2026-11-27）
 
 对照基准：本机 `~/.hermes/hermes-agent` @ `2bd378ed1b`。
@@ -34,7 +37,7 @@
 | 唤醒词、连续语音对话、自动朗读回复 | 工作量大，可另做（朗读接口 `/api/audio/speak` 存在） |
 | 富文本指令标签（chip）、`:` 表情补全 | Lite 用原生文本框，换编辑器属于另一项改造 |
 | git 分支 / worktree / PR 状态行 | 需要另接 git 能力 |
-| 状态堆栈：待办、子代理、后台任务、goal / loop / heartbeat | 独立面板功能，未做 |
+| 状态堆栈：后台任务与子代理（待办、goal / loop / heartbeat 未做） | 2026-12-21 已补输入框上方折叠状态栏（`ComposerStatusStack`）及侧栏“后台运行”空心标识；STATIC/AUTO/BUILD 通过，浏览器与真实 Hermes 待验 | `process.list`、`process.kill`、`subagent.roster`、`agent.terminal.output`、`terminal.close`、`subagent.*` |
 | 审批模式与 YOLO 开关 | Desktop 放在状态栏而非输入框，且会放宽安全控制，未做 |
 | 每模型记住思考与速度偏好、Daybreak 开关、插件扩展菜单项 | 未做 |
 | `@` 提及其他 BOT | 需要 Bot Mode 的名册中间件，未做 |

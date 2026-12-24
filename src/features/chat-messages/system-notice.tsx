@@ -10,6 +10,11 @@ const PROCESS_RE = /^\[IMPORTANT: (?:Background process |(\d+) background proces
 /** The one-line label of a machine notice, or undefined for a message someone actually sent. */
 export function noticeLabel(message: Pick<ChatMessage, 'role' | 'text' | 'notice'>): string | undefined {
   if (message.notice === 'delegation') return '后台 Agent 任务已完成'
+  if (message.notice === 'model_switch') return '已切换模型'
+  if (message.notice === 'auto_continue') return '已继续中断的回复'
+  if (message.notice === 'personality_switch') return '已切换性格预设'
+  if (message.notice === 'failed_turn') return '本次生成未完成'
+  if (message.notice === 'plugin_card') return message.text.trim() ? message.text.trim().split(/\r?\n/)[0].slice(0, 72) : '插件卡片'
   if (message.notice === 'command') {
     const firstLine = message.text.split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? ''
     if (!firstLine) return '命令输出'

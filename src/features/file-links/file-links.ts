@@ -17,12 +17,35 @@ export function relativePath(fromFile: string, to: string) {
   return [...from.slice(same).map(() => '..'), ...target.slice(same)].join('/')
 }
 
-/** 链接地址里只转义会让 Markdown 解析出错的字符，中文保持原样。 */
-export const linkDestination = (path: string) => path.replace(/[ ()<>#%]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
+/** 解码百分号编码的 UTF-8 片段（例如中文路径），遇到非法 `%` 序列时保留原样。 */
+export function decodePercent(value: string) {
+  return value.replace(/(?:%[0-9A-Fa-f]{2})+/g, sequence => {
+    try { return decodeURIComponent(sequence) } catch { return sequence }
+  })
+}
 
-/** 引用的图片也按文件处理，写成普通链接；只有 `![…](…)` 才直接显示图片。 */
+/** 链接地址保留原始中文和空格，只对语法冲突字符做最小转义；含空白或括号时用 `<...>` 包裹（锚点放在尖括号内）。 */
+export function linkDestination(path: string, fragment = '') {
+  const safe = path.replace(/[<>#]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
+    .replace(/%(?=[0-9A-Fa-f]{2})/g, '%25')
+  const full = `${safe}${fragment}`
+  return /[\s()]/.test(full) ? `<${full}>` : full
+}
+
+/** 把本地文件引用地址规范化为可读中文路径（含空白或括号时包在 `<...>` 中）；不改动非文件地址。 */
+export function normalizeLocalDestination(url: string) {
+  const trimmed = url.trim().replace(/^<|>$/g, '')
+  const hash = trimmed.indexOf('#')
+  const rawPath = hash < 0 ? trimmed : trimmed.slice(0, hash)
+  const rawFragment = hash < 0 ? '' : trimmed.slice(hash)
+  const decodedPath = rawPath.split('/').map(decodePercent).join('/')
+  const decodedFragment = decodePercent(rawFragment)
+  return linkDestination(decodedPath, decodedFragment)
+}
+
+/** 默认显示完整文件名（含后缀）；引用的图片也按文件处理，写成普通链接，只有 `![…](…)` 才直接显示图片。 */
 export function markdownFileLink(fromFile: string, to: string) {
-  const label = baseName(to).replace(/\.(md|markdown)$/i, '').replace(/[\\[\]]/g, '\\$&')
+  const label = baseName(to).replace(/[\\[\]]/g, '\\$&')
   return `[${label}](${linkDestination(relativePath(fromFile, to))})`
 }
 

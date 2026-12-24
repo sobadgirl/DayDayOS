@@ -13,7 +13,7 @@
 .native-composer-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .native-composer-input textarea { min-height: 48px; max-height: 220px; resize: vertical; }
 /* The input is Desktop's contenteditable, so references show as chips while still sending their wire text. */
-.composer-rich { flex: 1; min-width: 0; min-height: 48px; max-height: 220px; overflow-y: auto; padding: 7px 0; color: var(--ink); outline: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; text-align: start; }
+.composer-rich { flex: 1; min-width: 0; min-height: 48px; max-height: 220px; overflow-y: auto; padding: 7px 0; color: var(--ink); outline: 0; font-size: var(--chat-font-size); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; text-align: start; }
 .composer-rich[data-empty]::before { content: attr(data-placeholder); float: left; height: 0; color: var(--ink-2); pointer-events: none; }
 /* A focused contenteditable always matches :focus-visible; the box border is the only focus cue. */
 .native-composer .composer-rich:focus-visible { outline: none; }
@@ -51,6 +51,6 @@
 .composer-expanded-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 14px; }
 .composer-expanded-head strong { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .native-composer.is-expanded .native-composer-input { display: flex; flex: 1; flex-direction: column; align-items: stretch; min-height: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
-.native-composer.is-expanded .native-composer-input .composer-rich { flex: 1; width: 100%; min-height: 0; max-height: none; padding: 8px 2px; resize: none; font-size: 15px; line-height: 1.7; }
+.native-composer.is-expanded .native-composer-input .composer-rich { flex: 1; width: 100%; min-height: 0; max-height: none; padding: 8px 2px; resize: none; font-size: calc(var(--chat-font-size) + 1px); line-height: 1.7; }
 .native-composer.is-expanded .native-composer-input > .native-composer-footer { width: 100%; }
 .native-composer.is-expanded .native-composer-menu { bottom: 64px; left: 12px; right: 12px; max-height: calc(100% - 76px); overflow: auto; }

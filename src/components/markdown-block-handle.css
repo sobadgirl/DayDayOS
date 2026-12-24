@@ -1,0 +1,97 @@
+/* Notion 风格左侧块手柄（+ / ⋮⋮）、拖拽放置线与块操作菜单。颜色仅取 tokens.css。 */
+.cm-editor.cm-md-live .cm-scroller { position: relative; }
+
+.md-block-handle {
+  position: absolute;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  user-select: none;
+  opacity: 0.92;
+  transition: opacity 0.12s ease;
+}
+.md-block-handle[hidden] { display: none; }
+
+.md-block-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+.md-block-btn:hover,
+.md-block-btn:focus-visible {
+  background: var(--hover);
+  color: var(--ink-2);
+  outline: none;
+}
+.md-block-drag { cursor: grab; }
+.md-block-drag:active { cursor: grabbing; }
+
+.cm-editor.cm-md-dragging { user-select: none; cursor: grabbing; }
+.cm-editor.cm-md-dragging .cm-content { pointer-events: none; }
+
+.md-block-drag-source {
+  position: absolute;
+  z-index: 10;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+  pointer-events: none;
+}
+.md-block-drag-source[hidden] { display: none; }
+
+.md-drop-indicator {
+  position: absolute;
+  z-index: 25;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+.md-drop-indicator::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.md-drop-indicator[hidden] { display: none; }
+
+.md-block-drag-ghost {
+  position: fixed;
+  z-index: 120;
+  max-width: 240px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--sheet-shadow);
+  color: var(--ink-2);
+  font: 13px/1.4 var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.md-block-menu .md-menu-row.is-danger { color: var(--bad); }
+.md-block-menu .md-menu-row.is-danger:hover { background: var(--bad-soft); }
+
+@container md-editor (max-width: 640px) {
+  .md-block-handle { display: none; }
+}
+@media (hover: none), (max-width: 640px) {
+  .md-block-handle { display: none; }
+}

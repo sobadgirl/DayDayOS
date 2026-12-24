@@ -335,7 +335,10 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
         {leadingTool}
         <RichInput className={onOpenReference ? 'opens-refs' : ''} onClick={event => {
         const chip = (event.target as Element).closest<HTMLElement>('[data-ref-kind]')
-        if (chip) onOpenReference?.(chip.dataset.refKind!, chip.dataset.refId ?? '')
+        if (chip) {
+          if (event.altKey) onOpenReference?.(chip.dataset.refKind!, chip.dataset.refId ?? '', { newTab: true })
+          else onOpenReference?.(chip.dataset.refKind!, chip.dataset.refId ?? '')
+        }
       }} inputRef={textarea} value={value} disabled={blocked} aria-label={ariaLabel} placeholder={placeholder} aria-autocomplete="list" aria-expanded={showMenu} aria-controls={showMenu ? `${id}-options` : undefined} aria-activedescendant={showMenu && selected ? `${id}-option-${active}` : undefined} onValueChange={(next, position) => { onChange(next); setCaret(position); setSuppressed(null); setError(''); historyCursor.current = null }} onPaste={event => {
         const data = event.clipboardData
         const files = [...(data?.files ?? [])]

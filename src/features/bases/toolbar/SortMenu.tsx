@@ -6,7 +6,7 @@ import { useBase } from '../session'
 
 export function useSortableProperties() {
   const { base, view, catalog } = useBase()
-  return [...new Set([...columnsOf(view).map(bare), ...catalog.keys, ...FILE_PROPERTIES, ...Object.keys(base.formulas ?? {}).map(name => `formula.${name}`)])]
+  return [...new Set([...columnsOf(view).map(bare), ...catalog.keys, ...FILE_PROPERTIES])]
 }
 
 export function SortMenu() {

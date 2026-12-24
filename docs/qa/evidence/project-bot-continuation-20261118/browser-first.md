@@ -1,3 +1,6 @@
+---
+_id: 01MA13XNPFGWS3GM
+---
 # 首批真实旅程与发现（修复前版本）
 
 本记录对应 [226 文件源清单](source-manifest.json)、[独立版本审核](verification-audit.md) 的 `index-CitDHqiY.js` / `index-Cdqh7oIH.css`，不是后续焦点修复的最终版本。root 在 ego task space 16、preview 5181 操作；没有生产 mock、替换业务响应或在业务项目发消息。

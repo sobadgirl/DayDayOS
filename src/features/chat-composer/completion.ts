@@ -25,8 +25,8 @@ export function isSkill(catalog: ComposerCatalog, text: string): boolean {
 /** Commands this client implements itself; the rest follow Desktop's command table. */
 const LOCAL_COMMANDS = ['/new', '/model', '/stop', '/help', '/reasoning']
 export type CommandRoute = 'skill' | 'local' | 'backend' | 'unsupported'
-export function commandRoute(catalog: ComposerCatalog, text: string): CommandRoute {
-  rememberDesktopCommandsCatalog(catalog as CommandsCatalogLike)
+export function commandRoute(catalog: ComposerCatalog, text: string, sessionId?: string | null): CommandRoute {
+  rememberDesktopCommandsCatalog(catalog as CommandsCatalogLike, sessionId)
   if (isSkill(catalog, text)) return 'skill'
   const canonical = canonicalCommand(catalog, text)
   const listed = catalog.pairs.some(([name]) => canonicalCommand(catalog, name) === canonical)

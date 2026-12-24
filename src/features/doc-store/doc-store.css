@@ -1,0 +1,14 @@
+/* 文档整理：有事项要决定时的左下角提示，和整理对话框里的事项块。 */
+.doc-sync-notice { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 32px)); padding: 8px 12px; border: 1px solid var(--warn-soft); border-radius: var(--r); background: var(--panel); box-shadow: 0 4px 16px rgb(0 0 0 / 12%); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.doc-sync-notice .ghost-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.doc-sync-item { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raise); font-size: 13px; line-height: 1.6; }
+.doc-sync-item p { margin: 0 0 6px; }
+.doc-sync-item .fm-list { margin: 6px 0; }
+.doc-sync-item .ghost-action { margin-top: 4px; }
+.doc-link-open { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
+.doc-link-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.doc-link-ok { color: var(--mute); }
+.doc-link-bad { color: var(--bad); }
+.doc-danger-note { padding: 9px 12px; border: 1px solid color-mix(in oklch, var(--bad) 30%, transparent); border-radius: 8px; background: var(--bad-soft); color: var(--bad); }
+.doc-danger-note strong { color: var(--bad); }
+

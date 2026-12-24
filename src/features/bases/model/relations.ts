@@ -2,16 +2,17 @@
  * 子项与依赖（对应 Notion 的 Sub-items 与 Dependencies）。视图的 `parent` / `depends` 指向一个关联字段：
  * 值写在子项（或后续任务）上，指向它的上级（或前置任务）。
  */
+import { runQuery, type Base, type FilterNode } from '@type32/obsidian-bases-parser'
 import type { Vault } from '../data/vault'
-
-const LINK = /^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$/
+import { derive, expandFilters } from './derive'
+import type { Field } from './schema'
+import { matchSourcePaths, resolveDbaseRef, resolveSources, type DbLookup } from './sources'
 
 /** 一条记录的关联字段指向哪些记录。 */
 export function linkedRecords(vault: Vault, path: string, field: string): string[] {
   const value = vault.file(path)?.values[field]
   return (Array.isArray(value) ? value : [value]).flatMap(item => {
-    const match = typeof item === 'string' ? LINK.exec(item.trim()) : null
-    const target = match && vault.host.resolve(match[1], path)
+    const target = vault.resolveRef(item, path)
     return target && target !== path ? [target] : []
   })
 }
@@ -84,4 +85,72 @@ export function shiftSuccessors(vault: Vault, spans: Span[], dependsField: strin
     }
   }
   return shifts
+}
+
+function folderCandidatePaths(vault: Vault, folder: string | undefined, self: string | undefined, attachments: boolean): string[] {
+  const selfDir = self && self.includes('/') ? self.slice(0, self.lastIndexOf('/')) : ''
+  const resolved = folder?.startsWith('./') ? (selfDir ? `${selfDir}/${folder.slice(2)}` : folder.slice(2)) : folder
+  const prefix = resolved?.replace(/^\/+|\/+$/g, '')
+  return vault.paths.filter(path =>
+    path !== self
+    && (attachments ? !/\.(md|dbase)$/i.test(path) : path.toLowerCase().endsWith('.md'))
+    && (!prefix || path.startsWith(`${prefix}/`)),
+  )
+}
+
+/**
+ * 关联字段的候选记录路径：
+ * - 当 `field.database` 已设置且目标 `.dbase` 可解析、已加载且无错误时，严格按目标 `.dbase`
+ *   （及其 `schema.sources` / 库级 `filters` / 可选 `field.view` 筛选）返回命中记录。
+ * - 当 `field.database` 未设置、指向自身、目标 `.dbase` 缺失/加载中/出错时，回退到 `field.folder`（不崩溃）。
+ */
+export function relationCandidatePaths(
+  vault: Vault,
+  field: Pick<Field, 'type' | 'database' | 'view' | 'folder'>,
+  dbPath: string,
+  dbSource: ReadonlyMap<string, { base?: Base; error?: string }> | DbLookup,
+  expand: (filters: FilterNode, now: Date) => FilterNode = expandFilters,
+  self?: string,
+  now: Date = new Date(),
+): string[] {
+  const fallback = () => folderCandidatePaths(vault, field.folder, self, field.type === 'files')
+  if (field.type !== 'relation' || !field.database) return fallback()
+  const targetDb = resolveDbaseRef(field.database, dbPath, vault)
+  if (!targetDb || targetDb === dbPath) return fallback()
+  const lookup: DbLookup = typeof dbSource === 'function' ? dbSource : rel => dbSource.get(rel)
+  const loaded = lookup(targetDb)
+  if (!loaded || loaded.error || !loaded.base) return fallback()
+  try {
+    const resolved = resolveSources(loaded.base, targetDb, vault, lookup)
+    const sourcePaths = resolved.configured
+      ? matchSourcePaths(resolved, vault, now, targetDb, expand).paths
+      : vault.paths
+    const targetView = field.view
+      ? (loaded.base.views ?? []).find(item => item.id === field.view || item.name === field.view)
+      : undefined
+    const targetDerived = derive(loaded.base, vault, targetView, now)
+    const viewName = targetView ? targetView.name : '__relation_target__'
+    const synthetic: Base = targetView
+      ? loaded.base
+      : { ...loaded.base, views: [{ type: 'table', name: viewName }] }
+    const expanded: Base = {
+      ...synthetic,
+      ...synthetic.filters ? { filters: expand(synthetic.filters as FilterNode, now) } : {},
+      views: (synthetic.views ?? []).map(item => item.name !== viewName ? item : {
+        ...item,
+        ...item.filters ? { filters: expand(item.filters as FilterNode, now) } : {},
+      }),
+    }
+    const qResult = runQuery(expanded, viewName, {
+      host: targetDerived.vault.host,
+      paths: sourcePaths,
+      now: now.getTime(),
+      thisPath: targetDb,
+    })
+    return qResult.rows
+      .map(row => row.path)
+      .filter(path => path !== self && path.toLowerCase().endsWith('.md'))
+  } catch {
+    return fallback()
+  }
 }
