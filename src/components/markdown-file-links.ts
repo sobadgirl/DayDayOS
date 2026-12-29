@@ -2,7 +2,7 @@ import { acceptCompletion, autocompletion, completionStatus, startCompletion, ty
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { Prec, type EditorState, type Extension } from '@codemirror/state'
 import { Decoration, keymap, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from '@codemirror/view'
-import { makeDocLink, type DocTarget } from '../features/doc-store/service'
+import { makeDocLink, searchProjectDocs, type DocTarget } from '../features/doc-store/service'
 import { baseName, decodePercent, isImagePath, linkDestination, markdownFileLink, relativePath, searchFiles, searchFolders } from '../features/file-links/file-links'
 import type { WikiScopeValue } from '../features/wiki-links/wiki-links'
 import { linkedFile } from './markdown-link-target'
@@ -57,6 +57,28 @@ const mentionPill = ViewPlugin.fromClass(class {
   }
 }, { decorations: plugin => plugin.decorations })
 
+/** 计算两个文件所在目录的树距离（当前文档的伴生同名目录视为距离 0）。 */
+export function directoryDistance(fromPath: string, targetPath: string): number {
+  const fromParts = fromPath.replace(/\\/g, '/').split('/').filter(Boolean)
+  const targetParts = targetPath.replace(/\\/g, '/').split('/').filter(Boolean)
+  if (!fromParts.length) return Math.max(0, targetParts.length - 1)
+  const fromName = fromParts.at(-1)!
+  const fromDir = fromParts.slice(0, -1)
+  const targetDir = targetParts.slice(0, -1)
+  let shared = 0
+  const limit = Math.min(fromDir.length, targetDir.length)
+  while (shared < limit && fromDir[shared] === targetDir[shared]) shared++
+  let dist = (fromDir.length - shared) + (targetDir.length - shared)
+  const stem = fromName.replace(/\.(md|markdown|dbase)$/i, '')
+  if (stem && dist > 0) {
+    const companionDir = [...fromDir, stem]
+    if (targetDir.length >= companionDir.length && companionDir.every((part, i) => targetDir[i] === part)) {
+      dist -= 1
+    }
+  }
+  return dist
+}
+
 /** 输入 `@` 后按文件名引用工作目录里的文件。邮箱地址和代码里的 `@` 不触发。 */
 export function fileMentionSource(path: string, scope: () => WikiScopeValue | undefined, docs?: () => DocTarget | undefined) {
   return async (context: CompletionContext): Promise<CompletionResult | null> => {
@@ -65,9 +87,44 @@ export function fileMentionSource(path: string, scope: () => WikiScopeValue | un
     if (!match || !current || context.state.readOnly || inCode(context.state, match.from)) return null
     if (/[A-Za-z0-9._%+-]/.test(context.state.sliceDoc(Math.max(0, match.from - 1), match.from))) return null
     const query = match.text.slice(1)
-    const found = await Promise.all([searchFiles(current, query), searchFolders(current, query)]).catch(() => null)
-    if (!found || context.aborted) return null
-    const [files, folders] = found
+    const controller = new AbortController()
+    // 文档一变动立刻取消上一轮未完成的查询，避免 `@画` 的慢请求阻塞或覆盖最新的 `@画板` 搜索。
+    context.addEventListener('abort', () => controller.abort(), { onDocChange: true })
+    const docTarget = docs?.()
+    const root = current.root.replace(/\/+$/, '')
+    let usedIndex = false
+    const searchByIndex = async () => {
+      if (!docTarget || !query || query.includes('/')) return null
+      try {
+        const result = await searchProjectDocs(docTarget, query, {
+          content: false,
+          limit: 60,
+          fromPath: path,
+          signal: controller.signal,
+        })
+        if (!result.indexReady || !result.items.length) return null
+        usedIndex = true
+        return result.items
+          .filter(item => item.kind !== 'folder' && typeof item.path === 'string' && item.path.length > 0)
+          .map(item => {
+            const relative = item.path.startsWith(`${root}/`)
+              ? item.path.slice(root.length + 1)
+              : item.path.replace(/^\/+/, '')
+            return { relative, path: `${root}/${relative}` }
+          })
+      } catch {
+        return null
+      }
+    }
+    const found = await Promise.all([
+      searchByIndex().then(indexed => indexed ?? (controller.signal.aborted ? [] : searchFiles(current, query))),
+      searchFolders(current, query),
+    ]).catch(() => null)
+    if (!found || context.aborted || controller.signal.aborted) return null
+    const [rawFiles, folders] = found
+    const files = usedIndex
+      ? rawFiles
+      : [...rawFiles].sort((a, b) => directoryDistance(path, a.path) - directoryDistance(path, b.path))
     // 选文件夹只是进到下一层，继续列它里面的内容。名字带空格等字符的目录无法作为 `@` 查询，不列出。
     const into: MentionOption[] = folders.filter(folder => !/[\s@[\]()<>`]/.test(folder)).map(folder => ({
       label: baseName(folder),

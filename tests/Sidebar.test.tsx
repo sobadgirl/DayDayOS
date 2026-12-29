@@ -5,7 +5,7 @@ import { Sidebar } from '../src/components/Sidebar'
 import type { RecentConversation, RecentConversationGroup } from '../src/app/hooks/useRecentConversations'
 import type { ProjectItem } from '../src/domain/types'
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 function project(id: string, ownerProfile = 'default', name = id): ProjectItem {
   return { id, ownerProfile, name, description: '', color: '', folders: 1, sessions: 0 }
@@ -23,7 +23,7 @@ function props() {
   ]
   return {
     activeView: 'projects' as const, recentGroups, recentsLoading: false, recentsError: '', connected: true,
-    onRetryRecents: vi.fn(), onViewChange: vi.fn(), onOpenRecent: vi.fn(),
+    onRetryRecents: vi.fn(), onViewChange: vi.fn(), onNewSession: vi.fn(), onOpenRecent: vi.fn(),
     onProjectAction: vi.fn(), onSessionAction: vi.fn(), onOpenInNewTab: vi.fn()
   }
 }
@@ -41,11 +41,23 @@ it('keeps the primary navigation accessible and returns focus on Escape', () => 
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(toggle)
   expect(within(screen.getByRole('navigation', { name: '主导航' })).queryByRole('button', { name: '文件', exact: true })).toBeNull()
-  const boards = button('看板')
-  boards.focus()
-  fireEvent.keyDown(boards, { key: 'Escape' })
+  expect(within(screen.getByRole('navigation', { name: '主导航' })).queryByRole('button', { name: '看板', exact: true })).toBeNull()
+  expect(within(screen.getByRole('navigation', { name: '主导航' })).queryByRole('button', { name: 'Hub', exact: true })).toBeNull()
+  const projects = button('项目')
+  projects.focus()
+  fireEvent.keyDown(projects, { key: 'Escape' })
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   expect(document.activeElement).toBe(toggle)
+})
+
+it('hides Hub entry by default and shows it when VITE_DAYDAYOS_ENABLE_HUB is enabled', () => {
+  const p = props()
+  const view = render(<Sidebar {...p} />)
+  expect(within(screen.getByRole('navigation', { name: '主导航' })).queryByRole('button', { name: 'Hub', exact: true })).toBeNull()
+  vi.stubEnv('VITE_DAYDAYOS_ENABLE_HUB', 'true')
+  view.rerender(<Sidebar {...p} />)
+  fireEvent.click(button('Hub'))
+  expect(p.onViewChange).toHaveBeenCalledExactlyOnceWith('hubs')
 })
 
 it('opens recent conversations directly while project headings still only disclose', () => {
@@ -140,11 +152,15 @@ it('has no in-progress section, even while a conversation is running', () => {
   expect(screen.getAllByRole('button', { name: '正在跑' })).toHaveLength(1)
 })
 
-it('offers new conversation, immersive work, and project actions on project headings only', () => {
+it('offers new conversation on projects and 其他对话 while keeping project actions on project headings only', () => {
   const p = props()
+  p.recentGroups.push({ key: 'pinned', label: '已置顶', pinned: true, items: [session('s9', '置顶会话')] })
   render(<Sidebar {...p} />)
-  expect(screen.queryByRole('button', { name: '在 其他对话 中新建对话' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '在 已置顶 中新建对话' })).toBeNull()
   expect(screen.queryByRole('button', { name: '进入 其他对话 沉浸式工作' })).toBeNull()
+  expect(screen.queryByTitle('其他对话 的项目操作')).toBeNull()
+  fireEvent.click(button('在 其他对话 中新建对话'))
+  expect(p.onNewSession).toHaveBeenCalledOnce()
   fireEvent.click(button('进入 小程序 沉浸式工作'))
   expect(p.onProjectAction).toHaveBeenLastCalledWith(p.recentGroups[0].project, 'immersive')
   fireEvent.click(button('在 小程序 中新建对话'))
@@ -185,37 +201,20 @@ it('reflects native pinned and unread flags and copies the stored id', async () 
   await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('s1'))
 })
 
-it('collapses sidebar when entering 对话 and restores previous state when leaving', () => {
+it('keeps the sidebar expanded when entering 对话 while preserving manual toggle', () => {
   const p = props()
   const { container, rerender } = render(<Sidebar {...p} activeView="home" />)
   const aside = () => container.querySelector('aside.project-sidebar')!
 
-  // Initially expanded on home -> entering sessions collapses it
   expect(aside().classList.contains('ps-collapsed')).toBe(false)
   rerender(<Sidebar {...p} activeView="sessions" />)
-  expect(aside().classList.contains('ps-collapsed')).toBe(true)
-
-  // Leaving sessions restores expanded state
-  rerender(<Sidebar {...p} activeView="bots" />)
   expect(aside().classList.contains('ps-collapsed')).toBe(false)
+  expect(button('对话').getAttribute('aria-current')).toBe('page')
 
-  // Manually collapse on bots -> entering sessions keeps it collapsed -> leaving restores collapsed
   fireEvent.click(screen.getByRole('button', { name: '收起主导航' }))
   expect(aside().classList.contains('ps-collapsed')).toBe(true)
-  rerender(<Sidebar {...p} activeView="sessions" />)
-  expect(aside().classList.contains('ps-collapsed')).toBe(true)
-  rerender(<Sidebar {...p} activeView="projects" />)
-  expect(aside().classList.contains('ps-collapsed')).toBe(true)
-})
-
-it('does not collapse sidebar when opening a quick-access conversation detail (autoCollapse=false)', () => {
-  const p = props()
-  const { container, rerender } = render(<Sidebar {...p} activeView="home" autoCollapse={false} />)
-  const aside = () => container.querySelector('aside.project-sidebar')!
+  fireEvent.click(screen.getByRole('button', { name: '展开主导航' }))
   expect(aside().classList.contains('ps-collapsed')).toBe(false)
-  rerender(<Sidebar {...p} activeView={undefined} autoCollapse={false} />)
-  expect(aside().classList.contains('ps-collapsed')).toBe(false)
-  expect(button('对话').hasAttribute('aria-current')).toBe(false)
 })
 
 it('reorders quick-access pinned projects via drag-and-drop and Alt+Arrow keys without dragging non-project groups', () => {

@@ -1,5 +1,5 @@
 import { LoaderCircle, Pencil, RotateCcw, SquarePen } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useEffect, useRef, useState } from 'react'
 import type { ChatMessage } from '../../domain/types'
 import type { ComposerRequest } from '../chat-composer/types'
 import { createTitleRegeneration, hasTitleSource, TitleRegenerationError } from './service'
@@ -30,6 +30,14 @@ export type SessionTitleStatus = {
   conflict?: boolean
   needsRefreshRetry?: boolean
 }
+
+export type SessionTitleMenuState = {
+  label: string
+  hint: string
+  disabled: boolean
+  onSelect: () => void
+}
+export const SessionTitleMenuContext = createContext<SessionTitleMenuState | undefined>(undefined)
 
 /** Ephemeral request state is scoped to both native runtime and stored owner identity. */
 export function SessionTitleAction(props: SessionTitleActionProps) {

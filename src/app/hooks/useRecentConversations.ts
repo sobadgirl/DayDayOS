@@ -1,3 +1,4 @@
+import { projectProfiles } from '../../services/state/native-projects'
 import { useEffect, useMemo, useState } from 'react'
 import type { Bot, BotGroup, ProjectItem, SessionSummary } from '../../domain/types'
 import type { HermesDomainApi } from '../../services/gateway/domain-api'
@@ -125,9 +126,11 @@ export function useRecentConversations(api: Api, options: Options) {
     const byOwner = new Map<string, Map<string, ProjectItem>>()
     for (const project of projects) {
       if (!project.ownerProfile || project.archived) continue
-      const owned = byOwner.get(project.ownerProfile) ?? new Map<string, ProjectItem>()
-      owned.set(project.id, project)
-      byOwner.set(project.ownerProfile, owned)
+      for (const profile of projectProfiles(project)) {
+        const owned = byOwner.get(profile) ?? new Map<string, ProjectItem>()
+        owned.set(project.id, project)
+        byOwner.set(profile, owned)
+      }
     }
     return byOwner
   }, [projects])
@@ -140,7 +143,7 @@ export function useRecentConversations(api: Api, options: Options) {
     return owned || projectErrors?.[bot.id] || session.projectId ? [[bot.id, session.id, session.cwd ?? '', session.projectId ?? '']] : []
   })
   const lookupKey = JSON.stringify(lookups.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])))
-  const catalogKey = JSON.stringify(projects.map(project => [project.ownerProfile, project.id, project.archived, project.folderPaths]))
+  const catalogKey = JSON.stringify(projects.map(project => [project.ownerProfile, project.id, project.archived, project.folderPaths, project.nativeAgents]))
   const key = JSON.stringify([identityKey, revision, attempt, lookupKey, catalogKey])
   useEffect(() => {
     if (!enabled) { setResult(undefined); return }

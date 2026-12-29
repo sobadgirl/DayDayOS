@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
 
@@ -68,6 +68,7 @@ def _load_hub_client():
 store = _load_doc_store()
 hub_client = _load_hub_client()
 sessions_api = _load_module("daydayos_sessions_api", "sessions_api.py")
+references_api = _load_module("daydayos_references_api", "references_api.py")
 links, moves, ops, paths, service, journal, folder_config, dbase_config, query_index, refs_index = (
     store.links, store.moves, store.ops, store.paths, store.service, store.journal, store.config, store.dbase_config,
     store.query_index, store.refs_index,
@@ -96,6 +97,29 @@ class ApplyRequest(MoveRequest):
     token: str
 
 
+def _notify_changed(
+    roots: list[Path],
+    action: str,
+    path: Path,
+    old: Optional[Path] = None,
+    *,
+    source: str = "api",
+    actor: Optional[str] = None,
+) -> None:
+    """Record a write event and trigger the background file index without blocking or failing the request."""
+    if os.environ.get("DAYDAYOS_BACKGROUND") == "off" or not roots:
+        return
+    try:
+        root = next((item for item in roots if path == item or path.is_relative_to(item)), roots[0])
+        store.tasks.emit(root, action, path, old, source=source, actor=actor)
+        store.tasks.trigger(root, source="event", stamp=True)
+    except Exception as error:  # noqa: BLE001 - the file is already written; the next full check catches up
+        try:
+            store.runlog.failure("接口改动没有通知后台", error)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _guard(call, *args, **kwargs):
     """Run a ``doc_store`` call, turning its refusals into the HTTP error the client shows."""
     try:
@@ -119,11 +143,20 @@ def project_folders(owner: str, project_id: str) -> list[str]:
 
     if not profiles.profile_exists(owner):
         raise HTTPException(404, "找不到这个 BOT。")
-    database = profiles.get_profile_dir(profiles.normalize_profile_name(owner)) / "projects.db"
-    if not database.is_file():
-        raise HTTPException(404, "找不到这个项目。")
-    with projects_db.connect_closing(database) as conn:
-        project = projects_db.get_project(conn, project_id)
+    profile_name = profiles.normalize_profile_name(owner)
+    home = profiles.get_profile_dir(profile_name)
+    if callable(getattr(projects_db, "shared_projects_root", None)):
+        database = projects_db.projects_db_path(home)
+        if not database.is_file() and not (home / "projects.db").is_file():
+            raise HTTPException(404, "找不到这个项目。")
+        with projects_db.connect_closing(database, profile=profile_name) as conn:
+            project = projects_db.get_project(conn, project_id, profile=profile_name)
+    else:
+        database = home / "projects.db"
+        if not database.is_file():
+            raise HTTPException(404, "找不到这个项目。")
+        with projects_db.connect_closing(database) as conn:
+            project = projects_db.get_project(conn, project_id)
     if project is None or project.id != project_id or project.archived:
         raise HTTPException(404, "找不到这个项目。")
     folders = [folder.path for folder in project.folders] or [project.primary_path]
@@ -224,7 +257,9 @@ def preview_move(project_id: str, body: MoveRequest) -> dict:
 @router.post("/projects/{project_id}/move")
 def move(project_id: str, body: ApplyRequest) -> dict:
     scope, planned = _checked(project_id, body)
-    return _guard(moves.apply_moves, scope, planned, body.token)
+    result = _guard(moves.apply_moves, scope, planned, body.token)
+    _notify_changed(scope.roots, "移动", planned[0][1], planned[0][0])
+    return result
 
 
 # --- Vault scan for .dbase views ------------------------------------------------
@@ -592,6 +627,7 @@ def mkdir(project_id: str, body: TrashRequest) -> dict:
         target.mkdir(exist_ok=False)
     except OSError as exc:
         raise HTTPException(500, f"新建文件夹失败：{exc.strerror or exc}") from exc
+    _notify_changed(roots, "新建", target)
     return {"created": str(target)}
 
 
@@ -609,6 +645,7 @@ def trash(project_id: str, body: TrashRequest) -> dict:
         ops.record_trashed(vault_root(path, roots), target, path.name)
     except OSError as exc:
         raise HTTPException(500, f"删除失败：{exc.strerror or exc}") from exc
+    _notify_changed(roots, "删除", path)
     return {"trashed": str(target)}
 
 
@@ -695,6 +732,17 @@ class JournalRequest(OwnerRequest):
     limit: int = 50
 
 
+class DocSearchRequest(OwnerRequest):
+    query: str = ""
+    limit: int = 30
+    offset: int = 0
+    kind: Optional[str] = None
+    category: Optional[str] = None
+    content: bool = True
+    semantic: bool = False
+    fromPath: Optional[str] = None
+
+
 class DocContentTargetRequest(OwnerRequest):
     path: Optional[str] = None
     id: Optional[str] = None
@@ -757,13 +805,24 @@ def _scoped(project_id: str, owner: str, *raw: str, allow_root: bool = False):
 
 @router.post("/projects/{project_id}/docs/status")
 def docs_status(project_id: str, body: OwnerRequest) -> dict:
-    """Reconcile now (indexes, missing ids, document/folder pairs) and report what still needs a decision."""
+    """Read-only snapshot from existing caches, ``index.sqlite`` and ``logs.sqlite`` (never scans disk)."""
     scope, roots = _context(project_id, body.owner)
-    report = scope.refresh()
-    return {"report": report, "pending": scope.pending, "links": {key: (len(value) if isinstance(value, list) else value)
-                                                                  for key, value in scope.stale_links().items()},
-            "refs": [refs_index.stats(root) for root in roots],
-            "watch": service.state(roots)}
+    scope.ensure_loaded()
+    index_state = store.tasks.status(roots[0]) if roots else None
+    report = {
+        **(scope.last_index or {}),
+        "待处理": len(scope.pending),
+        "版本": scope.revision,
+    }
+    return {
+        "report": report,
+        "pending": scope.pending,
+        "links": {key: (len(value) if isinstance(value, list) else value)
+                  for key, value in scope.stale_links().items()},
+        "refs": [{k: v for k, v in refs_index.stats(root).items() if k != "dbPath"} for root in roots],
+        "index": index_state,
+        "watch": service.state(roots),
+    }
 
 
 @router.post("/projects/{project_id}/docs/watch")
@@ -775,9 +834,149 @@ def docs_watch(project_id: str, body: OwnerRequest) -> dict:
 
 @router.post("/projects/{project_id}/docs/reconcile/index")
 def docs_reconcile_index(project_id: str, body: OwnerRequest) -> dict:
-    """Client-triggered, idempotent, single-flight document/folder index reconcile."""
+    """Client-triggered, OS-locked, detached-process file index task."""
     _, roots = _context(project_id, body.owner)
     return service.trigger(roots, "index", deny=is_sensitive)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/stop")
+def docs_reconcile_stop(project_id: str, body: OwnerRequest) -> dict:
+    """Stop the background file index after its current item and keep it stopped until resumed."""
+    _, roots = _context(project_id, body.owner)
+    return service.stop(roots)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/resume")
+def docs_reconcile_resume(project_id: str, body: OwnerRequest) -> dict:
+    """Clear the stopped flag and resume the background file index."""
+    _, roots = _context(project_id, body.owner)
+    return service.resume(roots)
+
+
+@router.post("/projects/{project_id}/docs/reconcile/history")
+def docs_reconcile_history(project_id: str, body: JournalRequest) -> dict:
+    """Read background run history, changes and events from ``logs.sqlite``."""
+    _, roots = _context(project_id, body.owner)
+    return service.history(roots, max(1, min(body.limit, 500)))
+
+
+@router.post("/projects/{project_id}/docs/search")
+def docs_search(project_id: str, body: DocSearchRequest) -> dict:
+    """Search filenames and (for 2+ chars) tokenized body text from ``index.sqlite`` without scanning disk."""
+    _, roots = _context(project_id, body.owner)
+    if not roots:
+        return {"items": [], "contentSearched": False, "indexReady": False}
+    return store.search.search_content(
+        roots[0],
+        body.query,
+        limit=max(1, min(body.limit, 100)),
+        offset=max(0, int(body.offset or 0)),
+        kind=body.kind if body.kind in {"file", "folder", "doc"} else None,
+        category=body.category,
+        include_content=body.content,
+        include_semantic=body.semantic,
+        from_path=body.fromPath,
+        deny=is_sensitive,
+    )
+
+
+@router.post("/projects/{project_id}/docs/touch")
+def docs_touch(project_id: str, body: PathRequest) -> dict:
+    """Record ``last_accessed`` in ``index.sqlite`` without bumping ``change_seq``."""
+    _, roots = _context(project_id, body.owner)
+    if not roots or not body.path.strip():
+        return {"updated": False}
+    raw = body.path.strip().replace("\\", "/")
+    root = roots[0]
+    root_real = Path(os.path.realpath(root))
+    target = Path(raw) if raw.startswith("/") else (root_real / raw.lstrip("/"))
+    try:
+        resolved = Path(os.path.realpath(target))
+    except OSError:
+        return {"updated": False}
+    if not resolved.is_relative_to(root_real) or resolved == root_real or is_sensitive(resolved):
+        return {"updated": False}
+    rel = resolved.relative_to(root_real).as_posix()
+    updated = store.file_index.touch_file_access(root_real, rel)
+    return {"updated": updated}
+
+
+@router.post("/projects/{project_id}/docs/vector/status")
+def docs_vector_status(project_id: str, body: OwnerRequest) -> dict:
+    """Read semantic vector task state and ``vectors.sqlite`` statistics without starting work."""
+    _, roots = _context(project_id, body.owner)
+    return service.vector_status(roots)
+
+
+@router.post("/projects/{project_id}/docs/vector/start")
+def docs_vector_start(project_id: str, body: OwnerRequest) -> dict:
+    """Start detached multimodal vector indexing in the vector runtime Python."""
+    _, roots = _context(project_id, body.owner)
+    return service.vector_trigger(roots)
+
+
+@router.post("/projects/{project_id}/docs/vector/stop")
+def docs_vector_stop(project_id: str, body: OwnerRequest) -> dict:
+    """Stop vector indexing after the current file/chunk and remember the stopped state."""
+    _, roots = _context(project_id, body.owner)
+    return service.vector_stop(roots)
+
+
+@router.post("/projects/{project_id}/docs/vector/resume")
+def docs_vector_resume(project_id: str, body: OwnerRequest) -> dict:
+    """Clear the stopped flag and resume vector indexing."""
+    _, roots = _context(project_id, body.owner)
+    return service.vector_resume(roots)
+
+
+@router.post("/projects/{project_id}/docs/vector/retry-failed")
+def docs_vector_retry_failed(project_id: str, body: OwnerRequest) -> dict:
+    """Clear permanent chunk failures and resume vector indexing."""
+    _, roots = _context(project_id, body.owner)
+    return service.vector_retry_failed(roots)
+
+
+class DocSettingsSaveRequest(OwnerRequest):
+    section: str
+    target: str = "local"
+    patch: dict = {}
+
+
+class DocSettingsResetRequest(OwnerRequest):
+    section: str
+
+
+@router.post("/projects/{project_id}/docs/settings/get")
+def docs_settings_get(project_id: str, body: OwnerRequest) -> dict:
+    """Read merged index/vector settings (defaults <- .daydayos/config.yaml <- ~/.daydayos/db/<id>/settings.json)."""
+    _, roots = _context(project_id, body.owner)
+    if not roots:
+        raise HTTPException(400, "项目没有根目录。")
+    return store.settings.load_settings(roots[0])
+
+
+@router.post("/projects/{project_id}/docs/settings/save")
+def docs_settings_save(project_id: str, body: DocSettingsSaveRequest) -> dict:
+    """Save settings either locally (``~/.daydayos``) or as project defaults (``.daydayos/config.yaml``)."""
+    if body.section not in ("index", "vector"):
+        raise HTTPException(400, "无效的设置分组。")
+    if body.target not in ("local", "project"):
+        raise HTTPException(400, "无效的保存范围。")
+    _, roots = _context(project_id, body.owner)
+    if not roots:
+        raise HTTPException(400, "项目没有根目录。")
+    return store.settings.save_settings(roots[0], body.section, body.patch, target=body.target)
+
+
+@router.post("/projects/{project_id}/docs/settings/reset")
+def docs_settings_reset(project_id: str, body: DocSettingsResetRequest) -> dict:
+    """Delete per-computer override for ``section`` so project/built-in defaults apply again."""
+    if body.section not in ("index", "vector"):
+        raise HTTPException(400, "无效的设置分组。")
+    _, roots = _context(project_id, body.owner)
+    if not roots:
+        raise HTTPException(400, "项目没有根目录。")
+    return store.settings.reset_local(roots[0], body.section)
 
 
 @router.post("/projects/{project_id}/docs/reconcile/dbase")
@@ -825,25 +1024,22 @@ def docs_outgoing(project_id: str, body: PathRequest) -> dict:
 
 @router.post("/projects/{project_id}/docs/resolve")
 def docs_resolve(project_id: str, body: ResolveRequest) -> dict:
+    """Resolve a link purely from existing caches / ``index.sqlite`` (never triggers a full scan)."""
     scope, _, (document,) = _scoped(project_id, body.owner, body.document)
     scope.ensure_loaded()
-    result = scope.resolve_link(body.path, body.id, body.label, document)
-    # Cache-miss fallback: if the indexed path vanished on disk (external rename), refresh once to recover.
-    found_path = Path(result["路径"]) if isinstance(result.get("路径"), str) else None
-    if result.get("状态") == "断开" or (result.get("状态") == "路径过期" and found_path is not None and not found_path.is_file()):
-        scope.refresh(auto=False, stamp=False)
-        result = scope.resolve_link(body.path, body.id, body.label, document)
-    return result
+    return scope.resolve_link(body.path, body.id, body.label, document)
 
 
 @router.post("/projects/{project_id}/docs/link")
 def docs_link(project_id: str, body: MakeLinkRequest) -> dict:
-    scope, _, (source, target) = _scoped(project_id, body.owner, body.source, body.target)
+    scope, roots, (source, target) = _scoped(project_id, body.owner, body.source, body.target)
     scope.ensure_loaded()
     target_id = scope.id_of(target)
     if target_id is None and target.is_file():
         try:  # a reference is an explicit request: give the target its id now instead of waiting for the next round
             target_id = ops.ensure_id(scope, target, refresh=False)
+            if target_id:
+                _notify_changed(roots, "修改", target)
         except DocStoreError:
             target_id = None  # README and the like carry no id; the link is then a plain one
     return {"markdown": links.make_link(body.label or target.name, source, target, target_id)}
@@ -893,20 +1089,28 @@ def docs_view_order_save(project_id: str, body: ViewOrderSave) -> dict:
 
 @router.post("/projects/{project_id}/docs/subfolder")
 def docs_subfolder(project_id: str, body: DocumentRequest) -> dict:
-    scope, _, (document,) = _scoped(project_id, body.owner, body.document)
-    return {"folder": str(_guard(ops.ensure_children_folder, scope, document))}
+    scope, roots, (document,) = _scoped(project_id, body.owner, body.document)
+    folder = _guard(ops.ensure_children_folder, scope, document)
+    _notify_changed(roots, "新建", folder)
+    return {"folder": str(folder)}
 
 
 @router.post("/projects/{project_id}/docs/unbind")
 def docs_unbind(project_id: str, body: DocumentRequest) -> dict:
-    scope, _, (document,) = _scoped(project_id, body.owner, body.document)
-    return {"unbound": _guard(ops.unbind_children_folder, scope, document)}
+    scope, roots, (document,) = _scoped(project_id, body.owner, body.document)
+    unbound = _guard(ops.unbind_children_folder, scope, document)
+    if unbound:
+        _notify_changed(roots, "修改", document)
+    return {"unbound": unbound}
 
 
 @router.post("/projects/{project_id}/docs/dbase/ensure")
 def docs_dbase_ensure(project_id: str, body: DbaseRequest) -> dict:
-    scope, _, (database,) = _scoped(project_id, body.owner, body.database)
-    return _guard(dbase_config.ensure_config_dir, scope, database, refresh_after=False, scan_all=False)
+    scope, roots, (database,) = _scoped(project_id, body.owner, body.database)
+    result = _guard(dbase_config.ensure_config_dir, scope, database, refresh_after=False, scan_all=False)
+    if result.get("action") != "ok":
+        _notify_changed(roots, "修改", database)
+    return result
 
 
 @router.post("/projects/{project_id}/docs/dbase/templates")
@@ -975,17 +1179,21 @@ def docs_dbase_template_migrate(project_id: str, body: DbaseTemplateMigrateReque
 
 @router.post("/projects/{project_id}/docs/copy")
 def docs_copy(project_id: str, body: CopyRequest) -> dict:
-    scope, _, (source, target) = _scoped(project_id, body.owner, body.source, body.target)
+    scope, roots, (source, target) = _scoped(project_id, body.owner, body.source, body.target)
     if is_sensitive(source):
         raise HTTPException(403, "受保护的凭据文件不能复制。")
-    scope.refresh(auto=False, stamp=False)
-    return _guard(ops.copy_pair, scope, source, target)
+    scope.ensure_loaded()
+    result = _guard(ops.copy_pair, scope, source, target)
+    _notify_changed(roots, "新建", Path(result.get("target") or target))
+    return result
 
 
 @router.post("/projects/{project_id}/docs/duplicates/resolve")
 def docs_resolve_duplicate(project_id: str, body: DuplicateRequest) -> dict:
-    scope, _, (keep,) = _scoped(project_id, body.owner, body.keep or "")
-    return _guard(ops.resolve_duplicate, scope, body.id, keep)
+    scope, roots, (keep,) = _scoped(project_id, body.owner, body.keep or "")
+    result = _guard(ops.resolve_duplicate, scope, body.id, keep)
+    _notify_changed(roots, "批量修改", roots[0])
+    return result
 
 
 @router.post("/projects/{project_id}/docs/links/stale")
@@ -1002,21 +1210,30 @@ def _only(roots: list[Path], documents: Optional[list[str]]) -> Optional[list[Pa
 @router.post("/projects/{project_id}/docs/links/fix")
 def docs_fix_links(project_id: str, body: LinksFixRequest) -> dict:
     scope, roots = _context(project_id, body.owner)
-    return _guard(ops.fix_stale_links, scope, _only(roots, body.documents))
+    result = _guard(ops.fix_stale_links, scope, _only(roots, body.documents))
+    if result.get("updated"):
+        _notify_changed(roots, "批量修改", roots[0])
+    return result
 
 
 @router.post("/projects/{project_id}/docs/links/seal")
 def docs_seal_links(project_id: str, body: LinksFixRequest) -> dict:
     scope, roots = _context(project_id, body.owner)
-    return _guard(ops.seal_links, scope, _only(roots, body.documents))
+    result = _guard(ops.seal_links, scope, _only(roots, body.documents))
+    if result.get("updated"):
+        _notify_changed(roots, "批量修改", roots[0])
+    return result
 
 
 @router.post("/projects/{project_id}/docs/trash")
 def docs_trash(project_id: str, body: TrashPairRequest) -> dict:
-    scope, _, (path,) = _scoped(project_id, body.owner, body.path)
+    scope, roots, (path,) = _scoped(project_id, body.owner, body.path)
     if is_sensitive(path):
         raise HTTPException(403, "受保护的凭据文件不能删除。")
-    return _guard(ops.trash_pair, scope, path, None, body.force, body.onlyFolder)
+    result = _guard(ops.trash_pair, scope, path, None, body.force, body.onlyFolder)
+    if not result.get("needsConfirm"):
+        _notify_changed(roots, "删除", path)
+    return result
 
 
 class TrashListRequest(BaseModel):
@@ -1065,7 +1282,10 @@ def docs_trash_find(project_id: str, body: TrashFindRequest) -> dict:
 @router.post("/projects/{project_id}/docs/trash/restore")
 def docs_trash_restore(project_id: str, body: TrashItemRequest) -> dict:
     scope, roots = _context(project_id, body.owner)
-    return _guard(ops.restore_trash, scope, _trash_root_for(roots, body.trashPath), body.trashPath)
+    result = _guard(ops.restore_trash, scope, _trash_root_for(roots, body.trashPath), body.trashPath)
+    if result.get("restored"):
+        _notify_changed(roots, "新建", Path(result["restored"]))
+    return result
 
 
 @router.post("/projects/{project_id}/docs/trash/delete")
@@ -1088,8 +1308,8 @@ def docs_content_read(project_id: str, body: DocContentTargetRequest) -> dict:
 
 @router.post("/projects/{project_id}/docs/content/patch")
 def docs_content_patch(project_id: str, body: DocContentPatchRequest) -> dict:
-    scope, _ = _context(project_id, body.owner)
-    return _guard(
+    scope, roots = _context(project_id, body.owner)
+    result = _guard(
         store.content.patch_doc,
         scope,
         path=body.path,
@@ -1098,12 +1318,15 @@ def docs_content_patch(project_id: str, body: DocContentPatchRequest) -> dict:
         ops=body.ops,
         actor=body.actor,
     )
+    if result.get("path"):
+        _notify_changed(roots, "修改", Path(result["path"]), actor=body.actor)
+    return result
 
 
 @router.post("/projects/{project_id}/docs/content/set-prop")
 def docs_content_set_prop(project_id: str, body: DocContentSetPropRequest) -> dict:
-    scope, _ = _context(project_id, body.owner)
-    return _guard(
+    scope, roots = _context(project_id, body.owner)
+    result = _guard(
         store.content.set_prop,
         scope,
         path=body.path,
@@ -1114,6 +1337,9 @@ def docs_content_set_prop(project_id: str, body: DocContentSetPropRequest) -> di
         delete=body.delete,
         actor=body.actor,
     )
+    if result.get("path"):
+        _notify_changed(roots, "修改", Path(result["path"]), actor=body.actor)
+    return result
 
 
 # --- Editor asset upload ------------------------------------------------------
@@ -1273,6 +1499,13 @@ def _read_profile_cron_counts(profile_name: str) -> dict[str, int]:
 def _read_profile_project_count(profile_dir: Path) -> int:
     from hermes_cli import projects_db
 
+    if callable(getattr(projects_db, "shared_projects_root", None)):
+        _, profile_name = projects_db.shared_projects_root(profile_dir)
+        database = projects_db.projects_db_path(profile_dir)
+        if not database.is_file() and not (profile_dir / "projects.db").is_file():
+            return 0
+        with projects_db.connect_closing(database, profile=profile_name) as conn:
+            return len(projects_db.list_projects(conn, profile=profile_name, include_archived=False))
     database = profile_dir / "projects.db"
     if not database.is_file():
         return 0
@@ -1327,8 +1560,9 @@ def list_sessions(
 ):
     raw_profiles = (profiles or "all").strip()
     wanted = None if raw_profiles.lower() == "all" else {item.strip() for item in raw_profiles.split(",") if item.strip()}
-    payload = sessions_api.query_sessions(
-        profile_homes=sessions_api.list_profile_homes(wanted),
+    profile_homes = sessions_api.list_profile_homes(wanted)
+    etag = sessions_api.compute_sessions_etag(
+        profile_homes=profile_homes,
         limit=limit,
         offset=offset,
         min_messages=min_messages,
@@ -1339,7 +1573,22 @@ def list_sessions(
         search=search,
         cwd_prefix=cwd_prefix,
     )
-    return sessions_api.conditional_json(request, payload)
+    inm = request.headers.get("if-none-match")
+    if archived in ("exclude", "only", "include") and order in ("created", "recent") and inm and (etag in inm or inm.strip() == "*"):
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
+    payload = sessions_api.query_sessions(
+        profile_homes=profile_homes,
+        limit=limit,
+        offset=offset,
+        min_messages=min_messages,
+        archived=archived,
+        order=order,
+        source=source,
+        exclude_sources=exclude_sources,
+        search=search,
+        cwd_prefix=cwd_prefix,
+    )
+    return sessions_api.conditional_json(request, payload, etag=etag)
 
 
 @router.post("/projects/{project_id}/sessions")
@@ -1977,6 +2226,48 @@ def seed_all_unseeded_profiles() -> list[dict]:
 @router.post("/profiles/{profile}/seed-plugin")
 def seed_profile_plugin_route(profile: str) -> dict:
     return seed_profile_daydayos(profile)
+
+
+class ReferenceCompleteRequest(BaseModel):
+    owner: str
+    cwd: str
+    word: str
+    limit: Optional[int] = 30
+
+
+class ReferenceVerifyRequest(BaseModel):
+    owner: str
+    cwd: str
+    path: str
+
+
+@router.post("/references/complete")
+def complete_references_route(body: ReferenceCompleteRequest) -> dict:
+    """DayDayOS ``@`` context reference completion rooted at ``body.cwd`` without requiring a session."""
+    if not body.owner.strip() or not body.cwd.strip():
+        return {"items": []}
+    if remote_files(body.owner, body.cwd):
+        return {"items": []}
+    items = references_api.complete_references(
+        body.cwd,
+        body.word,
+        limit=body.limit or 30,
+        deny=is_sensitive,
+    )
+    return {"items": items}
+
+
+@router.post("/references/verify")
+def verify_reference_route(body: ReferenceVerifyRequest) -> dict:
+    """Verify a file path is readable, non-sensitive, and inside ``body.cwd`` for ``owner``."""
+    if not body.owner.strip() or not body.cwd.strip() or not body.path.strip():
+        return {"ok": False}
+    if remote_files(body.owner, body.cwd) or remote_files(body.owner, body.path):
+        return {"ok": False, "reason": "remote"}
+    verified = references_api.verify_file_reference(body.cwd, body.path, deny=is_sensitive)
+    if not verified:
+        return {"ok": False, "reason": "unconfirmed"}
+    return {"ok": True, **verified}
 
 
 def _start_initial_profile_seed() -> threading.Thread:

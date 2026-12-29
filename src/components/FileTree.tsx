@@ -12,11 +12,15 @@ import { RowContextMenu, RowMenu, type MenuAction } from './SidebarMenu'
 import { fileIconFor } from './file-icon'
 import './file-tree.css'
 
+export type FileTreeAnchor = { name: string; path: string; depth: number }
+
 export type FileTreeProps = {
   files: FileItem[]
   /** Include the native owner and root directory; changing it discards the tree cache. */
   contextKey: string
   selectedPath?: string | null
+  /** 当前已打开的标签页路径列表；用于 `.dbase` 未手动全展开时只展示已打开的子文档。 */
+  openPaths?: readonly string[]
   onOpenFile: (file: FileItem, options?: { newTab?: boolean }) => void
   /** 开启标签栏时，在文件菜单里提供「在新标签打开」。 */
   canOpenInNewTab?: boolean
@@ -36,8 +40,12 @@ export type FileTreeProps = {
   rootSortRef?: { current: ((patch: { mix?: boolean; sort?: FolderSortMode }) => void) | null }
   /** 供外层在滚动区域上方统一显示排序/复制错误（避免被横向滚动裁切）。 */
   onError?: (error: string) => void
+  /** 滚动位置对应的已展开祖先路径链变化时回调（纯只读，不影响目录树行为）。 */
+  onAncestorsChange?: (ancestors: FileTreeAnchor[]) => void
+  /** 供外层调用的纯锚点跳转函数：只滚动到目标目录行，绝不折叠或展开。 */
+  scrollToAnchorRef?: { current: ((path: string) => void) | null }
 }
-type FolderState = { expanded: boolean; loading: boolean; children?: FileItem[]; error?: string }
+type FolderState = { expanded: boolean; loading: boolean; closed?: boolean; children?: FileItem[]; error?: string }
 type DragMode = 'before' | 'after' | 'into'
 type DragTarget = { path: string; mode: DragMode }
 
@@ -113,6 +121,9 @@ type FlatTreeItem =
     expandKey: string | undefined
     expandable: boolean
     expanded: boolean
+    partial?: boolean
+    hasOpenChildren?: boolean
+    isDbaseDoc?: boolean
     cycle: boolean
     state: FolderState | undefined
     meta: { byName: Map<string, FolderInfo['children'][number]>; pairedStems: Set<string> } | undefined
@@ -136,6 +147,67 @@ function folderInfoEqual(a: FolderInfo | undefined, b: FolderInfo): boolean {
   return true
 }
 /** 文档与同名文件夹合并展示时的右下角类型角标。 */
+function isDbaseFileName(name: string): boolean {
+  return name.toLowerCase().endsWith('.dbase')
+}
+function baseNameOf(path: string): string {
+  const index = path.lastIndexOf('/')
+  return index >= 0 ? path.slice(index + 1) : path
+}
+function partialChildrenFor(
+  subFolder: string,
+  paths: readonly string[],
+  nestDocFolders: boolean,
+  info?: FolderInfo,
+  loadedChildren?: readonly FileItem[],
+): TreeRow[] {
+  const prefix = `${subFolder}/`
+  const seen = new Map<string, TreeRow>()
+  const docByStem = new Map<string, { name: string; path: string }>()
+  const plainFolders = new Set<string>()
+  if (info) {
+    for (const child of info.children) {
+      if (child.类型 === '文档' && (child.子文档 || /\.(md|markdown|mdx)$/i.test(child.名))) {
+        docByStem.set(stemOf(child.名), { name: child.名, path: child.路径 })
+      } else if (child.类型 === '文件夹' && !child.绑定文档) {
+        plainFolders.add(child.名)
+      }
+    }
+  }
+  if (loadedChildren) {
+    for (const item of loadedChildren) {
+      if (item.kind !== 'folder') {
+        const stem = stemOf(item.name)
+        if (!docByStem.has(stem)) docByStem.set(stem, { name: item.name, path: item.path ?? `${prefix}${item.name}` })
+      }
+    }
+  }
+  for (const fullPath of paths) {
+    if (!fullPath.startsWith(prefix)) continue
+    const rest = fullPath.slice(prefix.length)
+    if (!rest) continue
+    const slash = rest.indexOf('/')
+    const name = slash >= 0 ? rest.slice(0, slash) : rest
+    if (!name) continue
+    const childPath = `${prefix}${name}`
+    if (slash >= 0) {
+      const matchedDoc = nestDocFolders ? docByStem.get(name) : undefined
+      const assumeDocFolder = nestDocFolders && !plainFolders.has(name)
+      if (matchedDoc || assumeDocFolder) {
+        const docName = matchedDoc?.name ?? `${name}.md`
+        const docPath = matchedDoc?.path ?? `${childPath}.md`
+        seen.set(docPath, { name: docName, path: docPath, kind: 'file', subFolder: childPath, meta: '', color: 'var(--mute)' })
+      } else if (!seen.has(childPath) || seen.get(childPath)?.kind !== 'folder') {
+        seen.set(childPath, { name, path: childPath, kind: 'folder', meta: '文件夹', color: 'var(--accent)' })
+      }
+    } else if (!seen.has(childPath)) {
+      const matchedDoc = info?.children.find(child => child.类型 === '文档' && child.名 === name)
+      const pairedSub = nestDocFolders && matchedDoc?.子文档 ? `${prefix}${stemOf(name)}` : undefined
+      seen.set(childPath, { name, path: childPath, kind: 'file', ...(pairedSub ? { subFolder: pairedSub } : {}), meta: '', color: 'var(--mute)' })
+    }
+  }
+  return [...seen.values()]
+}
 function docFolderBadge(name: string): { label: string; tone: string } | null {
   const lower = name.toLowerCase()
   if (lower.endsWith('.dbase')) return { label: 'db', tone: 'var(--code-keyword)' }
@@ -161,7 +233,7 @@ const ancestorFolders = (root: string, target: string): string[] => {
   return out
 }
 
-function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = false, onOpenFolder, loadFolder, refreshSignal, nestDocFolders = true, showHidden, showSystem, onRootSortState, rootSortRef, onError }: FileTreeProps) {
+function FileTreeSession({ files, selectedPath, openPaths, onOpenFile, canOpenInNewTab = false, onOpenFolder, loadFolder, refreshSignal, nestDocFolders = true, showHidden, showSystem, onRootSortState, rootSortRef, onError, onAncestorsChange, scrollToAnchorRef }: FileTreeProps) {
   const treeRef = useRef<HTMLDivElement>(null)
   const folders = useRef(new Map<string, FolderState>())
   const folderLimits = useRef(new Map<string, number>())
@@ -175,6 +247,7 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
   const docs = useMemo(() => docsContext?.projectId ? { projectId: docsContext.projectId, owner: docsContext.owner } : undefined, [docsContext?.projectId, docsContext?.owner])
   const infos = useRef(new Map<string, FolderInfo>())
   const folderPages = useRef(new Map<string, ServerPageState>())
+  const partialInfoRequested = useRef(new Set<string>())
   const [scrollViewport, setScrollViewport] = useState<{ top: number; height: number }>({ top: 0, height: 0 })
   const [docDialog, setDocDialog] = useState<{ kind: 'copy' | 'trash'; path: string; pairKind?: 'doc' | 'folder' }>()
   const [orderError, setOrderError] = useState('')
@@ -355,19 +428,35 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
       if (mounted.current) { state.loading = false; render() }
     }
   }
-  /** `key` 是要展开的文件夹路径：普通文件夹是自己，带子文档的文档是它的同名文件夹。 */
-  const toggle = (file: FileItem, key = file.path) => {
+  /** `key` 是要展开的文件夹路径：普通文件夹是自己，带子文档的文档是它的同名文件夹。
+   * `.dbase` 且有已打开子项时在三种状态间循环：当前浏览的展开 (partial) → 完全展开 (expanded) → 完全关闭 (closed) → partial。 */
+  const toggle = (file: FileItem, key = file.path, isDbase = false, hasOpenChildren = false) => {
     if (!loadFolder || !key) { onOpenFolder?.(file); return }
     let state = folders.current.get(key)
     if (!state) { state = { expanded: false, loading: false }; folders.current.set(key, state) }
-    state.expanded = !state.expanded
+    if (isDbase && hasOpenChildren) {
+      if (state.expanded) {
+        state.expanded = false
+        state.closed = true
+      } else if (state.closed) {
+        state.closed = false
+      } else {
+        state.expanded = true
+        state.closed = false
+      }
+    } else {
+      state.expanded = !state.expanded
+      if (state.expanded) state.closed = false
+    }
     render()
     if (state.expanded && state.children === undefined && !state.loading) void readFolder(key, state)
   }
   const expand = (key: string) => {
     const state = folders.current.get(key)
-    if (!state?.expanded) toggle({ name: '', path: key, kind: 'folder', meta: '', color: '' }, key)
-    else void readFolder(key, state)
+    if (!state?.expanded) {
+      if (state) state.closed = false
+      toggle({ name: '', path: key, kind: 'folder', meta: '', color: '' }, key)
+    } else void readFolder(key, state)
   }
 
   const visibility = showHidden !== undefined || showSystem !== undefined ? { showHidden, showSystem, keepPath: selectedPath } : undefined
@@ -414,7 +503,19 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
     return () => { rootSortRef.current = null }
   })
 
+  const activeOpenPaths = useMemo(
+    () => (openPaths && openPaths.length ? openPaths : selectedPath ? [selectedPath] : []),
+    [openPaths, selectedPath],
+  )
+  const isDbaseFolderPath = (folderPath: string): boolean => {
+    const parent = parentOf(folderPath)
+    const folderName = baseNameOf(folderPath)
+    const siblings = parent === rootPath ? files : folders.current.get(parent)?.children ?? []
+    return siblings.some(item => item.kind !== 'folder' && isDbaseFileName(item.name) && ((item as TreeRow).subFolder === folderPath || stemOf(item.name) === folderName))
+  }
+
   // 默认自动展开并滚动定位到当前正在查看的文档（仅在路径变化时触发，避免打断手动收起）。
+  // `.dbase` 子目录不自动全量展开（记录多会非常卡），改为仅展示已打开的子文档标签页。
   useEffect(() => {
     if (!rootPath || !selectedPath) return
     const revealKey = `${rootPath}::${selectedPath}`
@@ -430,6 +531,12 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
     }
 
     for (const ancestor of ancestors) {
+      // 仅 .dbase 自身保持半展开；其下的子文档目录仍按全量展开。
+      if (isDbaseFolderPath(ancestor)) {
+        const state = folders.current.get(ancestor)
+        if (state?.closed) state.closed = false
+        continue
+      }
       let state = folders.current.get(ancestor)
       if (!state) { state = { expanded: false, loading: false }; folders.current.set(ancestor, state) }
       state.expanded = true
@@ -438,6 +545,22 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
     render()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootPath, selectedPath, loadFolder])
+
+  // 半展开的 .dbase 不调 loadFolder 全量读盘；但异步补一次该 .dbase 目录的轻量元数据，
+  // 使其中直接打开的带同名子目录文档仍能渲染为混合文档行（含折叠箭头与 md/db 角标）。
+  const partialDbasePaths = docs && nestDocFolders && rootPath
+    ? [...new Set(activeOpenPaths.flatMap(fullPath => ancestorFolders(rootPath, fullPath).filter(isDbaseFolderPath)))]
+    : []
+  const partialDbaseKey = partialDbasePaths.join('\0')
+  useEffect(() => {
+    if (!partialDbasePaths.length) return
+    for (const folderPath of partialDbasePaths) {
+      if (infos.current.has(folderPath) || partialInfoRequested.current.has(folderPath)) continue
+      partialInfoRequested.current.add(folderPath)
+      void readInfo(folderPath)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partialDbaseKey, docs, nestDocFolders])
 
   // 在目标节点渲染进 DOM 后再滚动定位（虚拟滚动下若目标不在当前窗口则先滚到对应偏移）。
   useEffect(() => {
@@ -504,9 +627,10 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
     meta: { byName: Map<string, FolderInfo['children'][number]>; pairedStems: Set<string> } | undefined,
   ): MenuAction[][] => {
     const isFolder = file.kind === 'folder'
+    const targetFolderPath = isFolder ? file.path : file.subFolder ?? (file.path ? parentOf(file.path) : undefined)
     const targetFolder: FileItem = isFolder
       ? file
-      : { ...file, kind: 'folder', path: parentOf(file.path!), name: parentOf(file.path!).split('/').at(-1) ?? '' }
+      : { name: targetFolderPath ? baseNameOf(targetFolderPath) : '', path: targetFolderPath, kind: 'folder', meta: '文件夹', color: 'var(--accent)' }
     return [
       [isFolder
         ? { label: expanded ? '收起' : '展开', icon: expanded ? Folder : FolderOpen, onSelect: () => toggle(file) }
@@ -563,20 +687,25 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
   const projectRootOf = (path: string) => (rootPath && path.startsWith(`${rootPath}/`) ? rootPath : parentOf(path))
   // 根目录就是当前显示的目录。
   const rootFolder = files[0]?.path ? parentOf(files[0].path) : undefined
-  /** 能否把正在拖的项放进 folder：不能是原位置、自己或自己的子目录。 */
+  /** 能否把正在拖的项放进 folder：不能是原位置、自己、自己的子目录，或混合文档行自身的同名子目录。 */
   const accepts = (folder: string | undefined): folder is string => {
-    const source = dragged.current?.path
-    return Boolean(move && source && folder && folder !== source && !folder.startsWith(`${source}/`) && folder !== parentOf(source))
+    const source = dragged.current
+    const sourcePath = source?.path
+    if (!move || !sourcePath || !folder) return false
+    if (folder === sourcePath || folder.startsWith(`${sourcePath}/`) || folder === parentOf(sourcePath)) return false
+    const sourceSub = (source as TreeRow).subFolder
+    if (sourceSub && (folder === sourceSub || folder.startsWith(`${sourceSub}/`))) return false
+    return true
   }
   /** 同级项可以拖动排序（包括文件夹与文件混排）。 */
   const canReorderRow = (target: TreeRow) => Boolean(docs && dragged.current?.path && target.path
     && parentOf(dragged.current.path) === parentOf(target.path) && dragged.current.path !== target.path)
-  /** 根据鼠标在行内的纵向位置区分排序（上/下边缘）与移入文件夹（中部区域），降低误触发移入。 */
+  /** 根据鼠标在行内的纵向位置区分排序（上/下边缘）与移入文件夹或混合文档子目录（中部区域），降低误触发移入。 */
   const resolveDragMode = (event: DragEvent, target: TreeRow, folder: string | undefined): DragMode | null => {
     const source = dragged.current
     if (!source?.path || !target.path) return null
     const canReorder = canReorderRow(target)
-    const canMoveInto = target.kind === 'folder' && accepts(folder)
+    const canMoveInto = (target.kind === 'folder' || Boolean(target.subFolder)) && accepts(folder)
     if (!canReorder && !canMoveInto) return null
     const rect = event.currentTarget.getBoundingClientRect()
     if (rect.height > 0 && canReorder) {
@@ -697,11 +826,15 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
     expanded: boolean,
     cycle: boolean,
     meta: { byName: Map<string, FolderInfo['children'][number]>; pairedStems: Set<string> } | undefined,
+    partial = false,
+    isDbaseDoc = false,
+    hasOpenChildren = false,
   ) => {
     const isFolder = file.kind === 'folder'
     const selected = !isFolder && file.path === selectedPath
-    // 拖到文件上等于放进它所在的文件夹。
-    const destination = file.path ? isFolder ? file.path : parentOf(file.path) : undefined
+    // 拖到文件夹或带同名子目录的混合文档行上默认移入该目录；普通文件则指回所在目录。
+    const destination = file.path ? isFolder ? file.path : file.subFolder ?? parentOf(file.path) : undefined
+    const expandItem = isFolder ? file : file.subFolder ? { ...file, path: file.subFolder } : undefined
     const menuGroups = file.path && !cycle ? () => actions(file, expanded, folder, rows, index, meta) : null
     const createMenuGroups = () => [createActions(file)]
     const isDocFolder = Boolean(!isFolder && file.subFolder)
@@ -726,15 +859,20 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
         event.dataTransfer.effectAllowed = 'move'
       }}
       onDragEnd={endDrag}
-      onDragOver={event => dragOver(event, destination, isFolder ? file : undefined, file)}
+      onDragOver={event => dragOver(event, destination, expandItem, file)}
       onDrop={event => drop(event, destination, file)}>
-      {file.subFolder && !cycle && <button type="button" className="hl-file-tree-subtoggle" aria-label={`${expanded ? '收起' : '展开'} ${file.name} 的子文档`} aria-expanded={expanded}
-        onClick={() => toggle(file, file.subFolder)}>{expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}</button>}
+      {file.subFolder && !cycle && <button type="button" className="hl-file-tree-subtoggle"
+        aria-label={`${expanded ? '收起' : '展开'} ${file.name} 的子文档`}
+        aria-expanded={expanded}
+        title={isDbaseDoc && hasOpenChildren
+          ? expanded ? '点击完全收起' : partial ? '当前仅显示已打开项，点击完全展开' : '已收起，点击仅展开当前浏览项'
+          : undefined}
+        onClick={() => toggle(file, file.subFolder, isDbaseDoc, hasOpenChildren)}>{expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} className={partial ? 'hl-file-tree-partial-chevron' : undefined} aria-hidden="true" />}</button>}
       <button type="button" className={'hl-file-tree-entry' + (selected ? ' is-selected' : '')} aria-label={isFolder ? `${file.name} 文件夹` : file.name}
         aria-expanded={expandable && isFolder ? expanded : undefined} title={cycle ? '这个目录已在上层显示。' : file.path}
         aria-current={selected ? 'page' : undefined}
         disabled={Boolean(cycle || isFolder && !expandable && !onOpenFolder)}
-        onClick={event => isFolder ? toggle(file) : event.altKey ? onOpenFile(file, { newTab: true }) : onOpenFile(file)}>
+        onClick={event => isFolder ? toggle(file) : (event.altKey || event.shiftKey) ? onOpenFile(file, { newTab: true }) : onOpenFile(file)}>
         <span className="hl-file-tree-disclosure" aria-hidden="true">{expandable && isFolder ? expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} /> : null}</span>
         <span className={'hl-file-tree-icon' + (isDocFolder ? ' is-doc-folder' : '')} data-badge={badge?.label} style={{ color: iconTone }} aria-hidden="true">
           {type ? <type.icon size={16} /> : expanded ? <FolderOpen size={16} /> : <Folder size={16} />}
@@ -762,6 +900,13 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
       const cycle = expandable && ancestors.has(expandKey!)
       const state = expandKey ? folders.current.get(expandKey) : undefined
       const expanded = Boolean(expandable && state?.expanded && !cycle)
+      const isDbaseDoc = !isFolder && Boolean(file.subFolder) && isDbaseFileName(file.name)
+      const openRows = !cycle && isDbaseDoc && file.subFolder
+        ? partialChildrenFor(file.subFolder, activeOpenPaths, nestDocFolders, infos.current.get(file.subFolder), folders.current.get(file.subFolder)?.children)
+        : []
+      const hasOpenChildren = openRows.length > 0
+      const partialRows = !expanded && !(isDbaseDoc && state?.closed) ? openRows : []
+      const partial = partialRows.length > 0
       out.push({
         key: `${depth}:${file.path ?? file.name}`,
         kind: 'row',
@@ -773,6 +918,9 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
         expandKey,
         expandable,
         expanded,
+        partial,
+        hasOpenChildren,
+        isDbaseDoc,
         cycle,
         state,
         meta,
@@ -782,6 +930,8 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
         if (state.error) out.push({ key: `err:${expandKey}`, kind: 'error', depth: depth + 1, name: file.name, error: state.error, expandKey: expandKey!, state })
         if (state.children) flattenTree(rowsFor(expandKey, state.children), expandKey, depth + 1, new Set([...ancestors, expandKey!]), out)
         if (!state.loading && !state.error && state.children?.length === 0) out.push({ key: `empty:${expandKey}`, kind: 'empty', depth: depth + 1 })
+      } else if (partial && file.subFolder) {
+        flattenTree(partialRows, file.subFolder, depth + 1, new Set([...ancestors, file.subFolder]), out)
       }
     })
     if (remaining > 0) {
@@ -817,7 +967,14 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
       const cycle = expandable && ancestors.has(expandKey!)
       const state = expandKey ? folders.current.get(expandKey) : undefined
       const expanded = Boolean(expandable && state?.expanded && !cycle)
-      const { row, menuGroups } = renderRowNode(file, folder, rows, index, expandKey, expandable, expanded, cycle, meta)
+      const isDbaseDoc = !isFolder && Boolean(file.subFolder) && isDbaseFileName(file.name)
+      const openRows = !cycle && isDbaseDoc && file.subFolder
+        ? partialChildrenFor(file.subFolder, activeOpenPaths, nestDocFolders, infos.current.get(file.subFolder), folders.current.get(file.subFolder)?.children)
+        : []
+      const hasOpenChildren = openRows.length > 0
+      const partialRows = !expanded && !(isDbaseDoc && state?.closed) ? openRows : []
+      const partial = partialRows.length > 0
+      const { row, menuGroups } = renderRowNode(file, folder, rows, index, expandKey, expandable, expanded, cycle, meta, partial, isDbaseDoc, hasOpenChildren)
       return <li className="hl-file-tree-item" key={file.path ?? file.name}>
         {menuGroups ? <RowContextMenu groups={menuGroups}>{row}</RowContextMenu> : row}
         {expanded && state && <div className="hl-file-tree-children" onDragOver={event => dragOver(event, expandKey)} onDrop={event => drop(event, expandKey)}>
@@ -826,6 +983,7 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
           {state.children && entries(rowsFor(expandKey, state.children), expandKey, new Set([...ancestors, expandKey!]))}
           {!state.loading && !state.error && state.children?.length === 0 && <div className="hl-file-tree-status">空文件夹</div>}
         </div>}
+        {!expanded && partial && file.subFolder && <div className="hl-file-tree-children is-partial">{entries(partialRows, file.subFolder, new Set([...ancestors, file.subFolder]))}</div>}
       </li>
     })}
     {remaining > 0 && <li className="hl-file-tree-item">
@@ -837,6 +995,97 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
   const rootRows = files.length ? rowsFor(rootPath, files) : []
   const flatItems = files.length ? flattenTree(rootRows, rootPath) : []
   const useVirtual = scrollViewport.height > 0 && flatItems.length > VIRTUAL_THRESHOLD
+  const prevAncestorsKeyRef = useRef('')
+
+  // 纯锚点跳转：只滚动 .wl-scroll 到目标目录标题行顶部，绝不修改展开/折叠状态。
+  useEffect(() => {
+    if (!scrollToAnchorRef) return
+    scrollToAnchorRef.current = (targetPath: string) => {
+      const container = treeRef.current
+      const scroller = container?.closest('.wl-scroll') as HTMLElement | null
+      if (!container || !scroller) return
+      const rows = [...container.querySelectorAll<HTMLElement>('[data-tree-path]')]
+      const row = rows.find(el => el.getAttribute('data-tree-path') === targetPath)
+      if (row) {
+        const delta = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        scroller.scrollTop = Math.max(0, scroller.scrollTop + delta)
+        return
+      }
+      if (useVirtual) {
+        const idx = flatItems.findIndex(entry => entry.kind === 'row' && (entry.file.path === targetPath || entry.expandKey === targetPath))
+        if (idx >= 0) {
+          const offsetTop = container.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+          scroller.scrollTop = Math.max(0, offsetTop + idx * VIRTUAL_ROW_HEIGHT)
+        }
+      }
+    }
+    return () => { scrollToAnchorRef.current = null }
+  }, [scrollToAnchorRef, useVirtual, flatItems])
+
+  // 计算当前滚动视口上方已滑过去的祖先目录链（纯只读）。
+  useEffect(() => {
+    if (!onAncestorsChange) return
+    const container = treeRef.current
+    const scroller = container?.closest('.wl-scroll') as HTMLElement | null
+    if (!container || !scroller || !flatItems.length) {
+      if (prevAncestorsKeyRef.current !== '') {
+        prevAncestorsKeyRef.current = ''
+        onAncestorsChange([])
+      }
+      return
+    }
+    const scrollerTop = scroller.getBoundingClientRect().top
+    const treeTopInScroll = container.getBoundingClientRect().top - scrollerTop + scroller.scrollTop
+    const scrollOffset = scrollViewport.top - treeTopInScroll
+    const next: FileTreeAnchor[] = []
+    if (scrollOffset > 2) {
+      const stack: FileTreeAnchor[] = []
+      if (useVirtual) {
+        const maxIdx = Math.min(flatItems.length - 1, Math.floor((scrollOffset - 1) / VIRTUAL_ROW_HEIGHT))
+        for (let i = 0; i <= maxIdx; i++) {
+          const entry = flatItems[i]
+          if (entry.kind !== 'row') continue
+          while (stack.length && stack[stack.length - 1].depth >= entry.depth) stack.pop()
+          if ((entry.expanded || entry.partial) && entry.file.path) {
+            stack.push({ name: entry.file.name, path: entry.file.path, depth: entry.depth })
+          }
+        }
+        if (maxIdx + 1 < flatItems.length) {
+          const nextEntry = flatItems[maxIdx + 1]
+          while (stack.length && stack[stack.length - 1].depth >= nextEntry.depth) stack.pop()
+        } else {
+          stack.length = 0
+        }
+      } else {
+        const domRows = new Map<string, HTMLElement>()
+        for (const el of container.querySelectorAll<HTMLElement>('[data-tree-path]')) {
+          const key = el.getAttribute('data-tree-path')
+          if (key) domRows.set(key, el)
+        }
+        for (let i = 0; i < flatItems.length; i++) {
+          const entry = flatItems[i]
+          if (entry.kind !== 'row') continue
+          const el = entry.file.path ? domRows.get(entry.file.path) : undefined
+          if (!el) continue
+          const rowTop = el.getBoundingClientRect().top - scrollerTop
+          if (rowTop >= 2) {
+            while (stack.length && stack[stack.length - 1].depth >= entry.depth) stack.pop()
+            break
+          }
+          while (stack.length && stack[stack.length - 1].depth >= entry.depth) stack.pop()
+          if ((entry.expanded || entry.partial) && entry.file.path) {
+            stack.push({ name: entry.file.name, path: entry.file.path, depth: entry.depth })
+          }
+        }
+      }
+      next.push(...stack)
+    }
+    const key = next.map(item => `${item.depth}:${item.path}`).join('|')
+    if (prevAncestorsKeyRef.current !== key) {
+      prevAncestorsKeyRef.current = key
+      onAncestorsChange(next)
+    }
+  }, [onAncestorsChange, scrollViewport.top, scrollViewport.height, flatItems, useVirtual])
 
   const renderVirtual = () => {
     const startIndex = Math.max(0, Math.floor(scrollViewport.top / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN)
@@ -868,7 +1117,7 @@ function FileTreeSession({ files, selectedPath, onOpenFile, canOpenInNewTab = fa
             {renderMoreButton(entry.folder, entry.remaining, entry.serverPaged)}
           </li>
         }
-        const { row, menuGroups } = renderRowNode(entry.file, entry.folder, entry.rows, entry.index, entry.expandKey, entry.expandable, entry.expanded, entry.cycle, entry.meta)
+        const { row, menuGroups } = renderRowNode(entry.file, entry.folder, entry.rows, entry.index, entry.expandKey, entry.expandable, entry.expanded, entry.cycle, entry.meta, entry.partial, entry.isDbaseDoc, entry.hasOpenChildren)
         return <li key={entry.key} className="hl-file-tree-item hl-file-tree-vrow" style={indentStyle}>
           {menuGroups ? <RowContextMenu groups={menuGroups}>{row}</RowContextMenu> : row}
         </li>

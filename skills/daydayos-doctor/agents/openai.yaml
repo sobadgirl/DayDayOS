@@ -1,0 +1,4 @@
+interface:
+  display_name: "DayDayOS Doctor"
+  short_description: "从空白电脑开始，先装好并验证 Hermes Agent，再安装 DayDayOS"
+  default_prompt: "请用 $daydayos-doctor 帮我检查这台电脑，补齐环境，先装好并验证 Hermes Agent，再装好 DayDayOS 桌面版并带我上手。"

@@ -3,6 +3,8 @@
  * 嵌入点在 CodeMirror 小部件里，用独立的 React 根渲染，上下文由调用方传入。
  */
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react'
+import { readTextContent } from '../../services/file-text'
+import { previewTooLarge } from '../../domain/file-limits'
 import { createRoot } from 'react-dom/client'
 import { FileDisplayRootsContext, type FileRoot } from '../../components/FileEditor'
 import { baseName, insideRoot } from '../file-links/file-links'
@@ -20,9 +22,9 @@ function Embedded({ path, view, wiki, scope, displayRoots, onOpenLink }: Props) 
     let canceled = false
     void (async () => {
       if (!insideRoot(wiki, path)) throw new Error(`不在当前工作目录内：${name}`)
-      const response = await fetch(`/api/fs/read-text?${new URLSearchParams({ path, profile: wiki.profile })}`, { credentials: 'include' })
-      if (!response.ok) throw new Error(response.status === 404 ? `找不到 ${name}` : `无法读取 ${name}`)
-      const { text = '' } = await response.json() as { text?: string }
+      const { text, binary, truncated } = await readTextContent(path, wiki.profile)
+      if (truncated) throw new Error(previewTooLarge)
+      if (binary) throw new Error(`无法读取 ${name}`)
       if (!canceled) setState({ path, text })
     })().catch(cause => { if (!canceled) setState({ error: cause instanceof Error ? cause.message : '无法嵌入数据库。' }) })
     return () => { canceled = true }

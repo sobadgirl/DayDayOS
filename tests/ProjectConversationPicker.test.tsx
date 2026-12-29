@@ -174,4 +174,16 @@ describe('project conversation discovery', () => {
     fireEvent.mouseLeave(avatar)
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
+
+  it('copies the row session id from the row action menu', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } })
+    const h = { ...history(), onSessionAction: vi.fn() }
+    render(<ProjectConversationPicker history={h} bot={owner} session={native.session} />)
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '会话操作：部署计划' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '复制会话 ID' }))
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith('same'))
+    vi.unstubAllGlobals()
+  })
 })

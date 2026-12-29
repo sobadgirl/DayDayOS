@@ -15,6 +15,20 @@
 .peek-title { flex: 1; min-width: 0; overflow: hidden; color: var(--mute); text-overflow: ellipsis; white-space: nowrap; }
 .peek-button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--mute); cursor: pointer; }
 .peek-button:hover { background: var(--hover); color: var(--ink); }
+.peek-path-wrap { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.peek-path-btn { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; padding: 3px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--faint); font: 12px/1.35 var(--font); text-align: left; cursor: pointer; transition: color .14s ease, background .14s ease; }
+.peek-path-btn:hover, .peek-path-wrap:hover .peek-path-btn { background: var(--hover); color: var(--mute); }
+.peek-path-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.peek-path-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-path-copy { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--mute); opacity: 0; cursor: pointer; transition: opacity .14s ease, background .14s ease, color .14s ease; }
+.peek-path-wrap:hover .peek-path-copy, .peek-path-wrap:focus-within .peek-path-copy, .peek-path-copy.is-copied { opacity: 1; }
+.peek-path-copy:hover { background: var(--hover); color: var(--ink); }
+.peek-path-copy.is-copied { color: var(--ok); }
+.peek-path-popover { z-index: 1250; display: grid; gap: 2px; min-width: 148px; padding: 4px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); box-shadow: var(--sheet-shadow); }
+.peek-path-option { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: 12.5px/1.35 var(--font); text-align: left; cursor: pointer; transition: background .12s ease, color .12s ease; }
+.peek-path-option:hover { background: var(--hover); color: var(--ink); }
+.peek-path-check { margin-left: auto; color: var(--ok); }
+@media (hover: none) { .peek-path-copy { opacity: .65; } }
 .peek-file { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .peek-file > .file-editor-panel.is-live-file { flex: 1; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 

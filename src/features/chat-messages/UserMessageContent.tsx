@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, FileText } from 'lucide-react'
 import type { ContextReferenceItem, MessageContextReferences } from '../../domain/types'
 import { MarkdownContent } from './MarkdownContent'
@@ -33,7 +33,30 @@ const referenceState = (item: ContextReferenceItem) =>
       : item.status === 'not_expanded' ? '未展开'
         : '需注意'
 
+// Matches official Hermes Desktop hydration: strip the backend-appended
+// `--- Attached Context ---` block (and optional `--- Context Warnings ---`)
+// so a normal sent message with @file/@folder refs renders just like a normal
+// bubble with inline chips. Guarded by the exact producer block header
+// (`<emoji> <ref> (N tokens)`) so handwritten mentions stay literal.
+const HERMES_ATTACHED_MARKER_RE = /\r?\n\r?\n--- Attached Context ---\r?\n\r?\n(?=(?:📄|📁|🌐|📌|🧾) [^\n]*\(\d+ tokens\))/
+const HERMES_WARNINGS_MARKER_RE = /(?:^|\r?\n\r?\n)--- Context Warnings ---[\s\S]*$/
+const HERMES_CONTEXT_REF_RE = /@(?:file|folder|url|image|tool|terminal):(?:"[^"\n]+"|'[^'\n]+'|`[^`\n]+`|\S+)/g
+
+function stripHermesAttachedContext(text: string): string {
+  const marker = HERMES_ATTACHED_MARKER_RE.exec(text)
+  if (!marker || marker.index === undefined) return text
+  const visibleText = text.slice(0, marker.index).replace(HERMES_WARNINGS_MARKER_RE, '').trim()
+  const attachedContext = text.slice(marker.index + marker[0].length)
+  const refs = [...new Set(Array.from(attachedContext.matchAll(HERMES_CONTEXT_REF_RE)).map(match => match[0]))]
+  const missing = refs.filter(ref => !visibleText.includes(ref))
+  return [missing.join('\n'), visibleText].filter(Boolean).join('\n\n') || visibleText
+}
+
 export function UserMessageContent({ text, contextReferences, onReadingChange }: Props) {
+  const displayText = useMemo(
+    () => (contextReferences ? text : stripHermesAttachedContext(text)),
+    [contextReferences, text],
+  )
   const contentId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const materialToggleRef = useRef<HTMLButtonElement>(null)
@@ -49,7 +72,7 @@ export function UserMessageContent({ text, contextReferences, onReadingChange }:
     Boolean(contextReferences?.warnings.length && !contextReferences.items.some(item => item.status === 'attached'))
   )
   const [layoutRevision, setLayoutRevision] = useState(0)
-  const isLong = text.length > LONG_MESSAGE_CHARACTERS || text.split(/\r\n?|\n/, LONG_MESSAGE_LINES + 1).length > LONG_MESSAGE_LINES
+  const isLong = displayText.length > LONG_MESSAGE_CHARACTERS || displayText.split(/\r\n?|\n/, LONG_MESSAGE_LINES + 1).length > LONG_MESSAGE_LINES
   const attachedCount = contextReferences?.items.filter(item => item.status === 'attached').length ?? 0
   const attentionCount = contextReferences?.items.filter(item => item.status !== 'attached').length ?? 0
 
@@ -166,7 +189,7 @@ export function UserMessageContent({ text, contextReferences, onReadingChange }:
     </div>
   }
 
-  if (!isLong) return <UserText text={text} />
+  if (!isLong) return <UserText text={displayText} />
 
   return <div className="user-message-reading" data-reading-state={expanded ? 'expanded' : 'preview'}>
     <div className="user-message-reading-actions">
@@ -181,7 +204,7 @@ export function UserMessageContent({ text, contextReferences, onReadingChange }:
       </button>
     </div>
     <div id={contentId}>
-      {expanded ? <UserText text={text} /> : <div className="user-message-opening" aria-label="消息开头预览">{openingPreview(imageHintsToRefs(text))}</div>}
+      {expanded ? <UserText text={displayText} /> : <div className="user-message-opening" aria-label="消息开头预览">{openingPreview(imageHintsToRefs(displayText))}</div>}
     </div>
     <span className="sr-only" role="status">{copyState === 'copied' ? '已复制完整原文' : copyState === 'copying' ? '正在复制完整原文' : ''}</span>
     {sourceVisible && <CopyRecovery text={text} sourceRef={sourceRef} onClose={() => changeReading(() => { setSourceVisible(false); setCopyState('idle') }, true)} />}

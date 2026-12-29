@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionTitleAction, type SessionTitleActionProps } from '../src/features/session-title/SessionTitleAction'
+import { SessionActions } from '../src/features/session-management/SessionActions'
 import { TitleRegenerationError } from '../src/features/session-title/service'
 import { ChatView, type ChatViewProps } from '../src/components/ChatView'
 import type { ChatMessage } from '../src/domain/types'
@@ -240,6 +241,26 @@ describe('session title regeneration UI', () => {
     view.rerender(<ChatView {...chatProps(p)} workspace sessionActions={<span />} sessionMenu={{ ...sessionMenu, disabled: true }} />)
     fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
     expect((await screen.findByRole('menuitem', { name: '重命名' })).getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('connects non-immersive SessionActions 修改标题 submenu to ChatView regeneration and copies session ID in compact menu', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } })
+    const p = props()
+    native.run.mockResolvedValueOnce({ title: '非沉浸生成标题', storedId: 'stored' })
+    const view = render(<ChatView {...chatProps(p)} sessionActions={<SessionActions profile="designer" sessionId="stored" title="原来的标题" request={p.request as never} />} />)
+
+    fireEvent.keyDown(screen.getByRole('button', { name: '会话操作' }), { key: 'Enter' })
+    const renameTrigger = await screen.findByRole('menuitem', { name: '修改标题' })
+    renameTrigger.focus()
+    fireEvent.keyDown(renameTrigger, { key: 'ArrowRight' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重新生成标题' }))
+    await waitFor(() => expect(p.onTitleChanged).toHaveBeenCalledExactlyOnceWith('非沉浸生成标题'))
+
+    view.rerender(<ChatView {...chatProps(p)} workspace sessionActions={<span />} sessionMenu={{ archived: false, disabled: false, run: vi.fn() }} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: '对话菜单' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: '复制会话 ID' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith('stored'))
   })
 
   it('reflects refresh retry and conflict states inside the compact 重命名 submenu', async () => {

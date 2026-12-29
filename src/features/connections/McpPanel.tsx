@@ -2,11 +2,13 @@ import { Select } from '../../components/ui/Select'
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { mcpService, parseEnvironment } from './mcp-service'
-import type { McpConfig, McpCreate, McpOAuthPoll, McpOAuthStart, McpProbe, McpServer, NativeRpcRequest } from './types'
+import { canAuthenticate, statusOf, validateRestOAuthUrl } from './mcp-status'
+import type { McpConfig, McpCreate, McpOAuthPoll, McpOAuthStart, McpProbe, McpRuntimeRow, McpServer, McpServersStatusResult, NativeRpcRequest } from './types'
 import '../bot-automation/automation.css'
 import { HostedConnectorsPanel } from './HostedConnectorsPanel'
-export type McpPanelProps = { profile: string; profileName?: string; request?: NativeRpcRequest; onDirtyChange?: (dirty: boolean) => void; activeTab?: 'connected' | 'catalog'; onTabChange?: (tab: 'connected' | 'catalog') => void }
+export type McpPanelProps = { profile: string; profileName?: string; request?: NativeRpcRequest; onDirtyChange?: (dirty: boolean) => void; activeTab?: 'connected' | 'catalog'; onTabChange?: (tab: 'connected' | 'catalog') => void; focusTarget?: { name: string; revision: number } }
 type Draft = { name: string; transport: 'http' | 'stdio'; url: string; command: string; args: string; env: string; clearEnv: boolean; clearArgs: boolean; auth: 'none' | 'header' | 'oauth'; token: string }
+type OAuthFlowState = { mode: 'rest' | 'rpc'; name: string; id: string; url: string }
 const blank = (): Draft => ({ name: '', transport: 'http', url: '', command: '', args: '', env: '', clearEnv: false, clearArgs: false, auth: 'none', token: '' })
 const message = (e: unknown) => e instanceof Error ? e.message : '操作未完成，请重试。'
 type McpSessionProps = McpPanelProps & { refreshVersion?: number; createNonce?: number; onConfigurationChange?: () => void; onBusyChange?: (busy: boolean) => void; externalDisabled?: boolean; focusTarget?: { name: string; revision: number }; onCountChange?: (count: number) => void; onDetailChange?: (open: boolean) => void }
@@ -16,10 +18,10 @@ const addressText = (server: McpServer) => server.url ? safeServerAddress(server
 function McpSession({ profile, profileName, request, onDirtyChange, refreshVersion = 0, createNonce = 0, onConfigurationChange, onBusyChange, externalDisabled = false, focusTarget, onCountChange, onDetailChange }: McpSessionProps) {
   const [servers, setServers] = useState<McpServer[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState('')
   const [editor, setEditor] = useState<{ name: string; baseline: McpConfig } | 'new' | null>(null), [draft, setDraft] = useState<Draft>(blank)
-  const [confirm, setConfirm] = useState<McpServer | null>(null), [probes, setProbes] = useState<Record<string, McpProbe>>({})
+  const [confirm, setConfirm] = useState<McpServer | null>(null), [probes, setProbes] = useState<Record<string, McpProbe>>({}), [runtimeRows, setRuntimeRows] = useState<Record<string, McpRuntimeRow>>({})
   const [selected, setSelected] = useState<string | null>(null), [query, setQuery] = useState('')
   const [keyServer, setKeyServer] = useState(''), [secret, setSecret] = useState(''), [envKey, setEnvKey] = useState('')
-  const [oauth, setOauth] = useState<{ name: string; id: string; url: string } | null>(null)
+  const [oauth, setOauth] = useState<OAuthFlowState | null>(null)
   const dirtyCallback = useRef(onDirtyChange); dirtyCallback.current = onDirtyChange
   const changedCallback = useRef(onConfigurationChange); changedCallback.current = onConfigurationChange
   const busyCallback = useRef(onBusyChange); busyCallback.current = onBusyChange
@@ -47,9 +49,30 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
   useEffect(() => { if (!loading && !error && keyServer && !servers.some(server => server.name === keyServer)) { setKeyServer(''); setSecret(''); setEnvKey('') } }, [servers, loading, error, keyServer])
   useEffect(() => { dirtyCallback.current?.(Boolean(editor || keyServer)) }, [editor, keyServer])
   useEffect(() => () => dirtyCallback.current?.(false), [])
-  const mounted = useRef(true), lock = useRef(false), generation = useRef(0), oauthRef = useRef<typeof oauth>(null)
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current++; const flow = oauthRef.current; if (flow && request) void request('mcp.servers.oauth.cancel', { profile, name: flow.name, session_id: flow.id }).catch(() => undefined) } }, [])
-  const refresh = async (notify = false) => { const seq = ++generation.current; setLoading(true); try { const rows = await mcpService.list(profile); if (mounted.current && seq === generation.current) { setServers(rows); setError('') } } catch (e) { if (mounted.current && seq === generation.current) setError(message(e)) } finally { if (mounted.current && seq === generation.current) { setLoading(false); if (notify) changedCallback.current?.() } } }
+  const mounted = useRef(true), lock = useRef(false), generation = useRef(0), oauthRef = useRef<OAuthFlowState | null>(null)
+  const cancelFlowSilent = (flow: OAuthFlowState) => {
+    if (flow.mode === 'rest') void mcpService.cancelOAuth(profile, flow.id).catch(() => undefined)
+    else if (request) void request('mcp.servers.oauth.cancel', { profile, name: flow.name, session_id: flow.id }).catch(() => undefined)
+  }
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current++; const flow = oauthRef.current; if (flow) cancelFlowSilent(flow) } }, [])
+  const refresh = async (notify = false) => {
+    const seq = ++generation.current
+    setLoading(true)
+    try {
+      const [rows, statusResult] = await Promise.all([
+        mcpService.list(profile),
+        request ? request<McpServersStatusResult>('mcp.servers.status', { profile }).catch(() => null) : Promise.resolve(null),
+      ])
+      if (mounted.current && seq === generation.current) {
+        setServers(rows)
+        if (statusResult && Array.isArray(statusResult.servers)) {
+          setRuntimeRows(Object.fromEntries(statusResult.servers.map(row => [row.name, row])))
+        }
+        setError('')
+      }
+    } catch (e) { if (mounted.current && seq === generation.current) setError(message(e)) }
+    finally { if (mounted.current && seq === generation.current) { setLoading(false); if (notify) changedCallback.current?.() } }
+  }
   useEffect(() => { void refresh() }, [profile, refreshVersion])
   const act = async (key: string, task: () => Promise<unknown>, success: string, close = false) => { if (lock.current || externalDisabled) return; lock.current = true; setBusy(key); setError(''); setNotice(''); try { await task(); if (!mounted.current) return; if (close) { setEditor(null); setDraft(blank()); setConfirm(null); setKeyServer(''); setSecret(''); setEnvKey('') } setNotice(success); await refresh(true) } catch (e) { if (mounted.current) setError(message(e)) } finally { lock.current = false; if (mounted.current) setBusy('') } }
   const forget = (name: string) => setProbes(previous => { const next = { ...previous }; delete next[name]; return next })
@@ -87,24 +110,99 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
     } catch (e) { setError(e instanceof TypeError ? '请填写有效的 MCP 地址。' : message(e)) }
   }
   const startOAuth = (name: string) => {
-    if (!request) return
     void act(`oauth:${name}`, async () => {
+      // Aligned with official Desktop: prefer REST flow (works in browser + local without native callback bridge),
+      // and fall back to WS RPC only if the REST endpoint is missing on older backends.
+      try {
+        const flow = await mcpService.startOAuth(profile, name)
+        if (!mounted.current) { if (flow.flow_id) void mcpService.cancelOAuth(profile, flow.flow_id).catch(() => undefined); return }
+        if (flow.status === 'approved') { forget(name); return }
+        if (flow.status === 'error') throw new Error(flow.error || 'OAuth 授权启动失败，请重试。')
+        const url = validateRestOAuthUrl(flow.authorization_url)
+        if (!flow.flow_id) throw new Error('Hermes 没有返回有效的授权会话。')
+        const active: OAuthFlowState = { mode: 'rest', name, id: flow.flow_id, url }
+        oauthRef.current = active
+        setOauth(active)
+        return
+      } catch (err) {
+        const httpStatus = (err as { status?: number })?.status
+        if (!request || (httpStatus !== 404 && httpStatus !== 405)) {
+          throw err instanceof Error ? err : new Error('无法开始授权，请检查 Hermes 连接后重试。')
+        }
+      }
       let result: McpOAuthStart
       try { result = await request<McpOAuthStart>('mcp.servers.oauth.start', { profile, name }) } catch { throw new Error('无法开始授权，请检查 Hermes 连接后重试。') }
       if (!mounted.current) { if (result.session_id) void request('mcp.servers.oauth.cancel', { profile, name, session_id: result.session_id }).catch(() => undefined); return }
-      let url: URL
-      try { url = new URL(result.auth_url); if (!result.ok || !['https:', 'http:'].includes(url.protocol) || !result.session_id) throw new Error() }
-      catch { if (result.session_id) void request('mcp.servers.oauth.cancel', { profile, name, session_id: result.session_id }).catch(() => undefined); throw new Error('Hermes 没有返回有效的授权链接。') }
-      const flow = { name, id: result.session_id, url: url.toString() }; oauthRef.current = flow; setOauth(flow)
+      let url: string
+      try {
+        if (!result.ok || !result.session_id) throw new Error()
+        url = validateRestOAuthUrl(result.auth_url)
+      } catch {
+        if (result.session_id) void request('mcp.servers.oauth.cancel', { profile, name, session_id: result.session_id }).catch(() => undefined)
+        throw new Error('Hermes 没有返回有效的授权链接。')
+      }
+      const flow: OAuthFlowState = { mode: 'rpc', name, id: result.session_id, url }
+      oauthRef.current = flow
+      setOauth(flow)
     }, '请打开授权页面，完成后在这里查看结果。')
   }
   useEffect(() => {
-    if (!oauth || !request) return
+    if (!oauth) return
     let cancelled = false, timer: ReturnType<typeof setTimeout>
-    const poll = async () => { try { const result = await request<McpOAuthPoll>('mcp.servers.oauth.poll', { profile, name: oauth.name, session_id: oauth.id }); if (cancelled || !mounted.current) return; if (result.ok && result.status === 'approved') { forget(oauth.name); oauthRef.current = null; setOauth(null); setNotice('授权已完成。'); void refresh(true) } else if (!result.ok || result.status === 'error') { oauthRef.current = null; setOauth(null); setError('授权未完成，请重新开始授权。') } else timer = setTimeout(() => void poll(), 1500) } catch { if (!cancelled && mounted.current) { setError('授权状态暂时无法读取，请检查连接；可取消后重试。'); timer = setTimeout(() => void poll(), 4000) } } }
-    void poll(); return () => { cancelled = true; clearTimeout(timer) }
+    const finishApproved = () => {
+      forget(oauth.name)
+      oauthRef.current = null
+      setOauth(null)
+      setNotice('授权已完成，正在重新检查连接…')
+      void probeOne(oauth.name).catch(() => undefined)
+      void refresh(true)
+    }
+    const poll = async () => {
+      try {
+        if (oauth.mode === 'rest') {
+          const result = await mcpService.pollOAuth(profile, oauth.id)
+          if (cancelled || !mounted.current) return
+          if (result.status === 'approved') { finishApproved(); return }
+          if (result.status === 'error') {
+            oauthRef.current = null
+            setOauth(null)
+            setError(result.error || '授权未完成，请重新开始授权。')
+            return
+          }
+          timer = setTimeout(() => void poll(), 1500)
+          return
+        }
+        if (!request) return
+        const result = await request<McpOAuthPoll>('mcp.servers.oauth.poll', { profile, name: oauth.name, session_id: oauth.id })
+        if (cancelled || !mounted.current) return
+        if (result.ok && result.status === 'approved') finishApproved()
+        else if (!result.ok || result.status === 'error') { oauthRef.current = null; setOauth(null); setError(result.error_message || '授权未完成，请重新开始授权。') }
+        else timer = setTimeout(() => void poll(), 1500)
+      } catch {
+        if (!cancelled && mounted.current) {
+          setError('授权状态暂时无法读取，请检查连接；可取消后重试。')
+          timer = setTimeout(() => void poll(), 4000)
+        }
+      }
+    }
+    void poll()
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [oauth, request, profile])
-  const cancelOAuth = () => { if (!oauth || !request) return; const flow = oauth; void act('cancel-oauth', async () => { try { const result = await request<{ ok: boolean }>('mcp.servers.oauth.cancel', { profile, name: flow.name, session_id: flow.id }); if (!result.ok) throw new Error() } catch { throw new Error('无法确认授权已取消，请检查连接后重试。') } oauthRef.current = null; if (mounted.current) setOauth(null) }, '授权已取消。') }
+  const cancelOAuth = () => {
+    if (!oauth) return
+    const flow = oauth
+    void act('cancel-oauth', async () => {
+      try {
+        if (flow.mode === 'rest') await mcpService.cancelOAuth(profile, flow.id)
+        else if (request) {
+          const result = await request<{ ok: boolean }>('mcp.servers.oauth.cancel', { profile, name: flow.name, session_id: flow.id })
+          if (!result.ok) throw new Error()
+        }
+      } catch { throw new Error('无法确认授权已取消，请检查连接后重试。') }
+      oauthRef.current = null
+      if (mounted.current) setOauth(null)
+    }, '授权已取消。')
+  }
   const locked = externalDisabled || Boolean(busy)
   const editing = Boolean(editor || keyServer)
   const editingHere = Boolean(current && (editor && editor !== 'new' && editor.name === current.name || keyServer === current.name))
@@ -116,32 +214,47 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
     </form>
   const status = (server: McpServer) => {
     const probe = probes[server.name]
-    if (probe && !probe.ok) return { tone: 'bad', text: '连接失败' }
-    if (!server.enabled) return { tone: 'off', text: '已停用' }
-    return probe ? { tone: 'ok', text: `连接正常 · ${probe.tools.length} 个工具` } : { tone: 'on', text: '已启用' }
+    const kind = statusOf(server, probe, runtimeRows[server.name])
+    if (kind === 'needs-auth') return { kind, tone: 'warn', text: '待认证' }
+    if (kind === 'error') return { kind, tone: 'bad', text: '连接失败' }
+    if (kind === 'off') return { kind, tone: 'off', text: '已停用' }
+    if (kind === 'ok' && probe?.ok) return { kind, tone: 'ok', text: `连接正常 · ${probe.tools.length} 个工具` }
+    if (kind === 'ok') return { kind, tone: 'ok', text: '已连接' }
+    return { kind, tone: 'on', text: '已启用' }
   }
   const term = query.trim().toLocaleLowerCase()
   const visible = servers.filter(server => !term || `${server.name} ${server.plugin ?? ''}`.toLocaleLowerCase().includes(term))
-  const failed = (server: McpServer) => probes[server.name]?.ok === false
+  const needsAttention = (server: McpServer) => {
+    const kind = statusOf(server, probes[server.name], runtimeRows[server.name])
+    return kind === 'needs-auth' || kind === 'error'
+  }
   const groups = [
-    { title: '需要处理', rows: visible.filter(failed) },
-    { title: '已启用', rows: visible.filter(server => !failed(server) && server.enabled && server.source !== 'plugin') },
-    { title: '插件提供', rows: visible.filter(server => !failed(server) && server.enabled && server.source === 'plugin') },
-    { title: '已停用', rows: visible.filter(server => !failed(server) && !server.enabled) }
+    { title: '需要处理', rows: visible.filter(needsAttention) },
+    { title: '已启用', rows: visible.filter(server => !needsAttention(server) && server.enabled && server.source !== 'plugin') },
+    { title: '插件提供', rows: visible.filter(server => !needsAttention(server) && server.enabled && server.source === 'plugin') },
+    { title: '已停用', rows: visible.filter(server => !needsAttention(server) && !server.enabled) }
   ].filter(group => group.rows.length)
   const switchButton = (server: McpServer) => <button type="button" role="switch" aria-checked={server.enabled} aria-label={`${server.enabled ? '停用' : '启用'} ${server.name}`} className="plugin-switch" disabled={locked} onClick={() => toggle(server)}><span /></button>
   const feedback = <>{loading && <p role="status" className="plugin-muted">正在读取工具连接…</p>}{error && <div role="alert" className="management-error">{error}</div>}{notice && <p role="status" className="management-success">{notice}</p>}
     {oauth && <div className="management-confirm"><p>正在为 {oauth.name} 等待授权。</p><a href={oauth.url} target="_blank" rel="noopener noreferrer">打开授权页面</a><button type="button" disabled={locked} onClick={cancelOAuth}>取消授权</button></div>}</>
   if (current) {
-    const probe = probes[current.name], state = status(current), own = current.source !== 'plugin'
+    const probe = probes[current.name], runtime = runtimeRows[current.name], state = status(current), own = current.source !== 'plugin'
+    const authRecommended = canAuthenticate(current, state.kind)
+    const detailError = (probe && !probe.ok ? probe.error : undefined) ?? (runtime?.status === 'failed' || runtime?.needs_auth ? runtime.error ?? undefined : undefined)
     return <section ref={detail} tabIndex={-1} className="bot-management-panel plugin-detail" aria-label={`MCP ${current.name}`}>
       <button type="button" className="plugin-back" disabled={editingHere} title={editingHere ? '请先保存或取消正在编辑的内容' : undefined} onClick={() => open(null)}><ArrowLeft size={14} />已安装</button>
       <header className="plugin-detail-head"><span className="plugin-icon" aria-hidden="true">{current.name.slice(0, 1).toUpperCase()}</span><div><h2>{current.name}</h2><span className="plugin-status" data-tone={state.tone}>{state.text}</span></div>{own && switchButton(current)}</header>
       {feedback}
+      {state.kind === 'needs-auth' && (
+        <div role="status" className="management-confirm">
+          <p>{detailError ? `需要完成 OAuth 授权：${detailError}` : '此 MCP 需要先完成 OAuth 授权，授权后即可恢复可用工具。'}</p>
+          {own && current.url && <button type="button" className="primary-action" disabled={locked || Boolean(oauth)} onClick={() => startOAuth(current.name)}>去授权</button>}
+        </div>
+      )}
       <dl className="plugin-facts"><dt>连接方式</dt><dd>{transportText(current)}</dd><dt>地址</dt><dd>{addressText(current)}</dd><dt>认证</dt><dd>{authText(current)}</dd><dt>来源</dt><dd>{own ? 'BOT 配置' : `插件 ${current.plugin ?? ''}`}</dd></dl>
       <div className="plugin-actions" role="group" aria-label="可执行操作">
         <button type="button" disabled={locked} onClick={() => void act(`test:${current.name}`, () => probeOne(current.name), '连接测试已返回。')}><strong>{busy === `test:${current.name}` ? '正在测试…' : '测试连接'}</strong><small>连接服务器并读取可用工具</small></button>
-        {own && current.url && current.auth !== 'header' && <button type="button" disabled={locked || !request || Boolean(oauth)} onClick={() => startOAuth(current.name)}><strong>OAuth 授权</strong><small>在浏览器中完成登录授权</small></button>}
+        {own && current.url && (authRecommended || current.auth !== 'header') && <button type="button" disabled={locked || Boolean(oauth)} onClick={() => startOAuth(current.name)}><strong>{state.kind === 'needs-auth' ? '去 OAuth 授权' : 'OAuth 授权'}</strong><small>在浏览器中完成登录授权</small></button>}
         {own && <>
           <button type="button" disabled={locked || !request || editing} onClick={() => { setKeyServer(current.name); setSecret(''); setEnvKey('') }}><strong>更新凭据</strong><small>写入新的密钥，原值不回显</small></button>
           <button type="button" disabled={locked || editing} onClick={() => edit(current)}><strong>编辑配置</strong><small>修改地址、命令或环境变量</small></button>
@@ -152,7 +265,7 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
       {keyServer === current.name && request && <form className="management-form" aria-label={`更新 ${current.name} 凭据`} onSubmit={e => { e.preventDefault(); if (!secret.trim()) { setError('请输入新凭据。'); return } void act('credential', async () => { try { const result = await request<{ ok: boolean }>('mcp.servers.set_api_key', { profile, name: current.name, value: secret, ...(envKey.trim() ? { env_var: envKey.trim() } : {}) }); if (!result.ok) throw new Error(); forget(current.name) } catch { throw new Error('凭据未能更新，请检查连接和变量名后重试。') } }, '凭据已更新，原始值不会回显。', true) }}><label>新 API Key<input type="password" autoComplete="new-password" required value={secret} onChange={e => setSecret(e.target.value)} disabled={externalDisabled || Boolean(busy)} /></label>{!current.url && <label>环境变量名<input required value={envKey} onChange={e => setEnvKey(e.target.value)} placeholder="SERVICE_API_KEY" disabled={externalDisabled || Boolean(busy)} /></label>}<div className="management-actions"><button type="submit" disabled={externalDisabled || Boolean(busy)}>保存凭据</button><button type="button" disabled={externalDisabled || Boolean(busy)} onClick={() => { setKeyServer(''); setSecret('') }}>取消更新凭据</button></div></form>}
       {confirm?.name === current.name && <div role="alertdialog" aria-label="确认删除 MCP" className="management-confirm"><p>确定从 Hermes 删除“{current.name}”的 MCP 配置？</p><button type="button" disabled={locked} onClick={() => void act(`delete:${current.name}`, async () => { await mcpService.remove(profile, current.name); forget(current.name); if (mounted.current) setSelected(null) }, 'MCP 配置已删除。', true)}>确认删除 MCP</button><button type="button" disabled={locked} onClick={() => setConfirm(null)}>保留 MCP</button></div>}
       {editingHere && editorForm}
-      {probe && <div className="plugin-tools" role="status">{probe.ok ? <><h3>可用工具 {probe.tools.length}</h3><ul>{probe.tools.map(tool => <li key={tool.name}><code>{tool.name}</code>{tool.description && <span>{tool.description}</span>}</li>)}</ul></> : <p>连接失败，请检查服务器、命令或认证配置。</p>}</div>}
+      {probe && <div className="plugin-tools" role="status">{probe.ok ? <><h3>可用工具 {probe.tools.length}</h3><ul>{probe.tools.map(tool => <li key={tool.name}><code>{tool.name}</code>{tool.description && <span>{tool.description}</span>}</li>)}</ul></> : <p>{probe.error || '连接失败，请检查服务器、命令或认证配置。'}</p>}</div>}
     </section>
   }
   return <section className="bot-management-panel" aria-label={`${profileName ?? profile} 的工具连接`}>

@@ -24,9 +24,11 @@
       "main.mjs",
       "server.mjs",
       "hermes.mjs",
+      "local-file.mjs",
+      "local-file-ipc.mjs",
+      "ppt-file.mjs",
+      "ppt-ipc.mjs",
       "preload.cjs",
-      "connect.html",
-      "connect.js",
       "icon.png",
       "THIRD-PARTY-NOTICES.txt",
       "package.json"

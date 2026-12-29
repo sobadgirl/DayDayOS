@@ -15,12 +15,12 @@ import os
 import sys
 from pathlib import Path
 
-from . import content, journal, ops
+from . import content, file_index, journal, ops, runlog, search, tasks, vector_daemon, vector_runtime, vector_store
 from .errors import DocStoreError
 from .links import make_link
 from .moves import apply_moves, check_moves, plan_moves
 from .paths import resolve, roots_of
-from .rules import looks_sensitive
+from .rules import default_deny
 from .scope import Scope
 
 
@@ -42,6 +42,12 @@ def _parser() -> argparse.ArgumentParser:
     find = sub.add_parser("find", help="按编号或名字找文档")
     find.add_argument("--id")
     find.add_argument("--name")
+    search_cmd = sub.add_parser("search", help="直接从索引（index.sqlite / .files.index.jsonl）搜索文件、文件夹、内容或 @ 引用")
+    search_cmd.add_argument("query", help="关键词或 @ 引用语法（如 @、@file:src/、@设计）")
+    search_cmd.add_argument("--limit", type=int, default=30, help="最多返回条数")
+    search_cmd.add_argument("--kind", choices=["file", "folder", "doc"], help="限定结果类型")
+    search_cmd.add_argument("--source", choices=["auto", "sqlite", "shards"], default="auto", help="索引来源")
+    search_cmd.add_argument("--content", action="store_true", help="同时执行 FTS5 全文内容检索")
     back = sub.add_parser("backlinks", help="谁引用了这个文档")
     back.add_argument("path")
     resolve_cmd = sub.add_parser("resolve", help="一条引用现在指向哪里")
@@ -103,7 +109,31 @@ def _parser() -> argparse.ArgumentParser:
     prop_cmd.add_argument("key", help="属性名（不允许修改 _id）")
     prop_cmd.add_argument("value", nargs="?", help="JSON 或普通字符串值")
     prop_cmd.add_argument("--delete", action="store_true", help="删除该属性")
+    index_cmd = sub.add_parser("index", help="后台文件索引：start 开始，stop 停止，resume 继续，status 状态，log 历史")
+    index_cmd.add_argument("action", choices=["start", "stop", "resume", "status", "log", "run"],
+                           help="run 是在当前进程里直接跑，其余立刻返回")
+    index_cmd.add_argument("--source", default="cli", help=argparse.SUPPRESS)
+    index_cmd.add_argument("--limit", type=int, default=30, help="log 最多返回条数")
+    vec_cmd = sub.add_parser("vector", help="多模态语义向量索引：start/stop/resume/status/run/search/retry-failed")
+    vec_cmd.add_argument("action", choices=["start", "stop", "resume", "status", "run", "search", "retry-failed"])
+    vec_cmd.add_argument("--query", default="", help="search 查询词")
+    vec_cmd.add_argument("--category", default=None, help="类型过滤：md/txt/pdf/image/video/audio 等")
+    vec_cmd.add_argument("--limit", type=int, default=8, help="search 最多返回条数")
+    vec_cmd.add_argument("--source", default="cli", help=argparse.SUPPRESS)
+    vec_cmd.add_argument("--no-video", action="store_true", help="run 时跳过视频")
     return parser
+
+
+def _changed(args, scope: Scope, action: str, path: Path, old: Path | None = None) -> None:
+    """Tell the background index what this command changed. Never delays or fails the command."""
+    if os.environ.get("DAYDAYOS_BACKGROUND") == "off":
+        return
+    try:
+        root = scope._root_of(path)
+        tasks.emit(root, action, path, old, source="cli", actor=getattr(args, "actor", None))
+        tasks.trigger(root, source="event", stamp=not args.no_stamp)
+    except Exception as error:  # noqa: BLE001 - the file is already written; the next full check finds it
+        runlog.failure("命令行改动没有通知后台", error)
 
 
 def run(argv: list[str]) -> int:
@@ -112,69 +142,134 @@ def run(argv: list[str]) -> int:
     if not roots:
         print("项目目录不存在。", file=sys.stderr)
         return 2
-    scope = Scope(roots, deny=looks_sensitive, stamp=not args.no_stamp)
+    deny = default_deny()
+    scope = Scope(roots, deny=deny, stamp=not args.no_stamp)
     try:
-        return _dispatch(args, scope, roots)
+        return _dispatch(args, scope, roots, deny)
     except DocStoreError as error:
         print(json.dumps({"error": error.message, "status": error.status}, ensure_ascii=False), file=sys.stderr)
         return 1
 
 
-def _dispatch(args, scope: Scope, roots: list[Path]) -> int:
+def _dispatch(args, scope: Scope, roots: list[Path], deny) -> int:
     command = args.command
-    if command in {"status", "reconcile"}:
-        report = scope.refresh()
-        _out({"概况": report, "待处理": scope.pending, "引用": {k: (len(v) if isinstance(v, list) else v)
-                                                              for k, v in scope.stale_links().items()}})
+    if command == "index":
+        stamp = not args.no_stamp
+        if args.action == "log":
+            _out(tasks.history(roots[0], args.limit))
+        elif args.action in {"status", "stop"}:
+            _out([getattr(tasks, args.action)(root) for root in roots])
+        else:
+            act = {"start": tasks.trigger, "resume": tasks.resume, "run": tasks.run}[args.action]
+            _out([act(root, source=args.source, stamp=stamp) for root in roots])
+    elif command == "vector":
+        if args.action == "status":
+            _out([{"runtime": vector_runtime.detect().to_public(), "task": tasks.status(root, tasks.VECTORS), "stats": vector_store.stats(root)} for root in roots])
+        elif args.action == "stop":
+            _out([tasks.stop(root, tasks.VECTORS) for root in roots])
+        elif args.action == "start":
+            _out([tasks.trigger(root, tasks.VECTORS, source=args.source) for root in roots])
+        elif args.action == "resume":
+            _out([tasks.resume(root, tasks.VECTORS, source=args.source) for root in roots])
+        elif args.action == "retry-failed":
+            _out([tasks.retry_failed_vectors(root, source=args.source) for root in roots])
+        elif args.action == "run":
+            include_video = False if args.no_video else None
+            _out([tasks.run(root, tasks.VECTORS, source=args.source, include_video=include_video) for root in roots])
+        elif args.action == "search":
+            _out(vector_daemon.search_via_daemon(roots[0], args.query, category=args.category, limit=args.limit, wait_start=True))
+    elif command == "status":
+        loaded = scope.ensure_loaded()
+        refs_summary = {k: (len(v) if isinstance(v, list) else v) for k, v in scope.stale_links().items()} if loaded else {"过期": 0, "有歧义": 0, "断开": 0}
+        _out({
+            "索引": [file_index.stats(root) for root in roots],
+            "任务": [tasks.status(root) for root in roots],
+            "已加载缓存": loaded,
+            "待处理": scope.pending,
+            "引用": refs_summary,
+        })
+    elif command == "reconcile":
+        stamp = not args.no_stamp
+        _out([tasks.run(root, source="cli", stamp=stamp) for root in roots])
     elif command == "find":
-        scope.refresh(auto=False)
+        scope.ensure_loaded()
         _out([{"路径": str(path), "id": scope.id_of(path)} for path in scope.find(doc_id=args.id, name=args.name)])
+    elif command == "search":
+        trimmed = args.query.strip()
+        auto_content = trimmed.startswith("@") and len(trimmed[1:].removeprefix("file:")) >= 2
+        _out({
+            "items": search.search_index(
+                roots[0],
+                args.query,
+                limit=args.limit,
+                source=args.source,
+                kind=args.kind,
+                include_directives=trimmed.startswith("@"),
+                include_meta_fields=True,
+                include_content=bool(args.content or auto_content),
+                deny=deny,
+            )
+        })
     elif command == "backlinks":
-        scope.refresh(auto=False)
+        scope.ensure_loaded()
         _out([str(path) for path in scope.backlinks(resolve(str(_absolute(args.path)), roots, "查询"))])
     elif command == "resolve":
-        scope.refresh(auto=False)
+        scope.ensure_loaded()
         _out(scope.resolve_link(args.path, args.id, args.label, _absolute(args.document)))
     elif command == "link":
-        scope.refresh(auto=False)
+        scope.ensure_loaded()
         target = _absolute(args.target)
         _out({"markdown": make_link(args.label or target.name, _absolute(args.source), target, scope.id_of(target))})
     elif command == "move":
-        moves = check_moves(str(_absolute(args.source)), str(_absolute(args.target)), [str(r) for r in roots], scope, looks_sensitive)
+        moves = check_moves(str(_absolute(args.source)), str(_absolute(args.target)), [str(r) for r in roots], scope, deny)
         plan = plan_moves(scope, moves)
-        _out(apply_moves(scope, moves, plan["token"]) if args.yes else plan)
+        if args.yes:
+            plan = apply_moves(scope, moves, plan["token"])
+            _changed(args, scope, "移动", moves[0][1], moves[0][0])
+        _out(plan)
     elif command == "copy":
-        scope.refresh(auto=False)
-        _out(ops.copy_pair(scope, _absolute(args.source), _absolute(args.target)))
+        scope.ensure_loaded()
+        copied = ops.copy_pair(scope, _absolute(args.source), _absolute(args.target))
+        _changed(args, scope, "新建", Path(copied["target"]))
+        _out(copied)
     elif command == "children":
-        scope.refresh(auto=False)
+        scope.ensure_loaded()
         _out(scope.children(_absolute(args.folder)))
     elif command == "subfolder":
-        scope.refresh(auto=False)
-        _out({"folder": str(ops.ensure_children_folder(scope, _absolute(args.document)))})
+        scope.ensure_loaded()
+        folder = ops.ensure_children_folder(scope, _absolute(args.document))
+        _changed(args, scope, "新建", folder)
+        _out({"folder": str(folder)})
     elif command == "duplicates":
-        scope.refresh(auto=False, stamp=False)
+        scope.ensure_loaded()
         if args.resolve:
             _out(ops.resolve_duplicate(scope, args.resolve, _absolute(args.keep) if args.keep else None))
+            _changed(args, scope, "批量修改", roots[0])
         else:
             _out([item for item in scope.pending if item["类型"] in {"重复编号", "重复文件夹"}])
     elif command == "fix-links":
-        scope.refresh(auto=False, stamp=False)
+        scope.ensure_loaded()
         if args.decode:
             _out(ops.decode_encoded_links(scope, dry_run=not args.yes))
+            if args.yes:
+                _changed(args, scope, "批量修改", roots[0])
         elif not args.yes:
             _out(scope.stale_links())
         else:
             _out(ops.seal_links(scope) if args.seal else ops.fix_stale_links(scope))
+            _changed(args, scope, "批量修改", roots[0])
     elif command == "order":
-        scope.refresh(auto=False)
+        scope.ensure_loaded()
         _out({"changed": scope.set_order(_absolute(args.folder), args.items)})
     elif command == "journal":
         _out(journal.read(roots[0], args.limit))
     elif command == "trash":
-        scope.refresh(auto=False, stamp=False)
+        scope.ensure_loaded()
         path = _absolute(args.path)
-        _out(ops.trash_pair(scope, path, scope._root_of(path) / ".trash", args.force))
+        trashed = ops.trash_pair(scope, path, scope._root_of(path) / ".trash", args.force)
+        if not trashed["needsConfirm"]:
+            _changed(args, scope, "删除", path)
+        _out(trashed)
     elif command == "read":
         target_path = str(_absolute(args.path)) if args.path else None
         _out(content.read_doc(scope, path=target_path, doc_id=args.id))
@@ -193,7 +288,10 @@ def _dispatch(args, scope: Scope, roots: list[Path]) -> int:
             patch_ops = [{"op": "append", "text": args.append}]
         else:
             raise DocStoreError("请提供 --ops、--target、--section 或 --append。", 400)
-        _out(content.patch_doc(scope, path=target_path, doc_id=args.id, expected_version=args.expected_version, ops=patch_ops, actor=args.actor))
+        patched = content.patch_doc(scope, path=target_path, doc_id=args.id, expected_version=args.expected_version, ops=patch_ops, actor=args.actor)
+        if patched["changed"]:
+            _changed(args, scope, "修改", Path(patched["path"]))
+        _out(patched)
     elif command == "set-prop":
         target_path = str(_absolute(args.path)) if args.path else None
         value = None
@@ -204,7 +302,10 @@ def _dispatch(args, scope: Scope, roots: list[Path]) -> int:
                 value = json.loads(args.value)
             except ValueError:
                 value = args.value
-        _out(content.set_prop(scope, path=target_path, doc_id=args.id, expected_version=args.expected_version, key=args.key, value=value, delete=args.delete, actor=args.actor))
+        patched = content.set_prop(scope, path=target_path, doc_id=args.id, expected_version=args.expected_version, key=args.key, value=value, delete=args.delete, actor=args.actor)
+        if patched["changed"]:
+            _changed(args, scope, "修改", Path(patched["path"]))
+        _out(patched)
     return 0
 
 

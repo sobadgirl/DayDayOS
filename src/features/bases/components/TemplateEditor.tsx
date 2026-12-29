@@ -56,7 +56,7 @@ export function TemplateEditor({
   onClose: () => void
   onRenamed: (nextName: string) => void
 }) {
-  const { base, catalog, locked, templates, createFromTemplate, renameTemplate, removeTemplate, setTemplateRepeat, configure } = useBase()
+  const { base, catalog, locked, vault, owner, templates, createFromTemplate, renameTemplate, removeTemplate, setTemplateRepeat, configure } = useBase()
   const [draftName, setDraftName] = useState(name)
   const [content, setContent] = useState<string>()
   const [loadError, setLoadError] = useState('')
@@ -244,6 +244,9 @@ export function TemplateEditor({
                     allEntries={extraEntries}
                     reservedKeys={reservedKeys}
                     editable
+                    filePath={templatePath.startsWith('/') ? templatePath : `${vault.root}/${templatePath}`}
+                    root={vault.root}
+                    profile={owner}
                     onSet={(key, value) => { void updateProps({ [key]: value }) }}
                     onRename={(oldKey, newKey, value) => { void updateProps({ [oldKey]: undefined, [newKey]: value }) }}
                   />

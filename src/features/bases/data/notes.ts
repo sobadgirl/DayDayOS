@@ -1,7 +1,9 @@
 /*
- * 笔记的写操作。全部走 Hermes：读用原生 `/api/fs/*`，保存、改名和移入回收站用 daydayos 插件。
+ * 笔记的写操作。按环境读原件，保存、改名和移入回收站用 Hermes 上的 DayDayOS 插件。
  * 写入没有条件写，读和写之间仍有极短窗口，不能当作原子事务。
  */
+import { previewTooLarge, textWriteTooLarge } from '../../../domain/file-limits'
+import { readTextContent, statTextFile } from '../../../services/file-text'
 import { postWriteText } from '../../../services/write-text'
 import { applyMove, createProjectFolder, previewMove } from '../../file-move/service'
 import { bodyOf, frontmatterOf, setFrontmatter, splitNote } from './frontmatter'
@@ -19,18 +21,37 @@ async function request(url: string, init: RequestInit, unknownOutcome: string) {
   }
 }
 
-export async function readNote(owner: string, path: string): Promise<string | null> {
-  const response = await request(`/api/fs/read-text?${new URLSearchParams({ path, profile: owner })}`, {}, '无法连接 Hermes，请检查连接后重试。')
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error('无法读取这篇笔记。')
-  const file = await response.json() as { text?: string; truncated?: boolean; binary?: boolean }
-  const text = file.text ?? ''
-  if (file.truncated || file.binary || text.includes('�')) throw new Error('这篇笔记太大或不是 UTF-8，不能在这里修改。')
+const inFlightReads = new Map<string, Promise<string | null>>()
+
+export function readNote(owner: string, path: string): Promise<string | null> {
+  const key = `${owner}\n${path}`
+  const existing = inFlightReads.get(key)
+  if (existing) return existing
+  const promise = readNoteOnce(owner, path).finally(() => {
+    if (inFlightReads.get(key) === promise) inFlightReads.delete(key)
+  })
+  inFlightReads.set(key, promise)
+  return promise
+}
+
+async function readNoteOnce(owner: string, path: string): Promise<string | null> {
+  const file = await readTextContent(path, owner).catch(error => {
+    if (error?.status === 404) return null
+    throw error
+  })
+  if (!file) return null
+  if (file.truncated) throw new Error(previewTooLarge)
+  const text = file.text
+  if (file.binary || text.includes('�')) throw new Error('这篇笔记太大或不是 UTF-8，不能在这里修改。')
   return text
 }
 
 async function writeNote(owner: string, path: string, content: string) {
-  const response = await postWriteText(path, content, owner).catch(() => { throw new Error(UNKNOWN) })
+  const response = await postWriteText(path, content, owner).catch(error => {
+    if (error?.status === 413) throw error
+    throw new Error(UNKNOWN)
+  })
+  if (response.status === 413) throw Object.assign(new Error(textWriteTooLarge), { status: 413 })
   if (!response.ok) {
     if (response.status >= 500) throw new Error(UNKNOWN)
     const data = await response.json().catch(() => null) as { detail?: unknown } | null
@@ -130,6 +151,14 @@ export function bodyChannel(
       if (text === null) return null
       hooks?.onFrontmatter?.(frontmatterOf(text), startedAt)
       return { text: splitNote(text).body }
+    },
+    stat: async () => {
+      try {
+        return await statTextFile(path, owner)
+      } catch (cause) {
+        if ((cause as { status?: unknown } | null)?.status === 404) return null
+        throw cause
+      }
     },
     write: (body: string) => enqueue(path, async () => {
       const text = await readNote(owner, path)

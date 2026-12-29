@@ -1,6 +1,7 @@
 .session-management { display: flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 8px; min-width: 0; }
 .session-management .hl-select { min-width: 110px; }
 .session-management-notice { font-size: 13px; color: var(--mute); max-width: 210px; }
+.session-management-notice.is-error { color: var(--bad); }
 .sm-backdrop { position: fixed; z-index: 1250; inset: 0; display: grid; place-items: center; padding: 20px; background: color-mix(in oklch, var(--accent) 40%, transparent); }
 .sm-dialog { box-sizing: border-box; width: min(100%, 460px); max-height: calc(100dvh - 40px); overflow: auto; border: 1px solid var(--line-2); border-radius: 16px; padding: 22px; background: white; color: var(--ink); box-shadow: 0 24px 80px color-mix(in oklch, var(--accent) 20%, transparent); }
 .sm-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

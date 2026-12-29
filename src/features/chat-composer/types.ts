@@ -77,6 +77,8 @@ export type ChatComposerProps = {
   onOpenReference?: (kind: string, id: string, options?: { newTab?: boolean }) => void
   /** Model, thinking and context controls under the box. */
   controls?: ReactNode
+  /** Optional control rendered on the left side of the footer row. */
+  footerLeading?: ReactNode
   /** Append a slash-command output or notice into the conversation stream instead of pinning it below the composer. */
   onSystemNotice?: (text: string, command?: string) => void
   leadingTool?: ReactNode

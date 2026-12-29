@@ -12,7 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from . import dbase_config, dbase_refs, frontmatter, journal, refs_index
+from . import dbase_config, dbase_refs, file_index, frontmatter, journal, refs_index
 from .errors import DocStoreError
 from .fsutil import atomic_write
 from .links import Moves, moved, rewrite_all
@@ -60,7 +60,7 @@ def check_moves(source_raw: str, target_raw: str, folders: list[str], scope: Sco
         raise DocStoreError("不能把文件夹移进它自己里面。", 400)
     if not free(target, source):
         raise DocStoreError("目标位置已经有同名的文件或文件夹。", 409)
-    scope.refresh(auto=False, stamp=False)
+    scope.ensure_loaded()
     moves = pair_moves(scope, source, target)
     for origin, destination in moves:
         contents = walk(origin) if origin.is_dir() else ()
@@ -89,12 +89,7 @@ def _rewrite_document(text: str, document: Path, moves: Moves, root: Path, names
 
 
 def plan_moves(scope: Scope, moves: Moves) -> dict:
-    scope.refresh(auto=False, stamp=False)
-    for root in scope.roots:
-        try:
-            refs_index.ensure_synced(root)
-        except Exception:  # noqa: BLE001
-            pass
+    scope.ensure_loaded()
     candidates = set(scope.candidates_for_moves(moves))
     for source, _ in moves:
         if source.is_file() and is_document(source.name):
@@ -171,6 +166,14 @@ def apply_moves(scope: Scope, moves: Moves, token: str) -> dict:
     for _, new_path in moves:
         if new_path.is_file() and is_database(new_path.name):
             dbase_config.sync_config_key(new_path)
+    # In-place update index.sqlite paths for API-driven moves so rowid, FTS5 and last_accessed stay intact.
+    by_root: dict[Path, list[tuple[Path, Path]]] = {}
+    for source, target in done:
+        src_root = scope._root_of(source)
+        if src_root == scope._root_of(target):
+            by_root.setdefault(src_root, []).append((source, target))
+    for root, root_pairs in by_root.items():
+        file_index.apply_moves(root, root_pairs)
     journal.log(scope._root_of(moves[0][1]), "移动", {"从": [str(a) for a, _ in moves], "到": [str(b) for _, b in moves],
                                                         "改写": len(updated), "失败": len(failed)})
     scope.refresh()

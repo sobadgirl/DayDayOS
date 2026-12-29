@@ -167,7 +167,7 @@ export function HtmlFilePreview({
     enabled: fullscreen && laser.available,
     shortcut: LASER_POINTER_SHORTCUT,
     scopeRef: fullscreenRootRef,
-    onTrigger: laser.toggle,
+    onTrigger: laser.startSpacePress,
   })
 
   const stageSize = useElementSize(stageRef, !fullscreen)

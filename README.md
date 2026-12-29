@@ -18,7 +18,7 @@
 
 <p><strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="https://daydayos.ai">官网</a></p>
 
-<p><sub>喜欢这个方向的话，欢迎点亮右上角 ⭐ <strong>Star</strong> 关注后续更新 · <a href="#核心功能亮点">查看截图</a> · <a href="#安装与启动">4 步安装</a> · <a href="#交流与反馈">交流群</a></sub></p>
+<p><sub>喜欢这个方向的话，欢迎点亮右上角 ⭐ <strong>Star</strong> 关注后续更新 · <a href="#核心功能亮点">查看截图</a> · <a href="#安装与启动">安装与启动</a> · <a href="#交流与反馈">交流群</a></sub></p>
 
 </div>
 
@@ -114,7 +114,8 @@
   - 看板拖卡片、日历与甘特图改排期都会直接写回对应笔记的 frontmatter。
 - **丰富的多格式预览与编辑**：
   - 可编辑：CSV / TSV 表格、`.canvas` 白板、`.excalidraw` 手绘板、`.mmd` Mermaid（左源码右实时图）、JSON 树形编辑、HTML / SVG。
-  - 可预览：图片、PDF、音视频流式播放、Word（`.docx`）、Excel（`.xlsx`）、PPT 大纲（`.pptx`）、压缩包（`.zip`）目录。
+  - 可预览：图片、PDF、音视频流式播放、Word（`.docx`）、Excel（`.xlsx`）、压缩包（`.zip`）目录。
+  - Web 和 Desktop 支持[预览和放映 PowerPoint 幻灯片](docs/USER-GUIDE.md#查看-powerpoint-幻灯片)（`.ppt`、`.pptx`）。只有 Desktop 连接本机 Hermes，且能核对本机 `.pptx` 原文件并安全写回时，才可编辑并保存到原路径。100 MiB 以内直接打开，超过 100 MiB 至 500 MiB 需先确认内存占用。
 
 <p align="center">
   <img src="assets/screenshots/08-rich-file-viewers.jpg" alt="丰富的文件类型支持：Canvas 白板、Excalidraw、Mermaid、CSV、PDF 与 Office 预览" width="100%" />
@@ -128,47 +129,26 @@
 
 ## 安装与启动
 
-本项目基于 **Hermes Agent**，请先安装并配置好 Hermes Agent。
+### 用 DayDayOS Doctor 从零安装
 
-### 前置环境
+只有 `daydayos-doctor.zip` 也可以开始。解压后，把完整的 [daydayos-doctor](skills/daydayos-doctor/SKILL.md) 文件夹交给能操作这台电脑的 AI 助手。如果已有源码，直接让它读取 `skills/daydayos-doctor/SKILL.md`。
 
-- **Node.js `>= 22.12.0`**（用于本地组装并安装插件）
-- **配置 Hermes Web 访问账户名和密码**（`~/.hermes/.env`）：
-  ```bash
-  HERMES_DASHBOARD_BASIC_AUTH_USERNAME=your_username
-  HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=your_password
-  ```
-- **开启 Hermes Web 访问**（默认地址 `http://127.0.0.1:9120`）：
-  ```bash
-  hermes config set webapp.enabled true
-  ```
+> 我什么都没装。请帮我装好 DayDayOS 桌面版，带我开始第一段对话。
 
-### 安装步骤
+Doctor 会按操作系统补齐依赖，安装并验收 Hermes Agent。通过后才安装 DayDayOS 插件，验证插件已加载后再按需编译。登录和授权由你在本机完成。见[新手指南](docs/USER-GUIDE.md#先让-doctor-帮你)。
 
-#### 1. 克隆仓库
-```bash
-git clone https://github.com/sobadgirl/DayDayOS.git
-cd DayDayOS
-```
+### 手动安装
 
-#### 2. 运行命令
-```bash
-npm install
-npm run plugin -- --install
-hermes plugins enable daydayos
-```
+已有管理员提供的 DayDayOS 网页，可以直接打开。已有可用插件的本机 Hermes，直接运行 `hermes daydayos webapp` 打开网页版，或运行 `hermes daydayos` 按需编译并打开桌面端。
 
-#### 3. 重启 gateway
-```bash
-hermes gateway restart
-```
+1. **准备环境。** 在后端机器上准备 [Hermes Agent](https://hermesagent.com/docs/getting-started/installation)，按需用 `hermes model` 配置模型。先运行 `hermes doctor`，解决运行时、必需包和配置错误并复验。组装插件或编译桌面需要 Node.js ≥ 22.12 和 npm。只用浏览器访问现有服务的电脑无需构建工具。
+2. **取得源码。** 没有源码时运行 `git clone https://github.com/sobadgirl/DayDayOS.git`，然后进入含 `package.json` 的 DayDayOS 目录。全新目录用 `npm ci` 安装依赖。
+3. **安装后端插件。** 核对 Gateway 使用的 `HERMES_HOME`，尤其注意原生 Windows。先备份已有副本。`npm run plugin -- --install` 会替换主插件、符合条件的已有 profile 副本和 `~/.agents/skills` 里的同名普通目录。加载时还可能给其他 BOT 初始化插件。确认影响后再安装，在未启用时执行 `hermes plugins enable daydayos`。[插件与桌面](skills/daydayos-doctor/references/daydayos.md)。
+4. **连接并检查。** 用 `hermes webapp --status` 查看运行地址。尚未开启时可用 `hermes config set webapp.enabled true`。服务未运行时在本机用 `hermes webapp` 启动，已有服务需加载改动时，在允许中断的时间执行 `hermes gateway restart`。服务就绪后运行 `hermes daydayos webapp`，或在默认地址打开 [DayDayOS](http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html)。按实际 Hermes 提示登录，左下角显示「已连接 Hermes」后确认能看到自己的 BOT。
 
-#### 4. 打开浏览器
-运行以下命令自动打开浏览器，或直接访问 `http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html`：
-```bash
-hermes daydayos webapp
-```
-使用上面配置好的 Hermes 账号密码登录，即可开始使用。
+### 从源码编译桌面端
+
+确认目标 Hermes 正常且插件已加载后，在有图形界面的目标电脑上进入可信源码根目录，执行 `npm run desktop` 自动准备依赖、打包并打开。只编译用 `npm run desktop -- --build-only`，应用保存在 `desktop/release/`。已安装插件的 `hermes daydayos --build-only` 则使用 Hermes 缓存目录。两者都需要另有可用的 Hermes 服务与插件。使用远程后台时在左下角「切换后台」填写服务地址。详见[使用指南](docs/USER-GUIDE.md)。
 
 ---
 

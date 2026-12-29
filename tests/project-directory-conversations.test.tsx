@@ -199,4 +199,43 @@ describe('explicit project directory conversation discovery', () => {
     expect(result.current.sessions).toEqual([])
     expect(result.current.hasMore).toBe(false)
   })
+
+  it('uses a single aggregated project sessions request when available and paginates via offset', async () => {
+    const getAggregatedProjectSessionsPage = vi.fn(async (_owner: string, _projectId: string, opts?: { offset?: number }) => (
+      opts?.offset === 100
+        ? { sessions: [row('designer', 'older')], total: 101, hasMore: false }
+        : { sessions: [row('assistant', 'latest')], total: 101, hasMore: true, nextOffset: 100 }
+    ))
+    const listDirectorySessionsPage = vi.fn(async () => resolvedPage('assistant', 'legacy'))
+    const api = { listDirectorySessionsPage, getAggregatedProjectSessionsPage }
+    const { result } = renderHook(() => useProjectDirectoryConversations(api, {
+      ...options, owner: 'default', projectId: 'proj-1', profiles: ['assistant', 'designer', 'research'],
+    }))
+    act(() => result.current.start())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(getAggregatedProjectSessionsPage).toHaveBeenCalledTimes(1)
+    expect(listDirectorySessionsPage).not.toHaveBeenCalled()
+    expect(result.current.sessions.map(item => item.id)).toEqual(['latest'])
+    expect(result.current.hasMore).toBe(true)
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(getAggregatedProjectSessionsPage).toHaveBeenCalledTimes(2)
+    expect(getAggregatedProjectSessionsPage.mock.calls[1]?.[2]?.offset).toBe(100)
+    expect(result.current.sessions.map(item => item.id)).toEqual(['latest', 'older'])
+    expect(result.current.hasMore).toBe(false)
+  })
+
+  it('falls back to legacy per-profile directory queries when the aggregated route returns null', async () => {
+    const getAggregatedProjectSessionsPage = vi.fn(async () => null)
+    const listDirectorySessionsPage = vi.fn(async (profile: string) => resolvedPage(profile, `legacy-${profile}`))
+    const api = { listDirectorySessionsPage, getAggregatedProjectSessionsPage }
+    const { result } = renderHook(() => useProjectDirectoryConversations(api, {
+      ...options, owner: 'default', projectId: 'proj-1', profiles: ['assistant'],
+    }))
+    act(() => result.current.start())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(getAggregatedProjectSessionsPage).toHaveBeenCalledTimes(1)
+    expect(listDirectorySessionsPage).toHaveBeenCalledTimes(1)
+    expect(result.current.sessions.map(item => item.id)).toEqual(['legacy-assistant'])
+  })
 })

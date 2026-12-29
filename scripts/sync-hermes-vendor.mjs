@@ -25,13 +25,13 @@ const OUT_SHARED = 'vendor/hermes-shared'
 /** Desktop files copied whole, relative to apps/desktop/src. Only their import paths change. */
 const DESKTOP_WHOLE = [
   'lib/transcript-directives', 'lib/preview-targets', 'lib/preview-markdown-links', 'lib/path-compare',
-  'lib/markdown-code', 'lib/markdown-html-depth', 'lib/markdown-blocks', 'lib/markdown-preprocess',
+  'lib/markdown-code', 'lib/reasoning-blocks', 'lib/untrusted-tool-result', 'lib/markdown-html-depth', 'lib/markdown-blocks', 'lib/markdown-preprocess',
   'lib/remark-soft-breaks', 'lib/katex-memo', 'lib/lru-cache', 'lib/session-refs', 'lib/text', 'lib/desktop-slash-names',
   'components/assistant-ui/reference-kinds', 'app/chat/composer/slash-refs', 'app/chat/composer/rich-editor',
 ]
 /** apps/shared modules in use, copied whole. */
 const SHARED_WHOLE = [
-  'ansi', 'file-url', 'format', 'gateway-contract.generated', 'gateway-events', 'gateway-liveness-policy', 'json-rpc-channel',
+  'ansi', 'file-url', 'format', 'gateway-contract.generated', 'gateway-events', 'gateway-failure', 'gateway-liveness-policy', 'json-rpc-channel',
   'json-rpc-gateway', 'reasoning-effort', 'skill-scaffold', 'slash', 'user-device', 'websocket-url',
 ]
 
@@ -114,6 +114,8 @@ for (const name of DESKTOP_WHOLE) {
 }
 
 // ---- Desktop: excerpts ----
+desktopOut('lib/keybinds/combo.ts', header('apps/desktop/src/lib/keybinds/combo.ts', 'Excerpt: composer overlay focus guard, omitting Desktop runtime keybind registry.')
+  + excerpt(fromDesktop('lib/keybinds/combo.ts'), ['overlayHoldsFocusFrom']))
 desktopOut('components/assistant-ui/directive-text.ts', header('apps/desktop/src/components/assistant-ui/directive-text.tsx', 'Excerpt: reference chip serialization, labels and icons; the React renderers are left out.')
   + "import { parseSessionRefValue, sessionRefFallbackLabel } from '../../lib/session-refs'\nimport { referenceKind, referenceStyle } from './reference-kinds'\n\n"
   + excerpt(fromDesktop('components/assistant-ui/directive-text.tsx'), ['formatRefValue', 'refChipLabel', 'refAttrsHtml', 'directiveIconSvg', 'directiveIconElement', 'slashIconElement', 'SlashChipKind'], 'tsx'))
@@ -125,9 +127,9 @@ desktopOut('lib/media.ts', header('apps/desktop/src/lib/media.ts', 'Excerpt: pur
 desktopOut('lib/chat-messages/parts.ts', header('apps/desktop/src/lib/chat-messages/parts.ts', 'Excerpt: MEDIA tag parsing only.')
   + "import { mediaDisplayLabel, mediaMarkdownHref } from '../media'\n\n"
   + excerpt(fromDesktop('lib/chat-messages/parts.ts'), ['renderMediaTags', 'mediaTagValues']))
-desktopOut('app/artifacts/artifact-utils.ts', header('apps/desktop/src/app/artifacts/artifact-utils.ts', 'Excerpt: artifact collection rules; loading and image resolution are left out.')
-  + "import { fileUrlToNativePath } from '@hermes/shared'\nimport { mediaTagValues } from '../../lib/chat-messages/parts'\nimport { isArtifactFilePath, mediaExternalUrl, mediaPathFromMarkdownHref } from '../../lib/media'\nimport type { SessionInfo, SessionMessage } from '../../types'\n\n"
-  + excerpt(fromDesktop('app/artifacts/artifact-utils.ts'), ['ArtifactKind', 'ArtifactRecord', 'collectArtifactsForSession']))
+desktopOut('app/artifacts/artifact-utils.ts', header('apps/desktop/src/app/artifacts/artifact-utils.ts', 'Excerpt: artifact collection rules; loading/image resolution and user-device routing are left out (DayDayOS has no device execution bridge).')
+  + "import { fileUrlToNativePath } from '@hermes/shared'\nimport { mediaTagValues } from '../../lib/chat-messages/parts'\nimport { untrustedToolPayload } from '../../lib/untrusted-tool-result'\nimport { isArtifactFilePath, mediaExternalUrl, mediaPathFromMarkdownHref } from '../../lib/media'\nimport type { SessionInfo, SessionMessage } from '../../types'\n\n"
+  + excerpt(fromDesktop('app/artifacts/artifact-utils.ts').replace('  const calls = storedToolCalls(messages)\n', '').replace('        ...(isArtifactFilePath(value) && calledOnUserDevice(calls, value) ? { onUserDevice: true } : {})\n', ''), ['ArtifactKind', 'ArtifactRecord', 'collectArtifactsForSession']))
 desktopOut('types.ts', `/** The session and message fields the copied artifact rules read. */
 export type SessionInfo = {
   id: string

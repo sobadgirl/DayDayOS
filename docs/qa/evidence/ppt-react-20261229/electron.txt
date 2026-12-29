@@ -1,0 +1,41 @@
+Electron 44.9.3 / macOS arm64 / sandboxed hidden window / isolated HTTP fixture for fs/download & fs/stat / actual temp files
+
+Save button
+loaded  stats 1 1 / 2
+modified 2 / 3
+result 已保存到原文件。
+× stats 2
+loaded  stats 3 1 / 3
+modified 2 / 4
+result 原文件已经变化，请重新打开后再编辑。
+× stats 4
+PASS Desktop edit, save, reopen, conflict, no download
+
+Meta + S
+loaded  stats 1 1 / 2
+result 没有需要保存的修改。
+× stats 1
+modified 2 / 3
+result 已保存到原文件。
+× stats 2
+loaded  stats 3 1 / 3
+modified 2 / 4
+result 原文件已经变化，请重新打开后再编辑。
+× stats 4
+PASS Desktop edit, save, reopen, conflict, no download
+
+Ctrl + S after preview / packaged preload, IPC and engine
+loaded  stats 1 1 / 2
+result 没有需要保存的修改。
+× stats 1
+modified 2 / 3
+preview preserved draft before saving, original unchanged
+result 已保存到原文件。
+× stats 2
+loaded  stats 3 1 / 3
+modified 2 / 4
+result 原文件已经变化，请重新打开后再编辑。
+× stats 4
+PASS Desktop edit, save, reopen, conflict, no download
+fixtures/steps.pptx b0050414fa9eb960234721d634a27ba0005bef07a9ad84bcb9213461b292c673 2 slides fade [ 'onClick' ]
+saved.pptx 079c2f45d1f3c3917af8874c9aa33472aa219c21c9824aba63eff45f457b8316 3 slides fade [ 'onClick' ]

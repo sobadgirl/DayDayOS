@@ -9,11 +9,13 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT_PLUGIN = Path(__file__).parents[2] / "plugin/dashboard"
 if str(ROOT_PLUGIN) not in sys.path:
     sys.path.insert(0, str(ROOT_PLUGIN))
 
+os.environ.setdefault("DAYDAYOS_BACKGROUND", "off")  # commands here must not start real background work
 from doc_store import cli, content, frontmatter, index, journal  # noqa: E402
 from doc_store.errors import DocStoreError  # noqa: E402
 from doc_store.scope import Scope  # noqa: E402
@@ -23,12 +25,15 @@ class DocContentTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(os.path.realpath(self.temp.name))
+        self.home_patch = patch.dict(os.environ, {"DAYDAYOS_HOME": str(self.root.parent / f"home-{self.root.name}")})
+        self.home_patch.start()
         self.quiet = index.QUIET_SECONDS
         index.QUIET_SECONDS = 0
         self.scope = Scope([self.root], stamp=True)
 
     def tearDown(self):
         index.QUIET_SECONDS = self.quiet
+        self.home_patch.stop()
         self.temp.cleanup()
 
     def write(self, rel: str, text: str) -> Path:
@@ -187,6 +192,9 @@ class DocContentTest(unittest.TestCase):
 
             doc = self.write("接口.md", "# 接口\n\n原文\n")
             client.post(f"/projects/{project_id}/docs/status", json={"owner": "default"})
+            self.assertIsNone(frontmatter.get_id(doc.read_text(encoding="utf-8")))
+            api.store.tasks.run(self.root, stamp=True)
+            api.service.scope_for([self.root], deny=api.is_sensitive).load_from_cache()
             doc_id = frontmatter.get_id(doc.read_text(encoding="utf-8"))
             self.assertTrue(doc_id)
 

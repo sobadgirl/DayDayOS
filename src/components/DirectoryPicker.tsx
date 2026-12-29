@@ -29,7 +29,7 @@ function crumbs(path: string): { name: string; path: string }[] {
  * Folder chooser window for pages that cannot open a system dialog on the Hermes machine: a browser,
  * or the desktop app connected to a remote Hermes. Read-only.
  */
-export function DirectoryPicker({ browse, initial, onSelect, onCancel }: { browse: BrowseDirectory; initial?: string; onSelect: (path: string) => void; onCancel: () => void }) {
+export function DirectoryPicker({ browse, initial, note = '选择这台电脑上的项目文件夹（不会移动原有文件）', onSelect, onCancel }: { browse: BrowseDirectory; initial?: string; note?: string; onSelect: (path: string) => void; onCancel: () => void }) {
   const [target, setTarget] = useState(initial || undefined)
   const [listing, setListing] = useState<DirectoryListing>()
   const [error, setError] = useState('')
@@ -64,7 +64,7 @@ export function DirectoryPicker({ browse, initial, onSelect, onCancel }: { brows
     // React bubbles `cancel` through the tree; Esc here must not also close the dialog underneath.
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel() }}>
     <header><h2>选择文件夹</h2><button type="button" className="icon-button" aria-label="关闭选择文件夹" onClick={onCancel}>×</button></header>
-    <p className="prj-dir-note">选择这台电脑上的项目文件夹（不会移动原有文件）</p>
+    <p className="prj-dir-note">{note}</p>
     <div className="prj-dir-bar">
       <button type="button" className="ghost-action" disabled={loading || !parent} onClick={() => parent && setTarget(parent)}><ChevronUp size={14} />上一级</button>
       <nav aria-label="当前位置" title={shown}>{shown ? crumbs(shown).map((crumb, index, all) => <span key={crumb.path}>

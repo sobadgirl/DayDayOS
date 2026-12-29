@@ -1,3 +1,6 @@
+---
+_id: 01MAP4ZE11B2T12S
+---
 <div align="center">
 
 <img src="./public/favicon.svg" width="72" height="72" alt="DayDayOS Logo" />
@@ -72,7 +75,8 @@ The goal is not more features. It is to make Hermes much easier to pick up, and 
 - Markdown without visible syntax: floating toolbar, `/` commands, `@` file references, YAML property cards, editable tables, checkboxes, Obsidian `[[wiki links]]` and `![[embeds]]`, inline comments. Links update when files move.
 - Real writes to disk with autosave and three-way merge when an agent edits the same file.
 - `.base` databases over plain Markdown + frontmatter, with table, board, gallery, list, calendar, Gantt and chart views. Drag-and-drop writes back to frontmatter.
-- Edit CSV/TSV, `.canvas`, `.excalidraw`, Mermaid, JSON, HTML and SVG. Preview images, PDF, audio/video, `.docx`, `.xlsx`, `.pptx` and `.zip`.
+- Edit CSV/TSV, `.canvas`, `.excalidraw`, Mermaid, JSON, HTML and SVG. Preview images, PDF, audio/video, `.docx`, `.xlsx` and `.zip`.
+- Preview and present `.ppt` and `.pptx` files with animations on the web and in Desktop. Only Desktop connected to local Hermes can edit a verified, writable local `.pptx`. Save writes to the original file. Files up to 100 MiB open directly. Larger files up to 500 MiB require confirmation because they may use substantial memory.
 
 <p align="center"><img src="assets/screenshots/08-rich-file-viewers.jpg" alt="DayDayOS file viewers" width="100%" /></p>
 
@@ -82,41 +86,20 @@ The goal is not more features. It is to make Hermes much easier to pick up, and 
 
 ## Install
 
-DayDayOS runs on top of **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**. Install and configure Hermes first.
+To start on a new computer, extract the full `daydayos-doctor` folder and ask an AI assistant with local access to read [SKILL.md](skills/daydayos-doctor/SKILL.md). Try “Please set up DayDayOS Desktop and help me start my first chat.” Doctor prepares the environment, installs and verifies Hermes Agent, then installs the DayDayOS plugin. It checks that the server has loaded the plugin before building the desktop app. Complete private sign-in steps on your own device.
 
-### Requirements
+### Manual setup
 
-- **Node.js `>= 22.12.0`** (to build and install the plugin)
-- A username and password for Hermes web access in `~/.hermes/.env`:
-  ```bash
-  HERMES_DASHBOARD_BASIC_AUTH_USERNAME=your_username
-  HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=your_password
-  ```
-- Hermes web access turned on (default `http://127.0.0.1:9120`):
-  ```bash
-  hermes config set webapp.enabled true
-  ```
+If your administrator already provides a DayDayOS web page, open it directly. On a machine with a working plugin, run `hermes daydayos webapp` to open the web client or `hermes daydayos` to build and open the desktop app as needed.
 
-### Steps
+1. Install [Hermes Agent](https://hermesagent.com/docs/getting-started/installation) on the backend machine if needed. Use `hermes model` to configure a provider. Run `hermes doctor` and resolve any runtime, required package or configuration errors before proceeding. Building the plugin or desktop client requires Node.js 22.12 or newer and npm.
+2. Run `git clone https://github.com/sobadgirl/DayDayOS.git` if you need the source. Enter the DayDayOS directory and run `npm ci` in a fresh checkout.
+3. Verify the gateway's `HERMES_HOME`, particularly on native Windows. Back up existing copies before running `npm run plugin -- --install`. It replaces the main plugin, eligible profile copies and matching ordinary skill directories in `~/.agents/skills`. Loading the plugin can also initialize it for other profiles. Enable it with `hermes plugins enable daydayos` if needed.
+4. Check `hermes webapp --status`. If web access is off, use `hermes config set webapp.enabled true`. Use `hermes webapp` locally to start a stopped service. When a running gateway needs to reload changes, schedule the interruption before running `hermes gateway restart`. Open `hermes daydayos webapp` or the [default local page](http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html). Sign in as prompted by your Hermes service. Keep all credentials in the local sign-in window.
 
-```bash
-# 1. Clone
-git clone https://github.com/sobadgirl/DayDayOS.git
-cd DayDayOS
+### Desktop builds
 
-# 2. Build and install the plugin
-npm install
-npm run plugin -- --install
-hermes plugins enable daydayos
-
-# 3. Restart the gateway
-hermes gateway restart
-
-# 4. Open it in your browser
-hermes daydayos webapp
-```
-
-Or open `http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html` directly and sign in with the Hermes credentials above.
+Once Hermes is working and the plugin has loaded, run `npm run desktop` on the target desktop machine to build from source and open the app. For a build without opening, use `npm run desktop -- --build-only`. Find the result in `desktop/release/`. The installed plugin also supports `hermes daydayos --build-only` and places the result in the Hermes cache. Both need a working backend with the plugin. To connect to an existing remote backend, use the connection control at the bottom left.
 
 ---
 

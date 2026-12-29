@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, Columns3, Eye, EyeOff, FolderOpen, Folders, Maximize2, MessagesSquare, Pencil, PencilLine, Pin, PinOff, Plus, RefreshCw, RotateCcw, Search, Tag, Trash2, TriangleAlert, UserRound, X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardItem, BoardSnapshot, Bot, FileContent, FileItem, ProjectItem, ProjectMember, SessionSummary } from '../domain/types'
 import { FileWorkspacePanel, type FileRoot } from './FileWorkspacePanel'
 import { Select } from './ui/Select'
@@ -29,6 +29,8 @@ export type ProjectWorkspaceViewProps = {
   loadFolder?: (path: string) => Promise<FileItem[]>
   /** 变化时静默重读已展开的子目录。 */
   treeRefreshSignal?: unknown
+  /** 附加到项目目录底栏（与设置、回收站并列）的控件。 */
+  treeFooterExtra?: ReactNode
   onSelectProject: (project: ProjectItem) => void
   onAllProjects?: () => void
   /** 打开新建项目对话框；未连接时由调用方禁用。 */
@@ -281,6 +283,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
   // 成员默认只读；点“编辑成员”才出现添加与移除，移除前再确认一次。
   const [editingMembers, setEditingMembers] = useState(false)
   const [pendingRemoval, setPendingRemoval] = useState<{ id: string; name: string } | null>(null)
+  const [pendingShare, setPendingShare] = useState<string | null>(null)
   const rootFileCount = useRef<number | undefined>(undefined)
   const query = props.query ?? localQuery
   const setQuery = props.onQueryChange ?? setLocalQuery
@@ -322,7 +325,8 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
   const owner = bots.find(bot => bot.id === selectedProject?.ownerProfile)
   const ownerName = owner?.name ?? selectedProject?.ownerProfile ?? '未提供'
   const availableMembers = bots.filter(bot => bot.id !== selectedProject?.ownerProfile && !members.some(member => member.profileId === bot.id))
-  const currentProjectKey = selectedProject ? `${selectedProject.ownerProfile ?? ''}:${selectedProject.id}` : ''
+  const currentProjectKey = selectedProject ? projectPinKey(selectedProject) : ''
+  useEffect(() => { setPendingShare(null); setPendingRemoval(null) }, [currentProjectKey])
   const hiddenListId = useId()
   const [hiddenState, setHiddenState] = useState<{ projectKey: string; keys: string[] }>(() => ({ projectKey: currentProjectKey, keys: readHiddenMemberGroups(currentProjectKey) }))
   const [hiddenExpandedState, setHiddenExpandedState] = useState<{ projectKey: string; open: boolean }>({ projectKey: currentProjectKey, open: false })
@@ -364,15 +368,15 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
     <li key={member.id}><div className="prj-member-card">
       <button type="button" className="member-profile" onClick={() => bot && onOpenBot?.(bot)} disabled={!bot || !onOpenBot} aria-label={'查看 ' + name + ' 的资料'}>
         <BotAvatar bot={bot ?? { id: member.profileId, name }} />
-        <span className="prj-member-text"><strong title={name}>{name}</strong><small>成员</small></span>
+        <span className="prj-member-text"><strong title={name}>{name}</strong><small>BOT</small></span>
       </button>
-      {editingMembers && <button type="button" className="prj-member-remove" onClick={() => setPendingRemoval({ id: member.id, name })} aria-label={'移除成员 ' + name} title="移除成员"><X size={14} /></button>}
+      {editingMembers && <button type="button" className="prj-member-remove" onClick={() => setPendingRemoval({ id: member.id, name })} aria-label={'移除成员 ' + name} title="移除 BOT"><X size={14} /></button>}
     </div></li>
   )
   const addMemberCard = (
     <div className="prj-member-card is-add">
       <span className="bot-avatar"><Plus size={16} aria-hidden="true" /></span>
-      <Select aria-label="添加项目成员" value="" placeholder={availableMembers.length ? '添加成员' : '没有可添加的 BOT'} disabled={!availableMembers.length} onChange={value => value && props.onAddMember(value)} options={availableMembers.map(bot => ({ value: bot.id, label: bot.name }))} className="prj-member-add-select" />
+      <Select aria-label="添加项目成员" value="" placeholder={availableMembers.length ? '添加 BOT' : '没有可添加的 BOT'} disabled={!availableMembers.length} onChange={value => { if (value) { if (selectedProject?.nativeAgents) setPendingShare(value); else props.onAddMember(value) } }} options={availableMembers.map(bot => ({ value: bot.id, label: bot.name }))} className="prj-member-add-select" />
     </div>
   )
   const roots = props.roots ?? (selectedProject?.folderPaths?.length ? selectedProject.folderPaths.map(folder => ({ path: folder })) : selectedProject?.primaryPath ? [{ path: selectedProject.primaryPath }] : [])
@@ -475,7 +479,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
     { id: 'details', label: '详情', ariaLabel: '项目详情', show: showDetails },
     { id: 'conversations', label: '对话', ariaLabel: '项目对话', show: showConversations },
     { id: 'board', label: '看板', ariaLabel: '项目看板', show: showBoard },
-    { id: 'members', label: '成员', ariaLabel: '项目成员', show: showMembers },
+    { id: 'members', label: 'BOT', ariaLabel: '项目成员', show: showMembers },
     { id: 'files', label: '文件', show: showFiles },
   ]
   const activeTab = detailsOpen ? 'details' : membersOpen ? 'members' : conversationsOpen ? 'conversations' : boardOpen ? 'board' : 'files'
@@ -484,13 +488,23 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
     <div ref={pageRef} className="prj-page">
       {onAllProjects && <button type="button" className="ghost-action prj-back" onClick={onAllProjects} aria-label="全部项目"><ArrowLeft size={14} />全部项目</button>}
       <header className="prj-hero">
-        <span className="prj-hero-icon"><Folders size={26} aria-hidden="true" /></span>
-        <h1 title={selectedProject.name}>{selectedProject.name}</h1>
-        <p className={'prj-hero-desc' + (description ? '' : ' is-empty')}>{description || '暂无项目简介'}</p>
-        <p className="prj-hero-meta">{ownerName} 负责{lastActive ? `，${relativeTime(lastActive)}活跃` : ''}</p>
+        <div className="prj-hero-title">
+          <span className="prj-hero-icon"><Folders size={20} aria-hidden="true" /></span>
+          <h1 title={selectedProject.name}>{selectedProject.name}</h1>
+        </div>
+        {description
+          ? <>
+            <p className="prj-hero-desc">{description}</p>
+            <p className="prj-hero-meta">{ownerName} 负责{lastActive ? `，${relativeTime(lastActive)}活跃` : ''}</p>
+          </>
+          : <p className="prj-hero-subline">
+            <span className="prj-hero-desc is-empty">暂无项目简介</span>
+            <span className="prj-hero-sep" aria-hidden="true">·</span>
+            <span className="prj-hero-meta">{ownerName} 负责{lastActive ? `，${relativeTime(lastActive)}活跃` : ''}</span>
+          </p>}
 
         <div className="prj-stats" aria-label="项目概况">
-          <button type="button" onClick={showMembers} title={`负责人 ${ownerName}，另有 ${members.length} 位成员`}><strong>{teamSize}</strong><span>位成员</span></button>
+          <button type="button" onClick={showMembers} title={`负责人 ${ownerName}，另有 ${members.length} 个 BOT`}><strong>{teamSize}</strong><span>个 BOT</span></button>
           <button type="button" onClick={showConversations}><strong>{summary ? summary.sessionCount.toLocaleString('zh-CN') : '—'}</strong><span>次对话</span></button>
           <button type="button" onClick={showFiles} title="主目录第一层，不含隐藏项"><strong>{rootFileCount.current ?? '—'}</strong><span>个文件</span></button>
           {progress && progress.total > 0 && <button type="button" onClick={showBoard}><strong>{progress.done}<small>/{progress.total}</small></strong><span>任务完成</span></button>}
@@ -508,13 +522,15 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
             <TriangleAlert size={13} aria-hidden="true" />{blocked.length} 个受阻：{blocked[0].title}{blocked.length > 1 ? ' 等' : ''}
           </button>}
         </div>}
-        {!props.linkedBoard && <p className="prj-hero-note">{selectedProject.boardSlug ? '关联看板暂不可用' : '未绑定看板'}</p>}
+        {!props.linkedBoard && selectedProject.boardSlug && <p className="prj-hero-note">关联看板暂不可用</p>}
         <ProjectHubBadge project={selectedProject} onOpenHubs={props.onOpenHubs} />
 
         <div className="prj-hero-actions">
           <button type="button" className="primary-action" title={props.latestSession && props.onContinueLatest ? `在工作区继续 ${props.latestSession.botName}：${props.latestSession.title}` : '在工作区开始对话'}
-            onClick={continueWork}><MessagesSquare size={15} />{props.latestSession && props.onContinueLatest ? '继续上次对话' : '开始对话'}</button>
-          <button type="button" className="ghost-action prj-icon-action" aria-label="沉浸工作" title="进入工作区：编辑文件与对话" onClick={props.onEnterImmersive}><Maximize2 size={15} /></button>
+            onClick={continueWork}><MessagesSquare size={14} />{props.latestSession && props.onContinueLatest ? '继续上次对话' : '开始对话'}</button>
+          <button type="button" className="prj-expand-action" aria-label="沉浸工作" title="进入工作区：编辑文件与对话" onClick={props.onEnterImmersive}>
+            <Maximize2 size={14} aria-hidden="true" /><span>沉浸工作</span>
+          </button>
         </div>
       </header>
 
@@ -539,6 +555,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
             onPreviewFullscreenChange={props.onPreviewFullscreenChange}
             loadFolder={props.loadFolder}
             treeRefreshSignal={props.treeRefreshSignal}
+            treeFooterExtra={props.treeFooterExtra}
             onOpenFile={onOpenFile}
             onOpenLink={onOpenFile}
             onOpenFolder={onOpenFolder}
@@ -572,7 +589,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
             <h2>关于项目</h2>
             <dl className="prj-facts">
               <dt>简介</dt><dd>{description || '暂无项目简介'}</dd>
-              <dt>负责人</dt><dd>{ownerName}</dd>
+              <dt>{selectedProject.nativeAgents ? "入口 BOT" : "负责人"}</dt><dd>{ownerName}</dd>
               {selectedProject.createdAt ? <><dt>创建于</dt><dd>{formatDate(selectedProject.createdAt)}</dd></> : null}
               {lastActive ? <><dt>最近活跃</dt><dd>{relativeTime(lastActive)}</dd></> : null}
               <dt>对话</dt><dd>{summary ? `${summary.sessionCount.toLocaleString('zh-CN')} 次` : '暂未读取'}{typeof summary?.totalTokens === 'number' && summary.totalTokens > 0 ? `，累计 ${summary.totalTokens.toLocaleString('zh-CN')} Tokens` : ''}{typeof summary?.totalCostUsd === 'number' && summary.totalCostUsd > 0 ? `，约 $${summary.totalCostUsd.toFixed(2)}` : ''}</dd>
@@ -619,25 +636,24 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
         <section ref={membersRef} tabIndex={-1} className="prj-scroll" aria-label="项目成员面板" hidden={!membersOpen} {...panels.interactionProps('members')}><div className="prj-details">
           <section className="prj-section" aria-label="项目成员">
             <div className="prj-member-head">
-              <h2>项目成员<span className="prj-section-count">{teamSize} 位成员</span></h2>
+              <h2>项目 BOT<span className="prj-section-count">{teamSize} 个 BOT</span></h2>
               <button type="button" className={'ghost-action prj-member-edit' + (editingMembers ? ' is-active' : '')} aria-pressed={editingMembers} onClick={() => setEditingMembers(value => !value)}>
-                {editingMembers ? <><Check size={14} />完成</> : <><PencilLine size={14} />编辑成员</>}
+                {editingMembers ? <><Check size={14} />完成</> : <><PencilLine size={14} />编辑 BOT</>}
               </button>
             </div>
-            <p className="prj-note">负责人来自 Hermes 原生项目归属；成员随负责人保存在 Hermes 配置中，用于协作提示，不会自动授权或调度。</p>
 
             <div className="prj-member-row">
-              <h3>项目负责人</h3>
+              <h3>{selectedProject.nativeAgents ? "项目入口 BOT" : "项目负责人"}</h3>
               <div className="prj-member-grid">
-                <button type="button" className="prj-member-card is-owner" aria-label={`负责人 · ${ownerName}`} onClick={() => owner && onOpenBot?.(owner)} disabled={!owner || !onOpenBot}>
+                <button type="button" className="prj-member-card is-owner" aria-label={`${selectedProject.nativeAgents ? "入口 BOT" : "负责人"} · ${ownerName}`} onClick={() => owner && onOpenBot?.(owner)} disabled={!owner || !onOpenBot}>
                   {owner ? <BotAvatar bot={owner} /> : <span className="bot-avatar"><UserRound size={16} /></span>}
-                  <span className="prj-member-text"><strong title={ownerName}>{ownerName}</strong><small>牵头负责</small></span>
+                  <span className="prj-member-text"><strong title={ownerName}>{ownerName}</strong><small>{selectedProject.nativeAgents ? "项目入口" : "负责 BOT"}</small></span>
                 </button>
               </div>
             </div>
 
             <div className="prj-member-row">
-              <h3>成员<span>{members.length}</span></h3>
+              <h3>BOT<span>{members.length}</span></h3>
               {hasTagGroups ? <>
                 {visibleGroups.length > 0 ? <div className="prj-member-groups">
                   {visibleGroups.map(group => (
@@ -664,7 +680,7 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
                     onClick={() => setHiddenExpandedState({ projectKey: currentProjectKey, open: !hiddenExpanded })}>
                     {hiddenExpanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                     <span>已隐藏 {hiddenGroups.length} 个分组</span>
-                    {hiddenOnlyCount > 0 && <small>另有 {hiddenOnlyCount} 位成员仅在已隐藏分组中</small>}
+                    {hiddenOnlyCount > 0 && <small>另有 {hiddenOnlyCount} 个 BOT 仅在已隐藏分组中</small>}
                   </button>
                   {hiddenExpanded && <div id={hiddenListId} className="prj-member-hidden-panel">
                     <ul className="prj-member-hidden-list" aria-label="已隐藏的分组标签">
@@ -687,10 +703,15 @@ export function ProjectWorkspaceView(props: ProjectWorkspaceViewProps) {
                 {memberEntries.map(renderMemberItem)}
                 {editingMembers && <li>{addMemberCard}</li>}
               </ul>}
-              {!members.length && !editingMembers && <p className="prj-member-empty">还没有其他成员。点击右上角“编辑成员”添加。</p>}
+              {!members.length && !editingMembers && <p className="prj-member-empty">还没有其他 BOT。点击右上角“编辑 BOT”添加。</p>}
             </div>
-            {pendingRemoval && <ConfirmDialog title="移除这位成员？"
-              body={`将“${pendingRemoval.name}”从“${selectedProject.name}”的成员中移除。只影响项目保存的成员记录，不会删除这个 BOT。`}
+            {pendingShare && <ConfirmDialog title="共享项目给这个 BOT？"
+              body={`“${bots.find(bot => bot.id === pendingShare)?.name ?? pendingShare}”将在 Hermes 原生项目列表中看到“${selectedProject.name}”，并按自身权限使用它。不会添加额外的工具或系统权限。`}
+              confirmLabel="共享" onCancel={() => setPendingShare(null)} onConfirm={() => { props.onAddMember(pendingShare); setPendingShare(null) }} />}
+            {pendingRemoval && <ConfirmDialog title="移除这个 BOT？"
+              body={selectedProject.nativeAgents
+                ? `取消“${pendingRemoval.name}”对“${selectedProject.name}”的原生项目共享，若它正以该项目为当前工作项目，Hermes 会清除该关联。不会删除 BOT、文件或历史会话。`
+                : `将“${pendingRemoval.name}”从“${selectedProject.name}”的项目 BOT 中移除。只影响项目保存的记录，不会删除这个 BOT。`}
               confirmLabel="移除" onCancel={() => setPendingRemoval(null)}
               onConfirm={() => { props.onRemoveMember(pendingRemoval.id); setPendingRemoval(null) }} />}
           </section>

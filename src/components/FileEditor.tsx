@@ -1,5 +1,6 @@
 import { ArrowUp, Folder, LoaderCircle, Maximize2, RotateCcw } from 'lucide-react'
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { previewTooLarge } from '../domain/file-limits'
 import type { FileContent } from '../domain/types'
 import { LaserPointerButton } from '../features/laser-pointer/LaserPointerButton'
 import { useLaserAvailabilitySync, useLaserPointer } from '../features/laser-pointer/LaserPointerContext'
@@ -14,6 +15,7 @@ import './file-reading.css'
 
 const BINARY_FULLSCREEN_META: Partial<Record<NonNullable<ReturnType<typeof binaryVisualKind>>, { badge: string; label: string }>> = {
   pdf: { badge: 'PDF 全屏', label: '全屏查看 PDF' },
+  pptx: { badge: 'PPT 全屏', label: '全屏查看 PPT' },
   image: { badge: '图片全屏', label: '全屏查看图片' },
 }
 
@@ -31,9 +33,9 @@ export type FileEditorProps = {
   onRetry?: () => void
   className?: string
   headerActions?: ReactNode
-  /** Enables image and PDF previews; names the profile that owns the file. */
+  /** 文件所属的 profile，用于读取二进制预览。 */
   previewProfile?: string
-  /** 受控的 HTML 预览全屏状态（由 URL 驱动时传入）。 */
+  /** 受控的文件预览全屏状态（由 URL 驱动时传入）。 */
   previewFullscreen?: boolean
   onPreviewFullscreenChange?: (fullscreen: boolean) => void
   /** Opens a local file linked from a Markdown document. */
@@ -50,7 +52,7 @@ export type FileEditorProps = {
 
 /**
  * 全站唯一的文件查看与编辑组件：文本文件一律用 CodeMirror（Markdown 另有阅读模式），
- * 图片和 PDF 走预览。业务页面只提供内容和读写通道。
+ * 图片、PDF、Office 等二进制文件走预览。业务页面只提供内容和读写通道。
  */
 export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading = false, error, onRetry, className = '', headerActions, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, defaultView, emptyMessage = '从文件列表选择一个文件。', displayRoots, active = true }: FileEditorProps) {
   const sectionRef = useRef<HTMLElement>(null)
@@ -80,7 +82,7 @@ export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading
     enabled: active && canUseBinaryLaser,
     shortcut: LASER_POINTER_SHORTCUT,
     scopeRef: sectionRef,
-    onTrigger: laser.toggle,
+    onTrigger: laser.startSpacePress,
   })
   // 能否编辑在打开文件时决定一次；之后保存回写的内容不改变这个判断。
   const editable = useMemo(() => Boolean(live && file && !file.truncated && !hasDecodeLoss(file.text)),
@@ -91,7 +93,10 @@ export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading
     {loading && !file && <div className="hl-chat-loading" role="status"><LoaderCircle size={17} />正在读取文件…</div>}
     {error && <div className="hl-chat-error" role="alert"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry}><RotateCcw size={13} />重试</button>}</div>}
     {!file ? !loading && !error && <div className="file-editor-empty">{emptyMessage}</div>
-      : visual || file.binary ? <>
+      : file.truncated && !visual ? <>
+        <header><div><strong title={file.path}>{displayPath}</strong></div>{headerActions && <div className="file-editor-actions">{headerActions}</div>}</header>
+        <div className="file-editor-empty" role="alert">{previewTooLarge}</div>
+      </> : visual || file.binary ? <>
         <header>
           <div><strong title={file.path}>{displayPath}</strong><small role="status">文件内容</small></div>
           {headerActions && <div className="file-editor-actions">{headerActions}</div>}
@@ -142,7 +147,7 @@ export function FileEditor({ file, live, onDirtyChange, contextKey = '', loading
               />
             )}
             <div key="body" className="viewer-fullscreen-body">
-              <BinaryFilePreview path={file.path} profile={previewProfile!} kind={visual} />
+              <BinaryFilePreview path={file.path} profile={previewProfile!} kind={visual} onDirtyChange={onDirtyChange} onEscape={binaryFullscreen && !laser.active ? () => setBinaryFullscreen(false) : undefined} />
             </div>
           </div>
         ) : <div className="file-editor-empty">这是二进制文件，不能直接编辑为文本。</div>}

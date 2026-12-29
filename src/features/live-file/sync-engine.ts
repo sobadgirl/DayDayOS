@@ -2,6 +2,7 @@ import { type LiveFileDraftStore, type PendingFileDraft } from './draft-store'
 import { mergeThreeWay } from './merge'
 import { contentHash, type EchoGuard, type ShadowBaselineStore } from './shadow-store'
 import { mergeStructuredMarkdown } from './structured-merge'
+import { previewTooLarge, textExceedsWriteLimit, textWriteTooLarge } from '../../domain/file-limits'
 import { hasDecodeLoss } from './text-format'
 
 /**
@@ -16,7 +17,7 @@ import { hasDecodeLoss } from './text-format'
  * Hermes write-text 不支持“磁盘未变才写入”，重读与写入之间仍有极短窗口，不能宣称原子事务。
  */
 
-export type DiskSnapshot = { text: string; truncated?: boolean; binary?: boolean }
+export type DiskSnapshot = { text: string; path?: string; byteSize?: number; localScope?: string; truncated?: boolean; binary?: boolean }
 export type DiskStat = { stamp?: string; mtimeMs?: number; size?: number }
 export type LiveFileIo = {
   /** 读取磁盘最新内容；文件不存在时返回 null。临时失败直接抛错。 */
@@ -50,6 +51,7 @@ export type LiveFileState = {
   savedAt?: number
 }
 export type LiveFileOptions = {
+  localScope?: string
   debounceMs?: number
   maxWaitMs?: number
   retryDelaysMs?: number[]
@@ -76,7 +78,7 @@ function describeFailure(error: unknown, status: number | undefined) {
   if (status === undefined) return '网络中断或 Hermes 没有响应，稍后自动重试。'
   if (status === 401) return 'Hermes 登录已失效，请重新登录后再保存。'
   if (status === 403) return '没有写入权限：文件可能是只读的，或正被其他程序占用。'
-  if (status === 413) return '文件超过 8MB，Hermes 不接受这么大的写入。'
+  if (status === 413) return textWriteTooLarge
   if (status >= 500) return 'Hermes 暂时无法写入，稍后自动重试。'
   return error instanceof Error && error.message ? error.message : '保存失败。'
 }
@@ -102,6 +104,7 @@ export class LiveFileSync {
   private unconfirmed: string | undefined
   /** 上次确认与磁盘一致时的元信息指纹，供轮询先走 stat 短路。 */
   private lastStatStamp: string | undefined
+  private readonly localScope?: string
   private readonly debounceMs: number
   private readonly maxWaitMs: number
   private readonly retryDelaysMs: number[]
@@ -115,6 +118,7 @@ export class LiveFileSync {
   private pendingDraft: PendingFileDraft | undefined
 
   constructor(initial: string, private readonly io: LiveFileIo, options: LiveFileOptions = {}) {
+    this.localScope = options.localScope
     this.base = initial
     this.local = initial
     this.state = { status: 'saved', text: initial }
@@ -300,7 +304,7 @@ export class LiveFileSync {
 
   /** 文件被删除或移动后，按原路径用编辑器内容重新创建。 */
   recreate(): Promise<void> {
-    if (this.state.status !== 'missing') return this.chain
+    if (this.state.status !== 'missing' || this.localScope) return this.chain
     return this.enqueue(async () => {
       if (this.state.status !== 'missing') return
       const snapshot = this.local
@@ -411,23 +415,27 @@ export class LiveFileSync {
     }, delay)
   }
 
+  private readOnlyReason(disk: DiskSnapshot) {
+    if (disk.localScope !== this.localScope) return '文件或连接已切换，请重新打开。'
+    if (disk.binary) return '文件在外部变成了二进制内容，已停止编辑。'
+    if (disk.truncated) return previewTooLarge
+    if ((disk.path || disk.byteSize !== undefined) && textExceedsWriteLimit(disk)) return textWriteTooLarge
+    if (hasDecodeLoss(disk.text)) return '文件在外部被改成了非 UTF-8 编码，为避免写坏已停止编辑。'
+  }
+
   /** 磁盘内容能否继续编辑；不能时切换到对应状态。 */
   private usable(disk: DiskSnapshot | null): disk is DiskSnapshot {
     if (disk === null) {
       clearTimeout(this.saveTimer)
       this.clearDraft()
-      this.set({ status: 'missing' })
+      this.set(this.localScope ? { status: 'readonly', readonlyReason: '本机文件已被移动或删除。' } : { status: 'missing' })
       return false
     }
-    if (disk.binary || disk.truncated || hasDecodeLoss(disk.text)) {
+    const readonlyReason = this.readOnlyReason(disk)
+    if (readonlyReason) {
       clearTimeout(this.saveTimer)
       this.clearDraft()
-      this.set({
-        status: 'readonly',
-        readonlyReason: disk.binary ? '文件在外部变成了二进制内容，已停止编辑。'
-          : disk.truncated ? '文件在外部变得超过 512KB，已停止编辑。'
-          : '文件在外部被改成了非 UTF-8 编码，为避免写坏已停止编辑。',
-      })
+      this.set({ status: 'readonly', readonlyReason })
       return false
     }
     return true
@@ -444,7 +452,7 @@ export class LiveFileSync {
     let disk: DiskSnapshot | null
     try { disk = await this.io.read() } catch (error) { this.fail(error); return }
     if (this.closed || this.pendingDraft !== draft) return
-    if (!disk || disk.binary || disk.truncated || hasDecodeLoss(disk.text)) {
+    if (!disk || this.readOnlyReason(disk)) {
       this.pendingDraft = undefined
       this.usable(disk)
       return
@@ -569,7 +577,7 @@ export class LiveFileSync {
       // 回执未知：先核对磁盘，不直接重发。
       let verify: DiskSnapshot | null = null
       try { verify = await this.io.read() } catch { /* 仍然未知 */ }
-      if (verify?.text !== snapshot) {
+      if (!verify || verify.text !== snapshot || this.readOnlyReason(verify)) {
         this.unconfirmed = snapshot
         this.fail(error)
         return

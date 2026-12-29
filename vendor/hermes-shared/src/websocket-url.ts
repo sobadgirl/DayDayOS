@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/websocket-url.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/websocket-url.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file, unchanged.
  */
 export type GatewayAuthMode = 'oauth' | 'token' | (string & {})

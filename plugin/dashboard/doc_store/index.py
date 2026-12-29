@@ -21,8 +21,9 @@ from .fsutil import atomic_write
 from .ids import new_id
 from .rules import FILES_INDEX_NAME, INDEX_NAME, MAX_DOCUMENT_BYTES, is_database, is_document, skipped_dir, skipped_file, stamp_excluded
 
-VERSION = 3
+VERSION = 4
 QUIET_SECONDS = 1.5
+_HASH_CHUNK_BYTES = 1024 * 1024
 Deny = Callable[[Path], bool]
 
 DOC, FILE, FOLDER = "文档", "文件", "文件夹"
@@ -92,6 +93,21 @@ def write_index(folder: Path, entries: dict[str, dict]) -> bool:
     return True
 
 
+def sha256_file(path: Path) -> str | None:
+    """Compute SHA-256 hex digest in 1 MB chunks (constant memory for large media)."""
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as stream:
+            while True:
+                chunk = stream.read(_HASH_CHUNK_BYTES)
+                if not chunk:
+                    break
+                digest.update(chunk)
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
 def _shard_digest(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()[:12]
 
@@ -105,7 +121,7 @@ def write_files_index(root: Path, folders: dict[Path, dict[str, dict]]) -> bool:
     """Write ``<root>/.files.index.jsonl`` listing every folder that has a ``.files.jsonl``.
 
     Each row carries ``mtimeNs``, ``size`` and ``rev`` (short SHA-1 of the shard bytes) so consumers such as
-    ``refs.sqlite`` and parent projects in a nested-project tree can skip unchanged shards without opening them.
+    ``index.sqlite`` and parent projects in a nested-project tree can skip unchanged shards without opening them.
     """
     index_path = root / FILES_INDEX_NAME
     try:
@@ -146,7 +162,7 @@ def write_files_index(root: Path, folders: dict[Path, dict[str, dict]]) -> bool:
             st = shard_path.stat()
         except OSError:
             continue
-        rel_dir = "" if folder == root else str(folder.relative_to(root))
+        rel_dir = "" if folder == root else folder.relative_to(root).as_posix()
         rel_index = INDEX_NAME if not rel_dir else f"{rel_dir}/{INDEX_NAME}"
         docs_count = sum(1 for entry in entries.values() if entry.get("类型") == DOC)
         old_meta = old_by_dir.get(rel_dir)
@@ -241,8 +257,10 @@ def _document_entry(path: Path, info: os.stat_result, old: dict | None, *, stamp
                     now: float, result: FolderScan) -> dict:
     modified, size = _stat_pair(info)
     excluded = stamp_excluded(path.name, extra)
-    # An unchanged note is not read again, unless it still waits for its id.
+    # An unchanged note is not read again, unless it still waits for its id or fingerprint.
+    has_fp = bool(old and isinstance(old.get("指纹"), str) and old["指纹"])
     if (old and old.get("类型") == DOC and old.get("修改") == modified and old.get("大小") == size
+            and has_fp
             and (old.get("_id") or excluded or not stamp)
             and ("头" in old or is_database(path.name) or size > MAX_DOCUMENT_BYTES)):
         return old
@@ -250,11 +268,17 @@ def _document_entry(path: Path, info: os.stat_result, old: dict | None, *, stamp
     if excluded:
         entry["排除"] = True
     if size > MAX_DOCUMENT_BYTES:
+        digest = sha256_file(path)
+        if digest:
+            entry["指纹"] = digest
         return entry
     try:
         data = path.read_bytes()
         text = data.decode("utf-8")
     except (OSError, UnicodeDecodeError):
+        digest = sha256_file(path)
+        if digest:
+            entry["指纹"] = digest
         return entry
     doc_id = frontmatter.read_id(path.name, text)
     if not doc_id and stamp and not excluded:
@@ -264,10 +288,12 @@ def _document_entry(path: Path, info: os.stat_result, old: dict | None, *, stamp
             stamped = _stamp(path, data, text, info)
             if stamped:
                 doc_id, text, info = stamped
+                data = text.encode("utf-8")
                 modified, size = _stat_pair(info)
                 entry["修改"], entry["大小"] = modified, size
                 result.stamped.append((path, doc_id))
                 result.stats[path.name] = info
+    entry["指纹"] = hashlib.sha256(data).hexdigest()
     if doc_id:
         entry["_id"] = doc_id
     if is_database(path.name):
@@ -338,7 +364,16 @@ def scan_folder(folder: Path, *, deny: Deny = lambda path: False, stamp: bool = 
                         path, info, result.old.get(child.name), stamp=stamp, extra=extra_exclude, now=now, result=result)
                 else:
                     modified, size = _stat_pair(info)
-                    result.entries[child.name] = {"类型": FILE, "名": child.name, "修改": modified, "大小": size}
+                    old_entry = result.old.get(child.name)
+                    if (old_entry and old_entry.get("类型") == FILE and old_entry.get("修改") == modified
+                            and old_entry.get("大小") == size and isinstance(old_entry.get("指纹"), str) and old_entry["指纹"]):
+                        fingerprint = old_entry["指纹"]
+                    else:
+                        fingerprint = sha256_file(path)
+                    file_entry = {"类型": FILE, "名": child.name, "修改": modified, "大小": size}
+                    if fingerprint:
+                        file_entry["指纹"] = fingerprint
+                    result.entries[child.name] = file_entry
         except OSError:
             continue
     if write:

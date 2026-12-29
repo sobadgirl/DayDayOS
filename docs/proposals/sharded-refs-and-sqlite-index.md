@@ -3,6 +3,8 @@ _id: 01MAH1PEM3BS5Z19
 ---
 # 目录分片缓存与双 SQLite 派生索引设计（`refs.sqlite` / `dbase.sqlite`）
 
+> **2026-12-25 更新：** `refs.sqlite` 已合并入本机派生库 `~/.daydayos/db/<项目编号>/index.sqlite`（Windows `%LOCALAPPDATA%\DayDayOS\db\<项目编号>\`），`.files.jsonl` / `.files.index.jsonl` 升至 `VERSION = 4` 并新增 SHA-256 `"指纹"` 字段；`dbase.sqlite` 保持原样不动。旧模块 `doc_store/refs_index.py` 保留为指向 `doc_store/file_index.py` 的兼容包装。详见 [项目检索：文字匹配与语义检索](project-search-and-semantic-retrieval.md)。
+
 更新：2026-12-23。状态：**核心实现已落地**（`doc_store/dbase_refs.py`、`doc_store/refs_index.py`、`index.VERSION = 3`、`query_index.py` 改名 `dbase.sqlite`、`moves.py` `.dbase` 改名改写；插件单测 `139/139` 通过，详见末节验证状态）。本文沉淀设计动机、实测基线、规模估算、方案取舍与实现边界。
 
 ## 一、背景与要解决的两个问题

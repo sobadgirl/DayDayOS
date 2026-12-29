@@ -1,0 +1,10 @@
+.ppt-notice { margin: auto; padding: 24px; max-width: 410px; color: var(--ink); text-align: center; }
+.ppt-notice strong { font-size: 16px; }
+.ppt-notice p { margin: 8px 0 16px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.ppt-notice button { padding: 8px 14px; border-radius: 8px; background: var(--hover); font-size: 13px; }
+.ppt-notice .ppt-continue { margin-left: 8px; background: var(--accent); color: var(--accent-ink); }
+.ppt-notice button:hover { filter: brightness(.95); }
+.ppt-viewer { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; background: var(--panel); }
+.ppt-viewer.is-presenting { position: fixed; inset: 0; z-index: 10000; background: black; }
+.ppt-viewer iframe, .ppt-viewer .file-editor-empty { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ppt-viewer .file-editor-empty { background: var(--panel); }

@@ -1,0 +1,15 @@
+{
+  title: 'verified',
+  ui: {
+    content: true,
+    controls: 19,
+    images: 1,
+    main: true,
+    ready: 'complete'
+  },
+  originalIntact: true,
+  copyWriteVerified: true,
+  unexpectedApi: 0,
+  statCalls: 5,
+  jsErrors: 0
+}

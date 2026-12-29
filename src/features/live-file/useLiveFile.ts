@@ -26,11 +26,12 @@ export function useLiveFile(
   key: string,
   initialText: string,
   source: LiveFileSource | undefined,
-  options?: { structured?: boolean; draftKey?: string; draftStore?: LiveFileDraftStore },
+  options?: { localScope?: string; structured?: boolean; draftKey?: string; draftStore?: LiveFileDraftStore },
 ) {
   const initial = useRef(initialText)
   const sourceRef = useRef(source)
   sourceRef.current = source
+  const localScope = useRef(options?.localScope).current
   const structured = Boolean(options?.structured)
   const draftKey = options?.draftKey
   const draftStore = options?.draftStore ?? (draftKey ? sessionDraftStore : undefined)
@@ -39,7 +40,7 @@ export function useLiveFile(
 
   useEffect(() => {
     if (!io) { setEngine(null); return }
-    const next = new LiveFileSync(initial.current, io, { structured, draftKey, draftStore })
+    const next = new LiveFileSync(initial.current, io, { structured, draftKey, draftStore, localScope })
     setEngine(next)
     return () => {
       setEngine(current => current === next ? null : current)
@@ -49,7 +50,7 @@ export function useLiveFile(
         if (last.savedAt !== undefined || last.notice) io.close?.()
       })
     }
-  }, [key, io, structured, draftKey, draftStore])
+  }, [key, io, structured, draftKey, draftStore, localScope])
 
   // 定时读与窗口切回；后台隐藏标签暂停轮询以减少无谓请求，切回前台立即检查一次。
   const active = source?.active !== false

@@ -6,7 +6,7 @@ import { EditorView } from '@codemirror/view'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fileMention, fileMentionSource, relinkChanges } from '../src/components/markdown-file-links'
+import { directoryDistance, fileMention, fileMentionSource, relinkChanges } from '../src/components/markdown-file-links'
 import { markdownLivePreview } from '../src/components/markdown-live-preview'
 import { useLinkRepair, type Relink } from '../src/features/file-links/BrokenLink'
 import { markdownFileLink, normalizeLocalDestination } from '../src/features/file-links/file-links'
@@ -83,6 +83,45 @@ describe('@ 引用文件', () => {
     rerender(<LinkPreview scope={scope} target={{ url: 'https://example.com' }} onEdit={onEdit} />)
     fireEvent.click(screen.getByRole('button', { name: '编辑' }))
     expect(onEdit).toHaveBeenCalledTimes(2)
+  })
+
+  it('项目内 @关键词 优先走 index.sqlite 快速搜索并在文档变动时取消过期请求', async () => {
+    const slowSearch = vi.fn(async () => [{ text: '@file:兜底/画板.excalidraw' }] as never)
+    const indexedScope: WikiScopeValue = { profile: 'writer', root: '/work', search: slowSearch }
+    const docsFetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/docs/search')) {
+        const body = JSON.parse(String(init?.body))
+        expect(body).toMatchObject({ query: '画板', content: false, fromPath: '/work/课件.md' })
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            indexReady: true,
+            contentSearched: false,
+            items: [{ path: '课件/画板.excalidraw', name: '画板.excalidraw', kind: 'file' }],
+          }),
+        } as Response
+      }
+      return fetchMock(url)
+    })
+    vi.stubGlobal('fetch', docsFetch)
+
+    const ctx = new CompletionContext(state('见 @画板'), 5, false)
+    const addSpy = vi.spyOn(ctx, 'addEventListener')
+    const result = await fileMentionSource(
+      '/work/课件.md',
+      () => indexedScope,
+      () => ({ projectId: 'p1', owner: 'writer' }),
+    )(ctx)
+
+    expect(addSpy).toHaveBeenCalledWith('abort', expect.any(Function), { onDocChange: true })
+    expect(docsFetch).toHaveBeenCalledWith(expect.stringContaining('/docs/search'), expect.anything())
+    expect(slowSearch).not.toHaveBeenCalledWith('@file:画板')
+    expect(result!.options.map(item => [item.label, item.detail])).toEqual([['画板.excalidraw', '课件']])
+    expect(directoryDistance('A/B/C/D/课件.md', 'A/B/C/D/课件/画板.excalidraw')).toBe(0)
+    expect(directoryDistance('A/B/C/D/课件.md', 'A/B/C/笔记.md')).toBe(1)
+    expect(directoryDistance('A/B/C/D/课件.md', 'A/B/C/D/E/笔记.md')).toBe(1)
+    expect(directoryDistance('A/B/C/D/课件.md', 'A/B/笔记.md')).toBe(2)
   })
 
   it('邮箱和代码里的 @ 不触发', async () => {

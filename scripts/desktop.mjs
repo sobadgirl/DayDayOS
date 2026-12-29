@@ -8,7 +8,8 @@
  * The app is built for this machine only: no developer certificate, notarisation or auto update.
  */
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,11 +39,23 @@ install('安装网页依赖', root)
 install('安装桌面依赖（首次会下载 Electron）', desktop)
 run('构建网页', npm, ['run', 'build'], root)
 run('构建插件产物', npm, ['run', 'plugin'], root)
-run('打包应用', npm, [
-  'run', 'pack', '--',
-  '-c.extraResources[0].from=../dist', '-c.extraResources[0].to=web',
-  '-c.extraResources[1].from=../plugin-dist/daydayos', '-c.extraResources[1].to=plugin',
-], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
+// electron-builder v27 rejects `-c.extraResources[0]...` dot-path array flags; pass a temp config file instead
+// so desktop/package.json stays valid when copied into plugin-dist/daydayos/desktop/.
+const tempConfigDir = mkdtempSync(join(tmpdir(), 'daydayos-pack-'))
+try {
+  const pkg = JSON.parse(readFileSync(join(desktop, 'package.json'), 'utf8'))
+  const packConfig = join(tempConfigDir, 'electron-builder.json')
+  writeFileSync(packConfig, JSON.stringify({
+    ...pkg.build,
+    extraResources: [
+      { from: '../dist', to: 'web' },
+      { from: '../plugin-dist/daydayos', to: 'plugin' },
+    ],
+  }, null, 2))
+  run('打包应用', npm, ['run', 'pack', '--', '--config', packConfig], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
+} finally {
+  rmSync(tempConfigDir, { recursive: true, force: true })
+}
 
 const arch = process.arch === 'arm64' ? '-arm64' : ''
 const built = join(desktop, 'release', mac ? `mac${arch}/DayDayOS.app` : windows ? `win${arch}-unpacked/DayDayOS.exe` : `linux${arch}-unpacked/daydayos`)

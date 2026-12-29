@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
-import { Select } from '../../components/ui/Select'
+import { Archive, ChevronDown, Copy, Pencil, RotateCcw, SquarePen, Trash2, X } from 'lucide-react'
+import { RowMenu, type MenuAction } from '../../components/SidebarMenu'
+import { SessionTitleMenuContext, type SessionTitleMenuState } from '../session-title/SessionTitleAction'
 import { createSessionManagementAttempt, readSessionManagementState, SessionManagementError, type SessionManagementAction, type SessionManagementRequest, type SessionManagementResult, type SessionManagementState } from './service'
 import './session-management.css'
 
@@ -25,6 +26,8 @@ export type SessionActionsProps = {
   renameRequest?: number
   /** Hosted by a compact ⋯ menu: each new nonce opens that action's dialog once. */
   actionRequest?: { nonce: number; action: DialogAction }
+  /** Optional bridge to trigger title regeneration from the 修改标题 submenu. */
+  titleRegenerate?: SessionTitleMenuState
   onClose?: () => void
 }
 type DialogAction = 'rename' | 'archive' | 'restore' | 'delete'
@@ -34,10 +37,12 @@ export function SessionActions(props: SessionActionsProps) {
 }
 const labels: Record<DialogAction, string> = { rename: '修改会话标题', archive: '归档会话', restore: '恢复会话', delete: '删除会话' }
 
-function SessionActionScope({ profile, sessionId, title, archived = false, request, disabled, deleteDisabledReason, onDirtyChange, onChanged, onArchived, onDeleted, initialAction, renameRequest, actionRequest, onClose }: SessionActionsProps) {
+function SessionActionScope({ profile, sessionId, title, archived = false, request, disabled, deleteDisabledReason, onDirtyChange, onChanged, onArchived, onDeleted, initialAction, renameRequest, actionRequest, titleRegenerate, onClose }: SessionActionsProps) {
+  const contextTitleMenu = useContext(SessionTitleMenuContext)
+  const titleMenu = titleRegenerate ?? contextTitleMenu
   const [open, setOpen] = useState(false), [action, setAction] = useState<DialogAction>('rename'), [draft, setDraft] = useState(title)
   const [state, setState] = useState<SessionManagementState>(), [busy, setBusy] = useState(false), [loading, setLoading] = useState(false)
-  const [error, setError] = useState(''), [uncertain, setUncertain] = useState(false), [notice, setNotice] = useState('')
+  const [error, setError] = useState(''), [copyError, setCopyError] = useState(''), [uncertain, setUncertain] = useState(false), [notice, setNotice] = useState('')
   const [result, setResult] = useState<SessionManagementResult>(), [needsRefresh, setNeedsRefresh] = useState(false)
   const alive = useRef(true), lock = useRef(false), read = useRef<AbortController | null>(null), work = useRef<AbortController | null>(null), inputVersion = useRef(0)
   const attempt = useRef<ReturnType<typeof createSessionManagementAttempt> | null>(null)
@@ -89,9 +94,73 @@ function SessionActionScope({ profile, sessionId, title, archived = false, reque
   const begin = (next: DialogAction) => {
     if (disabled || lock.current || uncertain || next === 'delete' && deleteDisabledReason) return
     read.current?.abort(); setState(undefined); attempt.current = null; setResult(undefined)
-    setAction(next); setDraft(title); setError(''); setNotice(''); setNeedsRefresh(false); setOpen(true)
+    setAction(next); setDraft(title); setError(''); setCopyError(''); setNotice(''); setNeedsRefresh(false); setOpen(true)
     void refresh(true)
   }
+  const openActionFromMenu = (next: DialogAction) => {
+    window.setTimeout(() => { if (alive.current) begin(next) })
+  }
+  const copySessionId = () => {
+    if (!sessionId) return
+    setCopyError(''); setNotice('')
+    void Promise.resolve().then(() => {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      return navigator.clipboard.writeText(sessionId)
+    }).then(() => {
+      if (alive.current) setNotice('已复制会话 ID。')
+    }, () => {
+      if (alive.current) setCopyError('复制会话 ID 失败，请检查剪贴板权限。')
+    })
+  }
+  const menuGroups: MenuAction[][] = [
+    [
+      {
+        label: '修改标题',
+        icon: Pencil,
+        disabled: disabled || busy,
+        children: [[
+          {
+            label: titleMenu?.label ?? '重新生成标题',
+            icon: RotateCcw,
+            disabled: disabled || busy || !titleMenu || titleMenu.disabled,
+            title: titleMenu?.hint ?? '当前页面未接入标题重新生成',
+            onSelect: () => titleMenu?.onSelect(),
+          },
+          {
+            label: '编辑标题',
+            icon: SquarePen,
+            opensDialog: true,
+            disabled: disabled || busy,
+            onSelect: () => openActionFromMenu('rename'),
+          },
+        ]],
+      },
+      {
+        label: '复制会话 ID',
+        icon: Copy,
+        disabled: !sessionId,
+        onSelect: copySessionId,
+      },
+    ],
+    [
+      {
+        label: archived ? '恢复会话' : '归档会话',
+        icon: Archive,
+        opensDialog: true,
+        disabled: disabled || busy,
+        onSelect: () => openActionFromMenu(archived ? 'restore' : 'archive'),
+      },
+      {
+        label: '删除会话',
+        icon: Trash2,
+        danger: true,
+        opensDialog: true,
+        disabled: disabled || busy || Boolean(deleteDisabledReason),
+        title: deleteDisabledReason,
+        onSelect: () => openActionFromMenu('delete'),
+      },
+    ],
+  ]
   // A title-menu click bumps the nonce; it opens the same guarded rename flow as
   // the toolbar entry, so conflicts and unknown receipts are handled in one place.
   const renameSignal = useRef(renameRequest ?? 0)
@@ -164,7 +233,10 @@ function SessionActionScope({ profile, sessionId, title, archived = false, reque
 
   return <div className="session-management" ref={entry}>
     {uncertain ? <button type="button" className="ghost-action" disabled={disabled || busy} onClick={() => setOpen(true)}>核对未确认操作</button>
-      : initialAction ? null : <Select aria-label="会话操作" placeholder="会话操作" value="" onChange={value => begin(value as DialogAction)} disabled={disabled || busy || !profile || !sessionId} options={[{ value: 'rename', label: '修改标题' }, { value: archived ? 'restore' : 'archive', label: archived ? '恢复会话' : '归档会话' }, { value: 'delete', label: '删除会话', disabled: Boolean(deleteDisabledReason), description: deleteDisabledReason }]} />}
+      : initialAction ? null : <RowMenu label="会话操作" title="会话操作" align="end" className="hl-select-trigger sm-actions-trigger" icon={ChevronDown}
+        triggerContent={<><span>会话操作</span><ChevronDown size={14} aria-hidden="true" /></>}
+        disabled={busy || !profile || !sessionId} groups={menuGroups} />}
+    {copyError && <span role="alert" className="session-management-notice is-error">{copyError}</span>}
     {notice && <span role="status" className="session-management-notice">{notice}</span>}
     {open && <ActionDialog title={labels[action]} busy={busy} onClose={close}>
       <p className="sm-target"><strong>{state?.title || title || '未命名会话'}</strong><small>BOT：{profile}</small></p>

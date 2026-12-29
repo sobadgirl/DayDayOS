@@ -31,3 +31,66 @@
 .wl-immersive-files .wl-pane[data-collapsed="true"] .wl-exit { width: 30px; padding: 0; }
 .wl-immersive-files .wl-pane[data-collapsed="true"] .wl-exit-label { display: none; }
 .file-workspace-panel .wl-panel-tabs > .wl-exit { flex: 0 0 auto; height: auto; min-height: 38px; padding-inline: 8px; }
+
+/* macOS Electron hidden titlebar: keep immersive controls below/beside the traffic lights. */
+.wl-immersive-brand { display: none; }
+html.desktop-mac .wl-immersive-workspace[data-compact="false"] .wl-immersive-brand {
+  position: fixed;
+  top: 7.5px;
+  left: 78px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: -.025em;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+html.desktop-mac .wl-immersive-workspace[data-compact="false"]:has(.fw-tree[data-collapsed="true"]) .wl-immersive-brand { display: none; }
+html.desktop-mac .wl-immersive-brand .brand-mark { width: 18px; height: 18px; border-radius: 5px; box-shadow: none; transform: translateY(1.5px); }
+html.desktop-mac .wl-immersive-brand strong { font-weight: 650; white-space: nowrap; transform: translateY(1.5px); }
+html.desktop-mac .wl-immersive-brand strong span { color: var(--ink-2); font-weight: 450; margin-left: 1px; }
+html.desktop-mac .wl-immersive-files .fw-tree > .wl-pane-header { padding-top: 38px; -webkit-app-region: drag; }
+html.desktop-mac .wl-immersive-files .fw-tree > .wl-pane-header button { -webkit-app-region: no-drag; }
+html.desktop-mac .wl-immersive-workspace .immersive-connection-notice { padding-top: 38px; -webkit-app-region: drag; }
+html.desktop-mac .wl-immersive-workspace .immersive-connection-notice button { -webkit-app-region: no-drag; }
+html.desktop-mac .wl-immersive-workspace:has(.immersive-connection-notice) .wl-immersive-files .fw-tree > .wl-pane-header { padding-top: 0; }
+html.desktop-mac .wl-mode-toolbar { padding-left: 76px; -webkit-app-region: drag; }
+html.desktop-mac .wl-mode-toolbar button { -webkit-app-region: no-drag; }
+
+/* Windows Electron titleBarOverlay: keep immersive workspace below the 32px top strip and show DayDayOS brand. */
+html.desktop-win .wl-immersive-workspace { padding-top: 32px; background: var(--bg); }
+html.desktop-win .wl-immersive-workspace::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 138px;
+  height: 32px;
+  z-index: 29;
+  background: var(--bg);
+  -webkit-app-region: drag;
+}
+html.desktop-win .wl-immersive-brand {
+  position: fixed;
+  top: 6px;
+  left: 14px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: -.025em;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+html.desktop-win .wl-immersive-brand .brand-mark { width: 18px; height: 18px; border-radius: 5px; box-shadow: none; }
+html.desktop-win .wl-immersive-brand strong { font-weight: 650; white-space: nowrap; }
+html.desktop-win .wl-immersive-brand strong span { color: var(--ink-2); font-weight: 450; margin-left: 1px; }

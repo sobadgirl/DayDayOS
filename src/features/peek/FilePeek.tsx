@@ -10,6 +10,7 @@ import { httpStatusOf } from '../live-file/sync-engine'
 import { binaryVisualKind } from '../viewers/kinds'
 import { PeekContext } from './context'
 import { PeekModal } from './PeekModal'
+import { PeekPathLabel } from './PeekPathLabel'
 import { modifiedClick, PopupLayer } from './popup-layer'
 
 type Props = { path: string; profile: string; displayRoots?: readonly FileRoot[]; onExpand: (path: string, options?: { newTab?: boolean }) => void; onClose: () => void }
@@ -31,7 +32,8 @@ export default function FilePeek({ path, profile, displayRoots, onExpand, onClos
   }
   const follow = (next: string, options?: { newTab?: boolean }) => { if (options?.newTab) expand(next, true); else push(next) }
 
-  const [loaded, setLoaded] = useState<{ path: string; file?: FileContent; error?: string }>()
+  const key = JSON.stringify([profile, current])
+  const [loaded, setLoaded] = useState<{ key: string; file?: FileContent; error?: string }>()
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let canceled = false
@@ -40,11 +42,11 @@ export default function FilePeek({ path, profile, displayRoots, onExpand, onClos
       ? Promise.resolve<FileContent>({ path: current, text: '', binary: true, truncated: false })
       : readTextContent(current, profile)
     void read.then(
-      file => { if (!canceled) setLoaded({ path: current, file }) },
-      cause => { if (!canceled) setLoaded({ path: current, error: cause instanceof Error ? cause.message : '无法打开这个文件。' }) })
+      file => { if (!canceled) setLoaded({ key, file }) },
+      cause => { if (!canceled) setLoaded({ key, error: cause instanceof Error ? cause.message : '无法打开这个文件。' }) })
     return () => { canceled = true }
-  }, [current, profile, attempt])
-  const ready = loaded?.path === current ? loaded : undefined
+  }, [current, profile, key, attempt])
+  const ready = loaded?.key === key ? loaded : undefined
 
   const live = useMemo(() => ({ io: {
     read: async () => {
@@ -53,14 +55,16 @@ export default function FilePeek({ path, profile, displayRoots, onExpand, onClos
         throw cause
       }
     },
-    write: async (text: string) => { await writeTextContent(current, text, profile) },
+    write: async (text: string) => {
+      await writeTextContent(current, text, profile)
+    },
   } }), [current, profile])
 
   return <PeekModal label={`文件 ${name}`} onClose={onClose}>
     <div className="peek-bar">
       <button type="button" className="peek-button" aria-label="打开完整页面" title={secondary ? '在新标签打开完整页面' : '打开完整页面（按住 Shift、⌘ 或 Alt 在新标签打开）'} onClick={event => expand(current, secondary || modifiedClick(event))}><Maximize2 size={16} /></button>
       {trail.length > 1 && <button type="button" className="peek-button" aria-label="返回上一篇" title="返回上一篇" onClick={() => setTrail(items => items.slice(0, -1))}><ArrowLeft size={16} /></button>}
-      <span className="peek-title" title={current}>{name}</span>
+      <PeekPathLabel fullPath={current} displayRoots={displayRoots} />
       <button type="button" className="peek-button" aria-label="关闭" onClick={onClose}><X size={16} /></button>
     </div>
     <div className="peek-file">
@@ -68,7 +72,7 @@ export default function FilePeek({ path, profile, displayRoots, onExpand, onClos
       <PeekContext.Provider value={follow}>
         <ProjectFileEditorState.Provider value={null}>
           <FileMoveContext.Provider value={null}>
-            <FileEditor key={current} file={ready?.file ?? null} live={live} loading={!ready} error={ready?.error} onRetry={() => { setLoaded(undefined); setAttempt(value => value + 1) }}
+            <FileEditor key={key} file={ready?.file ?? null} live={live} loading={!ready} error={ready?.error} onRetry={() => { setLoaded(undefined); setAttempt(value => value + 1) }}
               previewProfile={profile} displayRoots={displayRoots} onOpenLink={follow} defaultView="live" />
           </FileMoveContext.Provider>
         </ProjectFileEditorState.Provider>

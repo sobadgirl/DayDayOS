@@ -1,3 +1,4 @@
+import { previewTooLarge } from '../../domain/file-limits'
 import { FileViewer } from '../../components/FileViewer'
 import { useEffect, useRef, useState } from 'react'
 import { readRunMessages, readScriptRunOutput, runMessageText, type RunMessage, type ScriptRunOutput } from './run-records'
@@ -56,8 +57,8 @@ function RunDetails({ profile, jobId, run, onClose }: Props) {
     {script && output && <>
       {output.notice && <p role="status">{output.notice}</p>}
       {output.path && <p className="cron-output-path">{output.path}</p>}
-      {output.truncated && <p role="status">输出较长，Hermes 当前只返回了部分预览。<a href={output.downloadUrl} download>下载完整运行结果</a></p>}
-      {output.text ? <div className="cron-output-text"><FileViewer text={output.text} path="output.md" /></div> : <p className="cron-output-text">没有保存输出正文。</p>}
+      {output.truncated && <p role="status">{previewTooLarge}<a href={output.downloadUrl} download>下载完整运行结果</a></p>}
+      {!output.truncated && (output.text ? <div className="cron-output-text"><FileViewer text={output.text} path="output.md" /></div> : <p className="cron-output-text">没有保存输出正文。</p>)}
     </>}
     {!script && <>
       {!busy && !error && !messages.length && <p>这次执行还没有保存对话内容。</p>}

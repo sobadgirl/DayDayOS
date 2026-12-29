@@ -102,7 +102,17 @@ export async function prepareFileReference(
   const notice = '已加入输入；发送时由 Hermes 读取已保存文件。'
   if (!chat.sessionId && !chat.runtimeSessionId) {
     if (!chat.cwdIsFixed) return unavailable('cwd', '新对话尚未固定工作目录。请先选择项目或工作目录，再加入引用。')
-    if (file.ownerProfile !== chat.profile) return unavailable('draft-owner', '新对话的 BOT 与文件所属 BOT 不同，尚未核实文件可达。请先切换为文件所属 BOT，或在已有对话中重新选择。')
+    if (file.ownerProfile !== chat.profile) {
+      try {
+        const candidates = await api.completeReferences({ profile: chat.profile, cwd }, `@file:${relative}`)
+        const matched = candidates.some(item => !item.unavailable && item.text.startsWith('@file:')
+          && candidatePath(item.text.slice('@file:'.length), cwd) === path)
+        if (matched) return { status: 'ready', identityKey, token, verification: 'native-listing', notice }
+      } catch {
+        // Fall through to the clear draft-owner message below without leaking raw errors.
+      }
+      return unavailable('draft-owner', '新对话的 BOT 与文件所属 BOT 不同，尚未核实文件可达。请先切换为文件所属 BOT，或在已有对话中重新选择。')
+    }
     return { status: 'ready', identityKey, token, verification: 'draft-syntax', notice }
   }
   if (!chat.runtimeSessionId) return unavailable('resume', '对话正在恢复，尚未确认文件引用。请等待对话加载完成后重试。')
@@ -130,5 +140,6 @@ export function fileReferenceDraftError(draft: string): string | undefined {
 export function appendFileReference(draft: string, reference: ReadyFileReference): string {
   const error = fileReferenceDraftError(draft)
   if (error) throw new Error(error)
-  return `${draft}${draft ? '\n\n' : ''}${reference.token} `
+  if (!draft) return `${reference.token} `
+  return /\s$/.test(draft) ? `${draft}${reference.token} ` : `${draft} ${reference.token} `
 }

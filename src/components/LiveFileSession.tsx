@@ -1,6 +1,8 @@
 import { LoaderCircle, Maximize2, RotateCcw, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import type { FileContent } from '../domain/types'
+import { isHtmlFile } from '../domain/html-file'
+import { textExceedsWriteLimit } from '../domain/file-limits'
 import type { CommentCommand } from '../features/doc-comments/editor'
 import { useProjectCollab } from '../features/collab/useProjectCollab'
 import type { CollabSyncStatus } from '../features/collab/yjs-collab-doc'
@@ -153,7 +155,9 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const display = shared ?? local
   const { markdownView = defaultView } = useSyncExternalStore(display.subscribe, display.getSnapshot)
   const format = useMemo(() => detectTextFormat(file.text), [file.path])
-  const locked = !source
+  // 首次打开时决定是否接入写入通道。外部文件变大由同步引擎在重读时拦截。
+  const [largeText] = useState(() => textExceedsWriteLimit(file))
+  const locked = !source || largeText || file.truncated
   const frozen = useReadOnlySource(file.text)
   const isMarkdownPath = /\.(md|markdown)$/i.test(file.path)
   const assetTarget = useContext(EditorAssetContext)
@@ -162,7 +166,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const draftKey = !locked && file.exists !== false
     ? liveFileDraftKey(embedded ? `${draftProfile ?? ''}:embedded` : draftProfile, file.path)
     : undefined
-  const { engine, state } = useLiveFile(file.path, file.text, source ?? frozen, { structured: isMarkdownPath, draftKey })
+  const { engine, state } = useLiveFile(file.path, file.text, locked ? frozen : source, { structured: isMarkdownPath, draftKey, localScope: locked ? undefined : file.localScope })
   const [, refresh] = useState(0)
   const relink = useRef<Relink | null>(null)
   const propertyRelink = useRef<Relink | null>(null)
@@ -192,7 +196,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const markdown = /\.(md|markdown)$/i.test(file.path)
   // Markdown 和 txt 可以直接改；代码、配置等文件默认阅读，点“编辑”先确认。
   const plain = markdown || /\.txt$/i.test(file.path)
-  const markup = /\.html?$/i.test(file.path) ? 'html' as const : /\.svg$/i.test(file.path) ? 'svg' as const : null
+  const markup = isHtmlFile(file.path) ? 'html' as const : /\.svg$/i.test(file.path) ? 'svg' as const : null
   const base = /\.dbase$/i.test(file.path)
   const visual = visualKind(file.path)
   const diagram = visual?.kind === 'mermaid'
@@ -203,6 +207,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   // 冲突必须在源码编辑器里逐块处理。
   const inConflict = status === 'conflict'
   const [otherView, setOtherView] = useState<'reading' | 'live' | 'source'>('reading')
+  const [showSourceEditor, setShowSourceEditor] = useState(false)
   const [asking, setAsking] = useState(false)
   useEffect(() => {
     if (!active && asking) setAsking(false)
@@ -219,6 +224,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const chosen = embedded ? (locked ? 'reading' : 'live') : (plain ? markdownView : otherView)
   const view = inConflict ? 'source' : locked && chosen === 'live' ? 'reading' : chosen
   const show = (next: 'reading' | 'live' | 'source') => {
+    if (next !== 'reading') setShowSourceEditor(true)
     if (plain) display.update({ markdownView: next })
     else if (next === 'live' && !handled && !editWithoutAsking(sourceType(name))) setAsking(true)
     else {
@@ -253,7 +259,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
     enabled: active && canUseLaser && !(showHtmlPreviewControls && htmlFullscreen),
     shortcut: LASER_POINTER_SHORTCUT,
     scopeRef: effectiveScopeRef,
-    onTrigger: laser.toggle,
+    onTrigger: laser.startSpacePress,
   })
   const { exitBtnRef: viewerExitBtnRef, rememberTrigger: rememberViewerTrigger } = useViewerFullscreen({
     active: viewerFullscreen,
@@ -475,7 +481,8 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   }
 
   const currentStatusKey = locked ? 'locked' : status ?? 'starting'
-  const currentStatusText = locked ? '只读' : statusText(state, Date.now(), effectiveTrashKind, docLabel)
+  const currentStatusText = largeText ? '只读 · 超过 Hermes 的 8 MiB 文本写入上限'
+    : locked ? '只读' : statusText(state, Date.now(), effectiveTrashKind, docLabel)
   const currentSavedAt = state?.savedAt
   useEffect(() => {
     if (!embedded || !onStatusChange) return
@@ -728,7 +735,6 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
       }}
     />
 
-    {file.truncated && <p className="file-editor-empty live-file-note" role="note">预览已截断，不能直接编辑。请用支持完整文件的编辑器打开。</p>}
     {!file.truncated && hasDecodeLoss(file.text) && <p className="file-editor-empty live-file-note" role="note">这个文件不是 UTF-8 编码（例如 GBK），为避免写坏原文件，只读显示。</p>}
     {!locked && file.exists === false && state?.savedAt === undefined && <p className="file-editor-empty live-file-note" role="note">这个文件尚未创建，输入内容后会自动创建。</p>}
     {active && asking && <SourceEditPrompt name={name}
@@ -855,13 +861,18 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
               onSet={handleSetProperty}
               onRename={handleRenameProperty}
               onOpenRef={handleOpenPropertyRef}
+              onOpenLink={links.open ? (target, id, options) => { void links.open!(target, id, options) } : undefined}
+              filePath={file.path}
+              root={wikiScope?.root}
+              profile={draftProfile}
             />
           )}
-          {editorEngine
+          {/* HTML 常内嵌大量图片，首次切换到源码或编辑时再初始化 CodeMirror。 */}
+          {!(rendered && markup === 'html' && !showSourceEditor) && (editorEngine
             ? <Suspense fallback={<div className="hl-chat-loading" role="status"><LoaderCircle size={16} />正在加载编辑器…</div>}>
               <LiveCodeEditor key={splitMode ? 'body' : 'full'} engine={editorEngine} path={file.path} format={format} readOnly={readOnly} canToggleTask={canToggleTask} conflict={conflict} label={embedded ? '记录正文' : `${readOnly ? '查看' : '编辑'}文件 ${file.path}`} preview={preview} onOpenLink={links.open} relinkRef={relink} commentRef={comment} commentCards={!embedded} focusBodyRef={focusBody} scrollToPosRef={scrollToPos} posTopRef={posTop} onReady={() => setEditorReady(value => value + 1)} onFocusTitle={showInlineTitle ? () => { titleRef.current?.focus() } : undefined} onUploadFiles={canUploadAssets ? (files, pos) => { void handleUploadFiles(files, pos) } : undefined} onRequestUpload={canUploadAssets ? requestAssetUpload : undefined} onRequestSubPage={canCreateSubPage ? pos => setSubPagePos(pos) : undefined} insertRef={insertTextRef} collab={editorCollab} />
             </Suspense>
-            : <div className="hl-chat-loading" role="status"><LoaderCircle size={16} />正在准备编辑器…</div>}
+            : <div className="hl-chat-loading" role="status"><LoaderCircle size={16} />正在准备编辑器…</div>)}
         </div>
         {Visual && (widget || split) && <Suspense fallback={<div className="hl-chat-loading" role="status"><LoaderCircle size={16} />正在加载…</div>}>
           <Visual key={file.path} path={file.path} text={toEditorText(text, format)} readOnly={view !== 'live' || locked || !engine || status === 'readonly'} onOpenLink={peek.open}

@@ -1,19 +1,20 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useMediaSource } from './useMediaSource'
 import type { BinaryKind } from './kinds'
 import { MAX_COLUMNS, MAX_ROWS, type Grid } from './xlsx'
+import { readDesktopBytes } from '../../services/local-file'
+import PptViewer from './PptViewer'
 import './viewers.css'
 
-/** Office 和压缩包要整个读进浏览器内存，超过这个大小不预览。 */
+/** 仅适用于经 Hermes 下载的 Word、Excel 和压缩包。 */
 const MAX_BYTES = 30 * 1024 * 1024
 const query = (path: string, profile: string) => `?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`
 
-/**
- * 音视频直接让播放器指向 Hermes 的流接口：分段传输、没有大小上限、可拖动进度，
- * 靠登录 Cookie 鉴权（与官方 Desktop 在网页登录模式下的做法一致）。
- */
 function Media({ path, profile, kind }: { path: string; profile: string; kind: 'audio' | 'video' }) {
   const [failed, setFailed] = useState(false)
-  const source = `/api/files/stream${query(path, profile)}`
+  const result = useMediaSource(path, profile)
+  const source = result?.url
+  if (!source) return <Status error={result?.error} />
   if (failed) return <div className="file-editor-empty" role="alert">浏览器无法播放这个文件（格式不支持或没有读取权限）。</div>
   return <div className="media-viewer">{kind === 'video'
     ? <video controls preload="metadata" src={source} onError={() => setFailed(true)} />
@@ -21,8 +22,9 @@ function Media({ path, profile, kind }: { path: string; profile: string; kind: '
 }
 
 async function download(path: string, profile: string, signal: AbortSignal, limit = MAX_BYTES) {
-  const tooLarge = () => new Error(`文件超过 ${limit / 1024 / 1024}MB，请用本机软件打开。`)
+  const tooLarge = () => new Error(`预览上限为 ${limit / 1024 ** 2} MiB。文件过大，无法预览，请在文件所在电脑上打开。`)
   const response = await fetch(`/api/fs/download${query(path, profile)}`, { credentials: 'include', signal })
+  if (response.status === 413) { void response.body?.cancel(); throw tooLarge() }
   if (!response.ok) throw new Error('Hermes 无法读取这个文件。')
   if (Number(response.headers.get('content-length')) > limit) { void response.body?.cancel(); throw tooLarge() }
   const buffer = await response.arrayBuffer()
@@ -30,17 +32,26 @@ async function download(path: string, profile: string, signal: AbortSignal, limi
   return buffer
 }
 
-function useFileBytes(path: string, profile: string, limit?: number) {
-  const key = JSON.stringify([profile, path])
-  const [state, setState] = useState<{ key: string; bytes?: ArrayBuffer; error?: string }>()
+function useFileBytes(path: string, profile: string, pdf: boolean) {
+  const [state, setState] = useState<{ bytes?: ArrayBuffer; downloadUrl?: string; error?: string }>()
   useEffect(() => {
     const controller = new AbortController()
-    void download(path, profile, controller.signal, limit)
-      .then(bytes => { if (!controller.signal.aborted) setState({ key, bytes }) })
-      .catch(cause => { if (!controller.signal.aborted) setState({ key, error: cause instanceof Error ? cause.message : '无法预览。' }) })
-    return () => controller.abort()
-  }, [key])
-  return state?.key === key ? state : undefined
+    const { signal } = controller
+    let objectUrl: string | undefined
+    void (async () => {
+      const local = await readDesktopBytes(path, profile, signal)
+      if (signal.aborted) return
+      const bytes = local ?? await download(path, profile, signal, pdf ? PDF_MAX_BYTES : MAX_BYTES)
+      if (signal.aborted) return
+      if (pdf && local) objectUrl = URL.createObjectURL(new Blob([local], { type: 'application/pdf' }))
+      setState({ bytes, downloadUrl: objectUrl })
+    })().catch(cause => { if (!signal.aborted) setState({ error: cause instanceof Error ? cause.message : '无法预览。' }) })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [path, profile, pdf])
+  return state
 }
 
 const Status = ({ error }: { error?: string }) => <div className="file-editor-empty" role={error ? 'alert' : 'status'}>{error ?? '正在读取预览…'}</div>
@@ -89,31 +100,6 @@ function Excel({ bytes }: { bytes: ArrayBuffer }) {
   </div>
 }
 
-/** PPT 只提取每页的文字：现成的版式渲染库会把文档里的文字当 HTML 插入页面，不安全。 */
-function Slides({ bytes }: { bytes: ArrayBuffer }) {
-  const [slides, setSlides] = useState<string[][]>()
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let canceled = false
-    void (async () => {
-      const { unzipSync, strFromU8 } = await import('fflate')
-      const pattern = /^ppt\/slides\/slide(\d+)\.xml$/
-      const files = unzipSync(new Uint8Array(bytes), { filter: file => pattern.test(file.name) })
-      const pages = Object.keys(files).sort((left, right) => Number(pattern.exec(left)![1]) - Number(pattern.exec(right)![1])).map(name => {
-        const xml = new DOMParser().parseFromString(strFromU8(files[name]), 'application/xml')
-        return Array.from(xml.getElementsByTagName('a:p'), paragraph => Array.from(paragraph.getElementsByTagName('a:t'), run => run.textContent).join('')).filter(Boolean)
-      })
-      if (!canceled) setSlides(pages)
-    })().catch(() => { if (!canceled) setError('这个 PPT 文件无法预览。') })
-    return () => { canceled = true }
-  }, [bytes])
-  if (!slides) return <Status error={error || undefined} />
-  return <div className="viewer-surface">
-    <p className="viewer-note">只显示每页文字，版式和图片请用本机软件查看。</p>
-    <div className="viewer-scroll">{slides.map((lines, index) => <section key={index} className="slide-outline"><h3>第 {index + 1} 页</h3>{lines.length ? lines.map((line, position) => <p key={position}>{line}</p>) : <p className="viewer-note">这一页没有文字。</p>}</section>)}</div>
-  </div>
-}
-
 function Zip({ bytes }: { bytes: ArrayBuffer }) {
   const [entries, setEntries] = useState<{ name: string; size: number }[]>()
   const [error, setError] = useState('')
@@ -139,16 +125,20 @@ const PdfViewer = lazy(() => import('./PdfViewer'))
 /** PDF 按页绘制，可以放宽大小。 */
 const PDF_MAX_BYTES = 100 * 1024 * 1024
 
-function Bytes({ path, profile, kind }: { path: string; profile: string; kind: 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'zip' }) {
-  const state = useFileBytes(path, profile, kind === 'pdf' ? PDF_MAX_BYTES : undefined)
+function Bytes({ path, profile, kind }: { path: string; profile: string; kind: 'pdf' | 'docx' | 'xlsx' | 'zip' }) {
+  const state = useFileBytes(path, profile, kind === 'pdf')
   if (!state?.bytes) return <Status error={state?.error} />
-  if (kind === 'pdf') return <Suspense fallback={<Status />}><PdfViewer bytes={state.bytes} name={path.split('/').at(-1)!} downloadUrl={`/api/fs/download${query(path, profile)}`} /></Suspense>
-  const View = { docx: Word, xlsx: Excel, pptx: Slides, zip: Zip }[kind]
+  if (kind === 'pdf') return <Suspense fallback={<Status />}><PdfViewer bytes={state.bytes} name={path.split(/[\\/]/).at(-1)!} downloadUrl={state.downloadUrl ?? `/api/fs/download${query(path, profile)}`} /></Suspense>
+  const View = { docx: Word, xlsx: Excel, zip: Zip }[kind]
   return <View bytes={state.bytes} />
 }
 
-export default function BinaryViewer({ path, profile, kind }: { path: string; profile: string; kind: Exclude<BinaryKind, 'image'> }) {
+export default function BinaryViewer({ path, profile, kind, onDirtyChange, onEscape }: { path: string; profile: string; kind: Exclude<BinaryKind, 'image'>; onDirtyChange?: (dirty: boolean) => void; onEscape?: () => void }) {
+  if (kind === 'pptx') {
+    const url = `/api/fs/download${query(path, profile)}`
+    return <PptViewer key={url} url={url} path={path} profile={profile} onDirtyChange={onDirtyChange} onEscape={onEscape} />
+  }
   return kind === 'audio' || kind === 'video'
-    ? <Media key={path} path={path} profile={profile} kind={kind} />
-    : <Bytes key={path} path={path} profile={profile} kind={kind} />
+    ? <Media key={JSON.stringify([profile, path])} path={path} profile={profile} kind={kind} />
+    : <Bytes key={JSON.stringify([profile, path, kind])} path={path} profile={profile} kind={kind} />
 }

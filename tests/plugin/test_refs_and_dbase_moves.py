@@ -24,7 +24,10 @@ from doc_store.scope import Scope  # noqa: E402
 class RefsAndDbaseMovesTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(os.path.realpath(self.temp.name)) / "project"
+        base = Path(os.path.realpath(self.temp.name))
+        self.home_patch = patch.dict(os.environ, {"DAYDAYOS_HOME": str(base / "daydayos-home")})
+        self.home_patch.start()
+        self.root = base / "project"
         self.root.mkdir()
         self.quiet = index.QUIET_SECONDS
         index.QUIET_SECONDS = 0
@@ -33,6 +36,7 @@ class RefsAndDbaseMovesTest(unittest.TestCase):
     def tearDown(self):
         index.QUIET_SECONDS = self.quiet
         service.stop_all()
+        self.home_patch.stop()
         self.temp.cleanup()
 
     def write(self, rel: str, text: str) -> Path:
@@ -71,17 +75,20 @@ class RefsAndDbaseMovesTest(unittest.TestCase):
         self.scope.refresh()
 
         shard = index.read_index(self.root)
-        self.assertEqual(index.VERSION, 3)
+        self.assertEqual(index.VERSION, 4)
+        self.assertIn("指纹", shard["总表.dbase"])
         refs = shard["总表.dbase"]["引用"]
         kinds = {(r["kind"], r["targetKind"], r.get("path"), r.get("op")) for r in refs}
         self.assertIn(("property_folder", "folder", "./项目", None), kinds)
         self.assertIn(("filter", "folder", "任务", "eq"), kinds)
         self.assertIn(("view_filter", "folder", "任务", "inFolder"), kinds)
 
-        # refs.sqlite exists and skips doc-free shard `assets`.
+        # index.sqlite syncs all shards (including `assets` so @/filename search finds it) while `nodes` counts docs only.
         info = refs_index.stats(self.root)
         self.assertTrue(info["exists"])
-        self.assertEqual(info["shards"], 3)  # root, 任务, 项目 (NOT assets)
+        self.assertEqual(info["shards"], 4)  # root, 任务, 项目, assets
+        self.assertEqual(info["nodes"], 3)  # md + dbase docs only
+        self.assertGreaterEqual(info["files"], 4)  # includes assets/icon.png
         self.assertFalse((self.root / ".daydayos/query.sqlite").exists())
 
         manifest_before = (self.root / ".files.index.jsonl").read_text(encoding="utf-8")
@@ -231,14 +238,14 @@ class RefsAndDbaseMovesTest(unittest.TestCase):
         scope_b = Scope([nested_root])
         scope_b.refresh()
         self.assertTrue((nested_root / ".files.index.jsonl").is_file())
-        self.assertTrue((nested_root / ".daydayos/refs.sqlite").is_file())
+        self.assertTrue(refs_index.refs_db_path(nested_root).is_file())
 
         # Now project A reconciles: it must reuse B's .files.jsonl shards without re-parsing doc.md or db.dbase!
         with patch.object(dbase_refs, "extract_refs", side_effect=AssertionError("should reuse B shard")), \
              patch("doc_store.links.outgoing", side_effect=AssertionError("should reuse B shard")):
             self.scope.refresh()
 
-        self.assertTrue((self.root / ".daydayos/refs.sqlite").is_file())
+        self.assertTrue(refs_index.refs_db_path(self.root).is_file())
         backs = self.scope.backlinks(note.parent)
         self.assertIn(self.root / "subproj/db.dbase", backs)
 

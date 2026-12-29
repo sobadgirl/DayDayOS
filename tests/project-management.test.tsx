@@ -75,6 +75,6 @@ describe('ProjectActionDialog and ProjectWorkspaceView management entries', () =
 
     view.rerender(<ProjectWorkspaceView {...baseProps} selectedProject={project} panelState={{ active: 'members', collapsed: {} }} />)
     expect(screen.queryByRole('button', { name: /修改负责/ })).toBeNull()
-    expect(screen.getByText(/成员随负责人保存在 Hermes 配置中/)).toBeTruthy()
+    expect(screen.queryByText(/成员随负责人保存在 Hermes 配置中/)).toBeNull()
   })
 })

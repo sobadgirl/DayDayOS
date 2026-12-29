@@ -1,61 +1,269 @@
-.home-launcher .home-work-context {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+/* DayDayOS 首页：面向普通用户的居中启动台，使用 tokens.css 暖纸面层级。 */
+.home-launcher {
+  padding-top: clamp(32px, 6vh, 64px);
+  padding-bottom: 64px;
 }
 
-.home-launcher .home-context-heading {
+.home-launcher-inner {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.home-launcher .home-hero {
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+.home-launcher .home-hero h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(26px, 3vw, 31px);
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+/* 单层一体化输入卡片，消除内部 ChatComposer 的套娃边框。 */
+.home-launcher .home-composer-card {
+  margin-top: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: color-mix(in oklch, var(--hi) 85%, var(--panel));
+  box-shadow: 0 1px 2px oklch(20% .02 50 / .04), 0 14px 32px -20px oklch(25% .03 50 / .22);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.home-launcher .home-composer-card:focus-within {
+  border-color: color-mix(in oklch, var(--accent) 45%, var(--line-2));
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 14px 32px -20px oklch(25% .03 50 / .22);
+}
+
+.home-launcher .home-composer-toolbar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  font-size: 13px;
-  color: var(--muted);
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
 }
 
-.home-launcher .home-context-modes {
-  display: flex;
-  flex-wrap: wrap;
+.home-launcher .composer-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-launcher .composer-select .hl-select-trigger {
+  min-height: 30px;
+  padding: 3px 8px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 560;
+  color: var(--ink);
+}
+
+.home-launcher .composer-select .hl-select-trigger:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* 顶部右侧：紧凑的工作位置胶囊 + 按需展开抽屉 */
+.home-context-pill-wrap {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
-  padding: 3px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.home-context-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  max-width: 220px;
+  padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.home-context-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-context-trigger:hover:not(:disabled) {
+  border-color: var(--line-2);
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.home-context-trigger.is-active {
+  border-color: color-mix(in oklch, var(--accent) 28%, transparent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.home-context-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.home-context-chevron {
+  flex: 0 0 auto;
+  color: var(--faint);
+}
+
+.home-context-clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mute);
+}
+
+.home-context-clear:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.home-context-drawer {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--raise);
 }
 
-.home-launcher .home-context-modes button {
-  min-height: 32px;
-  padding: 5px 10px;
+.home-context-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.home-context-modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.home-context-modes button {
+  min-height: 28px;
+  padding: 3px 10px;
   border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mute);
+  font-size: 12.5px;
+  transition: background .12s ease, color .12s ease;
+}
+
+.home-context-modes button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.home-context-modes button[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 550;
+  box-shadow: 0 1px 2px oklch(20% .02 50 / .06);
+}
+
+.home-context-done {
+  padding: 4px 10px;
   border-radius: 7px;
   background: transparent;
-  color: var(--muted);
+  color: var(--mute);
+  font-size: 12.5px;
+}
+
+.home-context-done:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.home-context-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--mute);
+}
+
+.home-context-field > svg {
+  flex: 0 0 auto;
+}
+
+.home-context-field .hl-select-trigger {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-context-dir-value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
   font-size: 13px;
 }
 
-.home-launcher .home-context-modes button[aria-pressed="true"] {
-  border-color: var(--line-2);
-  background: var(--panel);
-  color: var(--ink);
-  box-shadow: 0 1px 3px color-mix(in oklch, var(--ink) 5%, transparent);
-}
-
-.home-launcher .home-context-field {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.home-context-dir-value code,
+.home-context-dir-value > span {
+  flex: 1;
   min-width: 0;
-  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
 }
 
-.home-launcher .home-context-field > svg { flex-shrink: 0; }
-.home-launcher .home-context-field .hl-select-trigger { flex: 1; min-width: 0; }
-.home-launcher .home-context-field input {
+.home-context-dir-value > span {
+  color: var(--faint);
+}
+
+.home-context-dir-value > button {
+  flex: 0 0 auto;
+}
+
+.home-context-field input {
   width: 100%;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 8px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--panel);
@@ -63,18 +271,384 @@
   font-size: 13px;
 }
 
-.home-launcher .home-destination { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--muted); }
-.home-launcher .home-destination > span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.home-launcher .home-destination strong { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-.home-launcher .home-destination code { font-size: 12px; overflow-wrap: anywhere; color: var(--muted); }
-.home-launcher .home-destination small { font-size: 13px; line-height: 1.6; color: var(--warn); }
-.home-launcher .home-destination .home-context-note { color: var(--muted); font-size: 12px; }
-.home-launcher .home-send { align-self: flex-end; }
-.home-launcher .home-shortcuts-label { display: flex; align-items: center; font-size: 12px; color: var(--muted); }
+.home-context-note {
+  margin: 0;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.home-context-default {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-context-path {
+  display: block;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-context-error {
+  margin: 0;
+  color: var(--warn);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.home-context-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+
+.home-context-picked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.home-context-picked > svg {
+  flex: 0 0 auto;
+}
+
+.home-context-picked > span,
+.home-context-picked > code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-context-picked > code {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.home-context-pick-btn {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--raise);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background .14s ease, border-color .14s ease;
+}
+
+.home-context-pick-btn:hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--accent) 40%, var(--line-2));
+  background: var(--accent-soft);
+}
+
+/* 扁平化内嵌 ChatComposer */
+.home-launcher .composer.native-composer-input {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.home-launcher .native-composer-tools {
+  margin: 0 0 2px;
+  opacity: .78;
+  transition: opacity .15s ease;
+}
+
+.home-launcher .home-composer-card:hover .native-composer-tools,
+.home-launcher .home-composer-card:focus-within .native-composer-tools {
+  opacity: 1;
+}
+
+.home-launcher .composer-rich,
+.home-launcher .home-composer-card > textarea {
+  min-height: 68px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.home-launcher .home-composer-card > textarea {
+  margin-top: 4px;
+  padding: 6px 2px;
+  resize: none;
+}
+
+.home-launcher .composer-rich::before,
+.home-launcher .home-composer-card > textarea::placeholder {
+  color: var(--faint);
+}
+
+.home-composer-fallback-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.home-launcher .home-send-error {
+  margin-top: 10px;
+}
+
+/* 居中灵感胶囊 */
+.home-launcher .home-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.home-launcher .home-shortcuts-label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.home-launcher .home-shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
+}
+
+.home-launcher .home-shortcuts button > svg {
+  color: var(--mute);
+  transition: color .15s ease;
+}
+
+.home-launcher .home-shortcuts button:hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--accent) 30%, var(--line-2));
+  background: var(--panel);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.home-launcher .home-shortcuts button:hover:not(:disabled) > svg {
+  color: var(--accent);
+}
+
+/* 双栏快捷入口：常用项目 + 最近对话 */
+.home-launcher .home-lower-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 44px;
+}
+
+.home-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  padding: 0 2px;
+}
+
+.home-section-head h2 {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.home-section-head > span {
+  color: var(--faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-launcher .home-project-list,
+.home-launcher .home-session-list {
+  display: grid;
+  gap: 8px;
+}
+
+.home-launcher .home-project-list > button,
+.home-launcher .home-session-list > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--raise) 65%, transparent);
+  text-align: left;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.home-launcher .home-project-list > button:hover,
+.home-launcher .home-session-list > button:hover {
+  border-color: var(--line-2);
+  background: var(--panel);
+  box-shadow: 0 6px 18px -12px oklch(25% .03 50 / .2);
+}
+
+.home-project-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--prj-color, var(--accent)) 13%, var(--panel));
+  color: var(--prj-color, var(--accent));
+}
+
+.home-launcher .home-project-list > button > .home-row-copy,
+.home-launcher .home-session-list > button > .home-row-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.home-row-title-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-row-title-line time {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-launcher .home-project-list strong,
+.home-launcher .home-session-list strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 560;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.home-launcher .home-project-list small,
+.home-launcher .home-session-list small {
+  overflow: hidden;
+  margin-top: 0;
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.home-row-arrow {
+  flex: 0 0 auto;
+  color: var(--faint);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity .15s ease, transform .15s ease, color .15s ease;
+}
+
+.home-launcher .home-project-list > button:hover .home-row-arrow,
+.home-launcher .home-project-list > button:focus-visible .home-row-arrow,
+.home-launcher .home-session-list > button:hover .home-row-arrow,
+.home-launcher .home-session-list > button:focus-visible .home-row-arrow {
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--accent);
+}
+
+.home-empty-hint {
+  margin: 0;
+  padding: 18px 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  color: var(--faint);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (hover: none) {
+  .home-row-arrow {
+    opacity: .55;
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-launcher .home-lower-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin-top: 36px;
+  }
+}
 
 @media (max-width: 640px) {
-  .home-launcher .home-context-heading { display: block; }
-  .home-launcher .home-context-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
-  .home-launcher .home-context-modes button { min-height: 44px; padding-inline: 3px; font-size: 12px; }
-  .home-launcher .home-shortcuts-label { width: 100%; }
+  .home-launcher {
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+  .home-launcher .home-composer-card {
+    padding: 12px;
+  }
+  .home-context-trigger {
+    max-width: 150px;
+  }
+  .home-context-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .home-context-modes button {
+    min-height: 36px;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-launcher .home-composer-card,
+  .home-context-trigger,
+  .home-launcher .home-shortcuts button,
+  .home-launcher .home-project-list > button,
+  .home-launcher .home-session-list > button,
+  .home-row-arrow {
+    transition: none;
+  }
 }

@@ -1,9 +1,10 @@
 /*
- * Copied from hermes-agent apps/desktop/src/app/artifacts/artifact-utils.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
- * Excerpt: artifact collection rules; loading and image resolution are left out.
+ * Copied from hermes-agent apps/desktop/src/app/artifacts/artifact-utils.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
+ * Excerpt: artifact collection rules; loading/image resolution and user-device routing are left out (DayDayOS has no device execution bridge).
  */
 import { fileUrlToNativePath } from '@hermes/shared'
 import { mediaTagValues } from '../../lib/chat-messages/parts'
+import { untrustedToolPayload } from '../../lib/untrusted-tool-result'
 import { isArtifactFilePath, mediaExternalUrl, mediaPathFromMarkdownHref } from '../../lib/media'
 import type { SessionInfo, SessionMessage } from '../../types'
 
@@ -19,6 +20,8 @@ export interface ArtifactRecord {
   profile?: string
   sessionTitle: string
   timestamp: number
+  /** An agent on another machine put this file on the user's computer (`lib/local-file.ts`). */
+  onUserDevice?: boolean
 }
 
 const MARKDOWN_IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g
@@ -172,26 +175,6 @@ function parseMaybeJson(value: string): unknown {
   } catch {
     return null
   }
-}
-
-function untrustedToolPayload(value: string): null | string {
-  const trimmed = value.trim()
-  const openTag = trimmed.match(/^<untrusted_tool_result\b[^>]*>\s*/)
-
-  if (!openTag) {
-    return null
-  }
-
-  const closeIndex = trimmed.lastIndexOf('</untrusted_tool_result>')
-
-  if (closeIndex <= openTag[0].length) {
-    return null
-  }
-
-  const wrapped = trimmed.slice(openTag[0].length, closeIndex).trim()
-  const payloadStart = wrapped.indexOf('\n\n')
-
-  return (payloadStart === -1 ? wrapped : wrapped.slice(payloadStart + 2)).trim()
 }
 
 function parseToolPayloads(text: string): unknown[] {
@@ -578,7 +561,7 @@ export function collectArtifactsForSession(session: SessionInfo, messages: Sessi
         sessionId: session.id,
         profile: session.profile,
         sessionTitle: title,
-        timestamp: artifactTimestamp(message, session)
+        timestamp: artifactTimestamp(message, session),
       })
     })
   }

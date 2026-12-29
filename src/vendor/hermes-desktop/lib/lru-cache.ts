@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/lib/lru-cache.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/lib/lru-cache.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file. Local changes: import paths only.
  */
 /**

@@ -1,0 +1,9 @@
+text and local HTML ready routes GET /api/fs/stat 200,GET /api/fs/stat 200,POST /api/plugins/daydayos/files/write-text 404,POST /api/fs/write-text 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200
+local html with tail 68157490
+slide count confirmed 1 / 2 audio true media http [ 206 ]
+slide action [ '新建幻灯片', '添加幻灯片' ]
+save receipt 已保存到原文件。× routes GET /api/fs/stat 200,GET /api/fs/stat 200,POST /api/plugins/daydayos/files/write-text 404,POST /api/fs/write-text 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,GET /api/fs/stat 200,POST /api/files/upload-stream 200,GET /api/fs/stat 200 native writes [ 'TEXT True', 'BINARY True' ]
+third slide present on disk true
+conflict prevented upload, external version intact true
+large 105917147 {"edit":false,"notice":"文件超过 Hermes 的 100 MiB 写入上限，只能预览和放映。×","slides":"1 / 2"}
+slideshow started true downloads 0 blocked network calls 0 audio true

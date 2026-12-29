@@ -1,0 +1,25 @@
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+#root { display: flex; flex-direction: column; font: 13px/1.4 system-ui, sans-serif; background: #fcfbf8; }
+#root > main { flex: 1 1 0; min-height: 0; }
+.deck-controls, .deck-actions, .deck-zoom { display: flex; align-items: center; gap: 3px; }
+.deck-controls { flex: none; box-sizing: border-box; padding: 6px 10px; color: #50493f; border-bottom: 1px solid #ece8e1; font-variant-numeric: tabular-nums; }
+.deck-controls button { display: inline-flex; gap: 5px; align-items: center; justify-content: center; background: none; color: inherit; padding: 0 7px; min-height: 30px; border: 0; border-radius: 7px; font: inherit; cursor: pointer; white-space: nowrap; }
+.deck-controls button:hover:not(:disabled) { background: #f0ede7; }
+.deck-controls button:disabled { opacity: .35; cursor: default; }
+.deck-controls button[aria-pressed=true] { color: #bc4f0a; background: #fceddd; }
+.deck-controls button.deck-play { color: white; background: #be500c; padding-inline: 11px; }
+.deck-controls button.deck-play:hover:not(:disabled) { background: #a94308; }
+.deck-controls svg { width: 15px; height: 15px; }
+.deck-controls i { display: block; width: 6px; height: 6px; border-radius: 50%; background: #db580f; }
+.deck-controls > span { white-space: nowrap; text-align: center; min-width: 42px; }
+.deck-zoom { margin-left: 8px; border-left: 1px solid #e6e1da; padding-left: 8px; }
+.deck-actions { margin-left: auto; }
+.deck-notice { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 5px 8px; color: #70441a; background: #fceddd; }
+.deck-notice button { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 16px; }
+@media (max-width: 740px) { .deck-controls .deck-thumbs { display: none; } }
+@media (max-width: 530px) {
+  .deck-zoom, .deck-actions button span { display: none; }
+  .deck-controls { padding: 5px; gap: 1px; }
+  .deck-controls button { padding: 0 5px; }
+}
+@media (max-width: 351px) { .deck-controls .deck-actions button svg + span, .deck-play svg, .deck-actions button[aria-pressed] svg { display: none; } }

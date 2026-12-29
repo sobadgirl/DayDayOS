@@ -1,4 +1,4 @@
-import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, FilePlus, Layers, MessageSquare, Plus, X } from 'lucide-react'
+import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, FilePlus, Layers, MessageSquare, Pin, PinOff, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { getActiveFileTab, type CloseFileTabsMode, type FileTabsState } from '../features/file-tabs/file-tabs'
 import { fileIconFor } from './file-icon'
@@ -14,6 +14,7 @@ export type FileTabBarProps = {
   onSelect: (id: string) => void
   onClose: (id: string) => void
   onCloseTabs?: (id: string, mode: CloseFileTabsMode) => void
+  onTogglePin?: (id: string) => void
   onReorder?: (dragId: string, targetId: string, place: 'before' | 'after') => void
   onNewTab: () => void
   onBack: () => void
@@ -21,7 +22,7 @@ export type FileTabBarProps = {
   onDismissNotice?: () => void
 }
 
-export function FileTabBar({ state, notice, onSelect, onClose, onCloseTabs, onReorder, onNewTab, onBack, onForward, onDismissNotice }: FileTabBarProps) {
+export function FileTabBar({ state, notice, onSelect, onClose, onCloseTabs, onTogglePin, onReorder, onNewTab, onBack, onForward, onDismissNotice }: FileTabBarProps) {
   const activeTab = getActiveFileTab(state)
   const activeRef = useRef<HTMLDivElement | null>(null)
   const dragIdRef = useRef<string | null>(null)
@@ -92,18 +93,25 @@ export function FileTabBar({ state, notice, onSelect, onClose, onCloseTabs, onRe
           {state.tabs.map((tab, index) => {
             const active = tab.id === state.activeId
             const isEmpty = tab.path === null
+            const isPinned = Boolean(tab.pinned)
+            const hasClosableOthers = state.tabs.some(item => item.id !== tab.id && !item.pinned)
+            const hasClosableLeft = state.tabs.slice(0, index).some(item => !item.pinned)
+            const hasClosableRight = state.tabs.slice(index + 1).some(item => !item.pinned)
             const label = isEmpty ? '新标签页' : fileLabel(tab.path!)
             const icon = isEmpty ? null : fileIconFor(label)
             const sourceLabel = tab.source === 'chat' ? 'AI 对话' : tab.source === 'tree' ? '目录树' : ''
             const tooltip = isEmpty
-              ? '空白标签页：从左侧目录或 AI 对话选择文件'
-              : `${tab.path}\n来源：${sourceLabel}\n按住 Alt/Option 点击文件可强制新开标签`
+              ? `${isPinned ? '已固定 · ' : ''}空白标签页：从左侧目录或 AI 对话选择文件`
+              : `${isPinned ? '已固定 · ' : ''}${tab.path}\n来源：${sourceLabel}\n按住 Alt/Option 点击文件可强制新开标签`
             const menuGroups: MenuAction[][] = [
-              [{ label: '关闭标签页', icon: X, onSelect: () => onClose(tab.id) }],
+              [
+                ...(onTogglePin ? [{ label: isPinned ? '取消固定' : '固定标签页', icon: isPinned ? PinOff : Pin, onSelect: () => onTogglePin(tab.id) }] : []),
+                { label: '关闭标签页', icon: X, disabled: isPinned, onSelect: () => onClose(tab.id) },
+              ],
               onCloseTabs ? [
-                { label: '关闭其他标签页', icon: Layers, disabled: state.tabs.length <= 1, onSelect: () => onCloseTabs(tab.id, 'others') },
-                { label: '关闭左侧标签页', icon: ArrowLeftToLine, disabled: index <= 0, onSelect: () => onCloseTabs(tab.id, 'left') },
-                { label: '关闭右侧标签页', icon: ArrowRightToLine, disabled: index >= state.tabs.length - 1, onSelect: () => onCloseTabs(tab.id, 'right') },
+                { label: '关闭其他标签页', icon: Layers, disabled: !hasClosableOthers, onSelect: () => onCloseTabs(tab.id, 'others') },
+                { label: '关闭左侧标签页', icon: ArrowLeftToLine, disabled: !hasClosableLeft, onSelect: () => onCloseTabs(tab.id, 'left') },
+                { label: '关闭右侧标签页', icon: ArrowRightToLine, disabled: !hasClosableRight, onSelect: () => onCloseTabs(tab.id, 'right') },
               ] : [],
             ]
             const tabNode = (
@@ -112,6 +120,7 @@ export function FileTabBar({ state, notice, onSelect, onClose, onCloseTabs, onRe
                 ref={active ? activeRef : undefined}
                 className="ftb-tab"
                 data-active={active || undefined}
+                data-pinned={isPinned || undefined}
                 data-source={tab.source ?? 'empty'}
                 data-dragging={draggingId === tab.id || undefined}
                 data-drop-side={dropTarget?.id === tab.id ? dropTarget.side : undefined}
@@ -154,7 +163,7 @@ export function FileTabBar({ state, notice, onSelect, onClose, onCloseTabs, onRe
                   if (event.button === 1) event.preventDefault()
                 }}
                 onAuxClick={event => {
-                  if (event.button === 1) {
+                  if (event.button === 1 && !isPinned) {
                     event.preventDefault()
                     onClose(tab.id)
                   }
@@ -178,19 +187,25 @@ export function FileTabBar({ state, notice, onSelect, onClose, onCloseTabs, onRe
                   )}
                   <span className="ftb-tab-label">{label}</span>
                 </button>
-                <button
-                  type="button"
-                  className="ftb-close"
-                  draggable={false}
-                  aria-label={`关闭 ${label}`}
-                  title={`关闭 ${label}`}
-                  onClick={event => {
-                    event.stopPropagation()
-                    onClose(tab.id)
-                  }}
-                >
-                  <X size={12} aria-hidden="true" />
-                </button>
+                {isPinned ? (
+                  <span className="ftb-pin" aria-label="已固定" title="已固定（右键可取消固定）">
+                    <Pin size={11} aria-hidden="true" />
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="ftb-close"
+                    draggable={false}
+                    aria-label={`关闭 ${label}`}
+                    title={`关闭 ${label}`}
+                    onClick={event => {
+                      event.stopPropagation()
+                      onClose(tab.id)
+                    }}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             )
             return <RowContextMenu key={tab.id} groups={menuGroups}>{tabNode}</RowContextMenu>

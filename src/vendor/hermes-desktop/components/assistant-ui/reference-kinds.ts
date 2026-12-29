@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/components/assistant-ui/reference-kinds.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/components/assistant-ui/reference-kinds.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file. Local changes: import paths only.
  */
 /**

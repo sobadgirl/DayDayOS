@@ -7,6 +7,7 @@ import { CreateDialog } from '../src/features/file-create/CreateDialog'
 import { arrangeRows, isHiddenItem, isSystemItem, orderCrossesKinds, orderKey, reorderedKeys, steppedKeys, type FolderInfo } from '../src/features/doc-store/arrange'
 import { copyName } from '../src/features/doc-store/DocActions'
 import { DocLinks, describeRecord, recordsAbout } from '../src/features/doc-store/DocLinks'
+import { BaseScope } from '../src/features/bases/context'
 import { EditorAssetContext } from '../src/features/editor-assets/service'
 import { FileCreateContext } from '../src/features/file-create/context'
 import { FileMoveContext } from '../src/features/file-move/context'
@@ -296,6 +297,185 @@ describe('项目文件树：顺序、子文档、复制、回收', () => {
     fireEvent(row('文档.md'), drag('drop', 136))
     await waitFor(() => expect(called('order')).toBe(true))
     expect(bodyOf('order')).toEqual({ owner: 'writer', folder: '/p', order: ['乙夹', 'D', '甲夹'], sort: 'custom', mix: true })
+  })
+
+  it('混合文档行（含同名子目录）支持拖入中部移入子目录、边缘排序，且禁止拖入自身子目录', async () => {
+    const moveRequest = vi.fn()
+    const files = [item('初三 沈知远', 'folder'), item('初三 沈知远.md'), item('专项练习.dbase'), item('初三 陆一鸣.md')]
+    fetchMock.mockImplementation(async url => url === route('children')
+      ? reply({
+        children: [
+          doc('初三 陆一鸣.md', 'L'),
+          doc('初三 沈知远.md', 'S', true),
+          { 名: '初三 沈知远', 类型: '文件夹', 路径: '/p/初三 沈知远', 绑定文档: '初三 沈知远.md' },
+          doc('专项练习.dbase', 'D'),
+        ],
+        order: [],
+        mix: false,
+        sort: 'name_asc',
+      })
+      : reply({ changed: true }))
+    const loadFolder = vi.fn(async (path: string) => path === '/p/初三 沈知远' ? [item('课后反馈', 'folder', '/p/初三 沈知远')] : [])
+    render(
+      <EditorAssetContext.Provider value={{ owner: 'writer', projectId: 'p1' }}>
+        <FileMoveContext.Provider value={{ request: moveRequest, version: 0 }}>
+          <FileTree files={files} contextKey="hybrid-drag" onOpenFile={vi.fn()} loadFolder={loadFolder} />
+        </FileMoveContext.Provider>
+      </EditorAssetContext.Provider>,
+    )
+    await waitFor(() => expect(screen.getByRole('button', { name: '展开 初三 沈知远.md 的子文档' })).toBeTruthy())
+    const row = (name: string) => screen.getByRole('button', { name }).parentElement!
+    const rect = { top: 100, bottom: 140, left: 0, right: 200, width: 200, height: 40, x: 0, y: 100, toJSON: () => ({}) }
+    for (const name of ['初三 沈知远.md', '专项练习.dbase', '初三 陆一鸣.md']) {
+      Object.defineProperty(row(name), 'getBoundingClientRect', { value: () => rect })
+    }
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '' }
+    const drag = (type: 'dragover' | 'drop', clientY: number) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientY }), { dataTransfer })
+
+    // 拖到混合文档行中部（30%–70%）：移入同名子目录。
+    fireEvent.dragStart(row('专项练习.dbase'), { dataTransfer })
+    fireEvent(row('初三 沈知远.md'), drag('dragover', 120))
+    expect(row('初三 沈知远.md').classList.contains('is-drop')).toBe(true)
+    expect(row('初三 沈知远.md').classList.contains('is-reorder')).toBe(false)
+    fireEvent(row('初三 沈知远.md'), drag('drop', 120))
+    expect(moveRequest).toHaveBeenCalledWith(expect.objectContaining({ path: '/p/专项练习.dbase' }), { into: '/p/初三 沈知远' })
+
+    // 拖到混合文档行上缘（<30%）：排序到它前面。
+    moveRequest.mockClear()
+    fireEvent.dragStart(row('专项练习.dbase'), { dataTransfer })
+    fireEvent(row('初三 沈知远.md'), drag('dragover', 104))
+    expect(row('初三 沈知远.md').classList.contains('is-reorder-before')).toBe(true)
+    expect(row('初三 沈知远.md').classList.contains('is-drop')).toBe(false)
+
+    // 禁止把混合文档行拖入自身或自身同名子目录内。
+    fireEvent.dragStart(row('初三 沈知远.md'), { dataTransfer })
+    fireEvent(row('初三 沈知远.md'), drag('dragover', 120))
+    expect(row('初三 沈知远.md').classList.contains('is-drop')).toBe(false)
+    fireEvent(row('初三 沈知远.md'), drag('drop', 120))
+    expect(moveRequest).not.toHaveBeenCalled()
+
+    // 展开后禁止把自身拖入自己的子文件夹，且禁止把直接子项再拖回该混合文档行。
+    fireEvent.click(screen.getByRole('button', { name: '展开 初三 沈知远.md 的子文档' }))
+    const subFolder = await screen.findByRole('button', { name: '课后反馈 文件夹' })
+    Object.defineProperty(subFolder.parentElement!, 'getBoundingClientRect', { value: () => rect })
+    fireEvent.dragStart(row('初三 沈知远.md'), { dataTransfer })
+    fireEvent(subFolder.parentElement!, drag('dragover', 120))
+    expect(subFolder.parentElement!.classList.contains('is-drop')).toBe(false)
+    fireEvent(subFolder.parentElement!, drag('drop', 120))
+    expect(moveRequest).not.toHaveBeenCalled()
+
+    fireEvent.dragStart(subFolder.parentElement!, { dataTransfer })
+    fireEvent(row('初三 沈知远.md'), drag('dragover', 120))
+    expect(row('初三 沈知远.md').classList.contains('is-drop')).toBe(false)
+    fireEvent(row('初三 沈知远.md'), drag('drop', 120))
+    expect(moveRequest).not.toHaveBeenCalled()
+  })
+
+  it('在混合文档行（含同名子目录）新建数据库/文档/文件夹时落在其子目录，普通文件仍落在父目录', async () => {
+    const request = vi.fn()
+    const loadFolder = vi.fn(async () => [])
+    fetchMock.mockImplementation(async url => url === route('children')
+      ? reply({
+        children: [
+          doc('初三 沈知远.md', 'S', true),
+          { 名: '初三 沈知远', 类型: '文件夹', 路径: '/p/初三 沈知远', 绑定文档: '初三 沈知远.md' },
+          doc('普通文档.md', 'N'),
+        ],
+        order: [],
+      })
+      : reply({}))
+    render(
+      <EditorAssetContext.Provider value={{ owner: 'writer', projectId: 'p1' }}>
+        <BaseScope.Provider value={{ owner: 'writer', projectId: 'p1', people: [] }}>
+          <FileMoveContext.Provider value={{ request: vi.fn(), version: 0 }}>
+            <FileCreateContext.Provider value={{ request, version: 0, canCreateFolder: true }}>
+              <FileTree files={[item('初三 沈知远', 'folder'), item('初三 沈知远.md'), item('普通文档.md')]} contextKey="hybrid-create" onOpenFile={vi.fn()} loadFolder={loadFolder} />
+            </FileCreateContext.Provider>
+          </FileMoveContext.Provider>
+        </BaseScope.Provider>
+      </EditorAssetContext.Provider>,
+    )
+    await waitFor(() => expect(screen.getByRole('button', { name: '展开 初三 沈知远.md 的子文档' })).toBeTruthy())
+
+    openMenu('初三 沈知远.md')
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建数据库' }))
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/p/初三 沈知远', kind: 'folder' }), 'base')
+    await waitFor(() => expect(loadFolder).toHaveBeenCalledWith('/p/初三 沈知远'))
+
+    openMenu('初三 沈知远.md')
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建文档' }))
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/p/初三 沈知远', kind: 'folder' }), 'document')
+
+    openMenu('初三 沈知远.md')
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建文件夹' }))
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/p/初三 沈知远', kind: 'folder' }), 'folder')
+
+    openMenu('普通文档.md')
+    fireEvent.click(screen.getByRole('menuitem', { name: '新建数据库' }))
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/p', kind: 'folder' }), 'base')
+  })
+
+  it('半展开的 .dbase 中直接打开的带子目录文档仍渲染为混合文档行，不触发全量 loadFolder', async () => {
+    const loadFolder = vi.fn(async (path: string) => path === '/p/06 学生管理/初三 沈知远'
+      ? [item('课后反馈', 'folder', '/p/06 学生管理/初三 沈知远')]
+      : [])
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url !== route('children')) return reply({})
+      const body = JSON.parse(String(init?.body ?? '{}'))
+      if (body.folder === '/p') {
+        return reply({
+          children: [
+            doc('06 学生管理.dbase', 'DB', true),
+            { 名: '06 学生管理', 类型: '文件夹', 路径: '/p/06 学生管理', 绑定文档: '06 学生管理.dbase' },
+          ],
+          order: [],
+        })
+      }
+      if (body.folder === '/p/06 学生管理') {
+        return reply({
+          children: [
+            doc('初三 沈知远.md', 'S', true),
+            { 名: '初三 沈知远', 类型: '文件夹', 路径: '/p/06 学生管理/初三 沈知远', 绑定文档: '初三 沈知远.md' },
+            doc('普通.md', 'P', false),
+          ],
+          order: [],
+        })
+      }
+      return reply({ children: [], order: [] })
+    })
+    const { container } = render(
+      <EditorAssetContext.Provider value={{ owner: 'writer', projectId: 'p1' }}>
+        <FileTree
+          files={[item('06 学生管理', 'folder'), item('06 学生管理.dbase')]}
+          selectedPath="/p/06 学生管理/初三 沈知远.md"
+          openPaths={['/p/06 学生管理/初三 沈知远.md', '/p/06 学生管理/普通.md']}
+          contextKey="partial-hybrid"
+          onOpenFile={vi.fn()}
+          loadFolder={loadFolder}
+        />
+      </EditorAssetContext.Provider>,
+    )
+
+    // 等元数据补齐后，初三 沈知远.md 应渲染为带 md 角标与展开箭头的混合文档行
+    expect(await screen.findByRole('button', { name: '展开 初三 沈知远.md 的子文档' })).toBeTruthy()
+    const mergedBtn = screen.getByRole('button', { name: '初三 沈知远.md' })
+    expect(mergedBtn.querySelector('.hl-file-tree-icon.is-doc-folder .hl-file-tree-badge')?.textContent).toBe('md')
+    expect(mergedBtn.getAttribute('aria-current')).toBe('page')
+
+    // 普通.md 没有同名子目录，仍保持普通文件图标且无展开箭头
+    const plainBtn = screen.getByRole('button', { name: '普通.md' })
+    expect(plainBtn.querySelector('.hl-file-tree-icon.is-doc-folder')).toBeNull()
+    expect(screen.queryByRole('button', { name: '展开 普通.md 的子文档' })).toBeNull()
+
+    // 06 学生管理.dbase 保持半展开，不调用 loadFolder('/p/06 学生管理')
+    expect(container.querySelectorAll('.hl-file-tree-partial-chevron')).toHaveLength(1)
+    expect(loadFolder).not.toHaveBeenCalledWith('/p/06 学生管理')
+
+    // 点击展开箭头可以正常读取子目录
+    fireEvent.click(screen.getByRole('button', { name: '展开 初三 沈知远.md 的子文档' }))
+    expect(await screen.findByRole('button', { name: '课后反馈 文件夹' })).toBeTruthy()
+    expect(loadFolder).toHaveBeenCalledWith('/p/06 学生管理/初三 沈知远')
   })
 
   it('根目录空白处右键菜单与文件夹菜单一致，提供混排开关、排序方式与复制路径/名称（不再放顶部按钮）', async () => {

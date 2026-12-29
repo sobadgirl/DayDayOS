@@ -1,35 +1,48 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { binaryVisualKind, type BinaryKind } from '../features/viewers/kinds'
 import { HtmlFilePreview, type HtmlPreviewDevice } from '../features/viewers/HtmlPreview'
+import { readDesktopBytes } from '../services/local-file'
 
 export { binaryVisualKind }
 const BinaryViewer = lazy(() => import('../features/viewers/BinaryViewers'))
 
-/** 按类型选预览：图片和 PDF 走下面的读取，音视频、Office、压缩包走专门的查看器。 */
-export function BinaryFilePreview({ path, profile, kind }: { path: string; profile: string; kind: BinaryKind }) {
-  if (kind === 'image') return <ImagePreview path={path} profile={profile} />
-  return <Suspense fallback={<div className="file-editor-empty" role="status">正在读取预览…</div>}><BinaryViewer path={path} profile={profile} kind={kind} /></Suspense>
+/** 图片在这里显示，其他格式按需加载专门的查看器。 */
+export function BinaryFilePreview({ path, profile, kind, onDirtyChange, onEscape }: { path: string; profile: string; kind: BinaryKind; onDirtyChange?: (dirty: boolean) => void; onEscape?: () => void }) {
+  if (kind === 'image') return <ImagePreview key={JSON.stringify([profile, path])} path={path} profile={profile} />
+  return <Suspense fallback={<div className="file-editor-empty" role="status">正在读取预览…</div>}><BinaryViewer path={path} profile={profile} kind={kind} onDirtyChange={onDirtyChange} onEscape={onEscape} /></Suspense>
 }
 
-/** Image bytes come from the native data-URL read; the text read cannot carry them. */
+/** 本机图片使用临时 Blob URL，避免大文件再转成 Base64。 */
 function ImagePreview({ path, profile }: { path: string; profile: string }) {
-  const [state, setState] = useState<{ key: string; source?: string; failed?: boolean }>()
-  const key = JSON.stringify([profile, path])
+  const [source, setSource] = useState<string>()
+  const [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
+    const { signal } = controller
+    let objectUrl: string | undefined
     void (async () => {
-      const response = await fetch(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`, { credentials: 'include', signal: controller.signal })
-      if (!response.ok) throw new Error()
+      const bytes = await readDesktopBytes(path, profile, signal)
+      if (signal.aborted) return
+      if (bytes) {
+        objectUrl = URL.createObjectURL(new Blob([bytes]))
+        setSource(objectUrl)
+        return
+      }
+      const response = await fetch(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`, { credentials: 'include', signal })
+      if (response.status === 413) throw new Error('图片预览上限为 16 MiB。文件过大，无法预览，请在文件所在电脑上打开。')
+      if (!response.ok) throw new Error('Hermes 无法读取这张图片。')
       const { dataUrl } = await response.json() as { dataUrl?: string }
-      if (!dataUrl) throw new Error()
-      if (!controller.signal.aborted) setState({ key, source: dataUrl })
-    })().catch(() => { if (!controller.signal.aborted) setState({ key, failed: true }) })
-    return () => controller.abort()
-  }, [key])
-  const current = state?.key === key ? state : undefined
-  if (current?.failed) return <div className="file-editor-empty" role="alert">无法预览这个文件，可能超过了大小上限。</div>
-  if (!current?.source) return <div className="file-editor-empty" role="status">正在读取预览…</div>
-  return <div className="file-visual-image"><img src={current.source} alt={path.split('/').at(-1)} /></div>
+      if (!dataUrl) throw new Error('无法预览这张图片。')
+      if (!signal.aborted) setSource(dataUrl)
+    })().catch(cause => { if (!signal.aborted) setError(cause instanceof Error ? cause.message : '无法预览这张图片。') })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [path, profile])
+  if (error) return <div className="file-editor-empty" role="alert">{error}</div>
+  if (!source) return <div className="file-editor-empty" role="status">正在读取预览…</div>
+  return <div className="file-visual-image"><img src={source} alt={path.split(/[\\/]/).at(-1)} onError={() => setError('无法预览这张图片。')} /></div>
 }
 
 export type MarkupFilePreviewProps = {

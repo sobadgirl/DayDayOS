@@ -188,3 +188,79 @@ it('prefers getAggregatedProjectSessionsPage and only falls back to legacy when 
   expect(getAggregatedProjectSessionsPage).toHaveBeenCalledTimes(1)
   expect(getProjectSessionsPage).toHaveBeenCalledTimes(1)
 })
+
+it('groups cross-bot sessions under matching pinned project roots even when collapsed or paged past 5', () => {
+  const bot = (id: string): Bot => ({ id, name: id, group: '', subtitle: '', description: '', emoji: 'B', accent: '', online: true, lastSeen: '' })
+  const parent: ProjectItem = { ...proj('pa', 'default'), name: 'personal-assistant', primaryPath: '/work/personal-assistant', folderPaths: ['/work/personal-assistant'] }
+  const child: ProjectItem = { ...proj('sub', 'teacher-steward'), name: '独立教师工作台', primaryPath: '/work/personal-assistant/sub', folderPaths: ['/work/personal-assistant/sub'] }
+  const pins = new Set(['default:pa', 'teacher-steward:sub'])
+
+  const exactSession = { kind: 'session' as const, bot: bot('excalidraw-master'), session: { id: 's-exact', title: '分镜', profile: 'excalidraw-master', preview: '', cwd: '/work/personal-assistant/', lastActive: 300 } }
+  const nestedSession = { kind: 'session' as const, bot: bot('teacher-grading'), session: { id: 's-nested', title: '批改试卷', profile: 'teacher-grading', preview: '', cwd: '/work/personal-assistant/sub/grades', lastActive: 200 } }
+  const siblingSession = { kind: 'session' as const, bot: bot('assistant'), session: { id: 's-sibling', title: '同名邻居', profile: 'assistant', preview: '', cwd: '/work/personal-assistant-other', lastActive: 150 } }
+  const unrelatedSession = { kind: 'session' as const, bot: bot('default'), session: { id: 's-other', title: '闲聊', profile: 'default', preview: '', cwd: '/home/user', lastActive: 100 } }
+
+  // Collapsed: no pinnedProjectData entries loaded yet.
+  const collapsed = quickAccessGroups(
+    [{ key: 'other', label: '其他对话', items: [exactSession, nestedSession, siblingSession, unrelatedSession] }],
+    [parent, child],
+    pins,
+    ['default:pa', 'teacher-steward:sub'],
+  )
+  expect(collapsed.find(g => g.label === 'personal-assistant')?.items.map(item => item.session.id)).toEqual(['s-exact'])
+  expect(collapsed.find(g => g.label === '独立教师工作台')?.items.map(item => item.session.id)).toEqual(['s-nested'])
+  expect(collapsed.find(g => g.label === '其他对话')?.items.map(item => item.session.id)).toEqual(['s-sibling', 's-other'])
+
+  // Expanded with hasMore=true: extra cross-bot session matching parent root must not leak into 其他对话 or overflow page 1.
+  const pinnedData = new Map([
+    ['default:pa', {
+      items: [{ kind: 'session' as const, bot: bot('assistant'), session: { id: 's-page-1', title: '首页会话', profile: 'assistant', preview: '', cwd: '/work/personal-assistant', lastActive: 500 } }],
+      hasMore: true,
+      loading: false,
+      error: '',
+    }],
+  ])
+  const expanded = quickAccessGroups(
+    [{ key: 'other', label: '其他对话', items: [exactSession, siblingSession, unrelatedSession] }],
+    [parent, child],
+    pins,
+    ['default:pa', 'teacher-steward:sub'],
+    pinnedData,
+  )
+  expect(expanded.find(g => g.label === 'personal-assistant')?.items.map(item => item.session.id)).toEqual(['s-page-1'])
+  expect(expanded.find(g => g.label === '其他对话')?.items.map(item => item.session.id)).toEqual(['s-sibling', 's-other'])
+})
+
+it('does not override an explicit native project binding from an unpinned project', () => {
+  const bot: Bot = { id: 'teacher-steward', name: 'teacher-steward', group: '', subtitle: '', description: '', emoji: 'T', accent: '', online: true, lastSeen: '' }
+  const parent: ProjectItem = { ...proj('pa', 'default'), name: 'personal-assistant', primaryPath: '/work/personal-assistant', folderPaths: ['/work/personal-assistant'] }
+  const unpinnedChild: ProjectItem = { ...proj('sub', 'teacher-steward'), name: '独立教师工作台', primaryPath: '/work/personal-assistant/sub', folderPaths: ['/work/personal-assistant/sub'] }
+  const result = quickAccessGroups(
+    [{
+      key: JSON.stringify(['teacher-steward', 'sub']),
+      label: '独立教师工作台',
+      project: unpinnedChild,
+      items: [{ kind: 'session', bot, session: { id: 's-native', title: '原生绑定', profile: 'teacher-steward', preview: '', cwd: '/work/personal-assistant/sub', projectId: 'sub', lastActive: 200 } }],
+    }],
+    [parent, unpinnedChild],
+    new Set(['default:pa']),
+  )
+  expect(result.find(g => g.label === 'personal-assistant')?.items).toEqual([])
+  expect(result.find(g => g.label === '其他对话')?.items.map(item => item.session.id)).toEqual(['s-native'])
+})
+
+it('uses official native project pages per attached BOT for shared project quick access', async () => {
+  const project = { ...proj('shared','a'), nativeAgents: ['a','b'], folderPaths: ['/work'] }
+  const bots = ['a','b'].map(id=>({id,name:id,group:'',subtitle:'',description:'',emoji:'A',accent:'',online:true,lastSeen:''}))
+  const getProjectSessionsPage = vi.fn(async (profile: string, id: string) => ({
+    sessions:[{id: profile+'-s',profile,title:profile,preview:'',lastActive:profile==='a'?1:2,messageCount:1,source:'cli'}],
+    hasMore:false,sessionCount:1,
+  }))
+  const getAggregatedProjectSessionsPage = vi.fn()
+  const { result } = renderHook(() => usePinnedProjectSessions({getProjectBoard:vi.fn(),getProjectSessionsPage,getAggregatedProjectSessionsPage},
+    { projects:[project], pins:new Set(['@shared:shared']), bots, sessionsByBot:{}, enabled:true,identity:1 }))
+  await waitFor(() => expect(result.current.byKey.get('@shared:shared')?.loading).toBe(false))
+  expect(getProjectSessionsPage.mock.calls.map(c=>c[0]).sort()).toEqual(['a','b'])
+  expect(getAggregatedProjectSessionsPage).not.toHaveBeenCalled()
+  expect(result.current.byKey.get('@shared:shared')!.items.map(r=>r.kind==='session'?r.bot.id:'' )).toEqual(['b','a'])
+})

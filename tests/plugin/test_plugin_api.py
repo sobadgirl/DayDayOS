@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -27,6 +28,8 @@ class MoveApiTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.base = Path(os.path.realpath(self.temp.name))
+        self.home_patch = patch.dict(os.environ, {"DAYDAYOS_HOME": str(self.base / "daydayos-home"), "DAYDAYOS_BACKGROUND": "off"})
+        self.home_patch.start()
         self.root = self.base / "project"
         self.write("docs/会议 纪要.md", "返回 [首页](../README.md)\n![图](img/a.png)\n")
         self.write("docs/img/a.png", "png")
@@ -40,8 +43,14 @@ class MoveApiTest(unittest.TestCase):
         app = FastAPI()
         app.include_router(api.router)
         self.client = TestClient(app)
+        self.sync_index()
+
+    def sync_index(self):
+        api.service.scope_for([self.root], deny=api.is_sensitive).refresh(auto=False, stamp=False)
 
     def tearDown(self):
+        api.service.stop_all()
+        self.home_patch.stop()
         self.temp.cleanup()
 
     def write(self, name, text):
@@ -93,6 +102,7 @@ class MoveApiTest(unittest.TestCase):
     def test_rename_encodes_spaces(self):
         self.write("a.md", "[b](b.md)")
         self.write("b.md", "")
+        self.sync_index()
         self.move("b.md", "c (1).md")
         self.assertEqual(self.read("a.md"), "[c (1)](<c (1).md>)")
 

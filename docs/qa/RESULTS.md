@@ -3,6 +3,28 @@ _id: 01MA13XN9EK5091Q
 ---
 # 系统测试执行结果
 
+## 2026-12-29 Desktop 本机读取与全端 Hermes 保存
+
+[本轮验证与限制](html-full-20261229.md)区分 [FILE-38 完整网页](customer-acceptance/test-matrix.md#f14)、[FILE-39 统一读取与保存](customer-acceptance/test-matrix.md#f15)及 [PPTX 经 Hermes 保存](customer-acceptance/test-matrix.md#f13)。已安装录屏版是中间版本，本机 HTML 不限大小直接读写，PPTX 由 Desktop 直接写回。该版本结果单独保留。
+
+当前版本已单独完成 macOS arm64 打包和签名核验。289 项定向检查通过。全量 1853 项通过、14 项跳过、33 项失败，失败用例与上一轮相同。Web 已验证超限提示。隔离 Electron 窗口已验证本机大文件读取、101 MiB 样例放映、经 Hermes 保存文本与 PPTX 副本及阻止外部修改被覆盖。未在正式登录服务中保存。
+
+## 2026-12-29 PowerPoint 查看器历史验证
+
+保留 [FILE-36、FILE-37 预览、放映和原本机保存流程](ppt-react-20261229.md)、旧引擎的[首轮验证](ppt-preview-20261229.md)及[大文件确认与读取限制](ppt-large-20261229.md)。当前读取和上传规则以本轮记录为准。
+
+## 2026-12-28 DayDayOS Doctor
+
+[独立装机验证](daydayos-doctor-bootstrap-20261228.md)记录未安装运行时的启动、Hermes 验收、插件加载和技能选择。保留[首版检查与应用断言失败记录](daydayos-doctor-20261228.md)。
+
+## 2026-12-28 Hermes v1.1.2 原生适配（代码阶段，未部署）
+
+46 个同步文件 0 差异；当前类型检查通过；14 文件 120 个定向用例通过；两版本官方 Projects 与插件 API 隔离测试通过，真实数据 dry-run 预检 4 项目 26 条成员追加、0 项已识别阻塞。初始基线全量 48 失败，最终未重跑全量；按用户要求不重启 Gateway、不构建/打包 Desktop、不执行正式迁移。见[完整方案与证据](../proposals/hermes-v112-native-adaptation.md)。
+
+## 2026-12-27 个性化头像渲染
+
+[AVATAR-01 实测与限制](avatar-motion-20261227.md)覆盖分层跳动、眨眼、滚出暂停及系统减少动态效果。桌面试用包已校验，未替换运行中的版本。
+
 ## 2026-12-16 文档存储与管理层（第一层）
 
 详见[实现结果](customer-acceptance/document-storage-layer-results.md)。**AUTO / STATIC / BUILD / PLUGIN 通过；LIVE（真实 Hermes）与 BROWSER 在隔离 QA 项目里部分通过（[第五节](customer-acceptance/document-storage-layer-results.md#五真实-hermes-与浏览器验收2026-12-16)）；AT 未执行。**

@@ -2,6 +2,10 @@ import { mediaKind } from '../../vendor/hermes-desktop/lib/media'
 import { Download, Eye, EyeOff, FileText, PanelRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { resolveDeliveryPath } from './deliveries'
+import { isHtmlFile } from '../../domain/html-file'
+import { readTextContent } from '../../services/file-text'
+import { previewTooLarge } from '../../domain/file-limits'
+import { useMediaSource } from '../viewers/useMediaSource'
 
 export type FileOpenOptions = { newTab?: boolean }
 export type ChatFileAccess = {
@@ -17,17 +21,23 @@ export type ChatFileAccess = {
 const query = (path: string, profile: string) => `?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`
 const fileName = (path: string) => path.split('/').filter(Boolean).at(-1) ?? path
 
-function useNativeRead<T>(url: string | null) {
-  const [state, setState] = useState<{ url: string; value?: T; failed?: boolean }>()
+function usePreviewText(path?: string, profile?: string) {
+  const key = JSON.stringify([path, profile])
+  const [state, setState] = useState<{ key: string; text?: string; error?: string }>()
   useEffect(() => {
-    if (!url) return
+    if (!path || !profile) { setState(undefined); return }
     const controller = new AbortController()
-    void fetch(url, { credentials: 'include', signal: controller.signal })
-      .then(async response => { if (!response.ok) throw new Error(); setState({ url, value: await response.json() as T }) })
-      .catch(() => { if (!controller.signal.aborted) setState({ url, failed: true }) })
+    void readTextContent(path, profile, controller.signal).then(file => {
+      if (controller.signal.aborted) return
+      if (file.truncated) setState({ key, error: previewTooLarge })
+      else if (file.binary || !file.text) setState({ key, error: '无法在此预览' })
+      else setState({ key, text: file.text })
+    }).catch(error => {
+      if (!controller.signal.aborted) setState({ key, error: error?.status === 413 ? previewTooLarge : '无法在此预览' })
+    })
     return () => controller.abort()
-  }, [url])
-  return state?.url === url ? state : undefined
+  }, [key, path, profile])
+  return state?.key === key ? state : undefined
 }
 
 function FileCard({ path, files, note, children }: { path: string; files?: ChatFileAccess; note?: string; children?: ReactNode }) {
@@ -44,11 +54,11 @@ function FileCard({ path, files, note, children }: { path: string; files?: ChatF
 export function MediaDelivery({ path, files }: { path: string; files?: ChatFileAccess }) {
   const remote = /^https?:\/\//i.test(path)
   const kind = mediaKind(path)
-  const read = useNativeRead<{ dataUrl?: string }>(files && !remote && kind !== 'file' ? `/api/fs/read-data-url${query(resolveDeliveryPath(path, files.cwd), files.profile)}` : null)
+  const read = useMediaSource(files && !remote && kind !== 'file' ? resolveDeliveryPath(path, files.cwd) : undefined, files?.profile, kind === 'image')
   // Remote URLs may carry tokens; opening one stays an explicit click.
   if (remote) return <p><a href={path} target="_blank" rel="noopener noreferrer">{fileName(path)}</a></p>
-  const source = read?.value?.dataUrl
-  if (!source) return <FileCard path={path} files={files} note={read?.failed ? '无法在此预览' : undefined} />
+  const source = read?.url
+  if (!source) return <FileCard path={path} files={files} note={read?.error} />
   return <figure className="chat-media">
     {kind === 'image' ? <img src={source} alt={fileName(path)} /> : kind === 'audio' ? <audio controls src={source} /> : <video controls src={source} />}
     <FileCard path={path} files={files} />
@@ -83,10 +93,10 @@ export function previewDocument(html: string, token: string, options?: PreviewDo
 }
 
 export function HtmlPreview({ path, files }: { path: string; files?: ChatFileAccess }) {
-  const html = /\.html?$/i.test(path)
+  const html = isHtmlFile(path)
   // Collapsed until asked: nothing is read or executed before the click.
   const [open, setOpen] = useState(false)
-  const read = useNativeRead<{ text?: string; binary?: boolean; truncated?: boolean }>(open && files && html ? `/api/fs/read-text${query(resolveDeliveryPath(path, files.cwd), files.profile)}` : null)
+  const read = usePreviewText(open && files && html ? resolveDeliveryPath(path, files.cwd) : undefined, files?.profile)
   const frame = useRef<HTMLIFrameElement>(null)
   const [token] = useState(() => Math.random().toString(36).slice(2))
   const [height, setHeight] = useState(280)
@@ -99,12 +109,11 @@ export function HtmlPreview({ path, files }: { path: string; files?: ChatFileAcc
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
   }, [token])
-  const content = read?.value
-  const ready = Boolean(content?.text && !content.binary && !content.truncated)
-  const note = !open ? undefined : !read && files && html ? '正在读取预览…' : ready ? undefined : '无法在此预览'
+  const ready = Boolean(read?.text)
+  const note = !open || ready ? undefined : !read && files && html ? '正在读取预览…' : read?.error ?? '无法在此预览'
   return <div className={open && ready ? 'chat-preview' : undefined}>
     {/* Never add allow-same-origin: this HTML is model output and must not reach the app's session. */}
-    {open && ready && <iframe ref={frame} title={`预览 ${fileName(path)}`} sandbox="allow-scripts" srcDoc={previewDocument(content!.text!, token)} style={{ height }} />}
+    {open && ready && <iframe ref={frame} title={`预览 ${fileName(path)}`} sandbox="allow-scripts" srcDoc={previewDocument(read!.text!, token)} style={{ height }} />}
     <FileCard path={path} files={files} note={note}>
       {files && html && <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? <EyeOff size={14} /> : <Eye size={14} />}{open ? '收起预览' : '预览'}</button>}
     </FileCard>

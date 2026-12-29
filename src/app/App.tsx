@@ -27,6 +27,7 @@ import { BotsView } from '../components/BotsView'
 import { BotProfileView } from '../components/BotProfileView'
 import { BoardsView } from '../components/BoardsView'
 import { HubsView } from '../components/HubsView'
+import { isHubEnabled } from '../features/hub/config'
 import { BackendSwitchDialog } from '../components/BackendSwitchDialog'
 import { HermesAuthDialog } from '../components/HermesAuthDialog'
 import { hermesPhaseLabel, type HermesStatusSnapshot } from '../components/HermesStatusPopover'
@@ -41,14 +42,18 @@ import { CreateDialog } from '../features/file-create/CreateDialog'
 import { httpStatusOf } from '../features/live-file/sync-engine'
 import { FileMoveContext, type MoveOptions } from '../features/file-move/context'
 import { statTextFile } from '../services/file-text'
-import { DocSync } from '../features/doc-store/DocSync'
-import { ensureDbConfig } from '../features/doc-store/service'
+import { RefreshCw, Search } from 'lucide-react'
+import { DocIndexStatusBar, DocSyncDialog, useDocWatch } from '../features/doc-store/DocSync'
+import { DocSearchDialog } from '../features/doc-store/DocSearch'
+import { recordRecentFile } from '../features/doc-store/recentFiles'
+import { ensureDbConfig, touchProjectDoc } from '../features/doc-store/service'
 import { MoveDialog } from '../features/file-move/MoveDialog'
 import { applyMove, createProjectFolder, movedPathAfter, previewMove, type MoveResult } from '../features/file-move/service'
 import { removeStoredFileTabs, updateStoredFileTabsForMove } from '../features/file-tabs/file-tabs'
 import { ProjectActionDialog, type ProjectDialogAction } from '../components/ProjectActionDialog'
 import { ProjectCreateDialog } from '../components/ProjectCreateDialog'
 import { quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../features/project-pins'
+import { coalesceNativeProjects, nativeProjectMembers, projectVisibleTo, projectIdentityKey, migrateNativeProjectUiPreferences, normalizeNativeProjectKeys } from '../services/state/native-projects'
 import { SessionsView } from '../components/SessionsView'
 import { HermesAuthError, connectHermesApi, currentHermesIdentity, currentHermesUser, getSavedHermesApiOrigin, listAuthProviders, logoutHermes, passwordLogin, resolveActiveHermesOrigin, syncSavedHermesApiOrigin, type HermesAuthProvider, type HermesIdentity } from '../services/auth'
 import { desktopBridge } from '../services/desktop'
@@ -108,7 +113,7 @@ const baseScope = (value: Partial<BaseScopeValue>) => {
   if (!scope) baseScopes.set(key, scope = value as BaseScopeValue)
   return scope
 }
-const projectKey = (project: ProjectItem) => `${project.ownerProfile ?? ''}:${project.id}`
+const projectKey = projectIdentityKey
 const groupKey = (group: BotGroup) => `${group.ownerProfile ?? 'default'}:${group.roomId}`
 const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : String(cause)
 const EXPANDED_QUICK_ACCESS_STORAGE_KEY = 'daydayos.expandedQuickAccess.v1'
@@ -155,6 +160,7 @@ export function App() {
   const [bots, setBots] = useState<Bot[]>([])
   const [historyRevision, refreshProjectHistory] = useState(0)
   const [projects, setProjects] = useState<ProjectItem[]>([])
+  const [nativeSharingAvailable, setNativeSharingAvailable] = useState(false)
   const [projectErrors, setProjectErrors] = useState<Record<string, string>>({})
   const projectLocations = useRef(new Map<string, AppRoute>())
   const sidebarLocks = useRef(new Set<string>())
@@ -337,6 +343,7 @@ export function App() {
     clearSectionHistoryRef.current()
     projectLocations.current.clear()
     setProjects([])
+    setNativeSharingAvailable(false)
     setBots([])
     setGroups([])
     setBoards([])
@@ -412,8 +419,9 @@ export function App() {
             .map(result => messageOf(result.reason))
         }
         setProjectErrors(failedOwners)
+        setNativeSharingAvailable(bootstrap?.nativeProjectSharing === true || nextProjects.some(project => project.nativeAgents))
         setBots(nextBots)
-        setProjects(previous => [...nextProjects, ...previous.filter(project => project.ownerProfile && Object.hasOwn(failedOwners, project.ownerProfile))])
+        setProjects(previous => coalesceNativeProjects([...nextProjects, ...previous.filter(project => project.ownerProfile && Object.hasOwn(failedOwners, project.ownerProfile))], previous))
         setGroups([...new Map(nextGroups.map(group => [groupKey(group), group])).values()])
         setGroupListError(groupErrorText)
         if (workspaceResult.status === 'fulfilled') setDefaultCwd(workspaceResult.value.cwd)
@@ -667,12 +675,38 @@ export function App() {
 
   const defaultBot = bots.find(bot => bot.id === 'default') ?? bots[0]
   const detailBot = bots.find(bot => bot.id === route.botId)
-  const selectedProject = projects.find(project => project.id === route.projectId && project.ownerProfile === route.profile)
+  const selectedProject = projects.find(project => project.id === route.projectId && projectVisibleTo(project, route.profile))
   const projectRoot = selectedProject?.primaryPath || selectedProject?.folderPaths?.[0]
-  const selectedMembers = selectedProject ? projectMembers[projectKey(selectedProject)] ?? [] : []
+  const membersForProject = (project: ProjectItem) => project.nativeAgents ? nativeProjectMembers(project) : projectMembers[projectKey(project)] ?? []
+  const selectedMembers = selectedProject ? membersForProject(selectedProject) : []
+  const nativeProjectRevision = useRef(0)
+  const hasNativeProjects = nativeSharingAvailable || projects.some(project => project.nativeAgents)
+  const profileSignature = JSON.stringify(bots.map(bot => bot.id))
+  useEffect(() => {
+    if (!ready || status !== 'connected' || !hasNativeProjects) return
+    const identity = authIdentityEpoch.current
+    let cancelled = false, last = 0, running = false
+    const reloadNative = async () => {
+      if (running || Date.now() - last < 30000 || document.visibilityState !== 'visible') return
+      running = true; last = Date.now()
+      const revision = nativeProjectRevision.current
+      const profiles = JSON.parse(profileSignature) as string[]
+      const results = await Promise.allSettled(profiles.map(profile => api.listProjects(profile)))
+      if (!cancelled && identity === authIdentityEpoch.current && revision === nativeProjectRevision.current) {
+        const errors = Object.fromEntries(results.flatMap((result, i) => result.status === 'rejected' ? [[profiles[i], messageOf(result.reason)]] : []))
+        const rows = results.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+        setProjectErrors(errors)
+        setProjects(previous => coalesceNativeProjects([...rows, ...previous.filter(project => project.ownerProfile && Object.hasOwn(errors, project.ownerProfile))], previous))
+      }
+      running = false
+    }
+    window.addEventListener('focus', reloadNative)
+    return () => { cancelled = true; window.removeEventListener('focus', reloadNative) }
+  }, [hasNativeProjects, ready, status, profileSignature])
+
   /** 项目对话可选的 BOT：负责人在前，其后是项目成员；不在 Hermes 目录里的成员不列出。 */
   const teamBotsForProject = (project: ProjectItem) => {
-    const members = projectMembers[projectKey(project)] ?? []
+    const members = membersForProject(project)
     return [project.ownerProfile, ...members.map(member => member.profileId)]
       .filter((id, index, ids) => ids.indexOf(id) === index)
       .flatMap(id => bots.find(bot => bot.id === id) ?? [])
@@ -710,7 +744,17 @@ export function App() {
     ? (browsingArchived ? archivedSessions : allSessions)
     : mapAggregatedRows(activeAggregated.sessions),
   [useLegacySessions, browsingArchived, archivedSessions, allSessions, activeAggregated.sessions, mapAggregatedRows])
-  const projectPins = useProjectPins(api, { enabled: aggregatedConnected, identity: authIdentityEpoch.current })
+  const projectPins = useProjectPins(api, { enabled: aggregatedConnected, identity: authIdentityEpoch.current, projects })
+  useEffect(() => {
+    if (!projects.some(project => project.nativeAgents)) return
+    migrateNativeProjectUiPreferences(projects)
+    setExpandedPinKeys(previous => {
+      const next = new Set(normalizeNativeProjectKeys(previous, projects))
+      if (next.size === previous.size && [...next].every(key => previous.has(key))) return previous
+      try { window.localStorage.setItem(EXPANDED_QUICK_ACCESS_STORAGE_KEY, JSON.stringify([...next])) } catch { /* keep in memory */ }
+      return next
+    })
+  }, [projects])
   const pinnedProjectSessions = usePinnedProjectSessions(api, {
     projects, pins: projectPins.pins, bots, sessionsByBot,
     enabled: aggregatedConnected,
@@ -719,7 +763,7 @@ export function App() {
     expandedKeys: expandedPinKeys,
     priorityProjectKey: selectedProject ? projectKey(selectedProject) : undefined,
   })
-  const nativeProjectSessions = useProjectSessions(api, ready && route.view === 'projects' && Boolean(selectedProject), selectedProject?.ownerProfile, selectedProject?.id, sessionsByBot[selectedProject?.ownerProfile ?? '']?.length, { identity: authIdentityEpoch.current, connected: status === 'connected' })
+  const nativeProjectSessions = useProjectSessions(api, ready && route.view === 'projects' && Boolean(selectedProject), selectedProject?.ownerProfile, selectedProject?.id, sessionsByBot[selectedProject?.ownerProfile ?? '']?.length, { identity: authIdentityEpoch.current, connected: status === 'connected', nativeAgents: selectedProject?.nativeAgents })
   const projectSessions = useMemo(() => nativeProjectSessions.sessions.flatMap(session => {
     const bot = bots.find(item => item.id === session.profile)
     return bot ? [{ bot, session }] : []
@@ -727,7 +771,9 @@ export function App() {
   const directoryConversations = useProjectDirectoryConversations(api, {
     enabled: ready && authenticated && route.view === 'projects' && Boolean(selectedProject),
     connected: status === 'connected', identity: authIdentityEpoch.current,
-    projectKey: JSON.stringify([selectedProject?.ownerProfile, selectedProject?.id]),
+    projectKey: selectedProject ? projectKey(selectedProject) : '',
+    owner: selectedProject?.nativeAgents ? undefined : selectedProject?.ownerProfile,
+    projectId: selectedProject?.nativeAgents ? undefined : selectedProject?.id,
     profiles: bots.map(bot => bot.id),
     roots: [...new Set([selectedProject?.primaryPath, ...(selectedProject?.folderPaths ?? [])].filter((path): path is string => Boolean(path)))],
     priorityProfiles: [selectedProject?.ownerProfile, route.chatProfile].filter((id): id is string => Boolean(id)),
@@ -884,7 +930,15 @@ export function App() {
   const allProjects = () => navigate({ view: 'projects' })
   const newSession = () => {
     const bot = bots.find(bot => bot.id === route.filter) ?? defaultBot
-    if (bot) navigate({ view: 'sessions', mode: 'single', profile: bot.id, newSession: true, filter: route.filter, query: route.query })
+    if (!bot) return false
+    const sessionsRoute = route.view === 'sessions'
+    return navigateFromSidebar({
+      view: 'sessions',
+      mode: 'single',
+      profile: bot.id,
+      newSession: true,
+      ...(sessionsRoute ? { filter: route.filter, query: route.query } : {}),
+    })
   }
   const groupRefreshEpoch = useRef<number | null>(null)
   const refreshGroups = useCallback(async () => {
@@ -903,9 +957,18 @@ export function App() {
       if (groupRefreshEpoch.current === epoch) { groupRefreshEpoch.current = null; setGroupListLoading(false) }
     }
   }, [bots])
+  const lastFocusRefreshAtRef = useRef(Date.now())
   useEffect(() => {
     if (!ready || !authenticated || status !== 'connected') return
-    const refreshRecentIndexes = () => { void refreshGroups(); void refreshSessions() }
+    const FOCUS_RECENT_REFRESH_MIN_INTERVAL_MS = 60_000
+    const refreshRecentIndexes = () => {
+      if (document.visibilityState !== 'visible') return
+      const now = Date.now()
+      if (now - lastFocusRefreshAtRef.current < FOCUS_RECENT_REFRESH_MIN_INTERVAL_MS) return
+      lastFocusRefreshAtRef.current = now
+      void refreshGroups()
+      void refreshSessions()
+    }
     window.addEventListener('focus', refreshRecentIndexes)
     return () => window.removeEventListener('focus', refreshRecentIndexes)
   }, [ready, authenticated, status, refreshGroups, refreshSessions])
@@ -1091,7 +1154,59 @@ export function App() {
   const [movedFileEvent, setMovedFileEvent] = useState<{ version: number; mapPath: (path: string) => string }>()
   const [createTarget, setCreateTarget] = useState<{ key: string; folder: string; kind: CreateKind }>()
   const [createVersion, setCreateVersion] = useState(0)
+  const [docSyncOpen, setDocSyncOpen] = useState(false)
+  const [docSearchOpen, setDocSearchOpen] = useState(false)
+  const [externalOpenFile, setExternalOpenFile] = useState<{ nonce: number; path: string; newTab?: boolean }>()
+  const externalOpenSeqRef = useRef(0)
+  useEffect(() => desktopBridge()?.onOpenBackendSwitch?.(() => setSwitchDialogOpen(true)), [])
+  useEffect(() => {
+    if (!ready || route.view !== 'projects' || !selectedProject?.ownerProfile) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setDocSearchOpen(open => !open)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [ready, route.view, selectedProject?.ownerProfile])
+  const activeDocTarget = useMemo(
+    () => (route.view === 'projects' && selectedProject?.ownerProfile
+      ? { projectId: selectedProject.id, owner: selectedProject.ownerProfile }
+      : undefined),
+    [route.view, selectedProject?.id, selectedProject?.ownerProfile],
+  )
+  const docWatch = useDocWatch(activeDocTarget, projectWorkspace.refreshDirectory)
+  const indexStatusBar = activeDocTarget ? (
+    <DocIndexStatusBar
+      target={activeDocTarget}
+      pending={docWatch.pending}
+      indexState={docWatch.indexState}
+      stats={docWatch.stats}
+      vectorState={docWatch.vectorState}
+      vectorStats={docWatch.vectorStats}
+      onIndexState={docWatch.applyIndexState}
+      onVectorState={docWatch.applyVectorState}
+      onOpenDetails={() => setDocSyncOpen(true)}
+    />
+  ) : undefined
   const selectedProjectKey = selectedProject ? projectKey(selectedProject) : ''
+  const primaryProjectRoot = projectRoots[0]?.path ?? ''
+  const selectedProjectId = selectedProject?.id ?? ''
+  const selectedProjectOwner = selectedProject?.ownerProfile ?? ''
+  const recordProjectRecent = useCallback(
+    (filePath: string) => {
+      if (selectedProjectKey) recordRecentFile(selectedProjectKey, filePath, primaryProjectRoot)
+      if (selectedProjectId && selectedProjectOwner) {
+        void touchProjectDoc({ projectId: selectedProjectId, owner: selectedProjectOwner }, filePath).catch(() => undefined)
+      }
+    },
+    [selectedProjectKey, selectedProjectId, selectedProjectOwner, primaryProjectRoot],
+  )
+  const readDocPreview = useCallback(
+    (filePath: string) => api.readFileContent(filePath, selectedProject?.ownerProfile),
+    [api, selectedProject?.ownerProfile],
+  )
   const finishMove = (result: MoveResult) => {
     const { updated } = result
     const mapPath = (target: string) => movedPathAfter(target, result)
@@ -1128,9 +1243,12 @@ export function App() {
   } : null, [selectedProjectKey, moveVersion, renameProjectFile, projectWorkspace])
   const navigateProjectDirectory = (path: string) => navigate({ ...route, path, file: undefined, previewFullscreen: undefined, query: undefined, workspacePanel: 'tree' })
   const openProjectFolder = (file: FileItem) => { if (file.path) navigateProjectDirectory(file.path) }
-  const openProjectFile = (file: FileItem) => file.path
-    ? navigate({ ...route, file: file.path, previewFullscreen: undefined, workspacePanel: 'editor', collapsedPanels: route.collapsedPanels?.filter(panel => panel !== 'editor') })
-    : false
+  const openProjectFile = (file: FileItem) => {
+    if (!file.path) return false
+    const accepted = navigate({ ...route, file: file.path, previewFullscreen: undefined, workspacePanel: 'editor', collapsedPanels: route.collapsedPanels?.filter(panel => panel !== 'editor') })
+    if (accepted !== false) recordProjectRecent(file.path)
+    return accepted
+  }
   const linkedBoard = boards.find(board => (board.slug ?? board.id) === selectedProject?.boardSlug)
   const saveMembers = (key: string, write: () => Promise<ProjectMember[]>) => {
     const identity = authIdentityEpoch.current
@@ -1138,19 +1256,33 @@ export function App() {
       next => { if (identity === authIdentityEpoch.current) setProjectMembers(current => ({ ...current, [key]: next })) },
       cause => { if (identity === authIdentityEpoch.current) setError(messageOf(cause)) })
   }
+  const changeSharedMember = (project: ProjectItem, profileId: string, add: boolean) => {
+    if (!project.ownerProfile || !project.nativeAgents) return
+    const identity = authIdentityEpoch.current
+    ++nativeProjectRevision.current
+    void api.changeNativeProjectMember(project.ownerProfile, project.id, profileId, add).then(
+      agents => { ++nativeProjectRevision.current; if (identity === authIdentityEpoch.current) setProjects(current => current.map(row => row.id === project.id && row.nativeAgents ? { ...row, nativeAgents: agents } : row)) },
+      cause => { if (identity === authIdentityEpoch.current) setError(messageOf(cause)) })
+  }
   const addMember = (profileId: string) => {
     if (!selectedProject || profileId === selectedProject.ownerProfile) return
+    if (selectedProject.nativeAgents) { changeSharedMember(selectedProject, profileId, true); return }
     const key = projectKey(selectedProject)
     saveMembers(key, () => api.upsertProjectMember(key, { id: `${key}:${profileId}`, profileId, addedAt: new Date().toISOString() }))
   }
   const removeMember = (memberId: string) => {
     if (!selectedProject) return
+    if (selectedProject.nativeAgents) {
+      const member = nativeProjectMembers(selectedProject).find(row => row.id === memberId)
+      if (member) changeSharedMember(selectedProject, member.profileId, false)
+      return
+    }
     const key = projectKey(selectedProject)
     saveMembers(key, () => api.removeProjectMember(key, memberId))
   }
   // Members live on each owner profile in Hermes. Reload when the project set changes, and on opening
   // a project so changes made on another device show up.
-  const memberProjects = JSON.stringify(projects.flatMap(project => project.ownerProfile ? [[project.ownerProfile, project.id]] : []))
+  const memberProjects = JSON.stringify(projects.flatMap(project => project.ownerProfile && !project.nativeAgents ? [[project.ownerProfile, project.id]] : []))
   const openedProject = route.view === 'projects' ? route.projectId : undefined
   useEffect(() => {
     if (!ready) return
@@ -1422,9 +1554,10 @@ export function App() {
   }
   const submitProjectAction = async (project: ProjectItem, action: ProjectDialogAction, name: string) => {
     const owner = project.ownerProfile!, key = projectKey(project), identity = authIdentityEpoch.current
-    const open = routeRef.current.view === 'projects' && routeRef.current.profile === owner && routeRef.current.projectId === project.id
+    const open = routeRef.current.view === 'projects' && projectVisibleTo(project, routeRef.current.profile) && routeRef.current.projectId === project.id
     if (status !== 'connected') throw new Error('请先重新连接 Hermes。')
     if (action === 'delete' && open && fileDirtyRef.current) throw new Error('请先保存或放弃这个项目里的文件修改，再删除项目。')
+    if (project.nativeAgents) ++nativeProjectRevision.current
     try {
       if (action === 'rename') await api.renameProject(owner, project.id, name)
       else await api.deleteProject(owner, project.id)
@@ -1435,6 +1568,7 @@ export function App() {
       if (!found || (action === 'rename' ? current?.name !== name : Boolean(current))) throw cause
     }
     if (identity !== authIdentityEpoch.current) return
+    if (project.nativeAgents) ++nativeProjectRevision.current
     if (action === 'rename') setProjects(current => current.map(item => projectKey(item) === key ? { ...item, name } : item))
     else {
       setProjects(current => current.filter(item => projectKey(item) !== key))
@@ -1452,7 +1586,7 @@ export function App() {
       const inOrder = projectPins.order.includes(key)
       if (pinned && inOrder) {
         void (async () => {
-          await api.setProjectPinned(owner, project.id, false).catch(() => undefined)
+          await (project.nativeAgents ? api.setProjectPinned(owner, project.id, false, project.nativeAgents) : api.setProjectPinned(owner, project.id, false)).catch(() => undefined)
           await api.setPinnedProjectOrder(projectPins.order.filter(item => item !== key)).catch(() => undefined)
           projectPins.retry()
         })()
@@ -1461,7 +1595,7 @@ export function App() {
       } else if (inOrder) {
         void projectPins.reorder(projectPins.order.filter(item => item !== key))
       }
-      void api.replaceProjectMembers(key, []).catch(cause => setError(messageOf(cause)))
+      if (!project.nativeAgents) void api.replaceProjectMembers(key, []).catch(cause => setError(messageOf(cause)))
       setProjectMembers(current => { const next = { ...current }; delete next[key]; return next })
       if (open) navigate({ view: 'projects' }, true)
     }
@@ -1471,6 +1605,7 @@ export function App() {
     if (status !== 'connected') throw new Error('请先重新连接 Hermes。')
     const identity = authIdentityEpoch.current
     await api.assertDirectory(input.owner, input.path)
+    if (hasNativeProjects) ++nativeProjectRevision.current
     // Baseline for telling a lost receipt apart from a refused write.
     const known = new Set((await api.listProjects(input.owner)).map(project => project.id))
     let created: ProjectItem | undefined
@@ -1485,8 +1620,9 @@ export function App() {
       }
     }
     if (identity !== authIdentityEpoch.current) return
+    if (created.nativeAgents) ++nativeProjectRevision.current
     const added = created, key = projectKey(added)
-    setProjects(current => [...current.filter(item => projectKey(item) !== key), added])
+    setProjects(current => coalesceNativeProjects([...current.filter(item => projectKey(item) !== key), added], current))
     refreshProjectHistory(value => value + 1)
     // Like Desktop, enter the new project, unless the user has already moved elsewhere.
     if (routeRef.current.view === 'projects' && !routeRef.current.projectId) navigate({ view: 'projects', profile: added.ownerProfile, projectId: added.id })
@@ -1553,7 +1689,7 @@ export function App() {
     onRetryContext: sessionContext.retry,
     onOpenBot: chatBot ? () => openBot(chatBot) : undefined,
     onOpenProject: chatProject ? () => {
-      setProjects(current => current.some(item => projectKey(item) === projectKey(chatProject)) ? current : [...current, chatProject])
+      setProjects(current => current.some(item => projectKey(item) === projectKey(chatProject) || item.nativeAgents && chatProject.nativeAgents && item.id === chatProject.id) ? current : coalesceNativeProjects([...current, chatProject], current))
       const origin = routeRef.current
       const location = selectedProject ? route : projectLocation(chatProject)
       const enteringImmersive = Boolean(chatSessionId && chatProfile && route.view !== 'projects')
@@ -1619,14 +1755,14 @@ export function App() {
         <button type="button" className="ghost-action" onClick={() => window.history.back()}>返回上一页</button>
       </div>
     </section>
-    if (route.view === 'home') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} attention={blockedTasks.map(task => ({ key: task.key, title: task.title, detail: [task.boardName, task.assignee ? task.assignee + ' 受阻' : '受阻'].join('，'), onOpen: () => navigate({ view: 'boards', boardId: task.boardId }) }))} />
+    if (route.view === 'home') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} resolveDefaultCwd={profile => api.getWorkspacePath(profile).then(result => result.cwd)} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} />
     if (route.view === 'bots') return route.botId ? detailBot ? <BotProfileView key={authIdentityEpoch.current} onAllBots={allBots} bot={detailBot} managementApi={botManagementApi} activeTab={route.botTab ?? 'soul'} onTabChange={tab => {
       if (BOT_PROFILE_TABS.includes(tab as BotProfileTab)) navigate({ ...route, botTab: tab as BotProfileTab })
     }} onDirtyChange={setFileDirty} onOpenWorkspace={path => navigate({ view: 'files', profile: detailBot.id, path })} extraTabs={[
       { id: 'settings', label: '基本设置', content: <BotSettingsPanel profile={detailBot.id} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setFileDirty} onSaved={async profile => { await refreshBotDirectory(); botDirectory.refresh(profile) }} /> },
       { id: 'automation', label: '定时任务', content: <BotAutomationPanel onDirtyChange={setFileDirty} profile={detailBot.id} profileName={detailBot.name} /> },
       { id: 'mcp', label: '连接管理', content: <McpPanel activeTab={route.connectionTab ?? 'connected'} onTabChange={tab => navigate({ ...route, connectionTab: tab }, true)} onDirtyChange={setFileDirty} profile={detailBot.id} profileName={detailBot.name} request={nativeRequest} /> }
-    ]} ownedProjects={projects.filter(project => project.ownerProfile === detailBot.id)} memberProjects={projects.filter(project => project.ownerProfile !== detailBot.id && projectMembers[projectKey(project)]?.some(member => member.profileId === detailBot.id))} onOpenProject={openProject} onChat={() => openBotChat(detailBot)} /> : missingSectionItem('这个 BOT 不存在或已删除。', '全部 BOT', allBots) : <BotsView onBotCreated={openCreatedBot} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setFileDirty} onGroupsChanged={refreshBotDirectory} metrics={botDirectory.metrics} refreshingMetrics={botDirectory.refreshing} onRefreshMetrics={() => { botDirectory.refresh(); void refreshSessions() }} onRetryMetrics={profile => { botDirectory.refresh(profile); void refreshSessions(profile) }} query={route.query ?? ''} onQueryChange={query => navigate({ ...route, query }, true)} selectedTags={route.tags ?? []} onSelectedTagsChange={tags => navigate({ ...route, tags }, true)} bots={bots} selectedBot={null} onOpenBot={openBot} onChatBot={openBotChat} />
+    ]} ownedProjects={projects.filter(project => project.ownerProfile === detailBot.id)} memberProjects={projects.filter(project => project.ownerProfile !== detailBot.id && membersForProject(project).some(member => member.profileId === detailBot.id))} onOpenProject={openProject} onChat={() => openBotChat(detailBot)} /> : missingSectionItem('这个 BOT 不存在或已删除。', '全部 BOT', allBots) : <BotsView onBotCreated={openCreatedBot} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setFileDirty} onGroupsChanged={refreshBotDirectory} metrics={botDirectory.metrics} refreshingMetrics={botDirectory.refreshing} onRefreshMetrics={() => { botDirectory.refresh(); void refreshSessions() }} onRetryMetrics={profile => { botDirectory.refresh(profile); void refreshSessions(profile) }} query={route.query ?? ''} onQueryChange={query => navigate({ ...route, query }, true)} selectedTags={route.tags ?? []} onSelectedTagsChange={tags => navigate({ ...route, tags }, true)} bots={bots} selectedBot={null} onOpenBot={openBot} onChatBot={openBotChat} />
     if (route.view === 'sessions') {
       const groupThread = activeGroup ? groupThreads[groupKey(activeGroup)] : undefined
       const pagination = useLegacySessions ? (() => {
@@ -1695,13 +1831,24 @@ export function App() {
         conversations={projectSessions} conversationsLoading={nativeProjectSessions.loading} conversationsError={nativeProjectSessions.error} onRetryConversations={nativeProjectSessions.retry}
         onOpenConversation={(bot, session) => navigate({ ...route, immersive: true, previewFullscreen: undefined, chatProfile: bot.id, chatSession: session.id })}
         onNewConversation={() => navigate({ ...route, immersive: true, previewFullscreen: undefined, chatProfile: selectedProject?.ownerProfile, chatSession: undefined })}
-        onContinueLatest={projectSessions[0] ? () => navigate({ ...route, immersive: true, previewFullscreen: undefined, chatProfile: projectSessions[0].bot.id, chatSession: projectSessions[0].session.id }) : undefined} onOpenBoard={board => navigate({ view: 'boards', boardId: board.id })} onOpenHubs={() => navigate({ view: 'hubs' })} /></WikiScope.Provider></ProjectFileEditorState.Provider></ProjectAnchorContext.Provider></FileMoveContext.Provider></FileCreateContext.Provider></EditorAssetContext.Provider></BaseScope.Provider>
+        onContinueLatest={projectSessions[0] ? () => navigate({ ...route, immersive: true, previewFullscreen: undefined, chatProfile: projectSessions[0].bot.id, chatSession: projectSessions[0].session.id }) : undefined} onOpenBoard={board => navigate({ view: 'boards', boardId: board.id })} onOpenHubs={isHubEnabled() ? () => navigate({ view: 'hubs' }) : undefined}
+        treeFooterExtra={selectedProject?.ownerProfile ? <>
+          <button type="button" className="fw-tree-settings-btn" onClick={() => setDocSearchOpen(true)}>
+            <Search size={15} aria-hidden="true" />
+            <span>搜索</span>
+          </button>
+          <button type="button" className="fw-tree-settings-btn" onClick={() => setDocSyncOpen(true)}>
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>索引</span>
+          </button>
+        </> : undefined} /></WikiScope.Provider></ProjectFileEditorState.Provider></ProjectAnchorContext.Provider></FileMoveContext.Provider></FileCreateContext.Provider></EditorAssetContext.Provider></BaseScope.Provider>
     }
     if (route.view === 'boards') return <BoardsView boards={boards} projects={projects} snapshot={boardSnapshot} selectedBoard={route.boardId} onSelectBoard={board => navigate({ view: 'boards', boardId: board.id })} onRefresh={() => void refreshBoards()} error={boardError} loading={boardLoading} />
-    if (route.view === 'hubs') return <HubsView localProjects={projects} onOpenLocalProject={project => openProject(project)} />
+    if (route.view === 'hubs') return isHubEnabled()
+      ? <HubsView localProjects={projects} onOpenLocalProject={project => openProject(project)} />
+      : missingSectionItem('Hub 入口已隐藏。如需使用，请配置环境变量 VITE_DAYDAYOS_ENABLE_HUB=true。', '返回首页', () => navigate({ view: 'home' }))
   }
 
-  const desktopChooser = desktopBridge()?.openConnectionChooser
   const hermesStatus: HermesStatusSnapshot = {
     phase: hermesPhase,
     origin: hermesOrigin,
@@ -1788,7 +1935,12 @@ export function App() {
       previewFullscreen={Boolean(route.previewFullscreen && route.file)}
       onPreviewFullscreenChange={next => navigate({ ...route, previewFullscreen: next ? true : undefined })}
       path={workspace.path} routePath={route.path ?? null} roots={roots} projectRoots={route.view === 'projects' ? projectRoots : undefined} files={workspace.files} fileContent={workspace.fileContent} selectedFilePath={route.file ?? null} fileContextKey={owner} fileOwnerName={bots.find(bot => bot.id === owner)?.name ?? owner}
+      projectStats={route.view === 'projects' ? docWatch.stats : undefined}
+      onOpenDocSearch={route.view === 'projects' && selectedProject?.ownerProfile ? () => setDocSearchOpen(true) : undefined}
+      onRecordRecentFile={route.view === 'projects' ? recordProjectRecent : undefined}
+      externalOpenFile={route.view === 'projects' ? externalOpenFile : undefined}
       fileActions={fileActionsFor(workspace.fileContent, owner, workspace.fileLoading || Boolean(workspace.fileError), fileDirty, route.view === 'projects' ? projectRoots : undefined)}
+      treeFooterBottom={indexStatusBar ? <div className="fw-tree-index-slot">{indexStatusBar}</div> : undefined}
       filesLoading={workspace.loading} filesError={workspace.error} onRetryFiles={workspace.retryDirectory}
       fileLoading={workspace.fileLoading} fileError={workspace.fileError} onRetryFile={workspace.retryFile}
       onDirtyChange={setFileDirty} onNavigatePath={path => navigate({ ...route, path, file: undefined, previewFullscreen: undefined })}
@@ -1845,7 +1997,7 @@ export function App() {
             { id: 'mcp', label: '连接管理', content: <McpPanel activeTab="connected" onTabChange={() => undefined} onDirtyChange={setModalBotDirty} profile={modalBotRecord.id} profileName={modalBotRecord.name} request={nativeRequest} /> },
           ]}
           ownedProjects={projects.filter(project => project.ownerProfile === modalBotRecord.id)}
-          memberProjects={projects.filter(project => project.ownerProfile !== modalBotRecord.id && projectMembers[projectKey(project)]?.some(member => member.profileId === modalBotRecord.id))}
+          memberProjects={projects.filter(project => project.ownerProfile !== modalBotRecord.id && membersForProject(project).some(member => member.profileId === modalBotRecord.id))}
           onOpenProject={project => { if (closeModalBot()) openProject(project) }}
           onChat={() => { if (closeModalBot()) openBotChat(modalBotRecord) }}
         />
@@ -1853,10 +2005,18 @@ export function App() {
     </div>
   ) : null
   return <>{immersiveWorkspace}{createDialog}{botProfileModal}
-    {route.view === 'projects' && selectedProject?.ownerProfile && <DocSync key={selectedProjectKey} target={{ projectId: selectedProject.id, owner: selectedProject.ownerProfile }} roots={projectRoots.map(item => item.path)} onChanged={projectWorkspace.refreshDirectory} />}
+    {docSyncOpen && activeDocTarget && <DocSyncDialog key={`sync:${selectedProjectKey}`} target={activeDocTarget} root={projectRoots[0]?.path ?? ''} indexState={docWatch.indexState} vectorState={docWatch.vectorState} vectorStats={docWatch.vectorStats} onIndexState={docWatch.applyIndexState} onVectorState={docWatch.applyVectorState} onOpenFile={filePath => navigate({ ...route, file: filePath, previewFullscreen: undefined, workspacePanel: 'editor', collapsedPanels: route.collapsedPanels?.filter(panel => panel !== 'editor') })} onClose={() => { setDocSyncOpen(false); docWatch.recheck() }} onChanged={() => { docWatch.recheck(); projectWorkspace.refreshDirectory() }} />}
+    {docSearchOpen && route.view === 'projects' && selectedProject?.ownerProfile && <DocSearchDialog key={`search:${selectedProjectKey}`} target={{ projectId: selectedProject.id, owner: selectedProject.ownerProfile }} root={primaryProjectRoot} projectKey={selectedProjectKey} stats={docWatch.stats} readPreview={readDocPreview} onOpenFile={(filePath, options) => {
+      recordProjectRecent(filePath)
+      if (route.immersive) {
+        setExternalOpenFile({ nonce: ++externalOpenSeqRef.current, path: filePath, newTab: options?.newTab ?? true })
+      } else {
+        navigate({ ...route, file: filePath, previewFullscreen: undefined, workspacePanel: 'editor', collapsedPanels: route.collapsedPanels?.filter(panel => panel !== 'editor') })
+      }
+    }} onClose={() => setDocSearchOpen(false)} />}
     {moveTarget && route.view === 'projects' && selectedProject?.ownerProfile && moveTarget.key === selectedProjectKey && <MoveDialog key={JSON.stringify(moveTarget)} rename={moveTarget.rename} into={moveTarget.into} projectId={selectedProject.id} owner={selectedProject.ownerProfile} roots={projectRoots.map(item => item.path)} source={moveTarget.path}
       blocked={fileDirty ? '打开的文件还有未处理的修改，请先保存或处理冲突。' : undefined} onMoved={finishMove} onClose={() => setMoveTarget(undefined)} />}
-    <div className="app-shell" hidden={Boolean(immersiveWorkspace)} style={immersiveWorkspace ? { display: 'none' } : undefined}><Sidebar key={authIdentityEpoch.current} activeView={route.notFound || (route.view === 'sessions' && route.layout === 'detail') ? undefined : route.view} autoCollapse={route.view === 'sessions' && route.layout !== 'detail'}
+    <div className="app-shell" hidden={Boolean(immersiveWorkspace)} style={immersiveWorkspace ? { display: 'none' } : undefined}><Sidebar key={authIdentityEpoch.current} activeView={route.notFound || (route.view === 'sessions' && route.layout === 'detail') ? undefined : route.view}
     recentGroups={quickAccessGroups(recents.groups, projects, projectPins.pins ?? new Set(), projectPins.order, pinnedProjectSessions.byKey)} recentsLoading={status !== 'error' && (!ready || recents.loading || recentIndexLoading || groupListLoading)}
     recentsError={recents.error || (recentSourcesFailed ? '部分快速访问暂未载入。' : '') || projectPins.error}
     onReorderQuickAccess={status === 'connected' ? (order) => void projectPins.reorder(order) : undefined}
@@ -1879,7 +2039,7 @@ export function App() {
     activeConversation={route.view === 'sessions' && route.mode === 'group' && route.profile && route.groupId
       ? { kind: 'group', profile: route.profile, id: route.groupId }
       : shouldShowChat && chatProfile && chatSessionId ? { kind: 'session', profile: chatProfile, id: chatSessionId } : undefined}
-    onOpenRecent={openRecentFromSidebar} onViewChange={selectView}
+    onOpenRecent={openRecentFromSidebar} onViewChange={selectView} onNewSession={newSession}
     onProjectAction={sidebarProjectAction} onSessionAction={sidebarSessionAction} onOpenInNewTab={openInNewTab}
     actionError={sidebarError} onDismissActionError={() => setSidebarError('')}
     actionHost={sidebarDialog && <SessionActions key={sidebarDialog.nonce} profile={sidebarDialog.item.bot.id} sessionId={sidebarDialog.item.session.id}
@@ -1891,8 +2051,7 @@ export function App() {
     onReconnect={handleReconnect}
     onOpenAuth={!config.wsUrl ? handleOpenAuthDialog : undefined}
     onSwitchBackend={() => setSwitchDialogOpen(true)}
-    onOpenConnectionChooser={desktopChooser ? () => void desktopChooser() : undefined}
     hermesStatus={hermesStatus}
-    connected={status === 'connected' && ready} />{showAuthDialog && <HermesAuthDialog providers={authProviders} currentOrigin={hermesOrigin} initialError={hermesPhase === 'auth_required' ? error : undefined} onLogin={handleLogin} onSwitchBackend={() => { setAuthDialogOpen(false); setSwitchDialogOpen(true) }} onClose={handleCloseAuthDialog} />}{switchDialogOpen && <BackendSwitchDialog currentOrigin={hermesOrigin} hasDesktopChooser={Boolean(desktopChooser)} onSwitch={handleSwitchBackend} onOpenChooser={desktopChooser ? () => void desktopChooser() : undefined} onClose={() => setSwitchDialogOpen(false)} />}{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name}
+    connected={status === 'connected' && ready} />{showAuthDialog && <HermesAuthDialog providers={authProviders} currentOrigin={hermesOrigin} initialError={hermesPhase === 'auth_required' ? error : undefined} onLogin={handleLogin} onSwitchBackend={() => { setAuthDialogOpen(false); setSwitchDialogOpen(true) }} onClose={handleCloseAuthDialog} />}{switchDialogOpen && <BackendSwitchDialog currentOrigin={hermesOrigin} onSwitch={handleSwitchBackend} onClose={() => setSwitchDialogOpen(false)} />}{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name} shared={Boolean(projectDialog.project.nativeAgents)}
       onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={bots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div>{showStatusBanner && <div className={`hermes-status-banner is-${hermesPhase}`} role={hermesPhase === 'error' || hermesPhase === 'plugin_missing' ? 'alert' : 'status'}><div className="hermes-status-banner-main"><span className={`hs-dot is-${hermesPhase}`} aria-hidden="true" /><strong>{hermesPhaseLabel(hermesPhase)}</strong><span>{statusBannerText}</span></div><div className="hermes-status-banner-actions">{hermesPhase === 'auth_required' && !config.wsUrl && <button type="button" className="primary-action" onClick={handleOpenAuthDialog}>认证 Hermes 后端</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={handleReconnect}>{hermesPhase === 'plugin_missing' ? '重新检查' : '重新连接'}</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={() => setSwitchDialogOpen(true)}>切换后台</button>}</div></div>}{!ready && route.view !== 'home' ? (hermesPhase === 'connecting' ? empty('正在读取你的工作空间…') : renderView()) : renderView()}{error && ready && hermesPhase === 'connected' && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
 }

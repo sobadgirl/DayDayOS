@@ -18,6 +18,47 @@ function ownerParams(context: ComposerContext, cwd = false): Record<string, unkn
 const entries = (value: unknown): NativeCompletion[] => Array.isArray(value)
   ? value.filter((row): row is NativeCompletion => Boolean(row && typeof row === 'object' && typeof row.text === 'string' && row.text)) : []
 
+const REFERENCE_STARTERS: NativeCompletion[] = [
+  { text: '@diff', display: '@diff', meta: 'git diff' },
+  { text: '@staged', display: '@staged', meta: 'staged diff' },
+  { text: '@file:', display: '@file:', meta: '引用文件' },
+  { text: '@folder:', display: '@folder:', meta: '引用文件夹' },
+  { text: '@url:', display: '@url:', meta: '抓取链接' },
+  { text: '@git:', display: '@git:', meta: 'git log' },
+]
+
+function filterReferences(items: NativeCompletion[]): NativeCompletion[] {
+  // Bare @profile requires Bot Mode's separate roster middleware. It is not a file
+  // reference or an instruction to route this message to another BOT.
+  return items.filter(row => /^@[\w-]+:/.test(row.text) || /^@(diff|staged)$/.test(row.text))
+}
+
+function starterFallback(word: string): NativeCompletion[] {
+  const trimmed = word.trim()
+  if (!trimmed.startsWith('@')) return []
+  const query = trimmed.slice(1).toLowerCase()
+  if (!query) return REFERENCE_STARTERS
+  if (query.includes(':') || query.includes('/')) return []
+  return REFERENCE_STARTERS.filter(item => item.text.slice(1).replace(/:$/, '').toLowerCase().startsWith(query))
+}
+
+async function fetchPluginReferences(context: ComposerContext, word: string): Promise<NativeCompletion[] | null> {
+  if (!context.cwd || typeof fetch !== 'function') return null
+  try {
+    const response = await fetch('/api/plugins/daydayos/references/complete', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ owner: context.profile, cwd: context.cwd, word, limit: 30 }),
+    })
+    if (!response.ok) return null
+    const data = await response.json() as { items?: unknown }
+    return filterReferences(entries(data.items))
+  } catch {
+    return null
+  }
+}
+
 /** The same discovery/dispatch protocols as Desktop; no static skill or command inventory. */
 export class HermesComposerApi implements ComposerApi {
   constructor(private readonly request: ComposerRequest) {}
@@ -50,10 +91,16 @@ export class HermesComposerApi implements ComposerApi {
   }
 
   async completeReferences(context: ComposerContext, word: string): Promise<NativeCompletion[]> {
+    ownerParams(context, true)
+    // Hermes' shared gateway returns [] for `complete.path` without a session_id.
+    // For new drafts with a fixed cwd, use DayDayOS' own plugin completion API first.
+    if (!context.sessionId && context.cwd) {
+      const pluginItems = await fetchPluginReferences(context, word)
+      if (pluginItems !== null) return pluginItems.length ? pluginItems : starterFallback(word)
+    }
     const result = await this.request<{ items?: NativeCompletion[] }>('complete.path', { ...ownerParams(context, true), word })
-    // Bare @profile requires Bot Mode's separate roster middleware. It is not a file
-    // reference or an instruction to route this message to another BOT.
-    return entries(result.items).filter(row => /^@[\w-]+:/.test(row.text) || /^@(diff|staged)$/.test(row.text))
+    const items = filterReferences(entries(result.items))
+    return items.length ? items : (!context.sessionId ? starterFallback(word) : [])
   }
 
   /** Follows Desktop's runExec / runRpc: RPC surface or slash.exec, then command.dispatch. */

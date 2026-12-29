@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/components/assistant-ui/directive-text.tsx @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/components/assistant-ui/directive-text.tsx @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Excerpt: reference chip serialization, labels and icons; the React renderers are left out.
  */
 import { parseSessionRefValue, sessionRefFallbackLabel } from '../../lib/session-refs'
@@ -61,8 +61,12 @@ function needsQuoting(value: string): boolean {
   return /[\s()[\]{}<>"'`]/.test(value)
 }
 
-export function formatRefValue(value: string): string {
-  if (!needsQuoting(value)) {
+export function formatRefValue(value: string, kind?: string): string {
+  // Bare references lose sentence punctuation during chip parsing. Only a
+  // generated file/folder knows those characters belong to the literal path.
+  const literalEnding = (kind === 'file' || kind === 'folder') && /[,.;!?]$/.test(value)
+
+  if (!needsQuoting(value) && !literalEnding) {
     return value
   }
 

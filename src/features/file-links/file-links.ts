@@ -1,7 +1,8 @@
 /*
  * 标准 Markdown 相对链接：生成写法、判断目标是否还在、按文件名找回移动过的文件、读取本地图片。
- * 全部走 Hermes 现有接口。
+ * 本机图片由 Desktop 读取，其余使用 Hermes。
  */
+import { readImageUrl } from '../../services/file-image'
 import type { WikiScopeValue } from '../wiki-links/wiki-links'
 
 const IMAGE = /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i
@@ -90,9 +91,5 @@ export const insideRoot = (scope: WikiScopeValue, path: string) => path.startsWi
 /** 读取工作目录内的本地图片；目录外的路径不读。 */
 export async function readLocalImage(scope: WikiScopeValue, path: string, signal?: AbortSignal): Promise<string> {
   if (!insideRoot(scope, path)) throw new Error('outside')
-  const response = await fetch(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(scope.profile)}`, { credentials: 'include', signal })
-  if (!response.ok) throw new Error('unreadable')
-  const { dataUrl } = await response.json() as { dataUrl?: string }
-  if (!dataUrl?.startsWith('data:image/')) throw new Error('unreadable')
-  return dataUrl
+  return readImageUrl(path, scope.profile, signal)
 }

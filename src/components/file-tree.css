@@ -66,6 +66,7 @@
 .hl-file-tree-subtoggle { position: absolute; left: 3px; top: 50%; z-index: 1; display: flex; align-items: center; justify-content: center; width: 18px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--mute); cursor: pointer; transform: translateY(-50%); }
 .hl-file-tree-subtoggle:hover { background: var(--hover); color: var(--ink); }
 .hl-file-tree-subtoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hl-file-tree-partial-chevron { transform: rotate(45deg); }
 .hl-file-tree-row.is-reorder::before { content: ''; position: absolute; left: 4px; right: 4px; z-index: 3; height: 2.5px; border-radius: 999px; background: var(--accent); pointer-events: none; }
 .hl-file-tree-row.is-reorder::after { content: ''; position: absolute; left: 0; z-index: 3; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .hl-file-tree-row.is-reorder-before::before { top: -1px; }

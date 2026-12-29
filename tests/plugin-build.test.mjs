@@ -1,8 +1,8 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { shouldCopyPluginFile, stripFrontmatterId, stripIdsInDir } from '../scripts/plugin.mjs'
+import { shouldCopyPluginFile, stripFrontmatterId, stripIdsInDir, syncSkillsToAgentsDir } from '../scripts/plugin.mjs'
 
 const tempDirs = []
 
@@ -74,5 +74,65 @@ describe('scripts/plugin.mjs', () => {
     expect(readFileSync(skillMd, 'utf8')).toBe('---\nname: daydayos\n---\n# Skill\n')
     expect(readFileSync(md2, 'utf8')).toBe('# Extra\n')
     expect(readFileSync(txt, 'utf8')).toBe('---\n_id: 01KEEPME00000000\n---\n')
+  })
+
+  it('syncs skill directories to agents skills dir without touching siblings or symlinks', () => {
+    const base = mkdtempSync(join(tmpdir(), 'daydayos-skill-sync-'))
+    tempDirs.push(base)
+    const sourceSkills = join(base, 'src-skills')
+    const destSkills = join(base, 'home', '.agents', 'skills')
+    const linkedSource = join(base, 'linked-skill-source')
+
+    mkdirSync(join(sourceSkills, 'daydayos', 'references'), { recursive: true })
+    mkdirSync(join(sourceSkills, 'linked-skill'), { recursive: true })
+    mkdirSync(linkedSource, { recursive: true })
+    mkdirSync(join(destSkills, 'other-skill'), { recursive: true })
+    mkdirSync(join(destSkills, 'daydayos'), { recursive: true })
+
+    writeFileSync(join(sourceSkills, 'daydayos', 'SKILL.md'), '---\nname: daydayos\n---\n# New\n', 'utf8')
+    writeFileSync(join(sourceSkills, 'daydayos', '.files.jsonl'), '{}\n', 'utf8')
+    writeFileSync(join(sourceSkills, 'daydayos', 'references', 'doc.md'), '---\n_id: 01MA4DG6S670H7G0\n---\n# Doc\n', 'utf8')
+    writeFileSync(join(sourceSkills, 'linked-skill', 'SKILL.md'), '# Should not overwrite\n', 'utf8')
+    writeFileSync(join(linkedSource, 'SKILL.md'), '# External linked\n', 'utf8')
+    writeFileSync(join(destSkills, 'other-skill', 'SKILL.md'), '# Keep me\n', 'utf8')
+    writeFileSync(join(destSkills, 'daydayos', 'stale.md'), '# Remove me\n', 'utf8')
+    writeFileSync(join(destSkills, 'daydayos', '.stale-hidden'), 'remove\n', 'utf8')
+    mkdirSync(join(destSkills, 'daydayos', 'stale-dir'), { recursive: true })
+    writeFileSync(join(destSkills, 'daydayos', 'stale-dir', 'old.md'), '# Old\n', 'utf8')
+    symlinkSync(linkedSource, join(destSkills, 'linked-skill'), process.platform === 'win32' ? 'junction' : 'dir')
+
+    const dirInoBefore = statSync(join(destSkills, 'daydayos')).ino
+    const result = syncSkillsToAgentsDir(sourceSkills, destSkills)
+    expect(result.synced).toBe(1)
+    expect(result.skipped).toEqual(['linked-skill'])
+    // The skill directory itself is preserved (same inode); only its contents are cleared and replaced.
+    expect(statSync(join(destSkills, 'daydayos')).ino).toBe(dirInoBefore)
+    expect(readFileSync(join(destSkills, 'daydayos', 'SKILL.md'), 'utf8')).toBe('---\nname: daydayos\n---\n# New\n')
+    expect(readFileSync(join(destSkills, 'daydayos', 'references', 'doc.md'), 'utf8')).toBe('# Doc\n')
+    expect(existsSync(join(destSkills, 'daydayos', '.files.jsonl'))).toBe(false)
+    expect(existsSync(join(destSkills, 'daydayos', 'stale.md'))).toBe(false)
+    expect(existsSync(join(destSkills, 'daydayos', '.stale-hidden'))).toBe(false)
+    expect(existsSync(join(destSkills, 'daydayos', 'stale-dir'))).toBe(false)
+    expect(readFileSync(join(destSkills, 'other-skill', 'SKILL.md'), 'utf8')).toBe('# Keep me\n')
+    expect(readFileSync(join(linkedSource, 'SKILL.md'), 'utf8')).toBe('# External linked\n')
+  })
+
+  it('creates missing agents skills directory and returns zero when source is absent', () => {
+    const base = mkdtempSync(join(tmpdir(), 'daydayos-skill-missing-'))
+    tempDirs.push(base)
+    const missingSrc = join(base, 'no-skills')
+    const destSkills = join(base, 'nested', '.agents', 'skills')
+
+    expect(syncSkillsToAgentsDir(missingSrc, destSkills)).toEqual({
+      synced: 0,
+      skipped: [],
+      targetDir: destSkills,
+    })
+
+    mkdirSync(join(missingSrc, 'demo'), { recursive: true })
+    writeFileSync(join(missingSrc, 'demo', 'SKILL.md'), '# Demo\n', 'utf8')
+    const result = syncSkillsToAgentsDir(missingSrc, destSkills)
+    expect(result.synced).toBe(1)
+    expect(readFileSync(join(destSkills, 'demo', 'SKILL.md'), 'utf8')).toBe('# Demo\n')
   })
 })

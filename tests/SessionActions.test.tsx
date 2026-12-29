@@ -15,8 +15,16 @@ beforeEach(() => { vi.clearAllMocks(); api.read.mockResolvedValue(state); api.ru
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 const props = { profile: state.profile, sessionId: state.sessionId, title: state.title, request }
 async function open(label: string) {
-  fireEvent.click(screen.getByRole('combobox', { name: '会话操作' }))
-  fireEvent.click(screen.getByRole('option', { name: label }))
+  fireEvent.keyDown(screen.getByRole('button', { name: '会话操作' }), { key: 'Enter' })
+  if (label === '修改标题') {
+    const renameTrigger = await screen.findByRole('menuitem', { name: '修改标题' })
+    renameTrigger.focus()
+    fireEvent.keyDown(renameTrigger, { key: 'ArrowRight' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: '编辑标题' }))
+  } else {
+    fireEvent.click(await screen.findByRole('menuitem', { name: label }))
+  }
+  await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
   await waitFor(() => expect(screen.queryByText('正在核对会话状态…')).toBeNull())
 }
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done }); return { promise, resolve } }
@@ -32,7 +40,7 @@ describe('ordinary session action journeys', () => {
     await waitFor(() => expect(changed).toHaveBeenCalledExactlyOnceWith(saved('rename')))
     expect(api.attempt).toHaveBeenCalledWith(expect.any(Function), state, 'rename', '手动标题')
     expect(screen.queryByRole('dialog')).toBeNull()
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: '会话操作' })))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '会话操作' })))
   })
   it('never deletes before explicit confirmation; cancel keeps the original conversation', async () => {
     const deleted = vi.fn(); render(<SessionActions {...props} onDeleted={deleted} />)
@@ -129,7 +137,7 @@ describe('ordinary session action journeys', () => {
     expect(input.value).toBe('未保存的标题')
     // Capture the stable trigger before accepting the native discard prompt;
     // the page is currently inert, so use its actual DOM node rather than ARIA.
-    const entry = document.querySelector<HTMLButtonElement>('.session-management button[role="combobox"]')!
+    const entry = document.querySelector<HTMLButtonElement>('.session-management button[aria-label="会话操作"]')!
     const focus = vi.spyOn(entry, 'focus')
     fireEvent.click(cancel)
     await waitFor(() => expect(document.activeElement).toBe(entry))
@@ -147,7 +155,7 @@ describe('ordinary session action journeys', () => {
     }
     render(<Host />)
     await open('修改标题')
-    const oldEntry = document.querySelector<HTMLButtonElement>('.session-management button[role="combobox"]')!
+    const oldEntry = document.querySelector<HTMLButtonElement>('.session-management button[aria-label="会话操作"]')!
     const oldFocus = vi.spyOn(oldEntry, 'focus')
     fireEvent.click(screen.getByRole('button', { name: '保存标题' }))
     const destination = await screen.findByRole('textbox', { name: '新对象输入' })
@@ -159,7 +167,7 @@ describe('ordinary session action journeys', () => {
   it('does not steal the new identity focus when the old management dialog unmounts', async () => {
     const view = render(<SessionActions {...props} identityKey={1} />)
     await open('修改标题')
-    const oldEntry = document.querySelector<HTMLButtonElement>('.session-management button[role="combobox"]')!
+    const oldEntry = document.querySelector<HTMLButtonElement>('.session-management button[aria-label="会话操作"]')!
     const oldFocus = vi.spyOn(oldEntry, 'focus')
     view.rerender(<><input aria-label="另一个身份输入" autoFocus /><SessionActions {...props} profile="writer" identityKey={2} /></>)
     await act(async () => {})
@@ -168,10 +176,37 @@ describe('ordinary session action journeys', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('exposes the 修改标题 submenu with regenerate and edit entries plus 复制会话 ID', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } })
+    const onRegenerate = vi.fn()
+    const view = render(<SessionActions {...props} titleRegenerate={{ label: '重新生成标题', hint: '根据当前对话重新生成标题', disabled: false, onSelect: onRegenerate }} />)
+
+    fireEvent.keyDown(screen.getByRole('button', { name: '会话操作' }), { key: 'Enter' })
+    const renameTrigger = await screen.findByRole('menuitem', { name: '修改标题' })
+    renameTrigger.focus()
+    fireEvent.keyDown(renameTrigger, { key: 'ArrowRight' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重新生成标题' }))
+    expect(onRegenerate).toHaveBeenCalledOnce()
+
+    fireEvent.keyDown(screen.getByRole('button', { name: '会话操作' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: '复制会话 ID' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith('stored-id'))
+    expect(await screen.findByText('已复制会话 ID。')).toBeTruthy()
+
+    // Still allows copying session ID when disconnected, while mutation items are disabled.
+    writeText.mockRejectedValueOnce(new Error('denied'))
+    view.rerender(<SessionActions {...props} disabled />)
+    fireEvent.keyDown(screen.getByRole('button', { name: '会话操作' }), { key: 'Enter' })
+    expect((await screen.findByRole('menuitem', { name: '修改标题' })).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(screen.getByRole('menuitem', { name: '复制会话 ID' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('复制会话 ID 失败')
+  })
+
   it('does not move focus into a hidden management surface after the host changes panels', async () => {
     const view = render(<div><SessionActions {...props} /></div>)
     await open('删除会话')
-    const oldEntry = document.querySelector<HTMLButtonElement>('.session-management button[role="combobox"]')!
+    const oldEntry = document.querySelector<HTMLButtonElement>('.session-management button[aria-label="会话操作"]')!
     const oldFocus = vi.spyOn(oldEntry, 'focus')
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: '取消', exact: true }))

@@ -1,4 +1,5 @@
-import { ClipboardCopy, Database, FilePlus, FolderPlus, LoaderCircle, RotateCcw, Search, Settings, Trash2, Type, X } from 'lucide-react'
+import { ClipboardCopy, Database, FilePlus, Folder, FolderPlus, LoaderCircle, RotateCcw, Search, Settings, Trash2, Type, X } from 'lucide-react'
+import { HoverCard } from 'radix-ui'
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { FileContent, FileItem } from '../domain/types'
 import { BaseScope } from '../features/bases/context'
@@ -7,7 +8,7 @@ import { EditorAssetContext } from '../features/editor-assets/service'
 import { FileCreateContext } from '../features/file-create/context'
 import { FileMoveContext } from '../features/file-move/context'
 import { FileEditor, FileNavigation, type FileRoot } from './FileEditor'
-import { buildFolderSortGroups, FileTree } from './FileTree'
+import { buildFolderSortGroups, FileTree, type FileTreeAnchor } from './FileTree'
 import { isHiddenItem, isSystemItem } from '../features/doc-store/arrange'
 import type { FolderSortMode } from '../features/doc-store/service'
 import { PaneResizer, usePaneWidth } from './PaneResizer'
@@ -113,6 +114,7 @@ export type FileWorkspacePanelProps = {
   /** 所属项目的根目录列表；传入后文件头从项目根目录名开始显示，悬停保留完整路径。 */
   displayRoots?: readonly FileRoot[]
   selectedFilePath?: string | null
+  openPaths?: readonly string[]
   fileContent?: FileContent | null
   loadFolder?: (path: string) => Promise<FileItem[]>
   /** Return false when a dirty guard or owner change refuses the selection. */
@@ -134,6 +136,12 @@ export type FileWorkspacePanelProps = {
   fileError?: string
   onRetryFile?: () => void
   treeExtras?: ReactNode
+  /** Omit the default stacked FileNavigation bar (e.g. when treeExtras renders a compact project header). */
+  hideNavigation?: boolean
+  /** Quiet status row rendered on its own line directly below the tree footer (e.g. background file index). */
+  treeFooterBottom?: ReactNode
+  /** Extra controls placed in the doc tree footer alongside Settings and Trash. */
+  treeFooterExtra?: ReactNode
   /** A host control that must stay reachable: in the directory header, or the tabs when compact. */
   lead?: ReactNode
   /** Project-specific information rendered with the scrollable directory body. */
@@ -158,6 +166,8 @@ export type FileWorkspacePanelProps = {
   closeFileLabel?: string
   searchPlaceholder?: string
   searchable?: boolean
+  /** When provided, clicking the search bar triggers this handler (e.g. global Notion-style search modal) instead of inline filtering. */
+  onSearchTrigger?: () => void
   query?: string
   onQueryChange?: (query: string) => void
   treeVisible?: boolean
@@ -181,13 +191,13 @@ export type FileWorkspacePanelProps = {
  * owners and persistence; this component owns browsing, selection, responsive panes and dirty handoff.
  */
 export function FileWorkspacePanel({
-  contextKey, files, path, roots, displayRoots, selectedFilePath, fileContent, loadFolder,
+  contextKey, files, path, roots, displayRoots, selectedFilePath, openPaths, fileContent, loadFolder,
   onOpenFile, canOpenInNewTab = false, onOpenFolder, onNavigatePath, live, treeRefreshSignal, onDirtyChange, onCloseFile,
   loading = false, error, onRetry, fileLoading = false, fileError, onRetryFile,
-  treeExtras, treeLead, fileActions, defaultView, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, editorTop, editorContent, emptyFileMessage, treeLabel = '文件目录', editorLabel = '文件预览',
+  treeExtras, hideNavigation = false, treeFooterBottom, treeFooterExtra, treeLead, fileActions, defaultView, previewProfile, previewFullscreen, onPreviewFullscreenChange, onOpenLink, editorTop, editorContent, emptyFileMessage, treeLabel = '文件目录', editorLabel = '文件预览',
   panelTabsLabel = '工作区面板', closeFileLabel = '关闭文件',
   searchPlaceholder = '搜索当前目录', emptyMessage = '这个目录目前没有文件。',
-  searchable = true, query: controlledQuery, onQueryChange, treeVisible = true, autoShowFile = true, forceCompact = false, surface,
+  searchable = true, onSearchTrigger, query: controlledQuery, onQueryChange, treeVisible = true, autoShowFile = true, forceCompact = false, surface,
   className = '', compactWidth = 620, resizableTree = false, panelState, onPanelStateChange, lead,
 }: FileWorkspacePanelProps) {
   const [localQuery, setLocalQuery] = useState('')
@@ -223,7 +233,9 @@ export function FileWorkspacePanel({
   const [nestDocFolders, setNestDocFolders] = useState(() => readBooleanPreference(DOC_SUBFOLDER_STORAGE_KEY, true))
   const [rootSort, setRootSort] = useState<{ mix: boolean; sort: FolderSortMode }>({ mix: false, sort: 'name_asc' })
   const [treeActionError, setTreeActionError] = useState('')
+  const [ancestors, setAncestors] = useState<FileTreeAnchor[]>([])
   const rootSortRef = useRef<((patch: { mix?: boolean; sort?: FolderSortMode }) => void) | null>(null)
+  const scrollToAnchorRef = useRef<((path: string) => void) | null>(null)
   const updateNestDocFolders = (enabled: boolean) => {
     setNestDocFolders(enabled)
     writeBooleanPreference(DOC_SUBFOLDER_STORAGE_KEY, enabled, true)
@@ -277,7 +289,7 @@ export function FileWorkspacePanel({
   const actions = fileActions || onCloseFile
     ? <>{fileActions}{onCloseFile && <button type="button" className="ghost-action" onClick={closeFile}><X size={14} />{closeFileLabel}</button>}</>
     : undefined
-  const navigation = (path || roots?.length)
+  const navigation = !hideNavigation && (path || roots?.length)
     ? <FileNavigation path={path} roots={roots} onNavigatePath={onNavigatePath ? navigatePath : undefined} disabled={loading} compact />
     : null
   const hasTreeLead = treeLead !== undefined && treeLead !== null && treeLead !== false
@@ -322,6 +334,7 @@ export function FileWorkspacePanel({
               files={visibleFiles}
               contextKey={JSON.stringify([contextKey, path])}
               selectedPath={selectedFilePath}
+              openPaths={openPaths}
               onOpenFile={openFile}
               canOpenInNewTab={canOpenInNewTab}
               onOpenFolder={onOpenFolder}
@@ -333,6 +346,8 @@ export function FileWorkspacePanel({
               onRootSortState={setRootSort}
               rootSortRef={rootSortRef}
               onError={setTreeActionError}
+              onAncestorsChange={setAncestors}
+              scrollToAnchorRef={scrollToAnchorRef}
             />
           : <div className="fw-empty">{query.trim() ? '当前目录没有符合条件的文件。' : emptyMessage}</div>}
     {!hasDocTree && hiddenCount > 0 && !query.trim() && !loading && !error && <button type="button" className="fw-hidden-toggle" aria-pressed={showHidden} onClick={() => updateShowHiddenFiles(!showHidden)}>{showHidden ? '收起' : '显示'} {hiddenCount} 个隐藏项</button>}
@@ -348,22 +363,95 @@ export function FileWorkspacePanel({
       {treeVisible && <WorkspacePane panels={effectivePanels} id="tree" label={treeLabel} className="fw-tree" collapsible lead={!effectivePanels.compact && lead}>
         {treeExtras}
         {!hasTreeLead && navigation}
-        {searchable && <label className="fw-search"><Search size={14} /><input aria-label={searchPlaceholder} value={query} onChange={event => setQuery(event.target.value)} placeholder={searchPlaceholder} /></label>}
-        {searchable && query.trim() && <p className="fw-search-note">仅筛选当前列表中的名称。</p>}
+        {searchable && (onSearchTrigger
+          ? <button type="button" className="fw-search fw-search-trigger" onClick={onSearchTrigger} aria-label={searchPlaceholder}><Search size={14} aria-hidden="true" /><span>{searchPlaceholder}</span><kbd className="fw-search-kbd">⌘K</kbd></button>
+          : <label className="fw-search"><Search size={14} /><input aria-label={searchPlaceholder} value={query} onChange={event => setQuery(event.target.value)} placeholder={searchPlaceholder} /></label>)}
+        {searchable && !onSearchTrigger && query.trim() && <p className="fw-search-note">仅筛选当前列表中的名称。</p>}
+        {ancestors.length > 0 && (
+          <HoverCard.Root openDelay={600} closeDelay={120}>
+            <HoverCard.Trigger asChild>
+              <nav className="fw-anchor-bar" aria-label="当前目录路径">
+                {ancestors.length > 3 && (
+                  <span className="fw-anchor-early">
+                    {ancestors.slice(0, -3).map(item => (
+                      <span key={item.path} className="fw-anchor-seg is-early">
+                        <button
+                          type="button"
+                          className="fw-anchor-btn"
+                          title={item.name}
+                          onClick={() => scrollToAnchorRef.current?.(item.path)}
+                        >
+                          {item.name}
+                        </button>
+                        <span className="fw-anchor-sep" aria-hidden="true">/</span>
+                      </span>
+                    ))}
+                  </span>
+                )}
+                {ancestors.slice(Math.max(0, ancestors.length - 3), -1).map((item, idx, arr) => {
+                  const isLast2 = idx === arr.length - 1
+                  return (
+                    <span key={item.path} className={`fw-anchor-seg ${isLast2 ? 'is-last2' : 'is-last3'}`}>
+                      <button
+                        type="button"
+                        className="fw-anchor-btn"
+                        title={item.name}
+                        onClick={() => scrollToAnchorRef.current?.(item.path)}
+                      >
+                        {item.name}
+                      </button>
+                      <span className="fw-anchor-sep" aria-hidden="true">/</span>
+                    </span>
+                  )
+                })}
+                <button
+                  type="button"
+                  className="fw-anchor-btn is-current"
+                  title={ancestors[ancestors.length - 1].name}
+                  onClick={() => scrollToAnchorRef.current?.(ancestors[ancestors.length - 1].path)}
+                >
+                  {ancestors[ancestors.length - 1].name}
+                </button>
+              </nav>
+            </HoverCard.Trigger>
+            <HoverCard.Portal>
+              <HoverCard.Content className="fw-anchor-popover" side="bottom" align="start" sideOffset={4} collisionPadding={10}>
+                <ul className="fw-anchor-tree" aria-label="完整路径层级">
+                  {ancestors.map((item, idx) => (
+                    <li key={item.path}>
+                      <button
+                        type="button"
+                        className={'fw-anchor-tree-btn' + (idx === ancestors.length - 1 ? ' is-current' : '')}
+                        style={{ paddingLeft: `${8 + idx * 14}px` }}
+                        title={item.name}
+                        onClick={() => scrollToAnchorRef.current?.(item.path)}
+                      >
+                        <Folder size={13} aria-hidden="true" />
+                        <span>{item.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </HoverCard.Content>
+            </HoverCard.Portal>
+          </HoverCard.Root>
+        )}
         {treeActionError && <div className="fw-tree-error" role="alert">{treeActionError}</div>}
         {hasRootMenu ? <RowContextMenu groups={rootMenuGroups}>{treeScroll}</RowContextMenu> : treeScroll}
-        {hasDocTree && (
+        {hasDocTree && <>
           <div className="fw-tree-footer">
+            {treeFooterExtra}
             <button type="button" className="fw-tree-settings-btn" onClick={() => setSettingsOpen(true)}>
-              <Settings size={15} aria-hidden="true" />
+              <Settings size={13} aria-hidden="true" />
               <span>设置</span>
             </button>
             <button type="button" className="fw-tree-settings-btn" onClick={() => setTrashOpen(true)}>
-              <Trash2 size={15} aria-hidden="true" />
+              <Trash2 size={13} aria-hidden="true" />
               <span>回收站</span>
             </button>
           </div>
-        )}
+          {treeFooterBottom}
+        </>}
       </WorkspacePane>}
       {resizableTree && treeVisible && !effectivePanels.compact && !effectivePanels.collapsed.tree && <PaneResizer label="调整目录栏宽度" side="before" min={160} reserve={320} onResize={setTreeWidth} />}
       <WorkspacePane panels={effectivePanels} id="editor" label={editorLabel} className="fw-editor" heading={false}>

@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import quote, unquote
 
+from .rules import MEDIA_SUFFIXES
+
 Moves = list[tuple[Path, Path]]
 
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+:")
@@ -85,7 +87,14 @@ def _destination(text: str, at: int) -> Optional[Link]:
     return Link(at, end, text[at:end], False) if end > at else None
 
 
-def find_links(text: str) -> list[Link]:
+def _is_local_media_raw(raw: str) -> bool:
+    path, _ = _split(raw)
+    if not path or path.startswith("//") or _SCHEME.match(path):
+        return False
+    return Path(unquote(path)).suffix.lower() in MEDIA_SUFFIXES
+
+
+def find_links(text: str, *, include_front_media: bool = False) -> list[Link]:
     masked = mask_code(text)
     front = _FRONTMATTER.match(text)
     body = front.end() if front else 0
@@ -96,10 +105,12 @@ def find_links(text: str) -> list[Link]:
         start = match.start(1) + angled
         links.append(Link(start, match.end(1) - angled, value[1:-1] if angled else value, angled))
     links = [link for link in links if link.start >= body]
-    # Front matter is data: only a link that carries an id is one of ours (a relation value) and may be touched.
+    # Front matter is data: only id-carrying links may be rewritten; read-only queries may also include local media links.
     for match in re.finditer(r"\]\(", text[:body]):
         link = _destination(text[:body], match.end())
-        if link and _ID_TITLE.match(text[link.end:link.end + 200]):
+        if not link:
+            continue
+        if _ID_TITLE.match(text[link.end:link.end + 200]) or (include_front_media and _is_local_media_raw(link.raw)):
             link.front = True
             links.append(link)
     result = []
@@ -260,7 +271,7 @@ def rewrite_all(text: str, document: Path, moves: Moves, root: Optional[Path] = 
 def outgoing(text: str, document: Path) -> list[dict]:
     """Local standard Markdown links of ``text`` as stored in the index (path relative to the document)."""
     seen: dict[tuple, dict] = {}
-    for link in find_links(text):
+    for link in find_links(text, include_front_media=True):
         found = link_target(link.raw, document)
         if not found:
             continue
@@ -275,7 +286,7 @@ def view_fields(text: str, document: Path) -> dict:
     """What a database view needs from a note besides its tags: raw front matter, links and embeds."""
     front = _FRONTMATTER.match(text)
     found_links, embeds = [], []
-    for link in find_links(text):
+    for link in find_links(text, include_front_media=True):
         found = link_target(link.raw, document)
         if not found:
             continue

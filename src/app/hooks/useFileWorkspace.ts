@@ -11,6 +11,7 @@ type Directory = { key: string; files: FileItem[]; path: string; root: string; l
 type Preview = { key: string; file: FileContent | null; loading: boolean; error: string }
 const VISIBLE_POLL_MS = 15000
 const HIDDEN_POLL_MS = 30000
+const FOCUS_REFRESH_THROTTLE_MS = 30000
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error)
 const directorySignature = (files: FileItem[]) => JSON.stringify(files.map(item => [item.path, item.kind, item.meta]))
 
@@ -132,7 +133,8 @@ export function useFileWorkspace(api: FileApi, options: Options) {
     })
   }, [api, enabled, profile, directoryKey])
 
-  // 定时静默检查当前打开目录（无变化时不触发整棵目录树重拉），窗口切回时立即刷新一次。
+  // 定时静默检查当前打开目录（无变化时不触发整棵目录树重拉）；窗口切回按 30s 节流，避免来回切换窗口/DevTools 时爆发 list + children。
+  const lastFocusRefreshAtRef = useRef(0)
   useEffect(() => {
     if (!enabled || !profile) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -146,9 +148,14 @@ export function useFileWorkspace(api: FileApi, options: Options) {
     }
     const wake = () => {
       if (document.visibilityState !== 'visible') { schedule(); return }
-      refreshDirectory(true)
+      const now = Date.now()
+      if (now - lastFocusRefreshAtRef.current >= FOCUS_REFRESH_THROTTLE_MS) {
+        lastFocusRefreshAtRef.current = now
+        refreshDirectory(true)
+      }
       schedule()
     }
+    lastFocusRefreshAtRef.current = Date.now()
     schedule()
     window.addEventListener('focus', wake)
     document.addEventListener('visibilitychange', wake)

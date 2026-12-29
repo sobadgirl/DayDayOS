@@ -1,10 +1,12 @@
-import { Archive, Bot as BotIcon, ChevronDown, ChevronRight, Cloud, Columns3, Copy, ExternalLink, Folder, FolderKanban, House, Mail, MailOpen, Maximize2, Menu, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, Settings, Trash2, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Archive, Bot as BotIcon, ChevronDown, ChevronRight, Cloud, Copy, ExternalLink, Folder, FolderKanban, House, Mail, MailOpen, Maximize2, Menu, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, Pencil, Pin, PinOff, Plus, Settings, Trash2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { RecentConversation, RecentConversationGroup } from '../app/hooks/useRecentConversations'
 import type { AppView, ProjectItem } from '../domain/types'
 import { projectPinKey } from '../features/project-pins'
+import { isHubEnabled } from '../features/hub/config'
 import { BrandMark } from './BrandMark'
 import { HermesStatusPopover, type HermesStatusSnapshot } from './HermesStatusPopover'
+import { PaneResizer, usePaneWidth } from './PaneResizer'
 import './project-sidebar.css'
 import { RowContextMenu, RowMenu, type MenuAction } from './SidebarMenu'
 
@@ -13,8 +15,6 @@ export type SidebarProjectAction = 'immersive' | 'new' | 'settings' | 'files' | 
 
 type SidebarProps = {
   activeView?: AppView
-  /** Whether the sidebar should auto-collapse for the current route (e.g. sessions list, not quick-access detail). */
-  autoCollapse?: boolean
   recentGroups: RecentConversationGroup[]
   recentsLoading: boolean
   recentsError: string
@@ -22,11 +22,11 @@ type SidebarProps = {
   activeConversation?: { kind: 'session' | 'group'; profile: string; id: string }
   onOpenRecent: (item: RecentConversation, project?: ProjectItem) => boolean | void
   onViewChange: (view: AppView) => boolean | void
+  onNewSession?: () => boolean | void
   onLogout?: () => void
   onReconnect?: () => void
   onOpenAuth?: () => void
   onSwitchBackend?: () => void
-  onOpenConnectionChooser?: () => void
   hermesStatus?: HermesStatusSnapshot
   connected: boolean
   onProjectAction: (project: ProjectItem, action: SidebarProjectAction) => boolean | void
@@ -40,6 +40,8 @@ type SidebarProps = {
   onDismissActionError?: () => void
   /** Entry left behind by a hosted action, such as an unconfirmed receipt waiting to be checked. */
   actionHost?: ReactNode
+  /** Quiet status row rendered directly above the Hermes status button (e.g. background file index). */
+  footerTop?: ReactNode
 }
 
 const navigation: Array<{ view: AppView; label: string; icon: typeof House }> = [
@@ -47,7 +49,6 @@ const navigation: Array<{ view: AppView; label: string; icon: typeof House }> = 
   { view: 'bots', label: 'BOT', icon: BotIcon },
   { view: 'sessions', label: '对话', icon: MessagesSquare },
   { view: 'projects', label: '项目', icon: FolderKanban },
-  { view: 'boards', label: '看板', icon: Columns3 },
   { view: 'hubs', label: 'Hub', icon: Cloud }
 ]
 const drawerBreakpoint = '(max-width: 850px)'
@@ -65,7 +66,7 @@ function distinguish<T>(items: T[], title: (item: T) => string, hint: (item: T) 
   return labels
 }
 
-type RowHandlers = Pick<SidebarProps, 'activeConversation' | 'onOpenRecent' | 'onProjectAction' | 'onSessionAction' | 'onOpenInNewTab'> & {
+type RowHandlers = Pick<SidebarProps, 'activeConversation' | 'onOpenRecent' | 'onProjectAction' | 'onSessionAction' | 'onOpenInNewTab' | 'onNewSession'> & {
   copy: (text: string) => void
   connected: boolean
 }
@@ -81,7 +82,7 @@ type ProjectDragState = {
   onStep: (delta: -1 | 1) => void
 }
 
-function RecentGroup({ group, label, activeConversation, onOpenRecent, onProjectAction, onSessionAction, onOpenInNewTab, onLoadMoreGroup, expanded, onToggle, copy, connected, drag }: RowHandlers & {
+function RecentGroup({ group, label, activeConversation, onOpenRecent, onProjectAction, onSessionAction, onOpenInNewTab, onNewSession, onLoadMoreGroup, expanded, onToggle, copy, connected, drag }: RowHandlers & {
   group: RecentConversationGroup
   label: string
   onLoadMoreGroup?: (projectKey: string) => void
@@ -135,7 +136,12 @@ function RecentGroup({ group, label, activeConversation, onOpenRecent, onProject
         <RowMenu label="项目操作" title={`${label} 的项目操作`} groups={projectActions} />
         <button type="button" className="ps-row-action" aria-label={`在 ${label} 中新建对话`} title="在项目中新建对话" onClick={() => onProjectAction(project, 'new')}><Plus aria-hidden="true" /></button>
       </div>
-    </div></RowContextMenu> : heading}
+    </div></RowContextMenu> : group.key === 'other' && onNewSession ? <div className="ps-row ps-project-row">
+      {heading}
+      <div className="ps-row-actions">
+        <button type="button" className="ps-row-action" aria-label={`在 ${label} 中新建对话`} title="新建对话" onClick={() => onNewSession()}><Plus aria-hidden="true" /></button>
+      </div>
+    </div> : heading}
     <div className="ps-threads" id={listId} hidden={!open}>
       {!rows.length && !group.loadingMore && !group.error && <p className="ps-note">暂无最近对话</p>}
       {!rows.length && group.loadingMore && <p className="ps-note">正在读取…</p>}
@@ -183,30 +189,17 @@ function RecentGroup({ group, label, activeConversation, onOpenRecent, onProject
   </div>
 }
 
-export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onLogout, onReconnect, onOpenAuth, onSwitchBackend, onOpenConnectionChooser, hermesStatus, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost }: SidebarProps) {
-  const shouldCollapse = autoCollapse ?? (activeView === 'sessions')
+export function Sidebar({ activeView, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onNewSession, onLogout, onReconnect, onOpenAuth, onSwitchBackend, hermesStatus, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost, footerTop }: SidebarProps) {
+  const hubEnabled = isHubEnabled()
+  const visibleNavigation = hubEnabled ? navigation : navigation.filter(item => item.view !== 'hubs')
   const [copyError, setCopyError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(shouldCollapse)
+  const [collapsed, setCollapsed] = useState(false)
+  const [sidebarWidth, setSidebarWidth] = usePaneWidth('sidebar')
   const [draggingKey, setDraggingKey] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ key: string; position: 'before' | 'after' } | null>(null)
-  const savedCollapsed = useRef<boolean | null>(shouldCollapse ? false : null)
-  const prevCollapse = useRef(shouldCollapse)
   const toggle = useRef<HTMLButtonElement>(null)
   const frame = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (prevCollapse.current === shouldCollapse) return
-    if (!prevCollapse.current && shouldCollapse) {
-      savedCollapsed.current = collapsed
-      setCollapsed(true)
-    } else if (prevCollapse.current && !shouldCollapse) {
-      if (savedCollapsed.current !== null) {
-        setCollapsed(savedCollapsed.current)
-        savedCollapsed.current = null
-      }
-    }
-    prevCollapse.current = shouldCollapse
-  }, [shouldCollapse, collapsed])
   const groups = recentGroups.filter(group => group.items.length > 0 || group.quickAccess)
   const labels = distinguish(groups, group => group.label,
     group => group.project?.ownerProfile || '对话分组', group => group.project?.id || group.key)
@@ -259,7 +252,13 @@ export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
   }
-  return <aside className={'project-sidebar' + (collapsed ? ' ps-collapsed' : '') + (menuOpen ? ' ps-open' : '')}>
+  const resized = !collapsed && sidebarWidth !== undefined
+  return <>
+  <aside
+    className={'project-sidebar' + (collapsed ? ' ps-collapsed' : '') + (menuOpen ? ' ps-open' : '')}
+    data-resized={resized || undefined}
+    style={resized ? { '--ps-width': `${sidebarWidth}px` } as CSSProperties : undefined}
+  >
     {menuOpen && <div className="ps-overlay" aria-hidden="true" onClick={close} />}
     <div className="ps-frame" ref={frame} onKeyDown={handleKey} role={menuOpen ? 'dialog' : undefined} aria-modal={menuOpen || undefined} aria-label={menuOpen ? '导航菜单' : undefined}>
       <div className="ps-brand"><BrandMark small /><strong>DayDay<span>OS</span></strong>
@@ -267,7 +266,7 @@ export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading
         <button className="ps-menu-toggle" type="button" ref={toggle} aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'} aria-expanded={menuOpen} aria-controls="global-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </div>
       <div className="ps-navigation" id="global-navigation">
-        <nav className="ps-primary" aria-label="主导航">{navigation.map(({ view, label, icon: Icon }) => <button type="button" key={view} aria-current={activeView === view ? 'page' : undefined} title={label} onClick={() => choose(onViewChange(view))}><Icon /><span>{label}</span></button>)}</nav>
+        <nav className="ps-primary" aria-label="主导航">{visibleNavigation.map(({ view, label, icon: Icon }) => <button type="button" key={view} aria-current={activeView === view ? 'page' : undefined} title={label} onClick={() => choose(onViewChange(view))}><Icon /><span>{label}</span></button>)}</nav>
         <section className="ps-projects" aria-label="快速访问"><h2>快速访问</h2>
           {recentsError && <p className="ps-note" role="alert">{recentsError}{connected && <button type="button" onClick={onRetryRecents}>重试</button>}</p>}
           {!groups.length && !recentsError && <p className="ps-note" role="status">{!connected ? '连接后可查看快速访问。' : recentsLoading ? '正在读取快速访问…' : '暂无快速访问'}</p>}
@@ -313,21 +312,23 @@ export function Sidebar({ activeView, autoCollapse, recentGroups, recentsLoading
             const controlledExpanded = groupPinKey && expandedGroups ? expandedGroups.has(groupPinKey) : undefined
             return <RecentGroup key={group.key} group={group} label={labels.get(group)!} activeConversation={activeConversation} connected={connected} copy={copy} drag={drag} onLoadMoreGroup={onLoadMoreGroup}
               expanded={controlledExpanded} onToggle={groupPinKey && onToggleGroup ? () => onToggleGroup(groupPinKey) : undefined}
-              onOpenRecent={(item, project) => choose(onOpenRecent(item, project))} onSessionAction={onSessionAction} onOpenInNewTab={onOpenInNewTab}
+              onOpenRecent={(item, project) => choose(onOpenRecent(item, project))} onNewSession={onNewSession ? () => choose(onNewSession()) : undefined} onSessionAction={onSessionAction} onOpenInNewTab={onOpenInNewTab}
               onProjectAction={(project, action) => action === 'rename' || action === 'delete' ? onProjectAction(project, action) : choose(onProjectAction(project, action))} />
           })}
         </section>
       </div>
       <footer className="ps-footer">
+        {footerTop}
         <HermesStatusPopover
           status={hermesStatus ?? { phase: connected ? 'connected' : 'error' }}
           onReconnect={onReconnect}
           onOpenAuth={onOpenAuth}
           onSwitchBackend={onSwitchBackend}
-          onOpenConnectionChooser={onOpenConnectionChooser}
           onLogout={onLogout}
         />
       </footer>
     </div>
   </aside>
+  {!collapsed && <PaneResizer label="调整侧边栏宽度" side="before" min={196} reserve={480} onResize={setSidebarWidth} />}
+  </>
 }

@@ -1,0 +1,49 @@
+2026-12-29 / cf31b5f + local changes / Node v22.22.3 / npm 10.9.8 / Vitest v5.1.0
+
+> vitest run --maxWorkers=3 tests/html-full-preview.test.tsx tests/html-preview.test.tsx tests/file-access-routing.test.ts tests/file-workspace.test.tsx tests/file-tabs.test.tsx tests/bot-profile-api.test.ts tests/ppt-file.test.ts tests/ppt-save.test.ts tests/ppt-viewer-frame.test.tsx tests/ppt-viewer.test.tsx tests/local-binary-viewers.test.tsx tests/local-file-ipc.test.ts tests/local-file.test.ts tests/live-file-sync.test.ts tests/file-links.test.tsx tests/cron-run-records.test.ts tests/CronRunDetails.test.tsx tests/markdown-live-wiki.test.ts tests/chat-message-renderer.test.tsx tests/user-message-reading.test.tsx tests/bases-sources.test.tsx
+ Test Files  21 passed (21)
+      Tests  289 passed (289)
+   Start at  07:40:33
+   Duration  13.08s (tests 49%, environment 28%, import 19%, transform 5%)
+
+> vitest run --maxWorkers=3
+ Test Files  9 failed | 152 passed | 1 skipped (162)
+      Tests  33 failed | 1853 passed | 14 skipped (1900)
+   Start at  07:40:50
+   Duration  100.78s (tests 50%, environment 30%, import 19%, transform 1%)
+
+Failure names compared with ../ppt-react-20261229/test-summary.txt
+33 existing / 0 added / 0 removed
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > creates a tag from the directory on the native profile and reads it back after a reload
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > keeps an unsaved tag draft when leaving is declined, and leaves an untouched one without asking
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > opens a scheduler run as owner-scoped read-only history within the BOT automation route
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > restores the BOT connector-market subtab through section navigation and reload
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > appends to text edited while native verification was pending
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > isolates new directory drafts from another directory and ordinary new chat, restoring each on return
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > prepares a new project draft without native creation and sends its token only on explicit send
+FAIL  tests/App.lifecycle.test.tsx > App authentication lifecycle and unsaved work > lands directly on home when webapp auth is required instead of blocking with a plugin login screen
+FAIL  tests/App.lifecycle.test.tsx > App authentication lifecycle and unsaved work > reports plugin missing without redirecting to authentication
+FAIL  tests/App.session-management.test.tsx > App BOT create/settings entry integration > persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > does not pull the user back after a successful delete finishes refreshing in the background
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > does not revive a deleted transcript from the conversation cache when its old deep link is revisited
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > guards an unsaved title when only the project chat changes while preserving the original file context
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > keeps the read-only conversation file open while the title changes and the conversation is archived
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation
+FAIL  tests/App.session-management.test.tsx > App sidebar row menus > opens a project draft, renames and deletes the native project record from its heading
+FAIL  tests/App.session-management.test.tsx > App sidebar row menus > pins, marks unread, renames and deletes the exact row without leaving the page on screen
+FAIL  tests/BotProfileManagement.test.tsx > BOT profile management > loads full skill detail and separately toggles enablement and Agent-edit protection
+FAIL  tests/auth.test.ts > native Hermes authentication > surfaces unsuccessful logout instead of pretending the cookie was cleared
+FAIL  tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > keeps the same native OAuth flow alive while switching tabs
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > hides URL userinfo, path and query tokens and does not offer OAuth for header auth
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > keeps an OAuth flow when native cancellation returns ok false
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > rejects an unsafe OAuth link without rendering it
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > reports a failed test without claiming a connection or exposing backend credential text
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > starts a profile-owned OAuth flow, offers its safe link, and cancels it on profile change
+FAIL  tests/file-reference-button.test.tsx > adds a quoted reference to the current project draft without creating or sending anything
+FAIL  tests/file-reference-button.test.tsx > preserves text edited during native verification and only inserts into the actual persisted identity

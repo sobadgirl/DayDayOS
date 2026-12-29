@@ -8,10 +8,22 @@
   transition: transform .2s ease;
 }
 
-.ba-svg {
+.ba-art {
+  position: relative;
   display: block;
   width: 88%;
   height: 88%;
+}
+
+.ba-art .ba-svg,
+.ba-art .ba-front-layer,
+.ba-art .ba-back-layer,
+.ba-art .ba-eyes {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 
@@ -25,20 +37,8 @@
   fill: var(--panel, #fff);
 }
 
-.ba-back-layer {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.ba-front-layer {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform .22s cubic-bezier(.22, 1, .36, 1);
-}
-
-.ba-eyes {
-  transform-box: fill-box;
-  transform-origin: center;
+.ba-root[data-ba-offscreen] .ba-art * {
+  animation-play-state: paused;
 }
 
 /* Idle: 两个 D 柔和起伏呼吸 + 偶尔眨眼（每个 BOT 频率与相位不同步） */
@@ -81,17 +81,17 @@
 .ba-root:hover .ba-back-layer,
 button:hover .ba-root .ba-back-layer,
 .bd-bot-card:hover .ba-root .ba-back-layer {
-  transform: translate(1.2px, -1.2px) scale(1.06);
+  transform: translate(5%, -5%) scale(1.06);
 }
 
 @keyframes ba-idle-front {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(0, -.75px) scale(1.03); }
+  50% { transform: translate(0, -3.125%) scale(1.03); }
 }
 
 @keyframes ba-idle-back {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(1.2px, -1.35px) scale(1.07); }
+  50% { transform: translate(5%, -5.625%) scale(1.07); }
 }
 
 @keyframes ba-idle-blink {
@@ -101,17 +101,17 @@ button:hover .ba-root .ba-back-layer,
 
 @keyframes ba-run-front {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(0, -1.2px) scale(1.05); }
+  50% { transform: translate(0, -5%) scale(1.05); }
 }
 
 @keyframes ba-run-back {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(1.5px, -1.8px) scale(1.09); }
+  50% { transform: translate(6.25%, -7.5%) scale(1.09); }
 }
 
 @keyframes ba-run-pulse {
   0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(-.7px) scaleY(.76); }
+  50% { transform: translateY(-2.91667%) scaleY(.76); }
 }
 
 @media (prefers-reduced-motion: reduce) {

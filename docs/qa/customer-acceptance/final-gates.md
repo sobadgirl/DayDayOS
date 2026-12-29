@@ -3,6 +3,16 @@ _id: 01MA13XNXJ2SPJ8J
 ---
 # 交付检查与历史门槛
 
+## 2026-12-29 本机读取与 Hermes 保存
+
+- 按 [F14](test-matrix.md#f14) 及 [F15](test-matrix.md#f15) 逐端核对完整 HTML、截断时不显示片段、本机授权、二进制读取、音视频 Range 和普通文本 8 MiB 写入边界。实际保存必须从原路径读回。
+- 按 [F12](test-matrix.md#f12) 和 [F13](test-matrix.md#f13) 分开核对本机大文稿读取、远程分级预览、放映、编辑资格、原件和导出结果 100 MiB 边界、Hermes 上传及写后核对。冲突或未知回执不自动再传。
+- [本轮验证](../html-full-20261229.md)分别记录源码、实际部署和未覆盖项。已安装录屏版的 HTML 与 PPTX 直接写回只属于中间版本。[此前 PowerPoint 测试](../ppt-react-20261229.md)不覆盖新的上传流程。
+
+## 2026-12-28 独立技能
+
+[Doctor 当前检查](../daydayos-doctor-bootstrap-20261228.md)覆盖技能结构、脚本和受限对话。未在新机完整安装、实际登录、重启、构建或发消息。保留[前轮应用退出登录文案断言失败](../daydayos-doctor-20261228.md)，分开判定应用发布条件。
+
 ## 2026-12-09 Hermes Agent v1.0.0 适配与源码红线门槛
 
 详见 [Hermes v1.0.0 适配说明](../hermes-v1-0-adaptation-20261209.md)：

@@ -28,14 +28,14 @@ describe('read-only run details', () => {
     await act(async () => finish({ messages: [{ role: 'assistant', content: '旧BOT迟到' }] }))
     expect(screen.queryByText('旧BOT迟到')).toBeNull()
   })
-  it('shows script output with a truncation notice and never reads it as a session', async () => {
+  it('replaces incomplete script output with a size notice and never reads it as a session', async () => {
     vi.mocked(readScriptRunOutput).mockResolvedValue({ text: '脚本真实输出', path: '/owner/output.md', truncated: true, downloadUrl: '/api/fs/download?path=%2Fowner%2Foutput.md&profile=owner' })
     render(<CronRunDetails profile="owner" jobId="job" run={{ id: 'cron_output:job:2026-11-16_22-03-04' }} onClose={vi.fn()} />)
-    await screen.findByText('脚本真实输出'); expect(screen.getByText(/只返回了部分预览/)).toBeTruthy(); expect(screen.getByRole('link', { name: '下载完整运行结果' }).getAttribute('href')).toContain('profile=owner')
+    await screen.findByText(/文件过大，无法预览/); expect(screen.queryByText('脚本真实输出')).toBeNull(); expect(screen.getByRole('link', { name: '下载完整运行结果' }).getAttribute('href')).toContain('profile=owner')
     expect(screen.getByRole('heading', { name: '运行输出 · 只读' })).toBeTruthy(); expect(screen.queryByRole('heading', { name: '脚本运行结果 · 只读' })).toBeNull()
     expect(readRunMessages).not.toHaveBeenCalled()
     expect(screen.queryAllByRole('textbox').filter(node => node.getAttribute('aria-readonly') !== 'true')).toEqual([])
-    expect(screen.getByRole('textbox', { name: '查看文件 output.md' }).getAttribute('aria-readonly')).toBe('true')
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
   it('does not display repeated pages as new complete history', async () => {
     vi.mocked(readRunMessages).mockResolvedValue({ messages: [{ id: 1, role: 'assistant', content: '原生记录' }], nextOffset: 100 })

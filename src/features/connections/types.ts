@@ -1,5 +1,15 @@
 export type NativeRpcRequest = <T>(method: string, params: Record<string, unknown>) => Promise<T>
-export type McpServer = { name: string; transport: string; url?: string | null; command?: string | null; args?: string[]; env?: Record<string, string>; auth?: string | null; enabled: boolean; tools?: string[] | null; source?: 'config' | 'plugin'; plugin?: string | null; description?: string | null }
+export type McpServer = { name: string; transport: string; url?: string | null; command?: string | null; args?: string[]; env?: Record<string, string>; headers?: Record<string, unknown> | null; auth?: string | null; enabled: boolean; tools?: string[] | null; source?: 'config' | 'plugin'; plugin?: string | null; description?: string | null }
+export type McpRuntimeRow = { name: string; status: string; needs_auth?: boolean; error?: string | null }
+export type McpServersStatusResult = { servers: McpRuntimeRow[] }
+export type McpRestOAuthFlow = {
+  flow_id: string
+  server_name: string
+  status: 'starting' | 'authorization_required' | 'approved' | 'error'
+  authorization_url: string | null
+  error: string | null
+  tools?: Array<{ name: string; description?: string }>
+}
 export type McpConfig = Record<string, unknown>
 /** Native Hermes optional-mcps catalog; configuration state is not connection health. */
 export type McpCatalogEntry = {

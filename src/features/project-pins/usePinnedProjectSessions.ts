@@ -33,6 +33,8 @@ type Options = {
   priorityProjectKey?: string
 }
 
+type ProjectTarget = [string, string, string, number, string[], string[]?]
+
 type CombinedSession = {
   id: string
   title: string
@@ -135,7 +137,7 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
     activePinnedProjects.map(project => {
       const key = projectPinKey(project)
       const roots = [...new Set([project.primaryPath, ...(project.folderPaths ?? [])].filter((p): p is string => Boolean(p)))]
-      return [key, project.ownerProfile, project.id, limits[key] ?? PINNED_PROJECT_PAGE_SIZE, roots]
+      return [key, project.ownerProfile, project.id, limits[key] ?? PINNED_PROJECT_PAGE_SIZE, roots, project.nativeAgents]
     })
   ), [activePinnedProjects, limits, expandedKeySignature])
   const botIdsKey = useMemo(() => JSON.stringify(bots.map(bot => bot.id)), [bots])
@@ -161,6 +163,7 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
   const lastRevisionRef = useRef(revision)
   const lastBotIdsKeyRef = useRef(botIdsKey)
   const fetchedLimitRef = useRef<Map<string, number>>(new Map())
+  const fetchedAgentRef = useRef<Map<string, string>>(new Map())
   const controllersRef = useRef<Map<string, AbortController>>(new Map())
   const tokensRef = useRef<Map<string, number>>(new Map())
   const lastCompletedAtRef = useRef(0)
@@ -200,7 +203,7 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
     })
   }, [pinnedKeyList])
 
-  const runTargets = useCallback((targets: Array<[string, string, string, number, string[]]>, bypassCache: boolean) => {
+  const runTargets = useCallback((targets: ProjectTarget[], bypassCache: boolean) => {
     if (!targets.length) return
     const botIds = JSON.parse(botIdsKeyRef.current) as string[]
     const activePriorityKey = priorityProjectKeyRef.current
@@ -217,13 +220,14 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
       return next
     })
 
-    for (const [key, owner, projectId, limit, roots] of orderedTargets) {
+    for (const [key, owner, projectId, limit, roots, nativeAgents] of orderedTargets) {
       controllersRef.current.get(key)?.abort()
       const controller = new AbortController()
       const token = ++sequence.current
       controllersRef.current.set(key, controller)
       tokensRef.current.set(key, token)
       fetchedLimitRef.current.set(key, limit)
+      fetchedAgentRef.current.set(key, JSON.stringify(nativeAgents ?? null))
       const isValid = () => !controller.signal.aborted && tokensRef.current.get(key) === token && currentIdentity.current === identity
 
       const publishEntry = (combined: Map<string, CombinedSession>, remoteHasMore: boolean) => {
@@ -334,6 +338,24 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
 
       const task = (async () => {
         try {
+          if (nativeAgents) {
+            // Official Desktop's project grouping is authoritative per attached profile.
+            // Non-attached same-directory chats remain accessible in the existing directory picker.
+            const pages = await Promise.all(nativeAgents.map(profile => apiRef.current.getProjectSessionsPage
+              ? apiRef.current.getProjectSessionsPage(profile, projectId, limit).then(page => {
+                  if (!page) throw new Error('暂时无法读取这个项目的会话。')
+                  return { profile, sessions: page.sessions, hasMore: page.hasMore }
+                })
+              : readProjectSnapshot(apiRef.current, profile, projectId, limit + 1).then(page => ({ profile, sessions: page.sessions, hasMore: page.summary.sessionCount > limit }))))
+            if (!isValid()) return
+            const combined = new Map<string, CombinedSession>()
+            for (const page of pages) for (const session of page.sessions) {
+              const profile = session.profile || page.profile
+              combined.set(`${profile}:${session.id}`, { ...session, profile })
+            }
+            publishEntry(combined, pages.some(page => page.hasMore) || combined.size > limit)
+            return
+          }
           const aggregatedFn = apiRef.current.getAggregatedProjectSessionsPage
           if (typeof aggregatedFn === 'function') {
             const page = await aggregatedFn.call(apiRef.current, owner, projectId, {
@@ -378,7 +400,7 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
       abortAll()
       return
     }
-    const targets = JSON.parse(requestSpec) as Array<[string, string, string, number, string[]]>
+    const targets = JSON.parse(requestSpec) as ProjectTarget[]
     if (!targets.length) return
     const isRetry = attempt !== lastAttemptRef.current
     const isRevisionChange = revision !== lastRevisionRef.current
@@ -394,7 +416,7 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
     const useLegacyDir = typeof apiRef.current.getAggregatedProjectSessionsPage !== 'function'
     const toFetch = forceAll || (isBotListChange && useLegacyDir)
       ? targets
-      : targets.filter(([key, , , limit]) => fetchedLimitRef.current.get(key) !== limit)
+      : targets.filter(([key, , , limit, , agents]) => fetchedLimitRef.current.get(key) !== limit || fetchedAgentRef.current.get(key) !== JSON.stringify(agents ?? null))
     if (!toFetch.length) return
     runTargets(toFetch, forceAll)
   }, [enabled, identity, revision, attempt, requestSpec, botIdsKey, abortAll, runTargets])
@@ -404,7 +426,7 @@ export function usePinnedProjectSessions(api: Api, { projects, pins, bots, sessi
     const onFocus = () => {
       if (controllersRef.current.size > 0) return
       if (Date.now() - lastCompletedAtRef.current < PINNED_FOCUS_MIN_INTERVAL_MS) return
-      const targets = JSON.parse(requestSpecRef.current) as Array<[string, string, string, number, string[]]>
+      const targets = JSON.parse(requestSpecRef.current) as ProjectTarget[]
       if (!targets.length) return
       runTargets(targets, false)
     }

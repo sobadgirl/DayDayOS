@@ -1,7 +1,7 @@
-import { Archive, ArrowLeft, Folder, LoaderCircle, Maximize2, PanelRight, Pencil, Plus, RotateCcw, Send, Square, SquarePen, Trash2, UserRound } from 'lucide-react'
+import { Archive, ArrowLeft, Copy, Folder, LoaderCircle, Maximize2, PanelRight, Pencil, Plus, RotateCcw, Send, Square, SquarePen, Trash2, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { looksLikeSlashCommand } from '@hermes/shared'
-import { SessionTitleAction, type SessionTitleStatus } from '../features/session-title/SessionTitleAction'
+import { SessionTitleAction, SessionTitleMenuContext, type SessionTitleMenuState, type SessionTitleStatus } from '../features/session-title/SessionTitleAction'
 import { hasTitleSource } from '../features/session-title/service'
 import { DiscussionHeader } from './DiscussionHeader'
 import type { MenuAction } from './SidebarMenu'
@@ -355,6 +355,23 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
       : !hasTitleSource(messages) ? '有对话正文后可重新生成标题'
         : regenerateConflict ? '标题已变化，请刷新会话后重新生成。'
           : '根据当前对话重新生成标题'
+  const titleMenuState = useMemo<SessionTitleMenuState>(() => ({
+    label: regenerateLabel,
+    hint: regenerateHint,
+    disabled: !canRunRegenerate,
+    onSelect: () => setTitleRegenerateRequest(value => value + 1),
+  }), [regenerateLabel, regenerateHint, canRunRegenerate])
+  const [copyStatus, setCopyStatus] = useState<{ scope: string; error?: string; ok?: boolean }>()
+  const visibleCopyStatus = copyStatus?.scope === titleScope ? copyStatus : undefined
+  const copySessionId = (id: string) => {
+    void Promise.resolve().then(() => {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      return navigator.clipboard.writeText(id)
+    }).then(
+      () => setCopyStatus({ scope: titleScope, ok: true }),
+      () => setCopyStatus({ scope: titleScope, error: '复制会话 ID 失败，请检查剪贴板权限。' }),
+    )
+  }
   const title = projectHistory ? <ProjectConversationPicker history={projectHistory} bot={bot} session={session} projectName={projectName} triggerRef={projectHistoryControl}
     canRegenerateTitle={canRegenerateTitle} onRegenerateTitle={() => setTitleRegenerateRequest(value => value + 1)} />
     : <h2 className="chat-session-title" title={session?.title}>{session ? session.title.trim() || '未命名会话' : (workspace ? '新对话' : '新会话')}</h2>
@@ -386,6 +403,7 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
           { label: '编辑标题', icon: SquarePen, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run('rename') },
         ]],
       },
+      ...(session?.id ? [{ label: '复制会话 ID', icon: Copy, onSelect: () => copySessionId(session.id) }] : []),
       { label: sessionMenu.archived ? '恢复会话' : '归档会话', icon: Archive, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run(sessionMenu.archived ? 'restore' : 'archive') },
       { label: '删除会话', icon: Trash2, danger: true, opensDialog: true, disabled: sessionMenu.disabled, onSelect: () => sessionMenu.run('delete') }
     ] : []
@@ -412,7 +430,7 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
         {projectHistory && <button type="button" className="new-session-button discussion-new" aria-label="新建项目对话" onClick={startProjectConversation}><Plus size={14} aria-hidden="true" />新建对话</button>}
         {onEnterImmersive && !workspace && <button type="button" className="discussion-immersive" title="进入项目沉浸工作区，带上当前对话" onClick={onEnterImmersive}><Maximize2 size={14} aria-hidden="true" />沉浸工作</button>}
         {sidePanel && <button type="button" className="discussion-side" title={sidePanel.open ? '收起右侧的产物与文件' : '在右侧查看本次对话的产物与文件'} aria-pressed={sidePanel.open} onClick={sidePanel.onToggle}><PanelRight size={14} aria-hidden="true" /><span className="discussion-side-label">产物与文件</span></button>}
-        {sessionActions}
+        <SessionTitleMenuContext.Provider value={titleMenuState}>{sessionActions}</SessionTitleMenuContext.Provider>
       </>}
       summary={contextSummary}
       contextNotice={ownerNotice}
@@ -436,11 +454,13 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
         </dl>
       </>}
       notices={<>
-        {compact && sessionActions && <div className={sessionMenu ? 'discussion-compact-owner' : 'discussion-actions'}>{sessionActions}</div>}
+        {compact && sessionActions && <div className={sessionMenu ? 'discussion-compact-owner' : 'discussion-actions'}><SessionTitleMenuContext.Provider value={titleMenuState}>{sessionActions}</SessionTitleMenuContext.Provider></div>}
         {contextError && <div className="discussion-notice error" role="alert"><span>{contextError}</span>{retryContext}</div>}
         {visibleTitleStatus?.generating && <p className="discussion-notice" role="status">正在重新生成会话标题…</p>}
         {visibleTitleStatus?.error && <div className="discussion-notice error" role="alert"><span>{visibleTitleStatus.error}</span></div>}
         {visibleTitleStatus?.updated && <span className="sr-only" role="status">会话标题已更新</span>}
+        {visibleCopyStatus?.error && <div className="discussion-notice error" role="alert"><span>{visibleCopyStatus.error}</span></div>}
+        {visibleCopyStatus?.ok && <span className="sr-only" role="status">已复制会话 ID</span>}
       </>} />}
 
     {projectHistory?.loading && <div className="hl-chat-loading" role="status">正在读取项目对话…</div>}

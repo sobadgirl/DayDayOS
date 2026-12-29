@@ -57,7 +57,7 @@ export function LaserPointerButton({
             sideOffset={6}
             collisionPadding={8}
           >
-            <span>{stateLabel}</span>
+            <span>{stateLabel} · 短按切换 / 长按临时</span>
             <kbd>{shortcut.label}</kbd>
           </Tooltip.Content>
         </Tooltip.Portal>

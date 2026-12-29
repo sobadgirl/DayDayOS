@@ -3,7 +3,7 @@ import { HermesAuthError } from './auth'
 export type PluginHealth = { ok: boolean; plugin: string; version?: string }
 
 export class PluginMissingError extends Error {
-  constructor(message = '未检测到 DayDayOS 后端插件（/api/plugins/daydayos/health）。请先安装并启用 daydayos 插件后重启 Hermes gateway。') {
+  constructor(message = 'DayDayOS 后端插件未加载或版本不匹配。请确认插件已正确安装并启用后重试。') {
     super(message)
     this.name = 'PluginMissingError'
   }

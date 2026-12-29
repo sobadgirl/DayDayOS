@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/format.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/format.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file, unchanged.
  */
 // THE compact-number formatter — every user-facing count/token figure goes

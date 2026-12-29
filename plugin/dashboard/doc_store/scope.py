@@ -17,7 +17,7 @@ from typing import Callable, Optional
 from urllib.parse import unquote
 
 from . import config as folder_config
-from . import journal
+from . import file_index, journal, local_store
 from .errors import DocStoreError
 import hashlib
 import json
@@ -26,9 +26,10 @@ from . import links as doc_links
 from . import refs_index
 from .index import DOC, FOLDER, read_index, scan_folder, write_files_index
 from .rules import CONFIG_NAME, FILES_INDEX_NAME, LEGACY_CONFIG_NAME, MAX_DOCUMENT_BYTES, ORDER_SUFFIX, is_database, is_document
+from .run_lock import RunLock
 from .links import Moves, NameIndex
 
-MAX_FILES = 100_000
+MAX_FILES: Optional[int] = None
 MAX_PASSES = 3
 NORMAL, STALE, UNVERIFIED, BROKEN, AMBIGUOUS = "正常", "路径过期", "未验证", "断开", "有歧义"
 
@@ -46,7 +47,7 @@ def _only_view_order(folder: Path) -> bool:
 
 class Scope:
     def __init__(self, roots: list[Path], deny: Callable[[Path], bool] = lambda path: False, stamp: bool = True,
-                 max_files: int = MAX_FILES):
+                 max_files: Optional[int] = MAX_FILES):
         self.roots = [Path(root) for root in roots]
         self.deny = deny
         self.stamp = stamp
@@ -73,6 +74,8 @@ class Scope:
         self.last_index: dict = {}
         self.last_dbase: dict = {}
         self.last_trash: dict = {}
+        # Called with each folder before it is read and the ids written so far; may raise to end the walk early.
+        self.on_folder: Optional[Callable[[Path, list[tuple[Path, str]]], None]] = None
 
     # ------------------------------------------------------------------ walking
 
@@ -93,6 +96,8 @@ class Scope:
         stack = [root for root in self.roots if root.is_dir()]
         while stack:
             folder = stack.pop()
+            if self.on_folder is not None:
+                self.on_folder(folder, stamped)
             if write and use_stamp and not self.deny(folder):
                 folder_config.migrate_legacy(folder)
             scan = scan_folder(folder, deny=self.deny, stamp=use_stamp, extra_exclude=extra, write=write)
@@ -100,7 +105,7 @@ class Scope:
             stamped += scan.stamped
             deferred += scan.deferred
             total += len(scan.entries)
-            if total > self.max_files:
+            if self.max_files is not None and total > self.max_files:
                 truncated = True
                 break
             stack.extend(folder / name for name, entry in scan.entries.items() if entry["类型"] == FOLDER)
@@ -109,7 +114,7 @@ class Scope:
                 scoped = {folder: entries for folder, entries in folders.items() if folder == root or folder.is_relative_to(root)}
                 write_files_index(root, scoped)
                 try:
-                    refs_index.sync_from_manifest(root)
+                    file_index.sync_from_manifest(root, deny=self.deny)
                 except Exception:  # noqa: BLE001 - derived index rebuild must never block reconcile
                     pass
         return {"folders": folders, "old": old, "stamped": stamped, "deferred": deferred, "truncated": truncated}
@@ -227,12 +232,12 @@ class Scope:
             finally:
                 self.stamp = saved
 
-    def reconcile_index(self, auto: bool = True, stamp: Optional[bool] = None) -> dict:
+    def reconcile_index(self, auto: bool = True, stamp: Optional[bool] = None, *, log_journal: bool = True) -> dict:
         """Independent task 1: walk docs/folders, stamp missing ``_id``, align pairs, claim folders, update ``.files.jsonl``."""
         with self.lock:
             saved, self.stamp = self.stamp, self.stamp if stamp is None else stamp
             try:
-                report = self._reconcile_index_locked(auto)
+                report = self._reconcile_index_locked(auto, log_journal=log_journal)
                 self.last_index = report
                 self.last = report
                 return report
@@ -252,7 +257,7 @@ class Scope:
             scoped = {f: e for f, e in self.folders.items() if f == root or f.is_relative_to(root)}
             write_files_index(root, scoped)
             try:
-                refs_index.sync_from_manifest(root)
+                file_index.sync_from_manifest(root, deny=self.deny)
             except Exception:  # noqa: BLE001 - derived index rebuild must never block reconcile
                 pass
 
@@ -262,37 +267,61 @@ class Scope:
 
         with self.dbase_lock:
             started = time.time()
-            loaded = self.ensure_loaded()
-            snapshot = self
-            if not loaded:
-                walk = self._walk(write=False, stamp=False)
-                snapshot = Scope(self.roots, deny=self.deny, stamp=False, max_files=self.max_files)
-                snapshot._rebuild(walk["folders"])
+            lock_folders: set[Path] = set()
+            for root in self.roots:
+                if root.is_dir():
+                    lock_folders.update(local_store.overlapping(local_store.project_for(root)))
+            trees = [RunLock(folder / "tree.lock") for folder in sorted(lock_folders)]
+            acquired: list[RunLock] = []
+            try:
+                for tree in trees:
+                    if not tree.acquire(wait=30):
+                        return {
+                            "数据库": 0,
+                            "动作": [],
+                            "冲突": list(self.dbase_pending),
+                            "待处理": len(self.dbase_pending),
+                            "总待处理": len(self.pending),
+                            "版本": self.revision,
+                            "忙": True,
+                            "耗时毫秒": int((time.time() - started) * 1000),
+                            "时间": int(time.time() * 1000),
+                        }
+                    acquired.append(tree)
+                loaded = self.ensure_loaded()
+                snapshot = self
+                if not loaded:
+                    walk = self._walk(write=False, stamp=False)
+                    snapshot = Scope(self.roots, deny=self.deny, stamp=False, max_files=self.max_files)
+                    snapshot._rebuild(walk["folders"])
+                    with self.lock:
+                        if not self.folders:
+                            self._rebuild(walk["folders"])
+                            self.truncated = walk.get("truncated", False)
+                db_count = sum(1 for path in snapshot.docs if is_database(path.name))
+                dbase_actions, dbase_mismatches = reconcile_dbase_configs(snapshot)
+                touched_dirs = {Path(item["数据库"]).parent for item in dbase_actions if isinstance(item.get("数据库"), str)}
                 with self.lock:
-                    if not self.folders:
-                        self._rebuild(walk["folders"])
-                        self.truncated = walk.get("truncated", False)
-            db_count = sum(1 for path in snapshot.docs if is_database(path.name))
-            dbase_actions, dbase_mismatches = reconcile_dbase_configs(snapshot)
-            touched_dirs = {Path(item["数据库"]).parent for item in dbase_actions if isinstance(item.get("数据库"), str)}
-            with self.lock:
-                if touched_dirs and self.folders:
-                    self._refresh_touched_folders(touched_dirs)
-                self.dbase_pending = dbase_mismatches
-                self.pending = self.index_pending + self.dbase_pending
-                self.revision += len(dbase_actions)
-                report = {
-                    "数据库": db_count,
-                    "动作": dbase_actions,
-                    "冲突": dbase_mismatches,
-                    "待处理": len(dbase_mismatches),
-                    "总待处理": len(self.pending),
-                    "版本": self.revision,
-                    "耗时毫秒": int((time.time() - started) * 1000),
-                    "时间": int(time.time() * 1000),
-                }
-                self.last_dbase = report
-            return report
+                    if touched_dirs and self.folders:
+                        self._refresh_touched_folders(touched_dirs)
+                    self.dbase_pending = dbase_mismatches
+                    self.pending = self.index_pending + self.dbase_pending
+                    self.revision += len(dbase_actions)
+                    report = {
+                        "数据库": db_count,
+                        "动作": dbase_actions,
+                        "冲突": dbase_mismatches,
+                        "待处理": len(dbase_mismatches),
+                        "总待处理": len(self.pending),
+                        "版本": self.revision,
+                        "耗时毫秒": int((time.time() - started) * 1000),
+                        "时间": int(time.time() * 1000),
+                    }
+                    self.last_dbase = report
+                return report
+            finally:
+                for tree in reversed(acquired):
+                    tree.release()
 
     def reconcile_trash(self) -> dict:
         """Independent task 3: reconcile ``.trash`` indexes across roots, writing only when changed."""
@@ -317,7 +346,7 @@ class Scope:
             self.last_trash = report
             return report
 
-    def _reconcile_index_locked(self, auto: bool) -> dict:
+    def _reconcile_index_locked(self, auto: bool, *, log_journal: bool = True) -> dict:
         started = time.time()
         actions: list[dict] = []
         stamped: list[tuple[Path, str]] = []
@@ -332,11 +361,11 @@ class Scope:
                 for doc_id, paths in old_docs.items():
                     if len(paths) == 1:
                         self.known_path.setdefault(doc_id, paths[0])
-            done = self._align(old_docs, old_folders) if auto else []
+            done = self._align(old_docs, old_folders, log_journal=log_journal) if auto else []
             actions += done
             if not done:
                 break
-        claimed = self._claim() if auto and self.stamp and not walk.get("truncated") else []
+        claimed = self._claim(log_journal=log_journal) if auto and self.stamp and not walk.get("truncated") else []
         if claimed:
             walk = self._walk()
             self._rebuild(walk["folders"])
@@ -348,8 +377,9 @@ class Scope:
         self.truncated = walk.get("truncated", False)
         self.index_pending = self._diagnose()
         self.pending = self.index_pending + self.dbase_pending
-        for path, doc_id in stamped:
-            journal.log(self._root_of(path), "补编号", {"路径": str(path), "id": doc_id})
+        if log_journal:
+            for path, doc_id in stamped:
+                journal.log(self._root_of(path), "补编号", {"路径": str(path), "id": doc_id})
         return {
             "文件夹": len(self.folders), "文档": len(self.docs), "文件": len(self.files),
             "新补编号": [{"路径": str(path), "id": doc_id} for path, doc_id in stamped],
@@ -388,15 +418,16 @@ class Scope:
     def _root_of(self, path: Path) -> Path:
         return next((root for root in self.roots if path == root or path.is_relative_to(root)), self.roots[0])
 
-    def _rename(self, source: Path, target: Path, doc_id: str, reason: str) -> dict:
+    def _rename(self, source: Path, target: Path, doc_id: str, reason: str, *, log_journal: bool = True) -> dict:
         if os.path.lexists(target) and not (target.exists() and os.path.samefile(source, target)):
             raise DocStoreError("目标位置已经有同名的文件或文件夹。", 409)
         os.rename(source, target)
         action = {"原因": reason, "id": doc_id, "从": str(source), "到": str(target)}
-        journal.log(self._root_of(target), "同名跟随", action)
+        if log_journal:
+            journal.log(self._root_of(target), "同名跟随", action)
         return action
 
-    def _align(self, old_docs: dict[str, list[Path]], old_folders: dict[str, list[Path]]) -> list[dict]:
+    def _align(self, old_docs: dict[str, list[Path]], old_folders: dict[str, list[Path]], *, log_journal: bool = True) -> list[dict]:
         """Make each document and its same-name folder agree again, following whichever side was changed."""
         actions: list[dict] = []
         self.mismatches = []
@@ -412,9 +443,9 @@ class Scope:
             folder_moved = len(before_folder) == 1 and before_folder[0] != folder
             try:
                 if doc_moved and not folder_moved:
-                    actions.append(self._rename(folder, doc.parent / doc.stem, doc_id, "文档动了，文件夹跟随"))
+                    actions.append(self._rename(folder, doc.parent / doc.stem, doc_id, "文档动了，文件夹跟随", log_journal=log_journal))
                 elif folder_moved and not doc_moved:
-                    actions.append(self._rename(doc, folder.parent / (folder.name + doc.suffix), doc_id, "文件夹动了，文档跟随"))
+                    actions.append(self._rename(doc, folder.parent / (folder.name + doc.suffix), doc_id, "文件夹动了，文档跟随", log_journal=log_journal))
                 else:
                     self.mismatches.append({"类型": "名称不一致", "id": doc_id, "文档": str(doc), "文件夹": str(folder),
                                             "原因": "两边都变了或没有历史记录，无法判断以谁为准"})
@@ -423,7 +454,7 @@ class Scope:
                                         "原因": error.message if isinstance(error, DocStoreError) else (error.strerror or str(error))})
         return actions
 
-    def _claim(self) -> list[dict]:
+    def _claim(self, *, log_journal: bool = True) -> list[dict]:
         """A same-name folder nobody has spoken for belongs to its document: write that down, so they move as one."""
         claimed: list[dict] = []
         for parent, entries in self.folders.items():
@@ -447,7 +478,8 @@ class Scope:
                 except OSError:
                     continue
                 record = {"id": doc_id, "文档": str(parent / documents[0]), "文件夹": str(folder)}
-                journal.log(self._root_of(folder), "认领同名文件夹", record)
+                if log_journal:
+                    journal.log(self._root_of(folder), "认领同名文件夹", record)
                 claimed.append(record)
         return claimed
 
@@ -497,10 +529,22 @@ class Scope:
 
     def find(self, *, doc_id: str | None = None, name: str | None = None) -> list[Path]:
         if doc_id:
-            return list(self.by_id.get(doc_id, []))
+            hits = list(self.by_id.get(doc_id, []))
+            if hits or self.docs:
+                return hits
+            found: list[Path] = []
+            for root in self.roots:
+                found.extend(file_index.find_by_id(root, doc_id))
+            return found
         if name:
             key = name.lower()
-            return [path for path in self.docs if path.stem.lower() == key or path.name.lower() == key]
+            hits = [path for path in self.docs if path.stem.lower() == key or path.name.lower() == key]
+            if hits or self.docs:
+                return hits
+            found = []
+            for root in self.roots:
+                found.extend(file_index.find_by_name(root, name))
+            return found
         return []
 
     def resolve_link(self, path: str | None, link_id: str | None, label: str | None, document: Path) -> dict:
@@ -532,9 +576,11 @@ class Scope:
         """Documents (``.md`` and ``.dbase``) that refer to ``path`` by path or by id."""
         doc_id = self.id_of(path)
         root = self._root_of(path) if any(path == r or path.is_relative_to(r) for r in self.roots) else None
-        if root is not None and (refs_index.refs_db_path(root).is_file() or (root / FILES_INDEX_NAME).is_file()):
-            if refs_index.refs_db_path(root).is_file() or refs_index.ensure_synced(root):
-                return refs_index.backlinks(root, path, doc_id)
+        if root is not None:
+            existing_db = file_index.existing_db_path(root)
+            if (existing_db is not None and existing_db.is_file()) or (root / FILES_INDEX_NAME).is_file():
+                if (existing_db is not None and existing_db.is_file()) or refs_index.ensure_synced(root):
+                    return refs_index.backlinks(root, path, doc_id)
         refs: set[Path] = set(self.link_targets.get(path, ()))
         if doc_id:
             refs |= self.id_refs.get(doc_id, set())
@@ -582,11 +628,12 @@ class Scope:
         return result
 
     def candidates_for_moves(self, moves: Moves) -> set[Path]:
-        """Documents (``.md`` and ``.dbase``) a move may change: inside what moves, or referencing it via ``refs.sqlite``."""
+        """Documents (``.md`` and ``.dbase``) a move may change: inside what moves, or referencing it via ``index.sqlite``."""
         found: set[Path] = set()
         used_sqlite_roots: set[Path] = set()
         for root in self.roots:
-            if refs_index.refs_db_path(root).is_file():
+            existing_db = file_index.existing_db_path(root)
+            if existing_db is not None and existing_db.is_file():
                 used_sqlite_roots.add(root)
                 found |= refs_index.candidates_for_moves(root, moves)
         sources = [source for source, _ in moves]

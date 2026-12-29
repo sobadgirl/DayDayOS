@@ -199,6 +199,8 @@ export type NewProjectInput = { owner: string; name: string; path: string; descr
 export type ProjectItem = {
   id: string
   ownerProfile?: string
+  /** Native shared-project agents (Hermes 1.0.8+). Missing means the old per-profile project protocol. */
+  nativeAgents?: string[]
   name: string
   description: string
   color: string
@@ -303,6 +305,8 @@ export type WorkspacePath = {
 }
 
 export type FileContent = {
+  /** 仅存在于当前 Desktop 窗口，不持久化。 */
+  localScope?: string
   path: string
   text: string
   truncated: boolean

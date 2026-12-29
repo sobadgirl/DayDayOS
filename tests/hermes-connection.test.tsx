@@ -67,11 +67,31 @@ describe('HermesStatusPopover', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
-    expect(screen.getByText('本机免认证（loopback）')).toBeTruthy()
-    expect(screen.getByText('v0.3.1 · 正常')).toBeTruthy()
+    expect(screen.getByText('本机免登录')).toBeTruthy()
+    expect(screen.getByText('在线 · 1.0.0')).toBeTruthy()
+    expect(screen.getByText('正常 · v0.3.1')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '退出后端认证' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '切换后台' }))
     expect(onSwitch).toHaveBeenCalledOnce()
+  })
+
+  it('clearly separates online Hermes from missing DayDayOS plugin without exposing raw API paths', () => {
+    render(
+      <HermesStatusPopover
+        status={{
+          phase: 'plugin_missing',
+          origin: 'http://127.0.0.1:9120',
+          hermesVersion: '1.0.0',
+          error: '未检测到 DayDayOS 后端插件（/api/plugins/daydayos/health）。请检查后重试。',
+        }}
+        onReconnect={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '插件未加载' }))
+    expect(screen.getByText('在线 · 1.0.0')).toBeTruthy()
+    expect(screen.getByText('未加载')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('/api/plugins/daydayos/health')
+    expect(screen.getByRole('alert').textContent).toBe('未检测到 DayDayOS 后端插件。请检查后重试。')
   })
 
   it('shows restarting attempt count, auth button when auth_required, and logout for webapp auth', () => {
@@ -91,7 +111,7 @@ describe('HermesStatusPopover', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: '正在重启 / 重连中…' }))
-    expect(screen.getByText(/第 3 次/)).toBeTruthy()
+    expect(screen.getByText('重连中（第 3 次）')).toBeTruthy()
     expect(screen.getByText('远程')).toBeTruthy()
 
     view.rerender(
@@ -120,9 +140,91 @@ describe('HermesStatusPopover', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
-    expect(screen.getByText('Webapp 认证（Alice）')).toBeTruthy()
+    expect(screen.getByText('账号登录（Alice）')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '退出后端认证' }))
     expect(onLogout).toHaveBeenCalledOnce()
+  })
+
+  it('disables local diagnostics buttons on web and remote desktop backends', () => {
+    const view = render(
+      <HermesStatusPopover
+        status={{ phase: 'restarting', origin: 'http://127.0.0.1:9120', reconnectAttempt: 2 }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '正在重启 / 重连中…' }))
+    expect((screen.getByRole('button', { name: '进程与日志' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '打开日志目录' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('仅桌面端连接本机 Hermes 时可用')).toBeTruthy()
+
+    const getLocalDiagnostics = vi.fn()
+    const openLogsFolder = vi.fn()
+    vi.stubGlobal('hermesLiteDesktop', {
+      pickFolder: vi.fn(),
+      getLocalDiagnostics,
+      openLogsFolder,
+    })
+    view.rerender(
+      <HermesStatusPopover
+        status={{ phase: 'restarting', origin: 'https://hermes.example.com', reconnectAttempt: 2 }}
+      />,
+    )
+    expect((screen.getByRole('button', { name: '进程与日志' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '打开日志目录' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('仅连接本机 Hermes 时可用')).toBeTruthy()
+    expect(getLocalDiagnostics).not.toHaveBeenCalled()
+    expect(openLogsFolder).not.toHaveBeenCalled()
+  })
+
+  it('loads local PID, state, and log tails when running on desktop against local Hermes', async () => {
+    const getLocalDiagnostics = vi.fn(async () => ({
+      available: true as const,
+      checkedAt: Date.now(),
+      home: '/Users/demo/.hermes',
+      port: 9120,
+      pid: 98049,
+      listenerPid: null,
+      gatewayState: 'restarting',
+      startTime: Date.parse('2026-12-25T09:04:34Z'),
+      updatedAt: '2026-12-25T09:38:41Z',
+      activeAgents: 1,
+      restartRequested: true,
+      exitReason: null,
+      launchdStatus: 'ai.hermes.gateway (PID 97391)',
+      logs: [
+        { id: 'gateway', label: 'Gateway', file: 'gateway.log', path: '/Users/demo/.hermes/logs/gateway.log', tail: 'booting gateway...' },
+        { id: 'gateway-error', label: 'Gateway 错误', file: 'gateway.error.log', path: '/Users/demo/.hermes/logs/gateway.error.log', tail: 'sample error line' },
+      ],
+    }))
+    const openLogsFolder = vi.fn(async () => ({ ok: true, native: true }))
+    vi.stubGlobal('hermesLiteDesktop', {
+      pickFolder: vi.fn(),
+      getLocalDiagnostics,
+      openLogsFolder,
+    })
+
+    render(
+      <HermesStatusPopover
+        status={{ phase: 'restarting', origin: 'http://127.0.0.1:9120', reconnectAttempt: 5 }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '正在重启 / 重连中…' }))
+    const inspectBtn = screen.getByRole('button', { name: '进程与日志' }) as HTMLButtonElement
+    const logsBtn = screen.getByRole('button', { name: '打开日志目录' }) as HTMLButtonElement
+    expect(inspectBtn.disabled).toBe(false)
+    expect(logsBtn.disabled).toBe(false)
+
+    fireEvent.click(inspectBtn)
+    expect(await screen.findByText('98049')).toBeTruthy()
+    expect(screen.getByText('未监听')).toBeTruthy()
+    expect(screen.getByText('已请求重启')).toBeTruthy()
+    expect(screen.getByText('ai.hermes.gateway (PID 97391)')).toBeTruthy()
+    expect(screen.getByText('booting gateway...')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Gateway 错误' }))
+    expect(screen.getByText('sample error line')).toBeTruthy()
+
+    fireEvent.click(logsBtn)
+    await waitFor(() => expect(openLogsFolder).toHaveBeenCalledOnce())
   })
 })
 
@@ -132,13 +234,10 @@ describe('BackendSwitchDialog', () => {
       .mockRejectedValueOnce(new Error('连接不上这个地址'))
       .mockResolvedValueOnce(undefined)
     const onClose = vi.fn()
-    const onOpenChooser = vi.fn()
     render(
       <BackendSwitchDialog
         currentOrigin="https://old.example.com"
-        hasDesktopChooser
         onSwitch={onSwitch}
-        onOpenChooser={onOpenChooser}
         onClose={onClose}
       />,
     )

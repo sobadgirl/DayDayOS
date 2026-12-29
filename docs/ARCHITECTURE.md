@@ -3,6 +3,28 @@ _id: 01MA13XN7ZBNBZCS
 ---
 # DayDayOS 架构
 
+## 安装前的独立助手
+
+[Doctor](../skills/daydayos-doctor/SKILL.md) 在能操作目标电脑的 AI 助手中运行。启动只需系统的 [sh](../skills/daydayos-doctor/scripts/preflight.sh) 或 [PowerShell](../skills/daydayos-doctor/scripts/preflight.ps1)。预检不执行发现的程序。助手按[安装要求](../skills/daydayos-doctor/references/hermes.md)补齐环境，实际运行 `hermes doctor` 及命令检查。
+
+Hermes 通过后，[Node 检查脚本](../skills/daydayos-doctor/scripts/check.mjs)仅在 `--local` 时统计本地覆盖范围。`--origin` 单独匿名检查指定服务。助手按[安装顺序](../skills/daydayos-doctor/references/daydayos.md)调用[插件入口](../scripts/plugin.mjs)，验证服务器已经加载后再使用[桌面脚本](../scripts/desktop.mjs)或[插件命令](../plugin/__init__.py)。这是 Doctor 执行任务时的顺序，应用自身的构建脚本保持原样。
+
+## 2026-12-28 Hermes v1.1.2 原生适配增量
+
+- 同步上游标签 `v1.1.2`（`d8778557d325`）中的所用共享/选段代码；运行后端仍为 v1.0.0，缺少新版 capability 时保留旧逻辑。
+- 共享项目 `ProjectInfo.agents` 及 `projects.set_agents` 负责成员真源，`projects.get` 回读；`native-projects.ts` 兼容域模型、原生成员更新和 project id 去重；本地与后端 UI preference 只保存展示/快速访问状态。新版项目 ID 的稳定键 `@shared:<id>` 不依赖当前入口 BOT；旧键按已知关联映射，保留旧 UI 状态以便回退。
+- `sessions_api.py` 项目 bootstrap 调用官方项目 service；`plugin_api.py` 的文件路径核验/项目计数按新共享 DB profile scope 读取，不能从旧 profile DB 读出已解除的共享。新版本群目录优先 `groups.list_all`，项目会话优先按 native agents 调用 `projects.project_sessions`/原生目录会话读取，旧版保持兼容。
+- 新版 legacy member 迁移使用 `scripts/migrate-project-members.py` 只读快照生成计划，确认后在停机维护窗口通过官方 project service 添加，不自动从旧元数据重复恢复成员；仅隔离测试，未应用生产。无原子 CAS 的 `set_agents` 采用最新读取、并发检查和写后回读，不宣称原子并发安全。
+- 用户要求本轮不重启 Gateway、不构建/打包 Desktop、不切换后端；完整说明与最新验证见[适配迁移方案](proposals/hermes-v112-native-adaptation.md)。
+
+
+2026-12-25 本机派生索引库、`index.sqlite` FTS5 全文检索、全局文件锁与网页端接入（Step 1 收尾 + Step 2）：
+- **本机目录与防膨胀日志**：`doc_store/local_store.py` 维护 `~/.daydayos/db/<项目编号>/`（Windows `%LOCALAPPDATA%\DayDayOS\db\<项目编号>\`，`DAYDAYOS_HOME` 可覆盖），内含 `index.sqlite`、`vectors.sqlite`（规划中）、`logs.sqlite`（取代 `.daydayos/journal.jsonl`，无绝对路径）与 `location.json`；系统运行日志写 `~/.daydayos/logs/doc_store.log`（轮转约 25 MB）。`projects.lock` 串行化首次注册项目编号，`logs.lock` 串行化首次建库（超时显式报 503），`files.lock` / `tree.lock` 由 `tasks.py` 与 `Scope.reconcile_dbase()` 共用，实现网页与 CLI 跨进程互斥。
+- **分片 v4 与 `index.sqlite`（并入原 `refs.sqlite`）**：`doc_store/index.py` 升至 `VERSION = 4`，流式计算文件与补 `_id` 后文档的 SHA-256 `"指纹"`，`.files.index.jsonl` 统一 POSIX `/` 相对路径；`doc_store/file_index.py` 维护本机 `index.sqlite`（`files`/`refs`/`fts`/`shards`/`meta`，FTS5 `content=''` + `contentless_delete=1` 仅存分词不存原文，自动检测 `jieba` 否则回退纯 Python `cjk-bi`；后台支持 `.md`/`.markdown`/`.txt`/`.docx`/`.pptx` 及可选 `pypdf`/`fitz` `.pdf` 正文建索引并读前复核 SHA-256）；`refs_index.py` 保留为兼容包装；`dbase.sqlite` 保持原样不动。
+- **移除 10 万硬上限与接口/对账解耦**：`scope.py` `MAX_FILES` 默认改为 `None`（无硬上限；显式传参仍可用于截断测试）；`links.find_links(..., include_front_media=True)` 只读索引属性中的本地媒体标准链接；`rules.default_deny()` 统一 Hermes `_is_sensitive_path` 与独立运行时的扩展名单；`moves.check_moves`/`plan_moves`、`POST /docs/status`、`docs/resolve`、`docs/copy` 及 CLI 读命令均改为只读现有缓存与 `index.sqlite`，不再同步扫盘；写入接口统一经 `_notify_changed()` 异步记事件并触发独立后台进程（不阻塞或拖垮写入）。
+- **检索与网页控制**：`doc_store/search.py` 与 `references_api.py` 优先查 `index.sqlite`（无库时回退 `.files.index.jsonl`），文件名优先、满 2 字同时追加 FTS5 正文摘录匹配。新增插件路由 `POST /docs/reconcile/stop`、`/reconcile/resume`、`/reconcile/history`、`/docs/search`；前端 `DocSync.tsx` 展示静默单行索引状态栏（悬停明细浮窗）、进度、停止/继续/重试与 `logs.sqlite` 历史，`DocSearch.tsx` 提供 Notion 风格双栏全文搜索弹窗（支持 `typeCounts`、`category` 平铺筛选、`recentFiles.ts` 分组最近打开与右侧预览）。
+- **多模态语义向量检索（2026-12-25，Step 4）**：新增 `doc_store/vector_runtime.py`（固定在 `~/.daydayos/models/embeddinggemma-2-lite/model.litertlm` 与 `~/.daydayos/venv/bin/python` 查找，可用 `DAYDAYOS_VECTOR_*` / `~/.daydayos/config.yaml` 覆盖，不再依赖 `~/daydayos-vector-test`；子进程经 `clean_env()` 剥离 Hermes Python 3.11 的 `PYTHONPATH`/`VIRTUAL_ENV` 等变量避免 `numpy` ABI 冲突）、`doc_store/settings.py`（分层配置：内置默认 ← `.daydayos/config.yaml` 项目默认 ← `~/.daydayos/db/<id>/settings.json` 本机覆盖，新增 `POST /docs/settings/{get,save,reset}` 与 `DocSettingsDialog.tsx`）、`doc_store/vector_chunks.py`（简介卡 + 300 字正文、图片、PDF 逐页 `pdftoppm`、音视频 30 秒 `ffmpeg` 帧与音轨切片）、`doc_store/vector_store.py`（本机 `vectors.sqlite`，`int8[768]` `vec0` 余弦分区，按 `index.sqlite` `(db_id, change_seq)` 水位线增量同步、指纹去重、7 天未使用回收、`failures` 3 次上限；内置资源点预取流水线 `RESOURCE_BUDGET=400`〔文档 1 / 图片 10 / PDF 20 / 音频 30 / 视频 100〕、GPU 默认双 `EmbeddingEngine` 并发池与每 32 片/每文件批量提交；`stats()` 仅用标准库 SQLite，Hermes 3.11 可直读）、`doc_store/vector_daemon.py`（常驻本地 Unix Socket `<DAYDAYOS_HOME>/vector.sock` `0600`，空闲 10 分钟自退）。`logs.sqlite` 增量升级 `vector_log`；`tasks.py` 增加整机互斥 `vectors.lock` 与 `VECTORS` 独立进程任务（项目已启用向量库后随 `files` 变动自动跟进）；新增插件路由 `POST /docs/vector/{status,start,stop,resume,retry-failed}` 与 CLI `doc_store vector`；`/docs/search` 支持 `semantic: true` 返回独立的 `semantic` 分栏结果（不与精准结果混排）。
+
 2026-12-23 第三批引用索引与 `.dbase` 改名同步改造（`refs.sqlite` / `dbase.sqlite` 分离）：
 - 新增 `doc_store/dbase_refs.py`：统一解析、提取与保留格式局部改写 `.dbase` 的 `filters`、`views[].filters`（含 `file.inFolder`/`notInFolder`/`file.folder` 复合表达式）、`schema.sources`（目录、glob、`re:`、`.dbase` 活引用）与 `schema.properties[].folder`；动态表达式（`this.file.folder`、默认同名 `DBASE_FOLDER_FILTER`）永不改写。
 - 升级 `doc_store/index.py`（`VERSION = 3`）：`.dbase` 条目写入 `"引用"`（保持 `"出链"` 仅存 Markdown 链接）；`.files.index.jsonl` 每行增加 `mtimeNs`/`size`/`rev`，头部增加汇总 `rootHash`，修复“内容/引用变化但文件数未变时清单不更新”的盲区；`scope.py::_refresh_touched_folders()` 在 `reconcile_dbase_configs` 补写 `config:` 键后立即刷新受影响目录分片与清单，保障嵌套项目 `A ⊃ B` 复用分片零重解析。
@@ -104,7 +126,7 @@ flowchart TD
 | `src/services/gateway/client.ts` | 官方共享 JSON-RPC 客户端包装、ticket、连接与事件/请求 | 解释项目和成员业务关系 |
 | `src/services/gateway/domain-api.ts` | 原生响应归一化、分页、领域类型、文件与看板 HTTP 调用 | 用假数据替代后端失败 |
 | `src/services/auth.ts`、`src/services/hermes-health.ts`、`src/services/plugin-health.ts` | 原生 `/api/health` 探测（`auth_required`、版本）、`/api/plugins/daydayos/health` 分类（401 鉴权 / 502 瞬态重启 / 404 插件缺失）、Webapp 认证 provider / 身份 / 密码登录 / 退出、`connectHermesApi` 目标切换 | 保存密码、另造 DayDayOS 账号、把插件缺失或重启误判为登录失败 |
-| `src/components/HermesStatusPopover.tsx`、`src/components/BackendSwitchDialog.tsx`、`src/components/HermesAuthDialog.tsx` | 左下角常驻 Hermes 状态入口与浮层详情、切换后台地址弹窗（桌面端可跳连接向导）、按需 Webapp 认证弹窗（无独立登录页或 `#/login` 路由） | 强行拦截首页、在 loopback 模式下展示退出登录 |
+| `src/components/HermesStatusPopover.tsx`、`src/components/BackendSwitchDialog.tsx`、`src/components/HermesAuthDialog.tsx` | 左下角常驻 Hermes 状态入口与浮层详情、切换后台地址弹窗（独立 `connect.html` 已移除）、按需 Webapp 认证弹窗（无独立登录页或 `#/login` 路由） | 强行拦截首页、在 loopback 模式下展示退出登录 |
 | `src/features/bot-directory` | BOT 创建、真实统计、行内分组编辑与基本设置，共用原生协议适配器 | 本地分组数据库、Desktop 空组/排序同步、BOT 删除/克隆 |
 | `src/features/session-management` | 手动标题、归档/恢复、删除及同次操作核对；由 App 更新会话清单和当前路由 | 复制会话历史、把未知回执当失败后另发写入 |
 | `src/services/bot-profile-api.ts`、`src/features/bot-profile` | BOT Markdown、默认工作目录、已安装技能，原生HTTP适配与独立tab | 复制profile配置库、显示原始凭据、技能市场 |
@@ -148,6 +170,10 @@ MR-02配套在`WorkspacePanels`处理实际容器已小于compact阈值而旧多
 
 - `src/app/tokens.css` 是唯一的颜色、字体、圆角来源，`App.tsx` 最先导入；其余样式文件只引用 `var(--…)`，旧变量名（`--muted`、`--purple` 等）暂作别名保留。BOT 配色表与项目色在数据层以 `oklch()` / `var()` 给出。
 - `src/app/hooks/useBlockedTasks.ts`：对前 6 个有任务的看板调用原生 `getBoard`，收集状态为 `blocked` 的任务，供首页提醒与项目页概览使用。只读；失败时静默为空，不伪造；不新增持久化。
+
+## BOT 头像渲染（2026-12-27）
+
+[BotAvatar](../src/components/BotAvatar.tsx) 沿用原有种子推导造型、动作周期和相位。背层、前层、眼睛分别使用静态 SVG，由 [CSS](../src/components/bot-avatar.css) 对外层 HTML 元素应用 `transform` 动画。头像离屏时暂停，并遵循 `prefers-reduced-motion`。该变化仅涉及客户端渲染，不新增后端接口或持久化数据。见[头像动效验证](qa/avatar-motion-20261227.md)。
 
 ## BOT 标签（2026-11-27）
 
@@ -204,7 +230,7 @@ Hermes 原生项目（`hermes_cli/projects_db.py` 的 `Project`，经 `projects.
 | 用户审批/澄清 | 原生 server request/response，或带 prompt ID、profile、session、execution generation 的 `approval.respond` / `clarify.respond` |
 | 群清单/日志/发送 | `groups.list`、`groups.log`、`groups.send` |
 | 项目 | `projects.list`、`projects.get`、`projects.project_sessions` |
-| 默认目录/目录列表/文本读写 | `/api/fs/default-cwd`、`/api/fs/list`、`/api/fs/read-text`、`/api/fs/write-text` |
+| 默认目录、目录列表和文件读写 | `/api/fs/default-cwd`、`/api/fs/list`、`/api/fs/stat`、`/api/fs/read-text`、`/api/plugins/daydayos/files/write-text`、`/api/fs/write-text`。Desktop 读取策略与 PPTX 上传见[文件读写](#本机文件读写) |
 | BOT文件与默认目录设置 | `/api/profiles`确认home；`/api/profiles/{name}/soul`；`PUT /api/config`仅提交`terminal.cwd` |
 | 技能 | `/api/skills`、`/api/skills/content`、`/api/skills/toggle`、`/api/skills/lock` |
 | 定时任务 | `/api/cron/jobs`及job的`pause`、`resume`、`trigger`、`cancel`、`runs`，`/api/cron/delivery-targets` |
@@ -222,7 +248,7 @@ REST按请求的100条窗口推进，去重原生置顶回填，不把返回行�
 
 当前项目的 `useProjectSessions` 读取 `projects.project_sessions`，展开 lanes 和 previewSessions，按 profile 与持久化 session ID 去重，并按最近活动时间排序。普通项目和沉浸布局共用这份列表，每 10 秒及窗口聚焦时刷新，请求上限为 `max(5000, 已加载的 profile 会话数 + 1)`。已选深链会话在当前历史窗口外时仍保留其标题与身份。
 
-侧栏「快速访问」分为两部分：1）已固定项目由 `usePinnedProjectSessions` 按项目独立调用原生 `projects.project_sessions`（`session_limit = limit + 1`，默认 `limit = 5`，点击「加载更多」每次递增 5），不受全局 8 条限制，过滤归档/空会话/`cron`/`kanban`/`oneshot` 后展示并合并本地索引的 `pinned`/`unread` 标记；2）「已置顶」与「其他对话」仍由 `useRecentConversations` 合并普通会话索引与 Hermes 群列表按原生活动时间取全局八项分组。窗口重新获得焦点时刷新。折叠和展开只改变界面状态。已固定的项目顺序保存在 Hermes `/api/ui-preferences` 的 `hermes.desktop.daydayos.pinnedProjectOrder` 键中，由 `useProjectPins` 读取与乐观更新，失败时回读远端偏好并提示错误。
+侧栏「快速访问」分为两部分：1）已固定项目由 `usePinnedProjectSessions` 按项目独立调用聚合端点 `/api/plugins/daydayos/projects/{id}/sessions`（含跨 BOT 目录前缀匹配，不可用时回退原生 `projects.project_sessions`，默认 `limit = 5`，点击「加载更多」每次递增 5），不受全局 8 条限制，过滤归档/空会话/`cron`/`kanban`/`oneshot` 后展示并合并本地索引的 `pinned`/`unread` 标记；2）「已置顶」与「其他对话」仍由 `useRecentConversations` 合并普通会话索引与 Hermes 群列表按原生活动时间取全局八项分组，并由 `quickAccessGroups` 按与后端 `_cwd_matches_prefix` 一致的已登记目录路径前缀（最长前缀优先、不覆盖已有原生 `projectId` 绑定）将无原生 `project_id` 的跨 BOT 会话归入对应已固定项目，避免已固定项目收起或超过首屏 5 条分页时漏到「其他对话」。窗口重新获得焦点时刷新。折叠和展开只改变界面状态。已固定的项目顺序保存在 Hermes `/api/ui-preferences` 的 `hermes.desktop.daydayos.pinnedProjectOrder` 键中，由 `useProjectPins` 读取与乐观更新，失败时回读远端偏好并提示错误。
 
 快速访问的行菜单（`SidebarMenu.tsx`，`radix-ui` DropdownMenu/ContextMenu）不持有业务状态。会话写入沿用 `features/session-management`：先读版本，再发 `session.mutate`；置顶与已读是 `sidebar` 操作的 `pinned` / `unread` 字段，与官方 Desktop 相同。顶部栏与侧栏共用 `applySessionChange`，只有目标正是当前对话时才改变路由。项目重命名、删除使用原生 `projects.update` / `projects.delete`；回执丢失时回读 `projects.list` 判断是否已生效，删除后清除 owner profile 下保存的该成员名单、快速访问固定项/排序与本地文件标签/上次打开文件。项目 owner 沿用 Hermes 原生 profile 归属，不提供跨 profile 迁移负责 BOT。
 
@@ -266,7 +292,37 @@ Markdown扩展名 `.md` / `.markdown` 默认 CodeMirror 实时预览，可切只
 
 #### 文件类型查看器（2026-11-30）
 
-`src/features/viewers/kinds.ts` 是类型登记表。HTML/SVG 经 `FileVisualPreview.tsx` 渲染：SVG 以 `data:image/svg+xml` 静态图片显示（不执行脚本），HTML（`.html` / `.htm`）委托给 `src/features/viewers/HtmlPreview.tsx`，复用 `DeliveryBlocks.tsx` 的 `previewDocument`（严格 `sandbox="allow-scripts"`、不含 `allow-same-origin`、保留 CSP `connect-src https:; form-action 'none'`），并新增可选 `forwardEscape` 仅在文件预览里将未拦截的 `Escape` 按随机 `token` 经 `postMessage` 转发以退出全屏。全屏状态统一由 Hash URL 参数 `fullscreen=1`（`AppRoute.previewFullscreen`，仅在带 `file` 时生效）驱动，经 `FileWorkspacePanel` / `ResidentTabEditors`（仅透传给当前激活标签）/ `FileEditor` / `LiveFileSession` 受控同步；`.dbase`、`.excalidraw`、`.canvas`、`.mmd`/`.mermaid`、`.csv`/`.tsv`、`.svg`、`.pdf` 与图片复用 `src/features/viewers/ViewerFullscreen.tsx`（`useViewerFullscreen` + `ViewerFullscreenBar`）原地固定全屏并保持稳定 `key="body"` 子树，避免切换全屏时卸载重建画板、画布或 PDF 实例。沉浸式工作区阅读激光笔位于 `src/features/laser-pointer/`：`ImmersiveLaserProvider` 仅在 `ImmersiveWorkspaceView` 内挂载（退出沉浸即卸载复位），并在开启时渲染单一全屏覆盖层 `LaserPointerOverlay`（`position: fixed; inset: 0; z-index: 1100`），覆盖左侧目录树、中间文件查看区、右侧 AI 对话及全屏视图；`shortcut.ts` 以单一常量 `LASER_POINTER_SHORTCUT` 同时驱动 `usePointerScopedShortcut`（未开启时限定悬停中间文件查看区/全屏层且非可编辑焦点、无阻挡弹层时响应 `Space`）和 `LaserPointerButton`（Radix `Tooltip` 悬停展示 `<kbd>Space</kbd>`）；`LaserPointerOverlay` 复用 `@excalidraw/laser-pointer` 与二次贝塞尔曲线 `getSvgPathFromStroke` 在透明 SVG 层绘出渐隐红线、单击 `.laser-pointer-btn` 直接关闭、透传滚轮并在左键双击时临时穿透调用 `elementFromPoint` 派发单击（跳过跨源沙箱 `iframe`）；开启态下 `ImmersiveLaserProvider` 在 `window` 捕获阶段响应 `Esc` 与 `Space` 关闭激光笔，全屏下 `Esc` 先关激光笔再退出全屏。文本类可视化组件统一接口 `VisualProps`（编辑器格式文本进、文本出），写回经 `engine.replace`，沿用同一实时同步、合并与冲突处理；组件按需加载。CSV 用自带解析器保留原引号；画布按 JSON Canvas 1.0 写回；Excalidraw 字体由构建时复制到 `public/excalidraw-assets`，不请求外部站点；Mermaid 用 `securityLevel: strict`。二进制类型不经 `read-text`：图片走 `read-data-url`（上限 16MB），PDF 经 `/api/fs/download` 取字节后用自带阅读器 `PdfViewer.tsx`（pdfjs-dist 6.5.438，应用内上限 100MB；字符映射、字体、解码器构建时复制到 `public/pdfjs-assets`；不整份引入 `pdf_viewer.css`，它会把全页设为跟随系统深色），音视频直接用 `/api/files/stream`（Range、Cookie 鉴权），Office/ZIP 经 `/api/fs/download` 读字节（应用内上限 30MB）；xlsx 用自带只读解析器 `xlsx.ts`（fflate + DOMParser）。画板字体首次复制后开发服务器需重启一次。docx 渲染进禁脚本 iframe 并关闭 altChunk；pptx 只解析 XML 取文字（`pptx-preview` 会把文档文字当 HTML 插入，弃用）。
+`src/features/viewers/kinds.ts` 是类型登记表。HTML/SVG 经 `FileVisualPreview.tsx` 渲染：SVG 以 `data:image/svg+xml` 静态图片显示（不执行脚本），HTML（`.html` / `.htm`）委托给 `src/features/viewers/HtmlPreview.tsx`，复用 `DeliveryBlocks.tsx` 的 `previewDocument`（严格 `sandbox="allow-scripts"`、不含 `allow-same-origin`、保留 CSP `connect-src https:; form-action 'none'`），并新增可选 `forwardEscape` 仅在文件预览里将未拦截的 `Escape` 按随机 `token` 经 `postMessage` 转发以退出全屏。全屏状态统一由 Hash URL 参数 `fullscreen=1`（`AppRoute.previewFullscreen`，仅在带 `file` 时生效）驱动，经 `FileWorkspacePanel` / `ResidentTabEditors`（仅透传给当前激活标签）/ `FileEditor` / `LiveFileSession` 受控同步；`.dbase`、`.excalidraw`、`.canvas`、`.mmd`/`.mermaid`、`.csv`/`.tsv`、`.svg`、`.pdf`、`.ppt`、`.pptx` 与图片复用 `src/features/viewers/ViewerFullscreen.tsx`（`useViewerFullscreen` + `ViewerFullscreenBar`）原地固定全屏并保持稳定 `key="body"` 子树，避免切换全屏时卸载重建画板、画布或 PDF 实例。沉浸式工作区阅读激光笔位于 `src/features/laser-pointer/`：`ImmersiveLaserProvider` 仅在 `ImmersiveWorkspaceView` 内挂载（退出沉浸即卸载复位），并在开启时渲染单一全屏覆盖层 `LaserPointerOverlay`（`position: fixed; inset: 0; z-index: 1100`），覆盖左侧目录树、中间文件查看区、右侧 AI 对话及全屏视图；`shortcut.ts` 以单一常量 `LASER_POINTER_SHORTCUT` 同时驱动 `usePointerScopedShortcut`（未开启时限定悬停中间文件查看区/全屏层且非可编辑焦点、无阻挡弹层时响应 `Space`）和 `LaserPointerButton`（Radix `Tooltip` 悬停展示 `<kbd>Space</kbd>`）；`LaserPointerOverlay` 复用 `@excalidraw/laser-pointer` 与二次贝塞尔曲线 `getSvgPathFromStroke` 在透明 SVG 层绘出渐隐红线、单击 `.laser-pointer-btn` 直接关闭、透传滚轮并在左键双击时临时穿透调用 `elementFromPoint` 派发单击（跳过跨源沙箱 `iframe`）；开启态下 `ImmersiveLaserProvider` 在 `window` 捕获阶段响应 `Esc` 与 `Space` 关闭激光笔，全屏下 `Esc` 先关激光笔再退出全屏。文本类可视化组件统一接口 `VisualProps`（编辑器格式文本进、文本出），写回经 `engine.replace`，沿用同一实时同步、合并与冲突处理；组件按需加载。CSV 用自带解析器保留原引号；画布按 JSON Canvas 1.0 写回；Excalidraw 字体由构建时复制到 `public/excalidraw-assets`，不请求外部站点；Mermaid 用 `securityLevel: strict`。二进制类型不经 `read-text`。Web 和远程连接读取图片使用 `/api/fs/read-data-url`（当前 Hermes 上限 16 MiB），PDF 通过 `/api/fs/download` 取字节（100 MiB），音视频使用 `/api/files/stream`（Range、Cookie 鉴权），Word、Excel 和 ZIP 通过 `/api/fs/download` 读字节（30 MiB）。本机 Desktop 使用下文的直接读取通道。PDF 由 `PdfViewer.tsx`（pdfjs-dist 6.5.438）渲染，字符映射、字体、解码器构建时复制到 `public/pdfjs-assets`，不整份引入会影响全页主题的 `pdf_viewer.css`。xlsx 用自带只读解析器 `xlsx.ts`（fflate + DOMParser）。画板字体首次复制后开发服务器需重启一次。docx 渲染进禁脚本 iframe 并关闭 altChunk。
+
+##### 本机文件读写
+
+当前源码将读取和保存分开。Desktop 可直接读取授权的本机文件，Web 和远程连接通过 Hermes 读取。各端的保存请求都提交给 Hermes。已安装录屏版仅对本机 HTML 放开直接读写限制，并由 Desktop 直接写回本机 PPTX，属于中间版本。见[本轮验证](qa/html-full-20261229.md)。
+
+- **本机读取**　[文件服务](../src/services/file-text.ts)与[本机文件适配](../src/services/local-file.ts)请求 Desktop [主进程](../desktop/local-file-ipc.mjs)读取。主进程校验应用窗口、当前本机连接，按当前 profile 和认证会话请求 Hermes `/api/fs/stat`。[本机文件模块](../desktop/local-file.mjs)核对普通文件的实际路径、大小和修改时间，只直接读取授权的同一原件。文本、图片、PDF、Word、Excel、ZIP、PPT 和 PPTX 均可使用本机通道，音视频按 Range 请求分段读取。没有应用层文件总大小上限。可用内存、运行时和各解析器的资源保护仍适用。主进程分段向窗口传送大文件。[音视频播放](../src/features/viewers/useMediaSource.ts)按当前会话再次核对授权，读取结束、取消或失败后关闭文件句柄。
+- **授权边界**　Web、远程 Desktop 或不支持本机核对的环境按原权限使用 Hermes。若明确拒绝访问、连接失效、路径或文件身份冲突，停止本次操作。保留敏感路径和链接保护，不允许将远程路径当作同名本机文件。旧响应不能切换到新的文件或 BOT。
+- **文本预览**　经 Hermes 的 `GET /api/fs/read-text` 读取普通文本时，默认上限为 8 MiB。HTTP 413 或 `truncated: true` 均提示文件过大不可预览，建议在文件所在电脑的 Desktop 打开。即便 HTTP 请求成功，也不显示、执行或写回截断的内容。
+- **文本保存**　[写入服务](../src/services/write-text.ts)统一通过 `POST /api/plugins/daydayos/files/write-text` 提交普通文本，仅在插件返回 404、405 或 501 时回退至 `POST /api/fs/write-text`。本机直读不授予直接写盘权限。各端按 UTF-8 字节数执行 8 MiB 上限，超过时提示只读。若编辑过程中内容超限则停止提交。保存前重读和冲突处理仍有效，回执未知时先核对原件。
+- **适用范围**　文件、项目、沉浸工作区、引用文件弹窗和技能文件保留各自的权限和目录范围。仅支持查看的二进制格式不增加编辑功能。PPTX 走下述专用保存流程。项目与目录管理、文档存储、数据库操作及协同系统沿用各自的协议。
+
+##### HTML 文件读写
+
+[HTML 类型判断](../src/domain/html-file.ts)识别 `.html`、`.htm`，不区分大小写。Desktop 可直接读取经核对的本机网页。通过 Hermes 读取时，仅这两种扩展名请求 `full_html=true`，读取上限为 64 MiB。各端的[文本写入上限](../src/domain/file-limits.ts)仍为 8 MiB。旧响应缺少 `byteSize` 时按 UTF-8 字节数判断。
+
+[对话网页卡片](../src/features/chat-messages/DeliveryBlocks.tsx)在用户展开后读取，只提供预览。旧后端可能忽略完整读取参数。返回截断内容时，文件区和对话都提示无法预览，不将片段传入网页沙箱或展示为源码。二进制响应不作为网页运行。
+
+##### PowerPoint 预览、放映与编辑（2026-12-29）
+
+[类型登记](../src/features/viewers/kinds.ts)将 `.ppt` 与 `.pptx` 分派给同一个查看器。[二进制入口](../src/features/viewers/BinaryViewers.tsx)按 `profile` 和 `path` 区分文件。Desktop 直接读取授权的本机文稿。Web 和远程 Desktop 的[下载模块](../src/features/viewers/ppt-download.ts)先用 `HEAD /api/fs/download` 探测大小。100 MiB 以内直接加载，超过 100 MiB 至 500 MiB（含）先提示内存开销，取消后可重新检查。超过 500 MiB 时提示改用本机 Desktop。后端不提供长度时检查 GET 响应头和流字节数，此时可能已开始传输。
+
+Web 和 Desktop 复用 [PptViewer](../src/features/viewers/PptViewer.tsx)。宿主取得文稿字节后，按文件创建独立 `MessageChannel`，将内容和文件名交给[演示组件](../src/features/viewers/ppt-frame.tsx)。该组件在 `sandbox="allow-scripts"` 的 `iframe` 内使用 [`pptx-react-viewer`](https://christophervr.github.io/ooxml/pptx/react/) 5.27.0 预览、放映和编辑。沙箱不具备宿主同源权限。CSP 仅允许带随机 nonce 的应用脚本，禁止表单提交和外部网络资源。关闭外部内容、Google Fonts 和自动保存。Web 和远程连接的输入及解压上限均为 500 MiB。本机不预设输入上限，解压上限取 500 MiB 与原件大小加 128 MiB 中的较大值。解析器仍保留 ZIP 条目保护，成功读取不保证所有文稿都能完整渲染。
+
+演示组件通过专用通道向宿主报告放映和修改状态。Web、远程连接、旧版 `.ppt` 和无法确认本机原件的文稿仅供预览和放映。编辑仅对核对通过且不超过 100 MiB 的本机可写 `.pptx` 开放。点“保存”或在文稿内按 `⌘S` / `Ctrl+S` 才提交修改。编辑稿不走下载流程。[通用文件菜单](../src/components/FileActionsMenu.tsx)的下载操作仍针对已落盘原件。
+
+本机编辑通过 [Desktop 进程间通信](../desktop/ppt-ipc.mjs)授权。主进程核对应用窗口、本机后端和当前 profile 对应的 `/api/fs/stat`，确认实际路径、大小、修改时间及原件的 SHA-256。文稿沙箱不能自行指定写入路径。保存前按授权时的文件身份和版本复核，冲突时停止且不自动重试。
+
+若引擎的 `getSaveSnapshot()` 报告 `keepOriginal`，中止保存。[客户端保存检查](../src/features/viewers/ppt-save.ts)核对 PPTX 类型、关系、主部件及宏和签名标记。原件或导出字节超过 100 MiB 时提示超限，不提交。核对通过后，主进程沿用当前登录会话向 Hermes 原生 `POST /api/files/upload-stream` 提交 `multipart/form-data`，包含 `file`、原 `path` 和 `overwrite=true`。由 Hermes 执行写入。[文件校验](../desktop/ppt-file.mjs)按原路径和提交内容的 SHA-256 复核写后结果。若网络中断或服务端返回 5xx，先重读核对，无法确认时保留修改并提示用户核实，不自动重传。保存成功只确认提交时的修订。写前检查与 Hermes 接收文件之间仍有并发修改窗口。见[本轮验证](qa/html-full-20261229.md)。
+
+[Vite 插件](../scripts/ppt-frame.ts)调用 esbuild 把查看器、样式和中文词典打成独立脚本，供沙箱加载。开发时首次请求才编译，生产构建通过 `virtual:ppt-frame-url` 引用随应用发布的脚本。[构建配置](../vite.config.ts)将查看器与 OOXML 依赖包附带的许可和声明复制到构建目录的 `licenses/`。
 
 #### 本地优先协同与多方编辑基础层（2026-12-22）
 
@@ -289,11 +345,11 @@ Markdown扩展名 `.md` / `.markdown` 默认 CodeMirror 实时预览，可切只
 - **同步引擎**：`src/features/live-file/sync-engine.ts` 与界面无关，维护 base（上次与磁盘一致的内容）、local（编辑器内容）和磁盘最新内容，所有读写串行排队。自动保存：打字 `edit()` 停止输入 800ms、连续输入最多 5s；一次性修改 `replace()`（数据库视图设置、属性面板、勾选等）立即触发保存且连续多次合并、写入期间的新修改写完后紧接保存（输入法组字期间仍不保存，组字结束后立即写入）。写前重读磁盘，不等于 base 时先合并。外部修改：local 未变则载入；可三方合并则合并后写回；冲突则暂停自动保存，冲突状态保存“冲突处取本地/取磁盘”的两份全文供逐块选择，解决后以发现冲突时的磁盘内容为新 base 再写。写入错误带 HTTP 状态表示服务端明确拒绝（403/413 等需手动重试，5xx/408/429 自动退避重试）；无状态（断网）视为回执未知，先读磁盘核对，相同即成功，不同则记录为“未确认写入”并退避重试，之后在磁盘上看到它时当作自己的写入，避免误判冲突。输入法组字期间不保存、不载入。
 - **未完成写入的临时恢复草稿（2026-12-23）**：`src/features/live-file/draft-store.ts` 仅在存在未落盘内容期间把 `{ base, local, savedAt }` 同步写入 `sessionStorage`（键含 `profile`（嵌入正文另加 `:embedded` 区分）与绝对路径，不同 BOT 同名文件不串；`replace()`、`pagehide`、`beforeunload` 及写入失败时写入，覆盖活跃与常驻后台标签页）。重新打开同一文件时先读磁盘再经现有三方合并恢复：磁盘等于 `base` 直接保存 `local`；磁盘已等于 `local` 仅清草稿；磁盘另有改动则自动合并或进入现有冲突界面，绝不盲目覆盖外部修改；恢复读盘失败时保留草稿并沿用 `retryDelaysMs` 自动重试（401/403 保留草稿待手动重试），恢复完成前任何路径均不清掉或覆盖草稿，恢复期间用户的新输入或 `replace()` 以草稿 `base` 为共同祖先合并（冲突进冲突界面，再次刷新也不丢任一方）；文件已移动/删除（磁盘读得 `null`）时走 `missing` 并清草稿，不重建旧路径文件。保存成功、放弃修改、冲突解决、退出登录/切换登录或超过 24 小时立即清除；`sessionStorage` 写满或不可用时静默退回原行为。**边界：该草稿只是未完成写入的临时恢复通道，不是另一套业务记录库，也不写入 `localStorage`。**
 - **文本格式**：`text-format.ts` 在磁盘与编辑器之间换算。纯 CRLF 在编辑器内为 LF、写回还原 CRLF；混合换行按 `\n` 分行、`\r` 作为字符保留；BOM 不显示、写回补上。含 U+FFFD 的文本（Hermes 按 UTF-8 解码丢失字节）不进入实时编辑，普通编辑也禁止保存。
-- **数据通道**：`useFileWorkspace().live` 固定打开时的 profile 与路径，读用 `/api/fs/read-text`（404 视为文件不存在），写用 `/api/fs/write-text`；登录身份变化后拒绝写入。写成功后更新该文件的预览内容；会话结束且有写入或载入时重读一次，供只读预览使用。`refreshDirectory` 静默重读当前目录，`FileTree` 的 `refreshSignal` 静默重读已展开子目录。
-- **变化来源**：`useLiveFile` 定时检查（页面可见 2s、隐藏 15s）先调用原生 `/api/fs/stat` 对比元信息指纹（`stamp`），未变时跳过 `/api/fs/read-text` 正文读取，变化或接口不支持时再读全文；窗口切回立即检查；沉浸视图把对话中“已结束工具数 + 是否在回复”作为信号，变化即检查文件并刷新目录。`LiveFileSource.watch` 预留给未来可选的系统文件监听，定时检查继续兜底。
+- **数据通道**：`useFileWorkspace().live` 固定打开时的 profile 与路径，按[上述规则](#本机文件读写)直接读取本机原件或经 `/api/fs/read-text` 读取（404 视为文件不存在）。[写入服务](../src/services/write-text.ts)优先使用 DayDayOS 插件，在接口不支持时回退到 `/api/fs/write-text`。登录身份变化后拒绝写入。写成功后更新该文件的预览内容；会话结束且有写入或载入时重读一次，供只读预览使用。`refreshDirectory` 静默重读当前目录，`FileTree` 的 `refreshSignal` 静默重读已展开子目录。
+- **变化来源**：`useLiveFile` 定时检查（页面可见 2s、隐藏 15s）先调用原生 `/api/fs/stat` 对比元信息指纹（`stamp`），未变时跳过正文读取，变化或接口不支持时再按文件类型读取；窗口切回立即检查；沉浸视图把对话中“已结束工具数 + 是否在回复”作为信号，变化即检查文件并刷新目录。`LiveFileSource.watch` 预留给未来可选的系统文件监听，定时检查继续兜底。
 - **离开保护**：只有冲突、写入失败、文件缺失、只读且仍有未写内容时才报告 dirty；仍在等待自动保存的内容在卸载时写完（`dispose`），关闭页面时尝试立即写并触发浏览器确认。
 
-边界：Hermes `write-text` 没有“磁盘未变才写入”的条件写，重读与写入之间仍有极短窗口；纯 HTTP 方案无服务端推送，外部修改最多约 2 秒后发现（正常稳态仅发轻量 `stat`，变更时才读全文 ≤512KB）。相邻行的两边修改按 diff3 规则视为冲突。
+边界：Hermes `write-text` 没有“磁盘未变才写入”的条件写，重读与写入之间仍有极短窗口；纯 HTTP 方案无服务端推送，外部修改最多约 2 秒后发现（正常稳态仅发轻量 `stat`，变更时再按文件类型读取正文）。相邻行的两边修改按 diff3 规则视为冲突。
 
 #### Markdown 实时预览（2026-11-27）
 
@@ -338,7 +394,7 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 
 核心记忆、日记与其它根文件使用带当前profile的filesystem读写；保存前比较内容、完整性和canonical path，但重读后至写入前不是原子事务。`MEMORY.md`/`USER.md`绕过memory tool的结构、配额、威胁扫描与审批链，且修改已冻结会话的提示快照不会自动生效。工作目录保存先验证目录，并以最小patch更新`terminal.cwd`，现有session.cwd不改变。
 
-技能启停与Agent编辑保护分离。技能详情先调用原生content接口取得`SKILL.md`内容和真实路径，再以该文件父目录作为技能根目录；根目录与子目录通过当前profile的`/api/fs/list`读取并由`FileWorkspacePanel`组织的`FileTree`懒展开，普通文本通过`/api/fs/read-text`和`/api/fs/write-text`读取与保存。前端拒绝技能根目录之外的路径，读取返回的canonical path也必须留在根目录内。`SKILL.md`保存继续使用原生skills content接口，保留frontmatter校验和技能缓存刷新；其它支持文件使用文件接口，并在写前重读baseline，冲突时保稿拒写。
+技能启停与Agent编辑保护分离。技能详情先调用原生content接口取得`SKILL.md`内容和真实路径，再以该文件父目录作为技能根目录；根目录与子目录通过当前profile的`/api/fs/list`读取并由`FileWorkspacePanel`组织的`FileTree`懒展开，普通文本通过统一文件服务读取并由 Hermes 保存。前端拒绝技能根目录之外的路径，读取返回的canonical path也必须留在根目录内。`SKILL.md`保存继续使用原生skills content接口，保留frontmatter校验和技能缓存刷新；其它支持文件沿用文件服务，按[本机读取和 Hermes 保存规则](#本机文件读写)处理。写前重读基线，冲突时保稿拒写。
 
 实机发现：原生列表扫描支持分类目录符号链接，content/edit/lock的`_find_skill`使用`Path.rglob`却无法遍历它。Lite仅在content404且名称为安全分类相对路径时，通过选中profile的home解析`skills/<完整名称>/SKILL.md`，再以真实路径继续浏览文件树，不猜basename，不改Hermes源码。该fallback的`SKILL.md`是直接文本编辑，不经过skill manager的frontmatter校验；截断/二进制仍不能保存。toggle仍提交完整load_name；lock404明确失败，不自建保护状态或修改usage sidecar。尚无技能市场安装/卸载入口。
 
@@ -385,9 +441,9 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 
 参数通过 URL 编码处理。搜索替换当前历史记录；选实体正常进入历史，刷新和前进后退按 URL 恢复。非法路由显示返回入口，不靠数据装载顺序猜测选中页面。
 
-## 桌面应用连接（2026-11-28，未验收）
+## 桌面应用连接（2026-11-28；2026-12-25 移除 `connect.html`）
 
-只在 Electron 壳内，网页客户端不变。`desktop/connect.html` 经 `preload.cjs` 调用主进程 IPC（校验发送页面）；`main.mjs` 持有当前后端地址，`server.mjs` 的本地代理按该地址转发，页面 origin 固定不变，换后端时清 Cookie。选择记录在应用数据目录 `config.json`（`mode`、`remoteUrl`、`lastApi`，不含凭据）。`hermes.mjs` 参照官方 `resolveHermesBackend`、`bootstrap-runner`：查找可执行的 `hermes`，未安装时跑官方 `install.sh --manifest/--stage`，启动用 `hermes webapp --no-open`（内部 ensure 脱离进程的 gateway）。与官方不同：官方连本机用 `hermes gateway ensure` 返回的本地票据端点，Lite 走带账号登录的 Webapp 监听；应用不停止任何 Hermes 进程。
+只在 Electron 壳内，网页客户端不变。2026-12-25 起彻底删除独立的 `desktop/connect.html` 与 `desktop/connect.js`：`main.mjs` 启动时直接加载主界面（优先用 `HERMES_API_ORIGIN` 或 `config.json` 中已保存的 `lastApi`；首次启动无 `lastApi` 时查 `localStatus()`，本机已安装且运行则自动保存 `{ mode: 'local', lastApi: local.origin }`）。切换后台统一走应用内 `BackendSwitchDialog`（左下角 `HermesStatusPopover` 或菜单 `⌘⇧K` 通过 `desktop:open-backend-switch` IPC 触发）。`main.mjs` 持有当前后端地址，`server.mjs` 的本地代理按该地址转发，页面 origin 固定不变，换后端时清 Cookie。选择记录在应用数据目录 `config.json`（`mode`、`remoteUrl`、`lastApi`，不含凭据）。应用不停止任何 Hermes 进程。
 
 ## 选择项目目录（2026-11-28）
 
@@ -395,7 +451,7 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 
 ## Hermes 插件（2026-11-28）
 
-`plugin/` 为插件源，`scripts/plugin.mjs` 组装 `plugin-dist/daydayos`：`plugin.yaml`、`__init__.py`（`register_cli_command('desktop-lite')`）、`dashboard/manifest.json`（隐藏页签，仅为让 Hermes 提供静态文件）、`dashboard/app`（以 `--base=./` 构建的网页）、`desktop/`（壳源码）。2026-12-22 起组装 `skills/` 与 `dashboard/doc_store/` 时跳过 `__pycache__`、`*.pyc` 与 doc_store 缓存文件（`.files.jsonl`、`.files.index.jsonl`、`.index.jsonl`、`.trash.jsonl`、`.trash.index.jsonl`、`.DS_Store`），并自动剥离 `skills/` 下 `.md`/`.markdown` 开头 frontmatter 中的 `_id`（仅剩 `_id` 时连同空 frontmatter 块一并移除，不动正文里的 `_id:`），避免把本地工作区编号打进发布产物；`doc_store/rules.py` 的 `SKIP_DIRS` 同时跳过 `plugin-dist` 目录，防止构建产物被再次扫描补号或报重复编号。网页版不经本项目任何代理或进程：gateway 的 `/dashboard-plugins/<name>/` 路由与 `/api` 同源。这与官方 webapp 不同，官方由 gateway 核心代码按 `webapp.enabled` 挂载单一网页目录。该路由与 `webapp_settings` 属 Hermes 内部接口，升级 Hermes 后需复核。
+`plugin/` 为插件源，`scripts/plugin.mjs` 组装 `plugin-dist/daydayos`：`plugin.yaml`、`__init__.py`（`register_cli_command('desktop-lite')`）、`dashboard/manifest.json`（隐藏页签，仅为让 Hermes 提供静态文件）、`dashboard/app`（以 `--base=./` 构建的网页）、`desktop/`（壳源码）。2026-12-22 起组装 `skills/` 与 `dashboard/doc_store/` 时跳过 `__pycache__`、`*.pyc` 与 doc_store 缓存文件（`.files.jsonl`、`.files.index.jsonl`、`.index.jsonl`、`.trash.jsonl`、`.trash.index.jsonl`、`.DS_Store`），并自动剥离 `skills/` 下 `.md`/`.markdown` 开头 frontmatter 中的 `_id`（仅剩 `_id` 时连同空 frontmatter 块一并移除，不动正文里的 `_id:`），避免把本地工作区编号打进发布产物；`doc_store/rules.py` 的 `SKIP_DIRS` 同时跳过 `plugin-dist` 目录，防止构建产物被再次扫描补号或报重复编号。`npm run plugin -- --install` 除安装到 `<HERMES_HOME>/plugins/daydayos` 与同步已有 profile 副本外，还会把构建好的 skill 同步到 `~/.agents/skills/<skill>`（清空目标目录内原有内容但**保留该 skill 文件夹本身**，不扫描 profile 的 `skills/`；使用递归复制而非软链以兼容 Windows；跳过已有软链/junction，且不影响同目录下其他 skill）。网页版不经本项目任何代理或进程：gateway 的 `/dashboard-plugins/<name>/` 路由与 `/api` 同源。这与官方 webapp 不同，官方由 gateway 核心代码按 `webapp.enabled` 挂载单一网页目录。该路由与 `webapp_settings` 属 Hermes 内部接口，升级 Hermes 后需复核。
 
 ## 扩展与验证原则
 
@@ -445,6 +501,9 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 | `<文件夹>/.trash/.trash.jsonl` | 每个非空 `.trash/` 一份，记录回收明细（`trashPath/trashName/name/relativePath/kind/trashedAt`） | 回收/恢复 | 位置即原路径真源，目录改名或删掉索引都可扫描重建 |
 | `<项目根>/.trash.index.jsonl` | 全项目所有非空 `.trash/` 目录索引（`trashDir/indexPath/count/updatedAt`） | 打开项目/回收 | 打开回收站时直接定位各 `.trash/.trash.jsonl` 合并清单，避免全盘扫描 |
 | `<项目>/.daydayos/journal.jsonl` | 自动改动记录（补编号、同名跟随、移动、复制、链接更新、回收），超过 2000 行截断 | 各写操作 | 仅丢失记录 |
+| `<项目>/.daydayos/config.yaml` | 项目编号 `id`（兼容自动迁入旧 `project.json`），用来找到本机的库 | 后台任务首次运行 | 按项目位置找回原编号 |
+| 本机 `~/.daydayos/db/<项目编号>/`（Windows `%LOCALAPPDATA%\DayDayOS\db\`） | `logs.sqlite`（任务状态、文件事件、运行记录、对账明细）、锁文件、`location.json`；不随项目同步，表的防膨胀规则见[方案第八节](proposals/project-search-and-semantic-retrieval.md) | 后台任务、命令行 | 丢历史记录和“已停止”状态，下次全量核对 |
+| 本机 `~/.daydayos/logs/doc_store.log` | 系统运行日志，5 MB × 5 | 后台任务 | 无影响 |
 
 属性区之外不写任何东西。以点开头的文件/文件夹（含 `.config.yaml` 与 `.*_dbase_config/`）、`node_modules`、`venv`、`__pycache__`、`dist`、`build` 与遗留 `_config.yaml` 本身不进入常规索引；大于 2 MB 或不是 UTF-8 的文档不读正文、不补编号。
 
@@ -463,6 +522,7 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 | `paths`、`moves` | 项目边界检查与目标校验；成对移动的预览（含改动清单与 token）与执行（成对改名失败回滚、重写前核对摘要、写日志、重新对账） |
 | `ops` | 补编号、创建同名文件夹、整体复制、处理重复编号、更新/补全链接、连子文档回收 |
 | `service` | 按项目目录共享的 `Scope` 注册表和后台线程：被“心跳”的项目每约 3 秒对账一次，180 秒无心跳停止，慢项目自动放慢 |
+| `tasks`、`task_store`、`run_lock`、`local_store`、`runlog` | 后台任务底座（2026-12-25，目前只接命令行）：`tasks` 触发/停止/继续/状态与独立进程里的运行循环；`task_store` 是 `logs.sqlite`；`run_lock` 是跨进程文件锁，是否在运行只看它；`local_store` 管本机目录与项目编号；`runlog` 是文本日志。`service` 仍供网页使用，待切换 |
 | `cli`、`__main__` | `python3 -m doc_store`，见[工具指南](../../tools/guides/development-and-contracts.md#文档存储命令行) |
 
 **自动认领（`scope.py::_claim`）：** 没人说过归属的同名文件夹由后台自动认领：同一目录里有且只有一篇同名文档、该文档已有编号且编号没有重复、它还没有别的配对文件夹时，往文件夹的 `_config.yaml` 写入 `属于`（保留原有内容与注释）。只在 `auto` 且允许写入、扫描完整（未截断）且成对改名已经稳定后执行；移动预览（`stamp=False`）和只读查询不认领。`属于` 键存在但为空表示用户拒绝认领，重写配置时保留；读不成键值表的 `_config.yaml` 一律不改。报告新增 `自动认领` 与单调递增的 `版本`（改名与认领次数），前端心跳发现版本变化就让文件树重读；打开项目 5 秒后多看一次，避免等到下一分钟。

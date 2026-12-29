@@ -6,12 +6,13 @@ export type ProjectDialogAction = 'rename' | 'delete'
 export type ProjectActionDialogProps = {
   action: ProjectDialogAction
   name: string
+  shared?: boolean
   onSubmit: (name: string) => Promise<void>
   onClose: () => void
 }
 
 /** Rename or delete one native project record. A failure stays in the dialog for the user to decide. */
-export function ProjectActionDialog({ action, name, onSubmit, onClose }: ProjectActionDialogProps) {
+export function ProjectActionDialog({ action, name, shared, onSubmit, onClose }: ProjectActionDialogProps) {
   const [draft, setDraft] = useState(name), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null), cancel = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -41,7 +42,7 @@ export function ProjectActionDialog({ action, name, onSubmit, onClose }: Project
       <header><h2>{title}</h2></header>
       {action === 'rename'
         ? <label className="sm-title-field">项目名称<input aria-label="项目名称" value={draft} disabled={busy} onChange={event => setDraft(event.target.value)} /></label>
-        : <p>确定删除项目“{name}”？只删除 Hermes 的项目记录和该项目保存的成员名单；目录、文件、会话和看板都会保留。</p>}
+        : <p>确定删除项目“{name}”？{shared ? "这是 Hermes 原生共享项目，所有参与 BOT 都会失去此项目记录。" : ""}只删除 Hermes 的项目记录和该项目保存的成员名单；目录、文件、会话和看板都会保留。</p>}
       {error && <p role="alert" className="sm-error">{error}</p>}
       <footer>
         <button type="submit" className={action === 'delete' ? 'sm-danger-action' : 'primary-action'} disabled={busy || action === 'rename' && (!draft.trim() || draft.trim() === name)}>{busy ? '正在处理…' : action === 'rename' ? '保存' : '确认删除'}</button>

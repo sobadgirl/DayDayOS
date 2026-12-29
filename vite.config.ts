@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import type {} from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import { pptFrame } from './scripts/ppt-frame.ts'
 
 const TARGET_COOKIE = 'daydayos_target'
 
@@ -73,6 +74,15 @@ const hermesApiProxy = (defaultTarget: string) => {
 /** Excalidraw 字体和 PDF.js 的字符映射、字体、解码器复制到 public，由本应用提供，不向外部请求。 */
 const bundledAssets = () => ({
   name: 'bundled-viewer-assets',
+  writeBundle({ dir }: { dir?: string }) {
+    if (!dir) return
+    for (const pkg of ['pptx-react-viewer', 'ooxml-core', 'ooxml-ui']) {
+      const source = fileURLToPath(new URL(`./node_modules/${pkg}/`, import.meta.url))
+      for (const name of ['LICENSE', 'NOTICE', 'THIRD-PARTY-LICENSES']) {
+        if (existsSync(source + name)) cpSync(source + name, `${dir}/licenses/${pkg}/${name}`)
+      }
+    }
+  },
   buildStart() {
     for (const [from, to] of [
       ['@excalidraw/excalidraw/dist/prod/fonts', 'excalidraw-assets/fonts'],
@@ -175,7 +185,7 @@ export default defineConfig(({ mode }) => {
     '/login': hermesApiProxy(apiOrigin)
   }
   return {
-  plugins: [react(), bundledAssets(), remoteTargetSwitch(apiOrigin, [devProxy, previewProxy])],
+  plugins: [react(), bundledAssets(), pptFrame(), remoteTargetSwitch(apiOrigin, [devProxy, previewProxy])],
   // 上游批注插件（整仓依赖 document-comments）从 `obsidian` 取用的少量接口由本应用的适配器提供。
   resolve: { alias: { obsidian: fileURLToPath(new URL('./src/features/doc-comments/obsidian/index.ts', import.meta.url)) } },
   // 它以 TypeScript 源码发布：不做预打包，测试时一起转译。上游自带测试单独运行：npm run test:comments-upstream。

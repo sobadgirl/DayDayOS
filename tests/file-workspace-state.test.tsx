@@ -34,8 +34,10 @@ describe('file workspace state and native writes', () => {
     api.readFileContent.mockRejectedValueOnce(Object.assign(new Error('denied'), { status: 403 }))
     await expect(result.current.live!.read()).rejects.toThrow('denied')
     const readsBeforeBinary = api.readFileContent.mock.calls.length
-    rerender({ ...initial, file: '/work/diagram.png' })
-    await waitFor(() => expect(result.current.fileContent?.binary).toBe(true))
+    for (const file of ['/work/diagram.png', '/work/旧版.PPT', '/work/新版.pptx']) {
+      rerender({ ...initial, file })
+      await waitFor(() => expect(result.current.fileContent).toMatchObject({ path: file, binary: true }))
+    }
     expect(api.readFileContent).toHaveBeenCalledTimes(readsBeforeBinary)
     expect(api.writeFile).not.toHaveBeenCalled()
   })
@@ -173,6 +175,13 @@ describe('file workspace state and native writes', () => {
       await act(async () => { window.dispatchEvent(new Event('focus')) })
       expect(result.current.files.map(item => item.name)).toEqual(['a.md', 'b.md', 'c.md'])
       expect(result.current.treeRefreshSignal).toBeGreaterThan(signalBeforeFocus)
+
+      // 连续切换窗口/DevTools（30s 内）不再触发 listFiles 或递增 treeRefreshSignal。
+      const callsAfterFocus = api.listFiles.mock.calls.length
+      const signalAfterFocus = result.current.treeRefreshSignal
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); window.dispatchEvent(new Event('focus')) })
+      expect(api.listFiles).toHaveBeenCalledTimes(callsAfterFocus)
+      expect(result.current.treeRefreshSignal).toBe(signalAfterFocus)
       unmount()
     } finally { vi.useRealTimers() }
   })

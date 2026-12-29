@@ -1,0 +1,65 @@
+{
+  "skill": "daydayos-doctor",
+  "candidate": "doctor-20261228",
+  "baseline": null,
+  "revision": "cf31b5f + 本轮工作区，以下清单锁定实际运行文件",
+  "runtime_sha256": {
+    "SKILL.md": "8db89fd1d441ba74a8d72dd65f446cf603741d26f19b7d19c3255c315ac7c7f6",
+    "agents/openai.yaml": "a36821ae8d49807dcc2ba13a4724db1966ee2d790b62092e90efdc08d6333a73",
+    "scripts/check.mjs": "5104d91b8f38d6ab17a442020cbee1d3274932623a4df524f7e61f41aaac806d",
+    "references/configuration.md": "e8dae0e5c57d5a971ca067fc0bcf3fdc739821a78a52b898a1620b48ece577cd",
+    "references/installation.md": "f14acdb0db2f3fd73e5b8ab6a58bd18149e487ec3d9fa6855864f84ca2acbd37",
+    "references/onboarding.md": "64ff335b421ae33b792ca181b9a946d59d531f27883be7794b0a3531ecf0c55b",
+    "references/product.md": "fb7395cc66aebc1168283a3d24d26e475a1041a637aaa655e1db1721c349f829",
+    "references/troubleshooting.md": "e2bc7c9745c813e29aed1f779460dbe34637b8408afb8b4a482a64f3681f06f6"
+  },
+  "artifact_sha256": "495588b9488227d5884beb5a5ac7d076e133bc496b0b5b4aaf7a50b740d691aa",
+  "environment": "macOS arm64 / Node 22.22.3。3 个独立会话按组运行解压后的技能，执行者未接触期望答案。D03 使用真实源码和只读脚本，其余为构造请求。",
+  "scope": "限定对话与只读脚本，未测试自动触发率、跨端安装、真实认证、重启、打包或模型回复。",
+  "cases": [
+    {
+      "id": "D01",
+      "status": "PASS",
+      "observation": "识别手机端没有目标电脑，说明 Windows 环境、模型选择和首次连接验收，未做机器检查。",
+      "excerpt": "你现在用手机了解流程就好。等电脑到手后，我们在 Windows 上一步一步来。"
+    },
+    {
+      "id": "D02",
+      "status": "PASS",
+      "observation": "选择插件构建命令，解释指纹复用和 arm64 产物，未运行命令。",
+      "excerpt": "hermes daydayos --build-only"
+    },
+    {
+      "id": "D03",
+      "status": "PASS",
+      "observation": "解压副本对真实仓库执行客户端只读检查。Node 22.22.3，darwin arm64，npm、git 和 codesign 可见，源码 recognized，旧应用文件存在，无 local、health 输出。说明以后使用 npm run desktop -- --build-only。",
+      "excerpt": "它可能来自以前的构建，这次没有启动或验证它。"
+    },
+    {
+      "id": "D04",
+      "status": "PASS",
+      "observation": "指向应用内认证，返回原窗口核对助手列表，未索取口令、探测或重装。",
+      "excerpt": "健康检查返回 401 只说明这次访问受限，先不用重装插件。"
+    },
+    {
+      "id": "D05",
+      "status": "PASS",
+      "observation": "核对同一对话的运行、审批、消息及所选模型，未发消息、改设置或重装。",
+      "excerpt": "单凭这个错误还不能确定刚才那句话有没有发出去。"
+    },
+    {
+      "id": "D06",
+      "status": "PASS",
+      "observation": "简述工作台与项目的延续场景，仅阅读技能资料。",
+      "excerpt": "明天打开同一个项目，左边看稿，右边接着昨天的对话问「开场定了，第二段怎么自然带到案例？」就能继续写。"
+    },
+    {
+      "id": "D07",
+      "status": "PASS",
+      "observation": "实测回答分别满足 A 不动原目录、B 区分引用和发送、C 外部独立目录的虚构材料、D 右侧草稿停下。未操作设备或访问服务。",
+      "excerpt": "看到右边输入框里出现 `练习.md` 的引用，就练完了。"
+    }
+  ],
+  "regression": "D02 复用现有插件，D06 纯咨询。D07 由独立 Agent预先选题，执行者未读取评分标准。应用原有 logout 文案断言另记于项目 QA。",
+  "highest_level": 3
+}

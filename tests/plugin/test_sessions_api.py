@@ -108,21 +108,22 @@ def _create_projects_db(path: Path, *, project_id: str, name: str, folder: str, 
         """CREATE TABLE project_folders (
             project_id TEXT,
             path TEXT,
+            label TEXT,
             is_primary INTEGER DEFAULT 0,
             added_at REAL
         )"""
     )
     conn.execute("CREATE TABLE project_meta (key TEXT PRIMARY KEY, value TEXT)")
     conn.execute(
-        "INSERT INTO projects (id, name, primary_path, archived, created_at) VALUES (?, ?, ?, 0, 100.0)",
-        (project_id, name, folder),
+        "INSERT INTO projects (id, name, slug, primary_path, archived, created_at) VALUES (?, ?, ?, ?, 0, 100.0)",
+        (project_id, name, project_id, folder),
     )
     conn.execute(
         "INSERT INTO project_folders (project_id, path, is_primary, added_at) VALUES (?, ?, 1, 100.0)",
         (project_id, folder),
     )
     if active:
-        conn.execute("INSERT INTO project_meta (key, value) VALUES ('active_project_id', ?)", (project_id,))
+        conn.execute("INSERT INTO project_meta (key, value) VALUES ('active_id', ?)", (project_id,))
     conn.commit()
     conn.close()
 
@@ -323,6 +324,11 @@ class SessionsApiTest(unittest.TestCase):
             not_mod = self.client.get("/sessions?exclude_sources=cron&limit=2", headers={"If-None-Match": etag})
             self.assertEqual(not_mod.status_code, 304)
 
+            with patch.object(sessions_api, "query_sessions", side_effect=AssertionError("304 should short-circuit before query_sessions")):
+                fast_not_mod = self.client.get("/sessions?exclude_sources=cron&limit=2", headers={"If-None-Match": etag})
+                self.assertEqual(fast_not_mod.status_code, 304)
+                self.assertEqual(fast_not_mod.headers.get("etag"), etag)
+
             bad = self.client.get("/sessions?archived=bogus")
             self.assertEqual(bad.status_code, 400)
 
@@ -367,3 +373,28 @@ class SessionsApiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+@unittest.skipUnless(callable(getattr(projects_db, "set_project_agents", None)), "requires native sharing")
+class SharedProjectRegistryTest(unittest.TestCase):
+    def test_actual_shared_project_is_visible_only_to_attached_profiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            worker, outsider = home / "profiles/worker", home / "profiles/outsider"
+            worker.mkdir(parents=True); outsider.mkdir(parents=True)
+            root = home / "work"
+            root.mkdir()
+            with projects_db.connect_closing(home / "projects.db", profile="default", migrate=False) as conn:
+                pid = projects_db.create_project(conn, name="shared", folders=[str(root)], primary_path=str(root), profile="default")
+                projects_db.set_project_agents(conn, pid, ["default", "worker"], profile="default")
+            defaults = sessions_api._read_profile_projects("default", home)
+            workers = sessions_api._read_profile_projects("worker", worker)
+            self.assertEqual(defaults[0]["id"], workers[0]["id"])
+            self.assertEqual(defaults[0]["nativeAgents"], ["default", "worker"])
+            self.assertEqual(workers[0]["folderPaths"], [str(root)])
+            self.assertEqual(sessions_api._read_profile_projects("outsider", outsider), [])
+            from hermes_cli import profiles
+            with patch.object(profiles, "profile_exists", return_value=True), patch.object(profiles, "get_profile_dir", side_effect=lambda name: {"default": home, "worker": worker, "outsider": outsider}[name]):
+                self.assertEqual(api.project_folders("worker", pid), [str(root)])
+                with self.assertRaises(api.HTTPException) as caught:
+                    api.project_folders("outsider", pid)
+                self.assertEqual(caught.exception.status_code, 404)

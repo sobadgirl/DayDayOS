@@ -1,6 +1,6 @@
 import { ContextMenu, DropdownMenu } from 'radix-ui'
 import { Check, ChevronRight, MoreVertical, type LucideIcon } from 'lucide-react'
-import { Fragment, useRef, useState, type ReactElement } from 'react'
+import { Fragment, useRef, useState, type ReactElement, type ReactNode } from 'react'
 
 /** One action list drives both the kebab and the right-click menu, as in Desktop's actions-menu. */
 export type MenuAction = {
@@ -97,11 +97,11 @@ const contextPrimitives: MenuPrimitives = {
 }
 
 /** `label` stays generic, as in Desktop, so a row's title names only the row itself. */
-export function RowMenu({ label, title, groups, icon: Icon = MoreVertical, className = 'ps-row-action', align = 'start' }: { label: string; title: string; groups: MenuAction[][] | (() => MenuAction[][]); icon?: LucideIcon; className?: string; align?: 'start' | 'end' }) {
+export function RowMenu({ label, title, groups, icon: Icon = MoreVertical, className = 'ps-row-action', align = 'start', disabled = false, triggerContent }: { label: string; title: string; groups: MenuAction[][] | (() => MenuAction[][]); icon?: LucideIcon; className?: string; align?: 'start' | 'end'; disabled?: boolean; triggerContent?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const menu = useMenu(groups)
   return <DropdownMenu.Root open={open} onOpenChange={setOpen}>
-    <DropdownMenu.Trigger asChild><button type="button" className={className} aria-label={label} title={title}><Icon aria-hidden="true" /></button></DropdownMenu.Trigger>
+    <DropdownMenu.Trigger asChild><button type="button" className={className} aria-label={label} title={title} disabled={disabled}>{triggerContent ?? <Icon aria-hidden="true" />}</button></DropdownMenu.Trigger>
     <DropdownMenu.Portal>
       <DropdownMenu.Content className="ps-menu" align={align} sideOffset={4} collisionPadding={8} onCloseAutoFocus={menu.onCloseAutoFocus}>
         {open && menu.items(dropdownPrimitives)}

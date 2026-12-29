@@ -18,7 +18,8 @@ describe('native file references from an opened file', () => {
       { profile: 'writer', sessionId: 'runtime', cwd: '/work' }, '@file:/work/资料/设计 稿.md')
     expect(result).toMatchObject({ status: 'ready', verification: 'native-listing', token: '@file:`资料/设计 稿.md`' })
     if (result.status !== 'ready') throw new Error('Expected a prepared reference')
-    expect(appendFileReference('请检查我的思路\n  保留缩进', result)).toBe('请检查我的思路\n  保留缩进\n\n@file:`资料/设计 稿.md` ')
+    expect(appendFileReference('请检查我的思路\n  保留缩进', result)).toBe('请检查我的思路\n  保留缩进 @file:`资料/设计 稿.md` ')
+    expect(appendFileReference('整理到 ', result)).toBe('整理到 @file:`资料/设计 稿.md` ')
     expect(appendFileReference('', result)).toBe('@file:`资料/设计 稿.md` ')
     expect(result.notice).toContain('发送时')
   })
@@ -38,14 +39,27 @@ describe('native file references from an opened file', () => {
     expect(fileReferenceDraftError('请查看 /work/project')).toBeUndefined()
   })
 
-  it.each([
-    { patch: { cwdIsFixed: false }, code: 'cwd' },
-    { patch: { profile: 'another-bot' }, code: 'draft-owner' },
-  ])('keeps an unverified new draft unchanged: $code', async ({ patch, code }) => {
+  it('keeps a new draft unchanged when its cwd is not fixed', async () => {
     const source = input(), gateway = api()
-    source.chat = { profile: 'writer', cwd: '/work', cwdIsFixed: true, ...patch }
-    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'unavailable', code })
+    source.chat = { profile: 'writer', cwd: '/work', cwdIsFixed: false }
+    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'unavailable', code: 'cwd' })
     expect(gateway.completeReferences).not.toHaveBeenCalled()
+  })
+
+  it('verifies cross-BOT drafts against the target BOT cwd and allows them when confirmed', async () => {
+    const source = input(), gateway = api()
+    source.chat = { profile: 'another-bot', cwd: '/work', cwdIsFixed: true, draftScope: 'project:p' }
+    const result = await prepareFileReference(gateway, source)
+    expect(gateway.completeReferences).toHaveBeenCalledExactlyOnceWith(
+      { profile: 'another-bot', cwd: '/work' }, '@file:资料/设计 稿.md')
+    expect(result).toMatchObject({ status: 'ready', verification: 'native-listing', token: '@file:`资料/设计 稿.md`' })
+  })
+
+  it('keeps a cross-BOT draft blocked when reachability cannot be confirmed', async () => {
+    const source = input()
+    source.chat = { profile: 'another-bot', cwd: '/work', cwdIsFixed: true, draftScope: 'project:p' }
+    const gateway = { completeReferences: vi.fn(async () => []) }
+    expect(await prepareFileReference(gateway, source)).toMatchObject({ status: 'unavailable', code: 'draft-owner' })
   })
 
   it('does not treat an existing session that is still resuming as a new draft', async () => {

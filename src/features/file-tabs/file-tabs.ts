@@ -12,6 +12,8 @@ export type FileTab = {
   source: FileTabSource | null
   history: FileTabHistoryEntry[]
   historyIndex: number
+  /** 固定标签始终位于最前（先固定的排在前面），不会被新文件替换或批量关闭。 */
+  pinned?: boolean
 }
 
 export type FileTabsState = {
@@ -58,10 +60,29 @@ function clampHistory(history: FileTabHistoryEntry[], index: number): { history:
   }
 }
 
+function partitionPinned(tabs: FileTab[]): FileTab[] {
+  const pinned: FileTab[] = []
+  const unpinned: FileTab[] = []
+  for (const tab of tabs) {
+    if (tab.pinned) pinned.push(tab)
+    else unpinned.push(tab)
+  }
+  return pinned.length && unpinned.length ? [...pinned, ...unpinned] : tabs
+}
+
 function appendTab(tabs: FileTab[], tab: FileTab): FileTab[] {
-  const next = [...tabs, tab]
+  const next = partitionPinned([...tabs, tab])
   if (next.length <= MAX_TABS) return next
-  return next.slice(next.length - MAX_TABS)
+  // 超出上限时优先淘汰最早的非固定标签，绝不静默丢弃固定标签。
+  const excess = next.length - MAX_TABS
+  let dropped = 0
+  return next.filter(item => {
+    if (dropped < excess && !item.pinned) {
+      dropped += 1
+      return false
+    }
+    return true
+  })
 }
 
 function makeFileTab(path: string, source: FileTabSource): FileTab {
@@ -148,7 +169,7 @@ export function openFileTab(state: FileTabsState, path: string, options: OpenFil
     }
   }
 
-  const shouldReplace = options.origin === 'link' || active.source === options.origin
+  const shouldReplace = !active.pinned && (options.origin === 'link' || active.source === options.origin)
   if (shouldReplace) {
     if (options.protectActive) {
       const created = makeFileTab(path, resolvedSource)
@@ -201,9 +222,28 @@ export function activateFileTab(state: FileTabsState, id: string): { state: File
   }
 }
 
+export function togglePinFileTab(state: FileTabsState, id: string): FileTabsState {
+  const index = state.tabs.findIndex(tab => tab.id === id)
+  if (index < 0) return state
+  const target = state.tabs[index]
+  const rest = state.tabs.filter(tab => tab.id !== id)
+  const pinnedRest = rest.filter(tab => tab.pinned)
+  const unpinnedRest = rest.filter(tab => !tab.pinned)
+  if (!target.pinned) {
+    // 固定：放到已固定分组末尾（先固定的排在前面）。
+    const nextTab: FileTab = { ...target, pinned: true }
+    return { ...state, tabs: [...pinnedRest, nextTab, ...unpinnedRest] }
+  }
+  // 取消固定：放到非固定分组开头。
+  const nextTab: FileTab = { ...target }
+  delete nextTab.pinned
+  return { ...state, tabs: [...pinnedRest, nextTab, ...unpinnedRest] }
+}
+
 export function closeFileTab(state: FileTabsState, id: string): { state: FileTabsState; nextPath: string | null } {
   const index = state.tabs.findIndex(tab => tab.id === id)
   if (index < 0) return { state, nextPath: getActiveFileTab(state)?.path ?? null }
+  if (state.tabs[index].pinned) return { state, nextPath: getActiveFileTab(state)?.path ?? null }
   const nextTabs = state.tabs.filter(tab => tab.id !== id)
   if (state.activeId !== id) {
     const active = nextTabs.find(tab => tab.id === state.activeId) ?? null
@@ -228,15 +268,18 @@ export function closeFileTabs(
   if (targetIndex < 0) {
     return { state, closedIds: [], nextPath: getActiveFileTab(state)?.path ?? null }
   }
-  const keep = (index: number) => mode === 'others'
-    ? index === targetIndex
-    : mode === 'left'
-      ? index >= targetIndex
-      : index <= targetIndex
+  const keep = (tab: FileTab, index: number) => {
+    if (tab.pinned) return true
+    return mode === 'others'
+      ? index === targetIndex
+      : mode === 'left'
+        ? index >= targetIndex
+        : index <= targetIndex
+  }
   const nextTabs: FileTab[] = []
   const closedIds: string[] = []
   state.tabs.forEach((tab, index) => {
-    if (keep(index)) nextTabs.push(tab)
+    if (keep(tab, index)) nextTabs.push(tab)
     else closedIds.push(tab.id)
   })
   if (!closedIds.length) {
@@ -259,7 +302,10 @@ export function reorderFileTab(
 ): FileTabsState {
   if (dragId === targetId) return state
   const fromIndex = state.tabs.findIndex(tab => tab.id === dragId)
-  if (fromIndex < 0 || !state.tabs.some(tab => tab.id === targetId)) return state
+  const dest = state.tabs.find(tab => tab.id === targetId)
+  if (fromIndex < 0 || !dest) return state
+  // 固定标签与非固定标签各自组内排序，禁止跨界拖放破坏“固定始终在前”的不变量。
+  if (Boolean(state.tabs[fromIndex].pinned) !== Boolean(dest.pinned)) return state
   const nextTabs = [...state.tabs]
   const [moved] = nextTabs.splice(fromIndex, 1)
   const targetIndex = nextTabs.findIndex(tab => tab.id === targetId)
@@ -356,11 +402,12 @@ function sanitizeState(raw: unknown): FileTabsState {
   const seenIds = new Set<string>()
   for (const item of candidate.tabs) {
     if (!item || typeof item !== 'object') continue
-    const row = item as { id?: unknown; path?: unknown; source?: unknown; history?: unknown; historyIndex?: unknown }
+    const row = item as { id?: unknown; path?: unknown; source?: unknown; history?: unknown; historyIndex?: unknown; pinned?: unknown }
     if (typeof row.id !== 'string' || !row.id || seenIds.has(row.id)) continue
     seenIds.add(row.id)
+    const pinned = row.pinned === true
     if (row.path === null) {
-      tabs.push({ id: row.id, path: null, source: null, history: [], historyIndex: -1 })
+      tabs.push({ id: row.id, path: null, source: null, history: [], historyIndex: -1, ...(pinned ? { pinned: true } : {}) })
       continue
     }
     if (typeof row.path !== 'string' || !row.path) continue
@@ -371,9 +418,17 @@ function sanitizeState(raw: unknown): FileTabsState {
       ? row.historyIndex
       : history.length - 1
     const historyIndex = Math.max(0, Math.min(history.length - 1, rawIndex))
-    tabs.push({ id: row.id, path: row.path, source, history, historyIndex })
+    tabs.push({ id: row.id, path: row.path, source, history, historyIndex, ...(pinned ? { pinned: true } : {}) })
   }
-  const trimmed = tabs.slice(-MAX_TABS)
+  const ordered = partitionPinned(tabs)
+  const trimmed = ordered.length <= MAX_TABS ? ordered : (() => {
+    const excess = ordered.length - MAX_TABS
+    let dropped = 0
+    return ordered.filter(item => {
+      if (dropped < excess && !item.pinned) { dropped += 1; return false }
+      return true
+    })
+  })()
   const activeId = typeof candidate.activeId === 'string' && trimmed.some(tab => tab.id === candidate.activeId)
     ? candidate.activeId
     : null

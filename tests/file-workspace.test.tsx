@@ -68,13 +68,8 @@ describe('safe real-file editing', () => {
     const live: LiveFileSource = { io }
     render(<FileEditor file={{ ...file(), [kind]: true }} live={live} />)
     expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
-    if (kind === 'binary') {
-      expect(screen.queryByRole('textbox')).toBeNull()
-    } else {
-      const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/a.md' }, { timeout: 3000 })
-      expect(viewer.getAttribute('aria-readonly')).toBe('true')
-    }
-    expect(screen.getByText(kind === 'truncated' ? /预览已截断，不能直接编辑/ : /这是二进制文件/)).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByText(kind === 'truncated' ? /文件过大，无法预览.*所在电脑/ : /这是二进制文件/)).toBeTruthy()
     expect(io.write).not.toHaveBeenCalled()
   })
 
@@ -142,7 +137,7 @@ describe('safe real-file editing', () => {
 
   it('uses the same editing protections in ordinary and immersive project workspaces', () => {
     const normal = projectProps(); const view = render(<ProjectWorkspaceView {...normal} fileContent={{ ...file(), truncated: true }} />)
-    expect(screen.getByText(/预览已截断，不能直接编辑/)).toBeTruthy()
+    expect(screen.getByText(/文件过大，无法预览.*所在电脑/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: '编辑文件' })).toBeNull()
     const immersive = immersiveProps()
     view.rerender(<ImmersiveWorkspaceView {...immersive} fileContent={{ ...file(), binary: true }} />)
@@ -243,8 +238,8 @@ describe('workspace navigation and relationship entrances', () => {
 
     const panel = screen.getByRole('region', { name: '项目成员面板', exact: true })
     // 顶部总数按去重后的项目成员计数（含 1 位负责人 + 5 位成员 = 6）。
-    expect(within(panel).getByText('6 位成员')).toBeTruthy()
-    expect(within(panel).getByRole('heading', { name: '成员5' })).toBeTruthy()
+    expect(within(panel).getByText('6 个 BOT')).toBeTruthy()
+    expect(within(panel).getByRole('heading', { name: 'BOT5' })).toBeTruthy()
     // 负责人独立在顶部，不混入标签分组。
     expect(within(panel).queryByRole('region', { name: '标签 管理' })).toBeNull()
 
@@ -301,9 +296,9 @@ describe('workspace navigation and relationship entrances', () => {
       fireEvent.click(within(panel).getByRole('button', { name: '隐藏分组 调研' }))
       expect(within(panel).queryByRole('region', { name: '标签 调研' })).toBeNull()
       expect(within(panel).getByRole('region', { name: '标签 内容' })).toBeTruthy()
-      expect(within(panel).getByRole('heading', { name: '成员3' })).toBeTruthy()
+      expect(within(panel).getByRole('heading', { name: 'BOT3' })).toBeTruthy()
       const hiddenRegion = within(panel).getByRole('region', { name: '已隐藏的分组' })
-      expect(hiddenRegion.textContent).toContain('另有 1 位成员仅在已隐藏分组中')
+      expect(hiddenRegion.textContent).toContain('另有 1 个 BOT 仅在已隐藏分组中')
       const hiddenToggle = within(hiddenRegion).getByRole('button', { name: /已隐藏 1 个分组/ })
       expect(hiddenToggle.getAttribute('aria-expanded')).toBe('false')
       expect(within(hiddenRegion).queryByRole('button', { name: '显示分组 调研' })).toBeNull()
@@ -355,7 +350,7 @@ it('detects conflicting external writes against the opened baseline instead of o
 })
 
 const projectTab = (name: string) => fireEvent.click(within(screen.getByRole('navigation', { name: '项目栏目' })).getAllByRole('button').find(tab => tab.textContent === name)!)
-const editMembers = () => fireEvent.click(screen.getByRole('button', { name: '编辑成员' }))
+const editMembers = () => fireEvent.click(screen.getByRole('button', { name: '编辑 BOT' }))
 
 describe('project conversations and immersive directory entry', () => {
   it('presents the project without chat or file editing and sends work to the project workspace', async () => {
@@ -363,13 +358,13 @@ describe('project conversations and immersive directory entry', () => {
     render(<ProjectWorkspaceView {...props} fileContent={file()} selectedFilePath="/work/a.md" latestSession={{ botName: '负责人', title: '项目计划' }} onContinueLatest={onContinue} />)
     expect(screen.getByRole('heading', { name: '产品项目' })).toBeTruthy()
     expect(screen.getByText('暂无项目简介', { selector: '.prj-hero-desc' })).toBeTruthy()
-    expect(within(screen.getByLabelText('项目概况')).getByRole('button', { name: /2\s*位成员/ })).toBeTruthy()
+    expect(within(screen.getByLabelText('项目概况')).getByRole('button', { name: /2\s*个\s*BOT/ })).toBeTruthy()
     expect(screen.queryByRole('region', { name: '项目聊天' })).toBeNull()
     expect(screen.queryByRole('textbox', { name: /发送消息/ })).toBeNull()
     const viewer = await screen.findByRole('textbox', { name: '查看文件 /work/a.md' }, { timeout: 3000 })
     expect(viewer.textContent).toContain('原文')
     expect(screen.queryByRole('button', { name: '编辑' })).toBeNull()
-    expect(within(screen.getByRole('navigation', { name: '项目栏目' })).getAllByRole('button').map(tab => tab.textContent)).toEqual(['详情', '对话', '看板', '成员', '文件'])
+    expect(within(screen.getByRole('navigation', { name: '项目栏目' })).getAllByRole('button').map(tab => tab.textContent)).toEqual(['详情', '对话', '看板', 'BOT', '文件'])
     fireEvent.click(screen.getByRole('button', { name: /继续上次对话/ }))
     expect(onContinue).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: '沉浸工作' }))
@@ -399,7 +394,7 @@ describe('project conversations and immersive directory entry', () => {
     fireEvent.click(screen.getByRole('button', { name: '重试' }))
     expect(retry).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: '项目成员', exact: true }))
-    expect(screen.getByText('2 位成员')).toBeTruthy()
+    expect(screen.getByText('2 个 BOT')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '负责人 · 负责人' }))
     fireEvent.click(screen.getByRole('button', { name: '项目看板', exact: true }))
     fireEvent.click(screen.getByRole('button', { name: '在看板页打开' }))

@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/ansi.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/ansi.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file, unchanged.
  */
 // ANSI escape stripping shared by every TS surface (TUI, desktop, web).

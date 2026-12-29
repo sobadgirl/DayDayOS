@@ -1,6 +1,7 @@
 /* A reference is Desktop's inline glyph + label: the glyph tells the kind, colour only tells whether it
    can be clicked. Clickable ones use the accent; inert ones stay muted text. No underlines. */
-.ref { color: var(--ink-2); font-weight: 550; text-decoration: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ref { display: inline; color: var(--ink-2); font-weight: 550; text-decoration: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.composer-rich .ref { display: inline; white-space: normal; overflow-wrap: anywhere; }
 .ref > svg { display: inline-block; width: .9em; height: .9em; margin-inline-end: .25em; vertical-align: -.12em; }
 button.ref { display: inline; padding: 0; margin: 0; border: 0; background: transparent; font: inherit; font-weight: 550; text-align: start; }
 a.ref, button.ref,

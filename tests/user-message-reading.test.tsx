@@ -257,4 +257,27 @@ describe('long user message reading', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(document.activeElement).toBe(copy)
   })
+
+  it('strips upstream Hermes Attached Context blocks and renders them as a normal user message bubble with inline chips', () => {
+    const filePath = '05 班级管理/第四期 初三秋季数学二次函数班/课程表/期中测试/答卷/沈知远.md'
+    const text = `@file:\`${filePath}\` 这个，重新批改一下。\n\n--- Attached Context ---\n\n📄 @file:\`${filePath}\` (1604 tokens)\n\`\`\`markdown\n# 沈知远答卷\n${'答题过程。'.repeat(160)}\n\`\`\``
+    render(<MessageList messages={[userMessage(text)]} />)
+
+    expect(screen.queryByText(/Attached Context/)).toBeNull()
+    expect(screen.queryByRole('button', { name: '展开完整消息' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /发送时材料/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: '查看完整公开原文' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '复制完整原文' })).toBeNull()
+    expect(screen.getByText(filePath, { selector: '[data-ref="file"]' })).toBeTruthy()
+    expect(screen.getByText(/这个，重新批改一下/)).toBeTruthy()
+  })
+
+  it('hoists an attached ref when older persisted user prose omitted the inline token', () => {
+    const text = `请看这个文件\n\n--- Attached Context ---\n\n📄 @file:\`notes/todo.md\` (42 tokens)\n\`\`\`markdown\n- item\n\`\`\``
+    render(<MessageList messages={[userMessage(text)]} />)
+
+    expect(screen.queryByText(/Attached Context/)).toBeNull()
+    expect(screen.getByText('notes/todo.md', { selector: '[data-ref="file"]' })).toBeTruthy()
+    expect(screen.getByText('请看这个文件')).toBeTruthy()
+  })
 })

@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/slash.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/slash.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file, unchanged.
  */
 /**
@@ -113,6 +113,7 @@ export interface SkillCommandDispatchResponse {
 }
 
 export interface SendCommandDispatchResponse {
+  goalResume?: string
   /** Set for a skill-bundle send: see SkillCommandDispatchResponse.display. */
   display?: string
   message: string
@@ -158,7 +159,13 @@ export function parseCommandDispatch(raw: unknown): CommandDispatchResponse | nu
 
     case 'send':
       return typeof row.message === 'string'
-        ? { display: str(row.display), message: row.message, notice: str(row.notice), type: 'send' }
+        ? {
+            display: str(row.display),
+            ...(typeof row.goal_resume === 'string' && { goalResume: row.goal_resume }),
+            message: row.message,
+            notice: str(row.notice),
+            type: 'send'
+          }
         : null
 
     case 'skill':

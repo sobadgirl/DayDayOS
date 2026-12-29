@@ -1,5 +1,5 @@
 import { nativeHttp } from '../../services/native-http'
-import type { McpConfig, McpCreate, McpProbe, McpServer } from './types'
+import type { McpConfig, McpCreate, McpProbe, McpRestOAuthFlow, McpServer } from './types'
 const pathFor = (name: string) => `/api/mcp/servers/${encodeURIComponent(name)}`
 const safe = { sensitive: true }
 const configMap = (config: { mcp_servers?: Record<string, McpConfig> }) => config.mcp_servers ?? {}
@@ -15,6 +15,9 @@ export const mcpService = {
   remove: (profile: string, name: string) => nativeHttp<{ ok: boolean }>(pathFor(name), profile, { ...safe, method: 'DELETE' }),
   enabled: (profile: string, name: string, enabled: boolean) => nativeHttp<{ ok: boolean }>(`${pathFor(name)}/enabled`, profile, { ...safe, method: 'PUT', body: { enabled } }),
   test: (profile: string, name: string) => nativeHttp<McpProbe>(`${pathFor(name)}/test`, profile, { ...safe, method: 'POST' }),
+  startOAuth: (profile: string, name: string) => nativeHttp<McpRestOAuthFlow>(`${pathFor(name)}/auth`, profile, { ...safe, method: 'POST' }),
+  pollOAuth: (profile: string, flowId: string) => nativeHttp<McpRestOAuthFlow>(`/api/mcp/oauth/flows/${encodeURIComponent(flowId)}`, profile, safe),
+  cancelOAuth: (profile: string, flowId: string) => nativeHttp<{ ok?: boolean }>(`/api/mcp/oauth/flows/${encodeURIComponent(flowId)}`, profile, { ...safe, method: 'DELETE' }),
   readEntry: async (profile: string, name: string) => {
     const entry = configMap(await nativeHttp<{ mcp_servers?: Record<string, McpConfig> }>('/api/config?include_defaults=false', profile, safe))[name]
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('这个 MCP 配置已不存在，请刷新。')

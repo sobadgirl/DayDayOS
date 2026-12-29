@@ -1,17 +1,15 @@
-import { Globe, MonitorSmartphone, X } from 'lucide-react'
+import { Globe, X } from 'lucide-react'
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { DEFAULT_HERMES_API_ORIGIN } from '../services/auth'
 import './hermes-status.css'
 
 export type BackendSwitchDialogProps = {
   currentOrigin: string
-  hasDesktopChooser?: boolean
   onSwitch: (origin: string) => Promise<void>
-  onOpenChooser?: () => void
   onClose: () => void
 }
 
-export function BackendSwitchDialog({ currentOrigin, hasDesktopChooser = false, onSwitch, onOpenChooser, onClose }: BackendSwitchDialogProps) {
+export function BackendSwitchDialog({ currentOrigin, onSwitch, onClose }: BackendSwitchDialogProps) {
   const [url, setUrl] = useState(currentOrigin || DEFAULT_HERMES_API_ORIGIN)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -88,11 +86,6 @@ export function BackendSwitchDialog({ currentOrigin, hasDesktopChooser = false, 
         {error && <div className="login-error" role="alert">{error}</div>}
 
         <div className="hs-dialog-footer">
-          {hasDesktopChooser && onOpenChooser && (
-            <button type="button" className="ghost-action" disabled={busy} onClick={() => { onClose(); onOpenChooser() }}>
-              <MonitorSmartphone size={14} /> 打开连接向导
-            </button>
-          )}
           <div className="hs-dialog-footer-right">
             <button type="button" className="ghost-action" disabled={busy} onClick={onClose}>取消</button>
             <button type="submit" className="primary-action" disabled={busy || !url.trim()}>

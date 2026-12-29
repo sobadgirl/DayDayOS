@@ -1,0 +1,83 @@
+
+focused.log
+> vitest run tests/ppt-viewer.test.tsx tests/laser-pointer-and-fullscreen.test.tsx tests/file-workspace.test.tsx tests/routes.test.ts
+ RUN  v5.1.0 <daydayos>
+ Test Files  4 passed (4)
+      Tests  122 passed (122)
+   Start at  05:35:02
+   Duration  10.41s (tests 59%, environment 23%, import 12%, transform 6%)
+
+all.log
+> vitest run --maxWorkers=4
+ RUN  v5.1.0 <daydayos>
+ Test Files  9 failed | 144 passed | 1 skipped (154)
+      Tests  33 failed | 1732 passed | 14 skipped (1779)
+   Start at  05:30:52
+   Duration  70.10s (tests 47%, environment 29%, import 19%, transform 5%)
+
+all-final.log
+> vitest run --maxWorkers=4
+ RUN  v5.1.0 <daydayos>
+ Test Files  9 failed | 144 passed | 1 skipped (154)
+      Tests  33 failed | 1735 passed | 14 skipped (1782)
+   Start at  05:35:21
+   Duration  67.81s (tests 52%, environment 29%, import 18%, transform 1%)
+
+baseline.log
+ RUN  v5.1.0 <tmp>/baseline
+ Test Files  9 failed (9)
+      Tests  33 failed | 55 passed (88)
+   Start at  05:32:18
+   Duration  16.04s (tests 73%, environment 9%, transform 9%, import 9%)
+
+build-final.log
+> tsc -b && vite build
+dist/assets/native-parser-worker-BSg5_NXA.js                    8.86 kB
+dist/assets/pptx_wasm_bg-D_OKQCzb.wasm                     12,468.83 kB │ gzip: 5,425.66 kB
+dist/assets/ppt-renderer-al8hq22w.css                           4.12 kB │ gzip:     1.41 kB
+dist/assets/ppt-outline-BuTGvxX6.js                             1.45 kB │ gzip:     0.89 kB
+dist/assets/ppt-renderer-f7JGZeI9.js                          138.13 kB │ gzip:    44.08 kB
+✓ built in 2.88s
+
+subpath.log
+../../../../..<tmp>/subpath/assets/native-parser-worker-Dnn2RBqv.js                    8.89 kB
+../../../../..<tmp>/subpath/assets/pptx_wasm_bg-D_OKQCzb.wasm                     12,468.83 kB │ gzip: 5,425.66 kB
+../../../../..<tmp>/subpath/assets/ppt-renderer-al8hq22w.css                           4.12 kB │ gzip:     1.41 kB
+../../../../..<tmp>/subpath/assets/ppt-outline-BuTGvxX6.js                             1.45 kB │ gzip:     0.89 kB
+../../../../..<tmp>/subpath/assets/ppt-renderer-C6_Gr9nJ.js                          138.26 kB │ gzip:    44.11 kB
+✓ built in 4.88s
+
+all-final.log and baseline.log: identical sorted lists of 33 failed cases
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > creates a tag from the directory on the native profile and reads it back after a reload
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > keeps an unsaved tag draft when leaving is declined, and leaves an untouched one without asking
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > opens a scheduler run as owner-scoped read-only history within the BOT automation route
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > restores the BOT connector-market subtab through section navigation and reload
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > appends to text edited while native verification was pending
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > isolates new directory drafts from another directory and ordinary new chat, restoring each on return
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > prepares a new project draft without native creation and sends its token only on explicit send
+FAIL  tests/App.lifecycle.test.tsx > App authentication lifecycle and unsaved work > lands directly on home when webapp auth is required instead of blocking with a plugin login screen
+FAIL  tests/App.lifecycle.test.tsx > App authentication lifecycle and unsaved work > reports plugin missing without redirecting to authentication
+FAIL  tests/App.session-management.test.tsx > App BOT create/settings entry integration > persists BOT settings and refreshes the visible profile and model without touching other BOTs or sessions
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > does not pull the user back after a successful delete finishes refreshing in the background
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > does not revive a deleted transcript from the conversation cache when its old deep link is revisited
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > guards an unsaved title when only the project chat changes while preserving the original file context
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > keeps the read-only conversation file open while the title changes and the conversation is archived
+FAIL  tests/App.session-management.test.tsx > App persisted session management integration > renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation
+FAIL  tests/App.session-management.test.tsx > App sidebar row menus > opens a project draft, renames and deletes the native project record from its heading
+FAIL  tests/App.session-management.test.tsx > App sidebar row menus > pins, marks unread, renames and deletes the exact row without leaving the page on screen
+FAIL  tests/BotProfileManagement.test.tsx > BOT profile management > loads full skill detail and separately toggles enablement and Agent-edit protection
+FAIL  tests/auth.test.ts > native Hermes authentication > surfaces unsuccessful logout instead of pretending the cookie was cleared
+FAIL  tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > keeps the same native OAuth flow alive while switching tabs
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > hides URL userinfo, path and query tokens and does not offer OAuth for header auth
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > keeps an OAuth flow when native cancellation returns ok false
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > rejects an unsafe OAuth link without rendering it
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > reports a failed test without claiming a connection or exposing backend credential text
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > starts a profile-owned OAuth flow, offers its safe link, and cancels it on profile change
+FAIL  tests/file-reference-button.test.tsx > adds a quoted reference to the current project draft without creating or sending anything
+FAIL  tests/file-reference-button.test.tsx > preserves text edited during native verification and only inserts into the actual persisted identity

@@ -1,6 +1,9 @@
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, Folder, Plus, Search } from 'lucide-react'
+import { HoverCard } from 'radix-ui'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import type { Bot, ChatMessage, FileContent, FileItem, SessionSummary } from '../domain/types'
+import { formatIndexBytes } from '../features/doc-store/DocSync'
+import type { FileCategory, IndexStats } from '../features/doc-store/service'
 import {
   activateFileTab,
   applyFileTabMove,
@@ -13,12 +16,14 @@ import {
   readFileTabs,
   reorderFileTab,
   syncExternalFile,
+  togglePinFileTab,
   writeFileTabs,
   type CloseFileTabsMode,
   type FileTabsState,
   type FileTabSource,
 } from '../features/file-tabs/file-tabs'
 import { ImmersiveLaserProvider } from '../features/laser-pointer/LaserPointerContext'
+import { BrandMark } from './BrandMark'
 import { ChatView, type ChatViewProps } from './ChatView'
 import { CollapsedChatRail, type CollapsedRailController } from './CollapsedChatRail'
 import { FileTabBar } from './FileTabBar'
@@ -89,10 +94,186 @@ export type ImmersiveWorkspaceViewProps = {
   onRetryFiles?: () => void
   fileContextKey?: string
   fileOwnerName?: string
+  /** 项目索引统计信息（文件总数、各类型数量、索引容量），用于紧凑项目头与悬停明细。 */
+  projectStats?: IndexStats
+  /** 点击项目搜索框时打开全局 Notion 风格搜索弹窗。 */
+  onOpenDocSearch?: () => void
+  /** 文件打开时回调，用于记录项目「最近打开」。 */
+  onRecordRecentFile?: (path: string) => void
+  /** 外部入口（如全局搜索弹窗）请求在沉浸工作区中打开文件（支持强制新标签页）。 */
+  externalOpenFile?: { nonce: number; path: string; newTab?: boolean }
   previewProfile?: string
   previewFullscreen?: boolean
   onPreviewFullscreenChange?: (fullscreen: boolean) => void
   fileActions?: (showChat: () => void) => ReactNode
+  treeFooterBottom?: ReactNode
+}
+
+const PROJECT_TYPE_LABELS: Array<{ key: Exclude<FileCategory, 'all'>; label: string }> = [
+  { key: 'md', label: 'MD 文档' },
+  { key: 'dbase', label: '数据库' },
+  { key: 'txt', label: 'TXT' },
+  { key: 'pdf', label: 'PDF' },
+  { key: 'word', label: 'Word' },
+  { key: 'ppt', label: 'PPT' },
+  { key: 'excel', label: '表格' },
+  { key: 'image', label: '图片' },
+  { key: 'video', label: '视频' },
+  { key: 'audio', label: '音频' },
+  { key: 'other', label: '其他' },
+]
+
+function relativeSubdir(rootPath: string | undefined, currentPath: string | undefined): string {
+  if (!currentPath) return ''
+  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
+  const cur = norm(currentPath)
+  const root = rootPath ? norm(rootPath) : ''
+  if (!root || cur === root) return ''
+  if (cur.startsWith(`${root}/`)) return cur.slice(root.length + 1)
+  return cur.split('/').filter(Boolean).at(-1) ?? cur
+}
+
+function parentFolderPath(currentPath: string, rootPath: string | undefined): string {
+  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
+  const cur = norm(currentPath)
+  const root = rootPath ? norm(rootPath) : ''
+  if (!cur || cur === root) return root || currentPath
+  const slash = cur.lastIndexOf('/')
+  if (slash <= 0) return root || '/'
+  const next = cur.slice(0, slash)
+  if (root && !next.startsWith(root)) return root
+  return next
+}
+
+function ProjectTreeHeader({
+  title,
+  ownerName,
+  stats,
+  path,
+  roots,
+  onNavigatePath,
+  onSearchTrigger,
+  searchLabel,
+  disabled,
+}: {
+  title: string
+  ownerName?: string
+  stats?: IndexStats
+  path?: string
+  roots?: FileRoot[]
+  onNavigatePath?: (path: string) => void | boolean
+  onSearchTrigger?: () => void
+  searchLabel?: string
+  disabled?: boolean
+}) {
+  const activeRoot = useMemo(() => {
+    if (!roots?.length) return undefined
+    const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
+    const cur = path ? norm(path) : ''
+    return roots.find(item => cur === norm(item.path) || cur.startsWith(`${norm(item.path)}/`)) ?? roots[0]
+  }, [path, roots])
+  const subdir = relativeSubdir(activeRoot?.path, path)
+  const totalFiles = stats?.exists && typeof stats.files === 'number' ? stats.files : undefined
+  const metaParts = [
+    ownerName ? `BOT · ${ownerName}` : '',
+    totalFiles !== undefined ? `${totalFiles.toLocaleString('zh-CN')} 个文件` : '',
+  ].filter(Boolean)
+  const typeRows = useMemo(() => {
+    const counts = stats?.typeCounts
+    if (!counts) return []
+    return PROJECT_TYPE_LABELS
+      .map(item => ({ label: item.label, count: counts[item.key] ?? 0 }))
+      .filter(item => item.count > 0)
+  }, [stats?.typeCounts])
+  const totalBytes = stats?.exists ? (stats.totalBytes ?? stats.indexBytes) : undefined
+
+  return (
+    <div className="wl-project-head">
+      <div className="wl-project-head-top">
+        <HoverCard.Root openDelay={120} closeDelay={80}>
+          <HoverCard.Trigger asChild>
+            <button type="button" className="wl-project-head-card" aria-label={`${title}${metaParts.length ? `，${metaParts.join('，')}` : ''}`}>
+              <div className="wl-project-head-row">
+                <Folder size={15} aria-hidden="true" />
+                <strong className="wl-project-head-title" title={title}>{title}</strong>
+              </div>
+              {metaParts.length > 0 && <p className="wl-project-head-meta">{metaParts.join(' · ')}</p>}
+            </button>
+          </HoverCard.Trigger>
+          <HoverCard.Portal>
+            <HoverCard.Content className="wl-project-popover" side="right" align="start" sideOffset={8} collisionPadding={12}>
+              <div className="wl-project-popover-head">
+                <strong title={title}>{title}</strong>
+                {totalFiles !== undefined && <span className="wl-project-popover-total">{totalFiles.toLocaleString('zh-CN')} 个文件</span>}
+              </div>
+              {(ownerName || totalBytes !== undefined) && (
+                <p className="wl-project-popover-sub">
+                  {[
+                    ownerName ? `所属 BOT：${ownerName}` : '',
+                    totalBytes !== undefined ? `索引 ${formatIndexBytes(totalBytes)}` : '',
+                  ].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              {typeRows.length > 0 ? (
+                <ul className="wl-project-popover-grid" aria-label="文件类型统计">
+                  {typeRows.map(row => (
+                    <li key={row.label}>
+                      <span>{row.label}</span>
+                      <b>{row.count.toLocaleString('zh-CN')}</b>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="wl-project-popover-sub" style={{ marginBottom: 0 }}>
+                  {stats?.exists ? '当前暂无可统计的文件类型。' : '索引建立后可查看各类型文件数量。'}
+                </p>
+              )}
+            </HoverCard.Content>
+          </HoverCard.Portal>
+        </HoverCard.Root>
+        {onSearchTrigger && (
+          <button
+            type="button"
+            className="wl-project-search-btn"
+            onClick={onSearchTrigger}
+            aria-label={searchLabel ?? '搜索项目文件与内容'}
+            title={`${searchLabel ?? '搜索项目文件与内容'} (⌘K)`}
+          >
+            <Search size={14} aria-hidden="true" />
+            <span>搜索</span>
+            <kbd aria-hidden="true">⌘K</kbd>
+          </button>
+        )}
+      </div>
+      {(subdir || (roots?.length ?? 0) > 1) && (
+        <div className="wl-project-subbar">
+          {subdir && path && onNavigatePath && (
+            <button
+              type="button"
+              className="wl-project-subbar-btn"
+              disabled={disabled}
+              aria-label="返回上一级目录"
+              title="返回上一级目录"
+              onClick={() => onNavigatePath(parentFolderPath(path, activeRoot?.path))}
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+            </button>
+          )}
+          <span className="wl-project-subbar-path" title={path || activeRoot?.path}>
+            {subdir || activeRoot?.path?.split('/').filter(Boolean).at(-1) || ''}
+          </span>
+          {(roots?.length ?? 0) > 1 && onNavigatePath && (
+            <Select
+              aria-label="切换项目目录"
+              value={activeRoot?.path ?? ''}
+              options={(roots ?? []).map(item => ({ value: item.path, label: item.path.split('/').filter(Boolean).at(-1) || item.path }))}
+              onChange={next => { if (next) onNavigatePath(next) }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function DirectoryHistory({ session, sessions, onSessionChange, onNewSession, interactionProps }: Pick<ImmersiveWorkspaceViewProps, 'session' | 'sessions' | 'onSessionChange' | 'onNewSession'> & { interactionProps?: HTMLAttributes<HTMLDivElement> }) {
@@ -104,7 +285,7 @@ function DirectoryHistory({ session, sessions, onSessionChange, onNewSession, in
   </div>
 }
 
-export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNotice, fileContent, selectedFilePath, bot, messages, isStreaming, session, sessions, projectHistory, collapsedRail, onOpenFile, onClearFile, onOpenFolder, fileDirty = false, fileTabsIo, renderFileActions, tabsStorageKey, movedFileEvent, liveFile, onRefreshFiles, treeRefreshSignal, onSend, onStop, onSessionChange, onNewSession, onExit, loading = false, error, onRetry, path, routePath, roots, projectRoots, onNavigatePath, onDirtyChange, fileLoading, fileError, onRetryFile, filesLoading, filesError, onRetryFiles, fileContextKey, fileOwnerName, previewProfile, previewFullscreen, onPreviewFullscreenChange, chatOptions, fileActions }: ImmersiveWorkspaceViewProps) {
+export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNotice, fileContent, selectedFilePath, bot, messages, isStreaming, session, sessions, projectHistory, collapsedRail, onOpenFile, onClearFile, onOpenFolder, fileDirty = false, fileTabsIo, renderFileActions, tabsStorageKey, movedFileEvent, liveFile, onRefreshFiles, treeRefreshSignal, onSend, onStop, onSessionChange, onNewSession, onExit, loading = false, error, onRetry, path, routePath, roots, projectRoots, onNavigatePath, onDirtyChange, fileLoading, fileError, onRetryFile, filesLoading, filesError, onRetryFiles, fileContextKey, fileOwnerName, projectStats, onOpenDocSearch, onRecordRecentFile, externalOpenFile, previewProfile, previewFullscreen, onPreviewFullscreenChange, chatOptions, fileActions, treeFooterBottom }: ImmersiveWorkspaceViewProps) {
   const workspaceRef = useRef<HTMLDivElement>(null)
   const [chatWidth, setChatWidth] = usePaneWidth('chat')
   const routeFile = selectedFilePath === undefined ? fileContent?.path : selectedFilePath
@@ -121,6 +302,9 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
   const dirtyPathsRef = useRef<string[]>([])
   const lastSyncedRouteFile = useRef<string | null>(routeFile ?? null)
   const lastMoveVersion = useRef(movedFileEvent?.version ?? 0)
+  const lastExternalOpenNonce = useRef(0)
+  const onRecordRecentFileRef = useRef(onRecordRecentFile)
+  onRecordRecentFileRef.current = onRecordRecentFile
   const directoryTarget = routePath === undefined ? path : routePath
   const previousRoute = useRef({ directoryTarget, routeFile })
   const acceptedDirectory = useRef<string | null>(null)
@@ -187,12 +371,6 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     lastSignal.current = agentSignal
     refreshFiles.current?.()
   }, [agentSignal])
-  useEffect(() => {
-    const wake = () => { if (document.visibilityState === 'visible') refreshFiles.current?.() }
-    window.addEventListener('focus', wake)
-    document.addEventListener('visibilitychange', wake)
-    return () => { window.removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake) }
-  }, [])
   const refItem = (path: string) => ({ name: path.split('/').filter(Boolean).at(-1) ?? path, path, meta: '', color: 'var(--mute)' })
   const commitNavigation = (nextPath: string | null, file?: FileItem) => {
     const previous = lastSyncedRouteFile.current
@@ -221,6 +399,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     const targetPath = nextActive?.path ?? file.path
     const accepted = commitNavigation(targetPath, targetPath === file.path ? file : undefined)
     if (!accepted) return false
+    onRecordRecentFileRef.current?.(targetPath)
     setTabStore({ key: tabsStorageKey, state: result.state })
     if (result.preservedDirtyTab) {
       setTabNotice('原标签存在冲突或保存异常，已保留原标签及编辑内容，并在新标签打开。')
@@ -230,6 +409,13 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     panels.show('files')
     return true
   }
+  const openWithTabRef = useRef(openWithTab)
+  openWithTabRef.current = openWithTab
+  useEffect(() => {
+    if (!externalOpenFile || externalOpenFile.nonce === lastExternalOpenNonce.current) return
+    lastExternalOpenNonce.current = externalOpenFile.nonce
+    openWithTabRef.current({ ...refItem(externalOpenFile.path), kind: 'file' }, 'tree', { newTab: externalOpenFile.newTab })
+  }, [externalOpenFile])
   const openTreeFile = (file: FileItem, options?: { newTab?: boolean }) => openWithTab(file, 'tree', options)
   const openDocLink = (file: FileItem, options?: { newTab?: boolean }) => openWithTab(file, 'link', options)
   const openDocLinkRef = useRef(openDocLink)
@@ -253,7 +439,8 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
   const handleCloseTab = (id: string) => {
     const current = tabsStateRef.current
     const target = current.tabs.find(tab => tab.id === id)
-    if (target?.path) {
+    if (!target || target.pinned) return
+    if (target.path) {
       const shared = current.tabs.some(tab => tab.id !== id && tab.path === target.path)
       if (!shared && dirtyPathsRef.current.includes(target.path)) {
         if (!window.confirm('这个标签页还有未处理的冲突或未保存修改，确定关闭吗？')) return
@@ -280,6 +467,11 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     }
     if (result.state.activeId !== current.activeId && !commitNavigation(result.nextPath)) return
     setTabStore({ key: tabsStorageKey, state: result.state })
+  }
+  const handleTogglePinTab = (id: string) => {
+    const current = tabsStateRef.current
+    const next = togglePinFileTab(current, id)
+    if (next !== current) setTabStore({ key: tabsStorageKey, state: next })
   }
   const handleReorderTab = (dragId: string, targetId: string, place: 'before' | 'after') => {
     const current = tabsStateRef.current
@@ -334,6 +526,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     return accepted
   } } : undefined
   return <ImmersiveLaserProvider><div ref={workspaceRef} data-chat-resized={chatWidth !== undefined || undefined} style={chatWidth !== undefined ? { '--wl-chat-width': `${chatWidth}px` } as CSSProperties : undefined} data-compact={panels.compact} className="immersive-workspace wl-workspace wl-immersive-workspace" aria-label={`${title} 沉浸工作区`}>
+    <span className="wl-immersive-brand" aria-hidden="true"><BrandMark small /><strong>DayDay<span>OS</span></strong></span>
     {/* Wide layouts keep exit in the file sidebar so the columns start at the very top. */}
     {panels.compact && <header className="wl-mode-toolbar"><button type="button" className="ghost-action" onClick={onExit}><ArrowLeft size={16} aria-hidden="true" />退出沉浸式工作模式</button><strong title={title}>{title}</strong></header>}
     {connectionNotice && <div className="immersive-connection-notice">{connectionNotice}</div>}
@@ -347,6 +540,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
           path={path}
           roots={roots}
           selectedFilePath={routeFile ?? null}
+          openPaths={openPaths}
           fileContent={fileContent}
           loadFolder={loadFolder}
           onOpenFile={openTreeFile}
@@ -359,6 +553,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
               onSelect={handleSelectTab}
               onClose={handleCloseTab}
               onCloseTabs={handleCloseTabs}
+              onTogglePin={handleTogglePinTab}
               onReorder={handleReorderTab}
               onNewTab={handleNewBlankTab}
               onBack={() => handleTabHistory('back')}
@@ -405,7 +600,24 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
           fileError={fileError}
           onRetryFile={onRetryFile}
           fileActions={fileActions?.(() => panels.show('chat'))}
-          treeExtras={fileOwnerName && <p className="wl-file-owner" title={`文件所属 BOT · ${fileOwnerName}`}>文件所属 BOT · {fileOwnerName}</p>}
+          treeFooterBottom={treeFooterBottom}
+          hideNavigation={Boolean(projectRoots?.length)}
+          searchable={!projectRoots?.length || !onOpenDocSearch}
+          searchPlaceholder={onOpenDocSearch ? '搜索项目文件与内容…' : undefined}
+          onSearchTrigger={onOpenDocSearch}
+          treeExtras={projectRoots?.length
+            ? <ProjectTreeHeader
+                title={title}
+                ownerName={fileOwnerName}
+                stats={projectStats}
+                path={path}
+                roots={roots}
+                onNavigatePath={onNavigatePath ? navigateDirectory : undefined}
+                onSearchTrigger={onOpenDocSearch}
+                searchLabel="搜索项目文件与内容"
+                disabled={filesLoading}
+              />
+            : fileOwnerName && <p className="wl-file-owner" title={`文件所属 BOT · ${fileOwnerName}`}>文件所属 BOT · {fileOwnerName}</p>}
           treeLabel="文件目录"
           editorLabel="文件预览"
           panelTabsLabel="沉浸文件面板"

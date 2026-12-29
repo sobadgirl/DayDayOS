@@ -19,6 +19,9 @@ export const LASER_POINTER_SHORTCUT: ShortcutSpec = {
   ariaKeyShortcuts: 'Space',
 }
 
+/** Hold duration (ms) above which releasing Space reverts the immediate switch made on keydown. */
+export const LASER_LONG_PRESS_MS = 220
+
 export function matchesShortcut(event: KeyboardEvent, spec: ShortcutSpec): boolean {
   if (event.repeat || event.isComposing) return false
   if (event.metaKey || event.ctrlKey || event.altKey) return false

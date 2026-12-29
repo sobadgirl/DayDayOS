@@ -37,7 +37,7 @@ DayDayOS 对项目目录中的 Markdown 文档与文件夹维护一套明文存�
    - **明确不支持 Obsidian `[[...]]` / `![[...]]` 语法**：`doc_store` 只解析、索引、分类（`链接`/`嵌入`）并重写标准 Markdown 超链接 `[文字](路径)` 与图片/嵌入 `![说明](路径)`（含 `![名称](路径.dbase#视图名)`）；`[[...]]` / `![[...]]` 会按普通文本忽略。
 
 4. **缓存与日志（勿当真源）**
-   - `.index.jsonl`（每文件夹索引缓存）和 `.daydayos/journal.jsonl`（自动改动日志）由插件维护，可随时重建，**不要把它们当成业务真源去手改**。
+   - `.files.jsonl`（每文件夹索引缓存，含 SHA-256 指纹）与 `.files.index.jsonl` 在项目内维护；派生库 `index.sqlite`、`vectors.sqlite`、`logs.sqlite` 放在本机 `~/.daydayos/db/<项目编号>/`（Windows `%LOCALAPPDATA%\DayDayOS\db\<项目编号>\`，`DAYDAYOS_HOME` 可覆盖），每台电脑各一份、不同步，**不要手改**。旧版 `.daydayos/journal.jsonl` / `.daydayos/refs.sqlite` 已被 `logs.sqlite` / `index.sqlite` 取代。
 
 ## 优先使用 `doc_store` CLI 操作
 
@@ -48,7 +48,9 @@ PYTHONPATH="${HERMES_HOME:-$HOME/.hermes}/plugins/daydayos/dashboard" python3 -m
 ```
 
 常用子命令：
-- `status` / `reconcile`：查看或执行对账（补 `_id`、更新 `.index.jsonl`、同步配对）。
+- `status` / `reconcile`：`status` 只读现有缓存、`index.sqlite` 与后台状态，不扫盘；`reconcile` 经与网页共用的 OS 文件锁执行一次完整对账（补 `_id`、算指纹、更新 `.files.jsonl` 与 `index.sqlite`、建全文索引）。
+- `index status` / `index log` / `index start` / `index stop` / `index resume`：管理后台文件索引（独立进程 + 全局文件锁）。用本 CLI 改文件会自动记事件并触发，不用手动调用；直接改文件后可用 `index start`。**用户停止过（返回 `stopped`）时不要自行 `index resume`。**
+- `search <query> [--content] [--kind file|folder|doc] [--limit N]`：从 `index.sqlite` 查文件名/路径（加 `--content` 或 `@` 满 2 字时同时搜全文正文，不扫盘）。
 - `find --id <id>` / `find --name <name>`：按编号或名称查文档。
 - `backlinks <path>` / `resolve --from <from> [--path <href>] [--id <id>] [--label <label>]`：查反向引用或解析链接目标。
 - `link <from> <to> [--label <text>]`：生成带 `"id:..."` 的标准引用（默认显示完整文件名含后缀、原始中文路径不转码）。

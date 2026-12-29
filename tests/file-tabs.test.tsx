@@ -20,6 +20,7 @@ import {
   readFileTabs,
   reorderFileTab,
   syncExternalFile,
+  togglePinFileTab,
   updateStoredFileTabsForMove,
   writeFileTabs,
 } from '../src/features/file-tabs/file-tabs'
@@ -639,5 +640,75 @@ describe('ImmersiveWorkspaceView file tabs integration', () => {
     fireEvent.click(rightItem)
     expect(tabLabels()).toEqual(['b.md'])
     expect(onOpenFile).toHaveBeenCalledWith(expect.objectContaining({ path: '/work/b.md' }))
+  })
+
+  it('固定标签始终在最前且按固定顺序排列，不被替换或批量关闭，可右键取消固定', async () => {
+    let state = openFileTab(createEmptyFileTabsState(), '/work/a.md', { origin: 'tree' }).state
+    state = openFileTab(state, '/work/b.md', { origin: 'tree', newTab: true }).state
+    state = openFileTab(state, '/work/c.md', { origin: 'tree', newTab: true }).state
+    const [a, b, c] = state.tabs
+
+    // 先固定 c，再固定 a -> 顺序必须是 [c, a, b]。
+    state = togglePinFileTab(state, c.id)
+    state = togglePinFileTab(state, a.id)
+    expect(state.tabs.map(t => t.id)).toEqual([c.id, a.id, b.id])
+    expect(state.tabs.map(t => Boolean(t.pinned))).toEqual([true, true, false])
+
+    // 激活固定标签 c 后，同源或链接打开新文件 d 都不能替换 c，而是新开在末尾。
+    state = { ...state, activeId: c.id }
+    const openedSame = openFileTab(state, '/work/d.md', { origin: 'tree' })
+    expect(openedSame.preservedDirtyTab).toBe(false)
+    expect(openedSame.state.tabs.map(t => t.path)).toEqual(['/work/c.md', '/work/a.md', '/work/b.md', '/work/d.md'])
+    const openedLink = openFileTab({ ...openedSame.state, activeId: a.id }, '/work/e.md', { origin: 'link' })
+    expect(openedLink.state.tabs.map(t => t.path)).toEqual(['/work/c.md', '/work/a.md', '/work/b.md', '/work/d.md', '/work/e.md'])
+
+    // 单独关闭与批量关闭都跳过固定标签。
+    expect(closeFileTab(openedLink.state, c.id).state.tabs.map(t => t.path)).toEqual(['/work/c.md', '/work/a.md', '/work/b.md', '/work/d.md', '/work/e.md'])
+    const afterOthers = closeFileTabs(openedLink.state, b.id, 'others')
+    expect(afterOthers.state.tabs.map(t => t.path)).toEqual(['/work/c.md', '/work/a.md', '/work/b.md'])
+
+    // 禁止跨固定/非固定边界拖拽。
+    expect(reorderFileTab(afterOthers.state, b.id, c.id, 'before')).toBe(afterOthers.state)
+    expect(reorderFileTab(afterOthers.state, c.id, b.id, 'after')).toBe(afterOthers.state)
+    // 组内排序允许。
+    expect(reorderFileTab(afterOthers.state, a.id, c.id, 'before').tabs.map(t => t.id)).toEqual([a.id, c.id, b.id])
+
+    // 持久化恢复后保持固定顺序。
+    const key = 'files:teacher:pinned_tabs'
+    writeFileTabs(key, afterOthers.state)
+    const reloaded = readFileTabs(key)
+    expect(reloaded.tabs.map(t => [t.path, Boolean(t.pinned)])).toEqual([
+      ['/work/c.md', true],
+      ['/work/a.md', true],
+      ['/work/b.md', false],
+    ])
+
+    // UI 右键菜单：固定、隐藏关闭按钮、禁用关闭/左侧无非固定项、取消固定后回到非固定区开头。
+    const plainKey = 'files:teacher:pinned_ui'
+    let uiInit = openFileTab(createEmptyFileTabsState(), '/work/a.md', { origin: 'tree' }).state
+    uiInit = openFileTab(uiInit, '/work/b.md', { origin: 'tree', newTab: true }).state
+    writeFileTabs(plainKey, uiInit)
+    render(
+      <ImmersiveWorkspaceView
+        {...baseProps({ selectedFilePath: '/work/b.md', fileContent: fileDoc('/work/b.md'), onOpenFile: vi.fn(() => true) })}
+        tabsStorageKey={plainKey}
+      />,
+    )
+    const tabWraps = () => [...document.querySelectorAll<HTMLElement>('.ftb-tab')]
+    const tabLabels = () => screen.getAllByRole('tab').map(el => el.textContent?.trim())
+    fireEvent.contextMenu(tabWraps()[1])
+    fireEvent.click(await screen.findByRole('menuitem', { name: '固定标签页' }))
+    expect(tabLabels()).toEqual(['b.md', 'a.md'])
+    expect(tabWraps()[0].getAttribute('data-pinned')).toBe('true')
+    expect(within(tabWraps()[0]).getByLabelText('已固定')).toBeTruthy()
+    expect(within(tabWraps()[0]).queryByRole('button', { name: '关闭 b.md' })).toBeNull()
+
+    fireEvent.contextMenu(tabWraps()[0])
+    expect(screen.getByRole('menuitem', { name: '关闭标签页' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('menuitem', { name: '关闭左侧标签页' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('menuitem', { name: '关闭右侧标签页' }).getAttribute('aria-disabled')).not.toBe('true')
+    fireEvent.click(screen.getByRole('menuitem', { name: '取消固定' }))
+    expect(tabWraps()[0].getAttribute('data-pinned')).toBeNull()
+    expect(within(tabWraps()[0]).getByRole('button', { name: '关闭 b.md' })).toBeTruthy()
   })
 })

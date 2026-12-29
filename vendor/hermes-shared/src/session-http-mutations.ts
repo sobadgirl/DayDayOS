@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/shared/src/session-http-mutations.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/session-http-mutations.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Excerpt: randomUuid and rejection predicate.
  */
 /** Keep an ambiguous write's identity until the same intent is acknowledged.

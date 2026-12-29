@@ -1,5 +1,8 @@
 /* 按 profile 读写一个文本文件（Hermes 原生接口）。 */
 import type { FileContent } from '../domain/types'
+import { isHtmlFile } from '../domain/html-file'
+import { previewTooLarge, textWriteTooLarge } from '../domain/file-limits'
+import { readDesktopText } from './local-file'
 import { postWriteText } from './write-text'
 
 export type FileStat = { path?: string; size?: number; mtimeMs?: number; stamp?: string }
@@ -19,10 +22,22 @@ export async function statTextFile(path: string, profile?: string): Promise<File
   return { path: result.path ?? path, size: result.size, mtimeMs: result.mtimeMs, stamp }
 }
 
-export async function readTextContent(path: string, profile?: string): Promise<FileContent> {
-  const query = `?path=${encodeURIComponent(path)}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}`
-  const response = await fetch(`/api/fs/read-text${query}`, { credentials: 'include' })
+/** HTML 的脚本和内嵌图片必须完整读取。其余文本沿用默认预览上限。 */
+export function readTextUrl(path: string, profile?: string) {
+  const query = new URLSearchParams({ path })
+  if (profile) query.set('profile', profile)
+  if (isHtmlFile(path)) query.set('full_html', 'true')
+  return `/api/fs/read-text?${query}`
+}
+
+export async function readTextContent(path: string, profile?: string, signal?: AbortSignal): Promise<FileContent> {
+  const local = await readDesktopText(path, profile, signal)
+  if (local) return local
+  const response = await fetch(readTextUrl(path, profile), { credentials: 'include', ...(signal ? { signal } : {}) })
   // 带上 HTTP 状态：实时编辑据此区分“文件被删除”(404) 与临时故障。
+  if (response.status === 413) {
+    throw Object.assign(new Error(previewTooLarge), { status: 413 })
+  }
   if (!response.ok) throw Object.assign(new Error(response.status === 404 ? '文件不存在或已被移动' : '无法读取这个文件'), { status: response.status })
   const result = await response.json() as Partial<FileContent>
   return {
@@ -39,7 +54,7 @@ export async function readTextContent(path: string, profile?: string): Promise<F
 export async function writeTextContent(path: string, content: string, profile?: string, sessionId?: string): Promise<{ path: string; byteSize?: number }> {
   const response = await postWriteText(path, content, profile, sessionId)
   if (!response.ok) {
-    const detail = await response.text().catch(() => '')
+    const detail = response.status === 413 ? textWriteTooLarge : await response.text().catch(() => '')
     // 带 HTTP 状态表示服务端明确拒绝；网络中断时 fetch 本身抛错、没有状态，写入结果未知。
     throw Object.assign(new Error(detail || '无法写入这个文件'), { status: response.status })
   }

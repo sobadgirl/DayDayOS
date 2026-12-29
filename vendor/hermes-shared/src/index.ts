@@ -1,11 +1,12 @@
 /*
- * Copied from hermes-agent apps/shared/src/index.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/shared/src/index.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Excerpt: the export statements for the modules copied here.
  */
 export { hasAnsi, sanitizeAnsiForRender, stripAnsi } from './ansi'
 export { fileUrlToNativePath, pathToFileUrl } from './file-url'
 export { compactNumber } from './format'
 export * from './gateway-events'
+export { type GatewayFailureKind, gatewayFailureKind, GatewayTransportError, requestTimedOutText } from './gateway-failure'
 export {
   decideLivenessForceClose,
   LIVENESS_PROBE_FAILURE_STREAK,

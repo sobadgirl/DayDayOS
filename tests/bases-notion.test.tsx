@@ -496,7 +496,7 @@ views:
     expect(within(panel).getByText('文档 ID')).toBeTruthy()
     expect(within(panel).getAllByText('01DOCID0001')).toHaveLength(1)
     const extraSection = within(panel).getByRole('region', { name: '额外属性' })
-    expect(within(extraSection).getByRole('textbox', { name: '属性 来源' })).toBeTruthy()
+    expect(within(extraSection).getByRole('button', { name: '编辑属性 来源' })).toBeTruthy()
     expect(within(extraSection).queryByText('icon')).toBeNull()
     expect(within(extraSection).queryByText('comments')).toBeNull()
 
@@ -887,7 +887,7 @@ views:
     await waitFor(() => expect(within(dialog).getByRole('button', { name: '编辑价格（甲）' }).textContent).toBe('99'))
     expect(within(dialog).getByRole('button', { name: '编辑状态（甲）' }).textContent).toBe('已完成')
     expect((within(dialog).getByLabelText('属性名 外部备注') as HTMLInputElement).value).toBe('外部备注')
-    expect((within(dialog).getByLabelText('属性 外部备注') as HTMLInputElement).value).toBe('刚更新')
+    expect(within(dialog).getByRole('button', { name: '编辑属性 外部备注' }).textContent).toBe('刚更新')
     expect(within(dialog).getByText('¥198')).toBeTruthy()
     // 标题下方信息行与独立 `.md` 完全一致（字数 · 行数 · 字节数），不在正文上方插入 .live-file-embedded-status 导致编辑器跳动。
     expect(dialog.querySelector('.base-panel-body .live-file-embedded-status')).toBeNull()

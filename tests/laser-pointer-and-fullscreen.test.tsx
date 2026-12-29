@@ -5,7 +5,7 @@ import { FileEditor } from '../src/components/FileEditor'
 import { ImmersiveWorkspaceView, type ImmersiveWorkspaceViewProps } from '../src/components/ImmersiveWorkspaceView'
 import type { FileContent } from '../src/domain/types'
 import { ImmersiveLaserProvider } from '../src/features/laser-pointer/LaserPointerContext'
-import { LASER_POINTER_SHORTCUT } from '../src/features/laser-pointer/shortcut'
+import { LASER_LONG_PRESS_MS, LASER_POINTER_SHORTCUT } from '../src/features/laser-pointer/shortcut'
 import type { LiveFileSource } from '../src/features/live-file/useLiveFile'
 
 // Minimal browser mocks for jsdom.
@@ -113,13 +113,15 @@ describe('laser pointer (immersive reading mode only)', () => {
     // Pointer outside / in chat pane -> Space must NOT toggle laser.
     fireEvent.pointerMove(chatPane)
     fireEvent.keyDown(chatPane, { code: 'Space', key: ' ' })
+    fireEvent.keyUp(chatPane, { code: 'Space', key: ' ' })
     expect(laserBtn.getAttribute('aria-pressed')).toBe('false')
     expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
 
-    // Pointer inside middle file viewer -> Space turns laser ON (single full-screen overlay).
+    // Pointer inside middle file viewer -> short tap Space turns laser ON (single full-screen overlay).
     fireEvent.pointerEnter(viewerPanel)
     fireEvent.pointerMove(viewerPanel)
     fireEvent.keyDown(viewerPanel, { code: 'Space', key: ' ' })
+    fireEvent.keyUp(viewerPanel, { code: 'Space', key: ' ' })
     expect(screen.getByRole('button', { name: '关闭激光笔' }).getAttribute('aria-pressed')).toBe('true')
     const overlays = document.querySelectorAll('.laser-pointer-overlay')
     expect(overlays).toHaveLength(1)
@@ -131,17 +133,20 @@ describe('laser pointer (immersive reading mode only)', () => {
     input.focus()
     fireEvent.pointerEnter(viewerPanel)
     fireEvent.keyDown(input, { code: 'Space', key: ' ' })
+    fireEvent.keyUp(input, { code: 'Space', key: ' ' })
     expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
     input.remove()
 
-    // While laser covers the whole immersive screen, Space from chat pane (non-editable) turns it OFF.
+    // While laser covers the whole immersive screen, short tap Space from chat pane turns it OFF.
     fireEvent.pointerLeave(viewerPanel)
     fireEvent.pointerMove(chatPane)
     fireEvent.keyDown(chatPane, { code: 'Space', key: ' ' })
+    fireEvent.keyUp(chatPane, { code: 'Space', key: ' ' })
     expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
 
     // Now that laser is OFF, Space from chat pane must NOT turn it ON.
     fireEvent.keyDown(chatPane, { code: 'Space', key: ' ' })
+    fireEvent.keyUp(chatPane, { code: 'Space', key: ' ' })
     expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
 
     // Turn ON via button, then single-click the laser button underneath the overlay -> turns OFF.
@@ -173,6 +178,65 @@ describe('laser pointer (immersive reading mode only)', () => {
     expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
     unmount()
     expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
+  })
+
+  it('switches immediately on Space keydown, keeps on short tap, and reverts on long press or blur', async () => {
+    const file: FileContent = { path: '/work/board.excalidraw', text: '{"elements":[]}', binary: false, truncated: false }
+    const props: ImmersiveWorkspaceViewProps = {
+      title: '演示项目',
+      files: [{ name: 'board.excalidraw', path: file.path, kind: 'file', meta: '', color: '' }],
+      fileContent: file,
+      selectedFilePath: file.path,
+      liveFile: liveSource(file.text).io,
+      messages: [],
+      isStreaming: false,
+      sessions: [],
+      onOpenFile: vi.fn(),
+      onOpenFolder: vi.fn(),
+      onSend: vi.fn(),
+      onStop: vi.fn(),
+      onSessionChange: vi.fn(),
+      onNewSession: vi.fn(),
+      onExit: vi.fn(),
+    }
+    render(<ImmersiveWorkspaceView {...props} />)
+    await screen.findByTestId('mock-excalidraw')
+    const viewerPanel = document.querySelector('.file-editor-panel') as HTMLElement
+    const chatPane = document.querySelector('.wl-chat') as HTMLElement
+
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+
+    // Case 1: Start OFF -> keydown switches ON immediately -> hold >= threshold -> keyup reverts OFF.
+    fireEvent.pointerEnter(viewerPanel)
+    fireEvent.pointerMove(viewerPanel)
+    fireEvent.keyDown(viewerPanel, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
+    now += LASER_LONG_PRESS_MS
+    fireEvent.keyUp(viewerPanel, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
+
+    // Case 2: Short tap -> switches ON immediately -> release < threshold -> stays ON.
+    fireEvent.keyDown(viewerPanel, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
+    now += 80
+    fireEvent.keyUp(viewerPanel, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
+
+    // Case 3: Start ON -> keydown from chat switches OFF immediately -> hold >= threshold -> keyup reverts ON.
+    fireEvent.pointerLeave(viewerPanel)
+    fireEvent.pointerMove(chatPane)
+    fireEvent.keyDown(chatPane, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
+    now += LASER_LONG_PRESS_MS + 50
+    fireEvent.keyUp(chatPane, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
+
+    // Case 4: Blur during hold cleanly restores original mode.
+    fireEvent.keyDown(chatPane, { code: 'Space', key: ' ' })
+    expect(document.querySelector('.laser-pointer-overlay')).toBeNull()
+    fireEvent.blur(window)
+    expect(document.querySelector('.laser-pointer-overlay')).toBeTruthy()
   })
 
   it('forwards double-click as a single click to the underlying DOM element and draws on drag', async () => {
@@ -256,6 +320,32 @@ describe('laser pointer (immersive reading mode only)', () => {
 })
 
 describe('unified fullscreen support across reading viewers', () => {
+  it.each(['汇报.pptx', '旧稿.PPT'])('keeps %s mounted across URL fullscreen changes and dismisses the laser first', async name => {
+    const file: FileContent = { path: `/work/${name}`, text: '', binary: true, truncated: false }
+    const change = vi.fn()
+    const editor = (fullscreen: boolean) => (
+      <ImmersiveLaserProvider>
+        <FileEditor file={file} previewProfile="designer" previewFullscreen={fullscreen} onPreviewFullscreenChange={change} />
+      </ImmersiveLaserProvider>
+    )
+    const { rerender } = render(editor(false))
+    const preview = await screen.findByTestId('mock-binary-pptx')
+    fireEvent.click(screen.getByRole('button', { name: '全屏查看' }))
+    expect(change).toHaveBeenCalledExactlyOnceWith(true)
+    rerender(editor(true))
+    const dialog = screen.getByRole('dialog', { name: `${name} 全屏视图` })
+    expect(within(dialog).getByTestId('mock-binary-pptx')).toBe(preview)
+    fireEvent.click(within(dialog).getByRole('button', { name: '开启激光笔' }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(within(dialog).getByRole('button', { name: '开启激光笔' })).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(change).toHaveBeenLastCalledWith(false)
+    rerender(editor(false))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('mock-binary-pptx')).toBe(preview)
+  })
+
   it.each([
     { path: '/work/10-画板.excalidraw', text: '{"elements":[]}', badge: '画板全屏', testId: 'mock-excalidraw' },
     { path: '/work/09-画布.canvas', text: '{"nodes":[],"edges":[]}', badge: '画布全屏', testId: 'mock-canvas' },

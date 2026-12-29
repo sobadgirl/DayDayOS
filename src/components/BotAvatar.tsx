@@ -138,7 +138,7 @@ const BACK_D_PATH =
 function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeVariant']; shiftY: number; state: BotAvatarState }) {
   if (state === 'error' || state === 'blocked') {
     return (
-      <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+      <g transform={`translate(0 ${shiftY})`}>
         <rect x="9.6" y="13.5" width="2.4" height="9.2" rx="1.2" className="ba-eye-cutout" transform="rotate(-12 10.8 18.1)" />
         <rect x="14.3" y="17.3" width="4.4" height="2.2" rx="1.1" className="ba-eye-cutout" />
       </g>
@@ -149,7 +149,7 @@ function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeV
     case 1:
       // 加粗竖胶囊 + 更大右圆点
       return (
-        <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+        <g transform={`translate(0 ${shiftY})`}>
           <rect x="9.4" y="12.8" width="2.8" height="11.4" rx="1.4" className="ba-eye-cutout" />
           <circle cx="16.5" cy="18.5" r="2.5" className="ba-eye-cutout" />
         </g>
@@ -157,7 +157,7 @@ function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeV
     case 2:
       // 左竖胶囊 + 右横/短胶囊（眨眼感）
       return (
-        <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+        <g transform={`translate(0 ${shiftY})`}>
           <rect x="9.7" y="13" width="2.4" height="11" rx="1.2" className="ba-eye-cutout" />
           <rect x="14.2" y="17.2" width="4.4" height="2.4" rx="1.2" className="ba-eye-cutout" />
         </g>
@@ -165,7 +165,7 @@ function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeV
     case 3:
       // 好奇微挑：左竖胶囊 + 右圆点略微上移
       return (
-        <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+        <g transform={`translate(0 ${shiftY})`}>
           <rect x="9.7" y="13.2" width="2.4" height="10.6" rx="1.2" className="ba-eye-cutout" />
           <circle cx="16.4" cy="17.4" r="2.2" className="ba-eye-cutout" />
         </g>
@@ -173,7 +173,7 @@ function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeV
     case 4:
       // 镜像眨眼：左圆点 + 右竖胶囊
       return (
-        <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+        <g transform={`translate(0 ${shiftY})`}>
           <circle cx="11" cy="18.5" r="2.2" className="ba-eye-cutout" />
           <rect x="15" y="13.8" width="2.4" height="9.4" rx="1.2" className="ba-eye-cutout" />
         </g>
@@ -181,7 +181,7 @@ function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeV
     case 5:
       // 环眼：左竖胶囊 + 右圆环
       return (
-        <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+        <g transform={`translate(0 ${shiftY})`}>
           <rect x="9.7" y="13" width="2.4" height="11" rx="1.2" className="ba-eye-cutout" />
           <circle cx="16.4" cy="18.5" r="2.5" className="ba-eye-cutout" />
           <circle cx="16.4" cy="18.5" r="1.05" className="ba-front-d" />
@@ -191,12 +191,23 @@ function EyeCutouts({ variant, shiftY, state }: { variant: BotAvatarTraits['eyeV
     default:
       // 经典 DayDayOS Logo：左竖胶囊 + 右圆点
       return (
-        <g className="ba-eyes" transform={`translate(0 ${shiftY})`}>
+        <g transform={`translate(0 ${shiftY})`}>
           <rect x="9.7" y="13" width="2.4" height="11" rx="1.2" className="ba-eye-cutout" />
           <circle cx="16.4" cy="18.5" r="2.2" className="ba-eye-cutout" />
         </g>
       )
   }
+}
+
+// One observer for the whole list. React 19 calls the ref cleanup on removal.
+let visibility: IntersectionObserver | undefined
+function observeAvatar(node: HTMLSpanElement | null) {
+  if (!node || typeof IntersectionObserver === 'undefined') return
+  visibility ??= new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.toggleAttribute('data-ba-offscreen', !entry.isIntersecting)
+  })
+  visibility.observe(node)
+  return () => visibility?.unobserve(node)
 }
 
 export function BotAvatar({
@@ -244,8 +255,16 @@ export function BotAvatar({
   const centerShiftX = 16 - (minX + maxX) / 2
   const centerShiftY = 16 - (minY + maxY) / 2
 
+  // The SVG artwork stays fixed. Only the surrounding HTML layers move, so
+  // Chromium can composite them without recalculating SVG geometry every frame.
+  const body = `translate(14.25 18.5) rotate(${traits.bodyTilt}) scale(${traits.bodyScaleX} 1) translate(-14.25 -18.5)`
+  const viewBox = `${4 - centerShiftX} ${4 - centerShiftY} 24 24`
+  const origin = (x: number, y: number) =>
+    `${(x + centerShiftX - 4) / 24 * 100}% ${(y + centerShiftY - 4) / 24 * 100}%`
+
   return (
     <span
+      ref={observeAvatar}
       className={classes}
       style={style}
       title={title}
@@ -256,36 +275,38 @@ export function BotAvatar({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <svg className="ba-svg" viewBox="4 4 24 24" width="100%" height="100%" fill="none" aria-hidden="true">
-        <defs>
-          <mask id={backMaskId}>
-            <rect width="32" height="32" fill="#fff" />
-            <g transform={`translate(14.25 18.5) rotate(${traits.bodyTilt}) scale(${traits.bodyScaleX} 1) translate(-14.25 -18.5)`}>
-              <path d={FRONT_D_PATH} fill="#000" stroke="#000" strokeWidth="1.4" />
+      <span className="ba-art" aria-hidden="true">
+        <span className="ba-back-layer" style={{ transformOrigin: origin(14 + traits.backDx, 18.5 + traits.backDy) }}>
+          <svg className="ba-svg" viewBox={viewBox} fill="none">
+            <defs>
+              <mask id={backMaskId}>
+                <rect width="32" height="32" fill="#fff" />
+                <g transform={body}>
+                  <path d={FRONT_D_PATH} fill="#000" stroke="#000" strokeWidth="1.4" />
+                </g>
+              </mask>
+            </defs>
+            <g mask={`url(#${backMaskId})`}>
+              <g transform={`translate(${traits.backDx} ${traits.backDy}) translate(14 18.5) rotate(${traits.backRotate}) scale(${traits.backScale}) translate(-14 -18.5)`}>
+                <path d={BACK_D_PATH} className="ba-back-d" fillOpacity={traits.backOpacity} />
+                {traits.sparkle && <circle cx="22.8" cy="10.2" r="1.4" className="ba-back-d" fillOpacity={traits.backOpacity + 0.15} />}
+              </g>
             </g>
-          </mask>
-        </defs>
-
-        <g transform={`translate(${centerShiftX} ${centerShiftY})`}>
-          <g className="ba-back-layer" mask={`url(#${backMaskId})`}>
-            <g
-              transform={`translate(${traits.backDx} ${traits.backDy}) translate(14 18.5) rotate(${traits.backRotate}) scale(${traits.backScale}) translate(-14 -18.5)`}
-            >
-              <path d={BACK_D_PATH} className="ba-back-d" fillOpacity={traits.backOpacity} />
-              {traits.sparkle && <circle cx="22.8" cy="10.2" r="1.4" className="ba-back-d" fillOpacity={traits.backOpacity + 0.15} />}
-            </g>
-          </g>
-
-          <g
-            transform={`translate(14.25 18.5) rotate(${traits.bodyTilt}) scale(${traits.bodyScaleX} 1) translate(-14.25 -18.5)`}
-          >
-            <g className="ba-front-layer">
-              <path d={FRONT_D_PATH} className="ba-front-d" />
-              <EyeCutouts variant={traits.eyeVariant} shiftY={traits.eyeShiftY} state={state} />
-            </g>
-          </g>
-        </g>
-      </svg>
+          </svg>
+        </span>
+        <span className="ba-front-layer" style={{ transformOrigin: origin(14.25, 18.5) }}>
+          <svg className="ba-svg" viewBox={viewBox} fill="none">
+            <path transform={body} d={FRONT_D_PATH} className="ba-front-d" />
+          </svg>
+          <span className="ba-eyes" style={{ transformOrigin: origin(14.25, 18.5 + traits.eyeShiftY) }}>
+            <svg className="ba-svg" viewBox={viewBox} fill="none">
+              <g transform={body}>
+                <EyeCutouts variant={traits.eyeVariant} shiftY={traits.eyeShiftY} state={state} />
+              </g>
+            </svg>
+          </span>
+        </span>
+      </span>
     </span>
   )
 }

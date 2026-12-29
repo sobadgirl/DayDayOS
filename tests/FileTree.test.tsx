@@ -186,4 +186,112 @@ describe('native lazy directory tree', () => {
     view.rerender(<FileTree files={[folder('/work/a', 'a')]} contextKey="default:/work" selectedPath="/work/a/b/target.md" loadFolder={loadFolder} onOpenFile={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'target.md' })).toBeNull()
   })
+
+  it('shows only open child tabs under a .dbase with a 45deg partial chevron until manually expanded', async () => {
+    const loadFolder = vi.fn(async (path: string) => path === '/work/作品管理'
+      ? [file('/work/作品管理/A.md', 'A.md'), file('/work/作品管理/B.md', 'B.md'), file('/work/作品管理/C.md', 'C.md')]
+      : [])
+    const dbase = { ...file('/work/作品管理.dbase', '作品管理.dbase'), subFolder: '/work/作品管理' }
+
+    const view = render(
+      <FileTree
+        files={[dbase]}
+        contextKey="default:/work"
+        selectedPath="/work/作品管理/A.md"
+        openPaths={['/work/作品管理/A.md']}
+        loadFolder={loadFolder}
+        onOpenFile={vi.fn()}
+      />,
+    )
+    expect(loadFolder).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'A.md' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'B.md' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'C.md' })).toBeNull()
+    expect(view.container.querySelector('.hl-file-tree-partial-chevron')).toBeTruthy()
+
+    // 同时打开 A 和 B → 展示 A 和 B
+    view.rerender(
+      <FileTree
+        files={[dbase]}
+        contextKey="default:/work"
+        selectedPath="/work/作品管理/B.md"
+        openPaths={['/work/作品管理/A.md', '/work/作品管理/B.md']}
+        loadFolder={loadFolder}
+        onOpenFile={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'A.md' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'B.md' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'C.md' })).toBeNull()
+    expect(loadFolder).not.toHaveBeenCalled()
+
+    // 关闭 A 标签页 → 只剩 B
+    view.rerender(
+      <FileTree
+        files={[dbase]}
+        contextKey="default:/work"
+        selectedPath="/work/作品管理/B.md"
+        openPaths={['/work/作品管理/B.md']}
+        loadFolder={loadFolder}
+        onOpenFile={vi.fn()}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'A.md' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'B.md' })).toBeTruthy()
+
+    // 点击 45° 箭头 → 手动全量展开整个 .dbase 子目录
+    fireEvent.click(screen.getByRole('button', { name: '展开 作品管理.dbase 的子文档' }))
+    expect(await screen.findByRole('button', { name: 'C.md' })).toBeTruthy()
+    expect(loadFolder).toHaveBeenCalledWith('/work/作品管理')
+    expect(view.container.querySelector('.hl-file-tree-partial-chevron')).toBeNull()
+
+    // 再次点击向下箭头 → 完全关闭（连当前打开的 B.md 也收起）
+    fireEvent.click(screen.getByRole('button', { name: '收起 作品管理.dbase 的子文档' }))
+    expect(screen.queryByRole('button', { name: 'B.md' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'C.md' })).toBeNull()
+    expect(view.container.querySelector('.hl-file-tree-partial-chevron')).toBeNull()
+
+    // 再次点击向右箭头 → 回到“当前浏览的展开”（仅显示已打开的 B.md，45° 箭头）
+    fireEvent.click(screen.getByRole('button', { name: '展开 作品管理.dbase 的子文档' }))
+    expect(screen.getByRole('button', { name: 'B.md' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'C.md' })).toBeNull()
+    expect(view.container.querySelector('.hl-file-tree-partial-chevron')).toBeTruthy()
+  })
+
+  it('renders nested .dbase child as merged .md doc-folder and fully expands only that child folder', async () => {
+    const loadFolder = vi.fn(async (path: string) => path === '/work/作品管理/AI 时代'
+      ? [
+        file('/work/作品管理/AI 时代/图解.excalidraw', '图解.excalidraw'),
+        file('/work/作品管理/AI 时代/备注.md', '备注.md'),
+      ]
+      : [])
+    const dbase = { ...file('/work/作品管理.dbase', '作品管理.dbase'), subFolder: '/work/作品管理' }
+
+    const view = render(
+      <FileTree
+        files={[dbase]}
+        contextKey="default:/work"
+        selectedPath="/work/作品管理/AI 时代/图解.excalidraw"
+        openPaths={['/work/作品管理/AI 时代.md', '/work/作品管理/AI 时代/图解.excalidraw']}
+        loadFolder={loadFolder}
+        onOpenFile={vi.fn()}
+      />,
+    )
+
+    // .dbase 本身仍半展开（不调用 loadFolder('/work/作品管理')），其下的 .md 子目录全量展开
+    expect(await screen.findByRole('button', { name: '备注.md' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '图解.excalidraw' }).getAttribute('aria-current')).toBe('page')
+    expect(loadFolder).toHaveBeenCalledWith('/work/作品管理/AI 时代')
+    expect(loadFolder).not.toHaveBeenCalledWith('/work/作品管理')
+
+    // 渲染为聚合的 .md 文件夹行（带 md 角标），不退化成普通文件夹且不重复
+    const docRows = screen.getAllByRole('button', { name: 'AI 时代.md' })
+    expect(docRows).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'AI 时代 文件夹' })).toBeNull()
+    expect(docRows[0].querySelector('.hl-file-tree-icon.is-doc-folder .hl-file-tree-badge')?.textContent).toBe('md')
+
+    // 只有 .dbase 保留 45° 半展开箭头；子文档目录已全量展开（没有第二个 45° 箭头）
+    expect(view.container.querySelectorAll('.hl-file-tree-partial-chevron')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: '收起 AI 时代.md 的子文档' }).getAttribute('aria-expanded')).toBe('true')
+  })
 })

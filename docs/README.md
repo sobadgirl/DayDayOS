@@ -1,5 +1,21 @@
 # 项目文档索引
 
+**新电脑从这里开始。** 只有 [DayDayOS Doctor](../skills/daydayos-doctor/SKILL.md) 也能请本机助手准备环境，先装好 Hermes Agent，再安装 DayDayOS。见[使用指南](USER-GUIDE.md#先让-doctor-帮你)和[验证范围](qa/daydayos-doctor-bootstrap-20261228.md)。
+
+**2026-12-29 · 本机读取与 Hermes 保存**　Desktop 直接读取经 Hermes 授权核对的本机文件，所有端都通过 Hermes 保存。参见[本机和远程文件](USER-GUIDE.md#本机和远程文件)、[完整 HTML 预览](USER-GUIDE.md#查看完整-html-网页)及[本轮验证与限制](qa/html-full-20261229.md)。
+
+**2026-12-29 · PowerPoint 预览、动画放映与本机编辑**　Desktop 本机预览不设文件总大小上限。符合条件的本机 PPTX 可手动保存，原件和导出结果均不得超过 100 MiB。见[使用说明](USER-GUIDE.md#查看-powerpoint-幻灯片)和[验收场景](qa/customer-acceptance/test-matrix.md#f13)。
+
+**版本说明**　以上为当前源码方案。已安装的录屏版是中间版本，只有本机 HTML 可不限大小直接读写，PPTX 当时由 Desktop 直接写回。实际部署与验证以[本轮记录](qa/html-full-20261229.md)为准。
+
+历史资料保留[早期选型](proposals/ppt-desktop.md)、[首轮预览](qa/ppt-preview-20261229.md)和[旧引擎大文件测试](qa/ppt-large-20261229.md)。
+
+**2026-12-28 原生适配阶段记录**　[Hermes v1.1.2 原生兼容、项目共享迁移方案及验证](proposals/hermes-v112-native-adaptation.md)。当时优先兼容已有工作流，暂缓重启 Gateway 和打包 Desktop。次日单独确认增加上述文件预览，沿用现有 Hermes 文件接口。
+
+**2026-12-28 用户确认纳入 P2**：[可视浏览器工作区规划](proposals/browser-workspace.md)，人与 BOT 在沉浸工作区共用可视浏览器，先验证官方会话级交互协议和宿主权限；未实施。
+
+**2026-12-28 Hermes 1.x 能力升级调研**：[逐版更新与 DayDayOS 接入评估](proposals/hermes-1x-capability-audit-20261228.md)，对照 v0.23.6、v1.0.0 至 v1.1.2 正式发布、官方契约及本地代码；是调研和候选路线，尚未实施。
+
 **2026-12-09 Hermes Agent `v1.0.0` 适配与源码红线对齐**：`~/.hermes/hermes-agent` 已恢复为纯正上游 `v1.0.0`（commit `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`），根 [AGENTS.md](../../AGENTS.md) 已明确“严禁改动任何 Hermes 源码”。DayDayOS 完成 Desktop 共享代码重同步（42 文件 0 差异）、HTTP `410` MCP 目录移除适配、`commands.catalog.retired` 退役斜杠命令、v1.0 转录投影（`model_only` / `content_refused` / `failed_turn` / `has_more`）适配及 `vitest`（111 文件 1311 通过；`DepartmentManager.test.tsx` 14 项历史跳过）/`typecheck`/`build`/`plugin` 构建验证；详见[Hermes v1.0.0 适配说明](qa/hermes-v1-0-adaptation-20261209.md)。
 
 2026-11-21 当前界面增量把 BOT 工作台拆为默认 SOUL、独立记忆、独立日记和根目录其它文件，并把全局文件、BOT文档、技能文件、项目、会话与沉浸统一到唯一 `FileWorkspacePanel`。对应FEATURE:BOT-14 / R-BOT-10 / B11与BOT-12 / R-BOT-08 / B09，见[BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)。
@@ -27,6 +43,7 @@
 | 为什么打一个 `-` 会把上一段变成标题、缩进会变代码块（2026-12-02 已修） | [记录](qa/customer-acceptance/markdown-accidental-structure-20261202.md)、[设计](DESIGN.md)、[使用指南](USER-GUIDE.md)：只有 `#` 算标题，缩进不变成代码块；聊天与阅读同一取舍 |
 | BOT工作台默认打开什么，SOUL、记忆、日记与其它文件如何区分 | [BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)、[技术架构](ARCHITECTURE.md#bot管理任务与统一连接)：SOUL专用端点、`MEMORY.md`/`USER.md`优先、profile-local嵌套记忆、严格日期日记；统一测试待执行 |
 | 怎样浏览技能目录、编辑技能文件，并与其他文件入口复用同一体验 | [BOT技能文件工作区记录](qa/customer-acceptance/skill-file-workspace-20261121.md)、[共享组件](../src/components/FileWorkspacePanel.tsx)：真实技能根目录、`SKILL.md`与普通文件分开保存、宽窄目录/文件切换；统一测试待执行 |
+| 怎么实现类似 Grok Bot 的“只跟一个主 Bot 沟通”单入口（改造 `default` / `assistant` 对接规范 `Bot Chat`、`message_agent`、自动压缩与持续记忆） | [主 Bot 统一沟通入口方案与待办](proposals/primary-bot-chat-entry.md)：2026-12-25 调研结论（不替换为 `mira.pro`，复用 Hermes 原生 Bot Mode）；**待办，尚未实施** |
 | 怎样最快回到最近未完成的工作，快速访问和完整对话清单怎样分工 | [快速访问的五层逻辑](proposals/quick-access.md)、[本轮实现与待测边界](qa/customer-acceptance/quick-access-and-project-files-20261121.md)：原生最近单聊/群聊、最多八项、项目分组；不做第二套完整导航或本地最近记录 |
 | 怎样在项目内选BOT讨论，离开后再找回 | [五层方案](proposals/project-bot-continuation.md)、[本轮记录](qa/customer-acceptance/project-bot-continuation-20261118.md)：两来源、按需分页、草稿迁移与原生首发/再发现闭环，已按分层证据限定交付 |
 | 短窗口怎样先读懂讨论，再核实对象与地点继续 | [五层方案](proposals/discussion-focus.md)、[本轮限定结果](qa/customer-acceptance/discussion-focus-20261118.md)：标题/当前操作/详情分层，管理和异常可达；MR-02已复现compact窗口配套限定关闭 |
@@ -36,6 +53,7 @@
 | 产品怎样从战略到表现系统优化 | [战略与交叉评审](proposals/experience-strategy.md)、[继续工作五层方案](proposals/continue-work.md)：本轮任务、范围、入口、桌面/小屏框架及失败恢复；真人使用假设仍待验证。 |
 | 文档怎样统一存储与管理（`_id`、同名子文件夹、引用、索引、常驻索引服务、复制/改名/移动同步，以及它与 `.dbase` 数据库的分层） | [文档存储与管理层](proposals/document-storage-layer.md)：2026-12-16 用户确认的规则、实现取舍、待确认与待验证项；**第一层已实现并通过自动化测试，已在隔离测试项目里做过真实 Hermes 与浏览器验收（部分），`.dbase` 未开始**；结果见[实现结果](qa/customer-acceptance/document-storage-layer-results.md)，功能 ID 为 FEATURES 的 DOC-01～16 |
 | 为什么采用目录分片缓存 + 双 SQLite（`refs.sqlite` / `dbase.sqlite`），以及 `.dbase` 改名引用同步怎么实现 | [目录分片缓存与双 SQLite 派生索引设计](proposals/sharded-refs-and-sqlite-index.md)：2026-12-23 实测基线、嵌套项目 `A ⊃ B` 分片复用、`.files.index.jsonl` 指纹、`refs.sqlite`（项目引用图）与 `dbase.sqlite`（原 `query.sqlite`，`.dbase` 查询读模型）分离及 `moves.py` `.dbase` 局部改写 |
+| `@` 怎么搜到正文、AI 怎么按意思查资料（图片、视频也能搜），能撑多大规模 | [项目检索：文字匹配与语义检索](proposals/project-search-and-semantic-retrieval.md)：2026-12-25 用户确认的方案：选型、本地库位置与表结构、文件身份、后台任务的状态/水位线/日志、M2 抽样实测；**只有设计，尚未实现** |
 | 数据库（`.dbase`）是什么格式、和 Notion 差在哪、验到什么程度？ | [`.dbase` 数据库](proposals/dbase.md)、[实现结果](qa/customer-acceptance/dbase-results.md) |
 | 为什么保留 `.files.jsonl` 分片、派生 SQLite（`dbase.sqlite` / `refs.sqlite`）怎么分工、公式引擎怎么选型、目录/对话/`.dbase` 慢与 N+1 怎么治理 | [`.dbase` 后端查询引擎、性能重构与设计决策](proposals/dbase-backend-query-and-perf-decisions.md)：保留 `.files.jsonl` 分片、放弃前端/Notion 公式转向后端 AST + JSONLogic、强转失败降级 `null` 修复、去 `.obsidian` 全库扫描、聚合 `sessions_api.py` 与 2026-12-23 实测基准；示例夹具见[26-公式数据库](../../文件类型样例/26-公式数据库/) |
 | 当前这一轮界面改版做了什么、验证到哪 | [整体设计方案](proposals/ui-design-diagnosis-and-plan.md)、[视觉稿](proposals/ui-board.html)、[本轮记录](qa/customer-acceptance/ui-redesign-20261125.md)：亮色为主的 token、外壳、首页、对话、项目、看板、BOT、文件；深色模式未做 |

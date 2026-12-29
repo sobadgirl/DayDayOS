@@ -16,7 +16,30 @@
 .file-workspace-panel .fw-editor { flex: 1 1 0; }
 .fw-search { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; margin: 8px; padding: 7px 9px; border: 1px solid var(--hover); border-radius: 7px; color: var(--ink-2); background: var(--panel); }
 .fw-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; font-size: calc(14px + var(--ui-font-delta)); }
+.fw-search-trigger { width: calc(100% - 16px); text-align: left; cursor: pointer; font-size: calc(13px + var(--ui-font-delta)); }
+.fw-search-trigger:hover { border-color: var(--line-2); color: var(--ink); background: var(--panel); }
+.fw-search-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.fw-search-trigger > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-search-kbd { flex: 0 0 auto; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--raise); color: var(--mute); font-family: var(--mono); font-size: 10px; line-height: 1.4; }
 .fw-search-note { margin: 0 10px 6px; color: var(--mute); font-size: calc(12px + var(--ui-font-delta)); line-height: 1.5; }
+.fw-anchor-bar { display: flex; flex: 0 0 auto; align-items: center; gap: 1px; min-width: 0; min-height: 32px; padding: 4px 16px 4px 10px; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--raise); font-size: calc(12px + var(--ui-font-delta)); color: var(--mute); }
+.fw-anchor-early { display: flex; flex: 0 999 auto; align-items: center; min-width: 0; overflow: hidden; }
+.fw-anchor-seg { display: inline-flex; align-items: center; min-width: 0; }
+.fw-anchor-seg.is-early { flex: 0 1 auto; }
+.fw-anchor-seg.is-last3 { flex: 0 6 auto; }
+.fw-anchor-seg.is-last2 { flex: 0 1 auto; }
+.fw-anchor-sep { flex: 0 0 auto; padding: 0 2px; color: var(--faint); user-select: none; }
+.fw-anchor-btn { min-width: 0; padding: 3px 5px; border: 0; border-radius: 5px; background: transparent; color: var(--mute); font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; transition: background .12s ease, color .12s ease; }
+.fw-anchor-btn:hover { background: var(--hover); color: var(--ink); }
+.fw-anchor-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.fw-anchor-btn.is-current { flex: 0 0 auto; max-width: 100%; color: var(--ink); font-weight: 560; }
+.fw-anchor-popover { z-index: 1250; min-width: 220px; max-width: min(360px, 90vw); padding: 6px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); box-shadow: var(--sheet-shadow); }
+.fw-anchor-tree { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.fw-anchor-tree-btn { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: calc(12.5px + var(--ui-font-delta)); text-align: left; cursor: pointer; transition: background .12s ease, color .12s ease; }
+.fw-anchor-tree-btn:hover { background: var(--hover); color: var(--ink); }
+.fw-anchor-tree-btn.is-current { color: var(--ink); font-weight: 600; background: var(--raise); }
+.fw-anchor-tree-btn svg { flex: 0 0 auto; color: var(--accent); opacity: .82; }
+.fw-anchor-tree-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fw-empty { padding: 12px 10px; color: var(--ink-2); font-size: calc(14px + var(--ui-font-delta)); line-height: 1.6; }
 .file-workspace-panel .fw-file-editor { min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; }
 .file-workspace-panel .fw-file-editor > header { flex: 0 0 auto; }
@@ -43,8 +66,9 @@
 
 .fw-hidden-toggle { display: block; margin: 8px 0 4px; padding: 6px 10px; border-radius: 7px; background: transparent; color: var(--mute); font-size: 13px; }
 .fw-hidden-toggle:hover { background: var(--hover); color: var(--ink-2); }
-.fw-tree-footer { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 6px 8px; border-top: 1px solid var(--hover); background: var(--raise); }
-.fw-tree-settings-btn { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: calc(14px + var(--ui-font-delta)); text-align: left; white-space: nowrap; }
+.fw-tree-footer { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; padding: 2px 6px; border-top: 1px solid var(--hover); background: var(--raise); }
+.fw-tree-settings-btn { display: inline-flex; align-items: center; gap: 5px; flex: 1; min-width: 0; min-height: 24px; padding: 3px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--ink-2); font-size: calc(12px + var(--ui-font-delta)); line-height: 1.25; text-align: left; white-space: nowrap; }
+.fw-tree-settings-btn svg { flex: 0 0 auto; width: 13px; height: 13px; }
 .fw-tree-settings-btn:hover { background: var(--hover); color: var(--ink); }
 .fw-tree-settings-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .fw-trash-dialog { width: min(560px, 92vw); }

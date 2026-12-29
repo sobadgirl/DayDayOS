@@ -1,3 +1,5 @@
+import { readDesktopText } from '../../services/local-file'
+import { previewTooLarge } from '../../domain/file-limits'
 import { nativeHttp } from '../../services/native-http'
 import type { CronJob, CronRun } from './types'
 
@@ -48,7 +50,9 @@ export async function readScriptRunOutput(profile: string, jobId: string, run: C
   }
   const path = `${job.hermes_home.replace(/[\\/]+$/, '')}/cron/output/${jobId}/${stem}.md`
   const query = new URLSearchParams({ path })
-  const file = await nativeHttp<{ path?: string; text?: string; binary?: boolean; truncated?: boolean }>(`/api/fs/read-text?${query}`, profile, { signal })
+  const file = await readDesktopText(path, profile, signal) ??
+    await nativeHttp<{ path?: string; text?: string; binary?: boolean; truncated?: boolean }>(`/api/fs/read-text?${query}`, profile, { signal })
+      .catch(error => { if (error?.status === 413) throw new Error(previewTooLarge); throw error })
   if (file.binary) throw new Error('这次执行的输出不是可预览的文本文件。')
   if (typeof file.text !== 'string') throw new Error('Hermes 未返回运行输出正文。')
   const download = new URLSearchParams({ path, profile })

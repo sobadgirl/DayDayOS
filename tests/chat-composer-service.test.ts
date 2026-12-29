@@ -18,6 +18,30 @@ describe('native composer discovery and skill protocol', () => {
       ['complete.path', { profile: 'designer', session_id: 'runtime-9', cwd: '/work/设计 项目', word: '@' }]
     ])
   })
+  it('uses the DayDayOS plugin reference API for new drafts with a fixed cwd and falls back to starters', async () => {
+    const originalFetch = globalThis.fetch
+    const mockFetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ items: [{ text: '@diff' }, { text: '@file:README.md' }, { text: '@designer' }] }) })
+      .mockResolvedValueOnce({ ok: false, json: async () => ({}) })
+    globalThis.fetch = mockFetch as unknown as typeof fetch
+    try {
+      const request = vi.fn().mockResolvedValueOnce({ items: [] })
+      const api = new HermesComposerApi(request as ComposerRequest)
+      const draftContext = { profile: 'designer', cwd: '/work/设计 项目' }
+      expect((await api.completeReferences(draftContext, '@')).map(row => row.text)).toEqual(['@diff', '@file:README.md'])
+      expect(mockFetch).toHaveBeenCalledWith('/api/plugins/daydayos/references/complete', expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ owner: 'designer', cwd: '/work/设计 项目', word: '@', limit: 30 }),
+      }))
+      expect(request).not.toHaveBeenCalled()
+
+      const fallback = await api.completeReferences(draftContext, '@')
+      expect(fallback.map(row => row.text)).toEqual(['@diff', '@staged', '@file:', '@folder:', '@url:', '@git:'])
+      expect(request).toHaveBeenCalledWith('complete.path', { profile: 'designer', cwd: '/work/设计 项目', word: '@' })
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
   it('reads real model inventory for the explicit BOT/runtime without issuing a mutation', async () => {
     const request = vi.fn().mockResolvedValue({ model: 'same', provider: 'a', providers: [{ slug: 'a', name: 'A', models: ['same'] }, { slug: 'b', name: 'B', models: ['same'] }] })
     const result = await new HermesComposerApi(request as ComposerRequest).models(context)

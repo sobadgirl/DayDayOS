@@ -8,20 +8,33 @@ import {
   Clock,
   Fingerprint,
   Hash,
+  Image as ImageIcon,
   Link2,
   List,
   Plus,
   ToggleLeft,
   X,
 } from 'lucide-react'
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useState, type KeyboardEvent } from 'react'
 import { parseRef, refName, type Ref } from '../features/bases/model/refs'
+import { WikiScope } from '../features/wiki-links/wiki-links'
 import {
   frontmatterKeyLabel,
   isInternalFrontmatterKey,
   isReadOnlyFrontmatterKey,
   type FrontmatterProperty,
 } from '../features/doc-properties/split-body'
+import {
+  parseMarkdownImage,
+  parseMarkdownImageList,
+  type MarkdownImageRef,
+} from './markdown-image-syntax'
+import {
+  buildLightboxImages,
+  PropertyImageList,
+  PropertyImageThumb,
+} from './PropertyImages'
+import { MarkdownTextField, MarkdownTextView, type MarkdownTextLinkHandler } from './MarkdownTextProperty'
 import './markdown-properties.css'
 
 type Props = {
@@ -32,6 +45,14 @@ type Props = {
   onRename: (oldKey: string, newKey: string, value: unknown) => void
   /** 点击关联链接属性时由宿主打开目标文件（含按编号找回与失效提示）。 */
   onOpenRef?: (ref: Ref, raw: string) => void
+  /** 点击文本属性里的 Markdown 文档链接时由宿主打开目标文件。 */
+  onOpenLink?: MarkdownTextLinkHandler
+  /** 当前文档绝对路径（用于解析标准 Markdown 相对图片路径）。 */
+  filePath?: string
+  /** 工作目录根路径（越界图片拒绝读取）；缺省时回退到 WikiScope。 */
+  root?: string
+  /** 读取本地图片所使用的 profile；缺省时回退到 WikiScope。 */
+  profile?: string
   /** 分区标题（如 `.dbase` 里的“额外属性”）；为空时不显示标题。 */
   heading?: string
   /** 是否隐藏 `_id`（如 `.dbase` 记录弹窗已在标准属性区渲染了文档 ID）。 */
@@ -71,8 +92,11 @@ function iconFor(key: string, value: unknown) {
   if (typeof value === 'boolean') return ToggleLeft
   if (typeof value === 'number') return Hash
   if (typeof value === 'string' && parseRef(value)) return Link2
+  if (typeof value === 'string' && parseMarkdownImageList(value)) return ImageIcon
   if (Array.isArray(value)) {
-    return value.length > 0 && value.every(item => parseRef(item) !== null) ? Link2 : List
+    if (value.length > 0 && value.every(item => parseRef(item) !== null)) return Link2
+    if (value.length > 0 && value.every(item => parseMarkdownImage(item) !== null)) return ImageIcon
+    return List
   }
   if (value instanceof Date) return Calendar
   if (value && typeof value === 'object') return Braces
@@ -177,16 +201,26 @@ function PropertyValueInput({
   editable,
   onChange,
   onOpenRef,
+  onOpenLink,
+  filePath,
+  root,
+  profile,
 }: {
   name: string
   value: unknown
   editable: boolean
   onChange: (next: unknown) => void
   onOpenRef?: (ref: Ref, raw: string) => void
+  onOpenLink?: MarkdownTextLinkHandler
+  filePath?: string
+  root?: string
+  profile?: string
 }) {
   const isNestedObject = Boolean(value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date))
   const singleRef = typeof value === 'string' ? parseRef(value) : null
+  const singleImages = typeof value === 'string' ? parseMarkdownImageList(value) : null
   const arrayHasRef = Array.isArray(value) && value.some(item => parseRef(item) !== null)
+  const arrayHasImage = Array.isArray(value) && value.some(item => parseMarkdownImage(item) !== null)
   const textValue = Array.isArray(value) ? value.map(formatScalar).join(', ') : formatScalar(value)
   const [draft, setDraft] = useState(textValue)
   const [editingTags, setEditingTags] = useState(false)
@@ -228,16 +262,60 @@ function PropertyValueInput({
     )
   }
 
-  if (Array.isArray(value) && arrayHasRef) {
+  if (singleImages && typeof value === 'string') {
+    return (
+      <PropertyImageList
+        images={singleImages}
+        filePath={filePath}
+        root={root}
+        profile={profile}
+        editable={editable}
+        onRemoveAt={index => {
+          const rest = singleImages.filter((_, i) => i !== index).map(item => item.raw)
+          onChange(rest.join(' '))
+        }}
+      />
+    )
+  }
+
+  if (Array.isArray(value) && (arrayHasRef || arrayHasImage)) {
     const commitAddPlain = () => {
       const added = parseTags(plainTagDraft)
       setPlainTagDraft('')
       setAddingPlainTag(false)
       if (added.length > 0) onChange([...value, ...added])
     }
+    const imageItems: MarkdownImageRef[] = []
+    const imageIndexByPos = new Map<number, number>()
+    value.forEach((item, index) => {
+      const parsed = parseMarkdownImage(item)
+      if (parsed) {
+        imageIndexByPos.set(index, imageItems.length)
+        imageItems.push(parsed)
+      }
+    })
+    const lightboxImages = imageItems.length > 0
+      ? buildLightboxImages(imageItems, filePath, root, profile)
+      : undefined
     return (
       <div className="md-prop-refs" role="group" aria-label={`属性 ${name}`}>
         {value.map((item, index) => {
+          const imageIndex = imageIndexByPos.get(index)
+          if (imageIndex !== undefined) {
+            return (
+              <PropertyImageThumb
+                key={`${index}:${String(item)}`}
+                image={imageItems[imageIndex]}
+                filePath={filePath}
+                root={root}
+                profile={profile}
+                lightboxImages={lightboxImages}
+                lightboxIndex={imageIndex}
+                editable={editable}
+                onRemove={() => onChange(value.filter((_, i) => i !== index))}
+              />
+            )
+          }
           const refItem = parseRef(item)
           if (refItem && typeof item === 'string') {
             return (
@@ -339,26 +417,61 @@ function PropertyValueInput({
   }
 
   if (!editable) {
-    return <span className={textValue ? 'md-prop-value-text' : 'md-prop-empty'}>{textValue || '空'}</span>
+    if (!textValue) return <span className="md-prop-empty">空</span>
+    if (typeof value === 'string') {
+      return (
+        <MarkdownTextView
+          text={textValue}
+          filePath={filePath}
+          root={root}
+          profile={profile}
+          readOnly
+          onOpenLink={onOpenLink}
+        />
+      )
+    }
+    return <span className="md-prop-value-text">{textValue}</span>
   }
 
-  const commit = () => {
-    if (draft === textValue) return
-    onChange(parseInputValue(draft, value))
+  if (typeof value === 'number') {
+    const commit = () => {
+      if (draft === textValue) return
+      onChange(parseInputValue(draft, value))
+    }
+    return (
+      <input
+        type="text"
+        className="md-prop-value-input"
+        value={draft}
+        placeholder="空"
+        aria-label={`属性 ${name}`}
+        onChange={event => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur() }
+          if (event.key === 'Escape') { setDraft(textValue); event.currentTarget.blur() }
+        }}
+      />
+    )
   }
+
+  const openFileFromLink = onOpenLink
+    ? (target: string, options?: { newTab?: boolean }) => onOpenLink(target, undefined, options)
+    : undefined
 
   return (
-    <input
-      type="text"
-      className="md-prop-value-input"
-      value={draft}
+    <MarkdownTextField
+      label={`属性 ${name}`}
+      value={value}
+      filePath={filePath}
+      root={root}
+      profile={profile}
       placeholder="空"
-      aria-label={`属性 ${name}`}
-      onChange={event => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={event => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur() }
-        if (event.key === 'Escape') { setDraft(textValue); event.currentTarget.blur() }
+      onOpenLink={onOpenLink}
+      onOpenFile={openFileFromLink}
+      onCommit={raw => {
+        if (raw === textValue) return
+        onChange(parseInputValue(raw, value))
       }}
     />
   )
@@ -371,12 +484,19 @@ export function MarkdownPropertiesPanel({
   onSet,
   onRename,
   onOpenRef,
+  onOpenLink,
+  filePath,
+  root,
+  profile,
   heading,
   hideDocId = false,
   reservedKeys,
   onPromote,
   borderBottom = true,
 }: Props) {
+  const wikiScope = useContext(WikiScope)
+  const resolvedRoot = root ?? wikiScope?.root
+  const resolvedProfile = profile ?? wikiScope?.profile
   // 展示普通属性与 `_id`（显示为“文档 ID”，只读）；其他 `_` 前缀内部键仍隐藏。
   const entries = allEntries.filter(([key]) => (hideDocId ? !isInternalFrontmatterKey(key) : key === '_id' || !isInternalFrontmatterKey(key)))
   const existingKeys = new Set(allEntries.map(([key]) => key))
@@ -449,6 +569,10 @@ export function MarkdownPropertiesPanel({
                     editable={rowEditable}
                     onChange={next => safeRun(() => onSet(key, next))}
                     onOpenRef={onOpenRef}
+                    onOpenLink={onOpenLink}
+                    filePath={filePath}
+                    root={resolvedRoot}
+                    profile={resolvedProfile}
                   />
                 </div>
                 <div className="md-prop-row-actions">

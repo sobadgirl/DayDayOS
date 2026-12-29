@@ -13,10 +13,13 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[2] / "plugin/dashboard"))
 
-from doc_store import cli, config, frontmatter, index, journal, ops, service  # noqa: E402
+os.environ.setdefault("DAYDAYOS_BACKGROUND", "off")  # commands here must not start real background work
+from doc_store import cli, config, frontmatter, index, journal, local_store, ops, service, tasks  # noqa: E402
+from doc_store.run_lock import RunLock  # noqa: E402
 from doc_store.errors import DocStoreError  # noqa: E402
 from doc_store.ids import new_id, valid_id  # noqa: E402
 from doc_store.moves import apply_moves, check_moves, plan_moves  # noqa: E402
@@ -28,13 +31,21 @@ class Case(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(os.path.realpath(self.temp.name)) / "project"
         self.root.mkdir()
+        self.home_patch = patch.dict(os.environ, {"DAYDAYOS_HOME": str(Path(os.path.realpath(self.temp.name)) / "home")})
+        self.home_patch.start()
         self.quiet = index.QUIET_SECONDS
         index.QUIET_SECONDS = 0  # tests write and reconcile in the same instant
         self.scope = Scope([self.root], deny=lambda path: path.name == ".env")
 
     def tearDown(self):
+        for child in list(tasks._children):
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+        tasks._children.clear()
         index.QUIET_SECONDS = self.quiet
         service.stop_all()
+        self.home_patch.stop()
         self.temp.cleanup()
 
     def write(self, name, text="x\n"):
@@ -1004,44 +1015,47 @@ class Journal(Case):
         operations = [record["操作"] for record in journal.read(self.root)]
         self.assertIn("同名跟随", operations)
         self.assertIn("补编号", operations)
-        self.assertTrue((self.root / ".daydayos/journal.jsonl").exists())
+        self.assertTrue((local_store.project_for(self.root).folder / "logs.sqlite").exists())
+        self.assertFalse((self.root / ".daydayos/journal.jsonl").exists())
 
 
 class Watching(Case):
+    def setUp(self):
+        super().setUp()
+        self.bg_patch = patch.dict(os.environ, {"DAYDAYOS_BACKGROUND": "on"})
+        self.bg_patch.start()
+        self.addCleanup(self.bg_patch.stop)
+
     def test_reconcile_tasks_are_single_flight_and_client_triggered_without_timer(self):
         self.write("新.md", "# 新\n")
         started = service.trigger([self.root], "index")
         self.assertEqual(started["kind"], "index")
-        self.assertIn(started["status"], ("running", "done"))
-        deadline = time.time() + 5
+        self.assertIn(started["status"], ("started", "running", "done"))
+        deadline = time.time() + 10
         while time.time() < deadline and service.reconcile_status([self.root])["running"]:
             time.sleep(0.02)
         self.assertTrue(frontmatter.get_id(self.read("新.md")))
         self.assertFalse(service.state([self.root])["watching"])
         self.assertEqual(service.state([self.root])["mode"], "client-driven")
-        self.assertEqual(service.reconcile_status([self.root])["tasks"]["index"]["runs"], 1)
+        self.assertGreaterEqual(service.reconcile_status([self.root])["tasks"]["index"]["runs"], 1)
 
     def test_single_flight_deduplicates_concurrent_trigger(self):
-        import threading
-
-        gate = threading.Event()
-        entered = threading.Event()
-        scope = service.scope_for([self.root])
-        original = scope.reconcile_index
-
-        def slow():
-            entered.set()
-            gate.wait(timeout=5)
-            return original()
-
-        scope.reconcile_index = slow
-        first = service.trigger([self.root], "index")
-        self.assertTrue(entered.wait(timeout=5))
-        second = service.trigger([self.root], "index")
-        self.assertTrue(first["running"])
-        self.assertTrue(second["deduplicated"])
-        gate.set()
-        deadline = time.time() + 5
+        project = local_store.project_for(self.root)
+        gate = RunLock(project.folder / "files.lock")
+        self.assertTrue(gate.acquire())
+        try:
+            first = service.trigger([self.root], "index")
+            second = service.trigger([self.root], "index")
+            self.assertTrue(first["running"])
+            self.assertTrue(first["deduplicated"])
+            self.assertTrue(second["running"])
+            self.assertTrue(second["deduplicated"])
+            self.assertEqual(first["status"], "running")
+        finally:
+            gate.release()
+        started = service.trigger([self.root], "index")
+        self.assertEqual(started["status"], "started")
+        deadline = time.time() + 10
         while time.time() < deadline and service.reconcile_status([self.root])["running"]:
             time.sleep(0.02)
         self.assertEqual(service.reconcile_status([self.root])["tasks"]["index"]["runs"], 1)
@@ -1088,10 +1102,15 @@ class CommandLine(Case):
 
     def test_status_find_move_and_copy_work_from_the_command_line(self):
         self.write("a/x.md", "# x\n")
+        # status is read-only; reconcile runs the index with the shared OS lock.
         code, out, _ = self.run_cli("status")
         self.assertEqual(code, 0)
-        self.assertEqual(len(json.loads(out)["概况"]["新补编号"]), 1)
+        self.assertIsNone(self.id_of("a/x.md"))
+        code, out, _ = self.run_cli("reconcile")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)[0]["status"], "idle")
         doc_id = self.id_of("a/x.md")
+        self.assertTrue(doc_id)
         _, out, _ = self.run_cli("find", "--id", doc_id)
         self.assertEqual(json.loads(out)[0]["路径"], str(self.root / "a/x.md"))
         _, out, _ = self.run_cli("move", str(self.root / "a/x.md"), str(self.root / "b/y.md"))

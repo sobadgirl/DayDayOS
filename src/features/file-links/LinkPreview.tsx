@@ -1,4 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { readTextContent } from '../../services/file-text'
+import { previewTooLarge } from '../../domain/file-limits'
 import { createPortal } from 'react-dom'
 import { WikiScope, type WikiScopeValue } from '../wiki-links/wiki-links'
 import { baseName, insideRoot, isImagePath, readLocalImage } from './file-links'
@@ -16,7 +18,7 @@ const TEXT_LIMIT = 3000
 const InPreview = createContext(false)
 
 type Content =
-  | { kind: 'loading' | 'missing' | 'unavailable' }
+  | { kind: 'loading' | 'missing' | 'unavailable' | 'tooLarge' }
   | { kind: 'markdown' | 'text'; path: string; text: string; clipped: boolean }
   | { kind: 'image'; path: string; source: string }
   | { kind: 'folder'; path: string; names: string[] }
@@ -28,18 +30,23 @@ async function load(scope: WikiScopeValue, target: PreviewTarget, signal: AbortS
   if (!insideRoot(scope, path)) return { kind: 'unavailable' }
   if (isImagePath(path)) return { kind: 'image', path, source: await readLocalImage(scope, path, signal) }
   const query = `?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(scope.profile)}`
-  const response = await fetch(`/api/fs/read-text${query}`, { credentials: 'include', signal })
-  if (response.ok) {
-    const data = await response.json() as { text?: string; binary?: boolean; truncated?: boolean }
+  let status: number | undefined
+  try {
+    const data = await readTextContent(path, scope.profile, signal)
+    if (data.truncated) return { kind: 'tooLarge' }
     if (data.binary) return { kind: 'unavailable' }
-    const text = data.text ?? ''
-    return { kind: /\.(md|markdown)$/i.test(path) ? 'markdown' : 'text', path, text: text.slice(0, TEXT_LIMIT), clipped: Boolean(data.truncated) || text.length > TEXT_LIMIT }
+    const text = data.text
+    return { kind: /\.(md|markdown)$/i.test(path) ? 'markdown' : 'text', path, text: text.slice(0, TEXT_LIMIT), clipped: text.length > TEXT_LIMIT }
+  } catch (error) {
+    if (signal.aborted) throw error
+    status = (error as { status?: number })?.status
+    if (status === 413) return { kind: 'tooLarge' }
   }
   // 目录读不成文本，按文件夹列出。
   const listing = await fetch(`/api/fs/list${query}`, { credentials: 'include', signal })
   const data = listing.ok ? await listing.json() as { entries?: { name: string }[]; error?: string } : undefined
   if (data && !data.error) return { kind: 'folder', path, names: (data.entries ?? []).map(entry => entry.name).filter(name => !name.startsWith('.')) }
-  return { kind: response.status === 404 ? 'missing' : 'unavailable' }
+  return { kind: status === 404 ? 'missing' : 'unavailable' }
 }
 
 export function LinkPreview({ scope, target, onEdit }: { scope?: WikiScopeValue; target: PreviewTarget; onEdit?: () => void }) {
@@ -75,6 +82,7 @@ export function LinkPreview({ scope, target, onEdit }: { scope?: WikiScopeValue;
     <div className="link-preview-body">
       {content.kind === 'loading' && <p className="link-preview-note">正在读取…</p>}
       {content.kind === 'missing' && <p className="link-preview-note">找不到这个文件，可能已移动或改名。</p>}
+      {content.kind === 'tooLarge' && <p className="link-preview-note">{previewTooLarge}</p>}
       {content.kind === 'unavailable' && <p className="link-preview-note">无法预览，点击打开查看。</p>}
       {content.kind === 'image' && <img src={content.source} alt={baseName(content.path)} />}
       {content.kind === 'folder' && (content.names.length ? <ul>{content.names.slice(0, 30).map(name => <li key={name}>{name}</li>)}</ul> : <p className="link-preview-note">空文件夹</p>)}

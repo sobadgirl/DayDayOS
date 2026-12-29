@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -28,6 +29,8 @@ class DocsApiTest(unittest.TestCase):
         self.base = Path(os.path.realpath(self.temp.name))
         self.root = self.base / "project"
         self.root.mkdir()
+        self.home_patch = patch.dict(os.environ, {"DAYDAYOS_HOME": str(self.base / "daydayos-home")})
+        self.home_patch.start()
         self.quiet = api.store.index.QUIET_SECONDS
         api.store.index.QUIET_SECONDS = 0
         with projects_db.connect_closing(Path(HOME) / "projects.db") as conn:
@@ -37,9 +40,20 @@ class DocsApiTest(unittest.TestCase):
         self.client = TestClient(app)
 
     def tearDown(self):
+        for child in list(api.store.tasks._children):
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+        api.store.tasks._children.clear()
         api.store.index.QUIET_SECONDS = self.quiet
         api.service.stop_all()
+        self.home_patch.stop()
         self.temp.cleanup()
+
+    def sync(self):
+        api.store.tasks.run(self.root, stamp=True)
+        scope = api.service.scope_for([self.root], deny=api.is_sensitive)
+        scope.load_from_cache()
 
     def write(self, name, text="x\n"):
         path = self.root / name
@@ -57,14 +71,20 @@ class DocsApiTest(unittest.TestCase):
 
     def test_status_reconciles_and_reports(self):
         self.write("a.md", "# a\n")
+        # /docs/status is read-only: it never scans disk or stamps ids on its own.
+        cold = self.ok("status")
+        self.assertIsNone(self.id_of("a.md"))
+        self.assertIn("index", cold)
+        self.sync()
         data = self.ok("status")
-        self.assertEqual(len(data["report"]["新补编号"]), 1)
         self.assertEqual(data["pending"], [])
         self.assertTrue((self.root / "a.md").read_text().startswith("---\n_id: "))
+        self.assertGreaterEqual(data["refs"][0]["files"], 1)
+        self.assertNotIn("dbPath", data["refs"][0])
 
     def test_find_resolve_backlinks_and_make_link(self):
         self.write("资料/目标.md", "# 目标\n")
-        self.ok("status")
+        self.sync()
         target_id = api.store.frontmatter.get_id((self.root / "资料/目标.md").read_text())
         found = self.ok("find", id=target_id)["documents"]
         self.assertEqual([item["path"] for item in found], [str(self.root / "资料/目标.md")])
@@ -74,10 +94,11 @@ class DocsApiTest(unittest.TestCase):
         link = self.ok("link", source=str(self.root / "笔记.md"), target=str(self.root / "资料/目标.md"))["markdown"]
         self.assertEqual(link, f'[目标.md](资料/目标.md "id:{target_id}")')
         self.write("笔记.md", link + "\n")
-        self.ok("status")
+        self.sync()
         back = self.ok("backlinks", path=str(self.root / "资料/目标.md"))["documents"]
         self.assertEqual(back, [str(self.root / "笔记.md")])
         (self.root / "资料/目标.md").rename(self.root / "资料/新.md")
+        self.sync()
         state = self.ok("resolve", document=str(self.root / "笔记.md"), path="资料/目标.md", id=target_id)
         self.assertEqual((state["状态"], state["路径"]), ("路径过期", str(self.root / "资料/新.md")))
         listed = self.ok("outgoing", path=str(self.root / "笔记.md"))["links"]
@@ -117,12 +138,12 @@ class DocsApiTest(unittest.TestCase):
         doc = self.write("甲.md", "# 甲\n")
         self.ok("subfolder", document=str(doc))
         self.write("甲/子.md", "s")
-        self.ok("status")  # every note has its id before the copy
+        self.sync()  # every note has its id before the copy
         copied = self.ok("copy", source=str(doc), target=str(self.root / "乙.md"))
         self.assertEqual(copied["换编号"], 2)
         self.assertTrue((self.root / "乙/子.md").exists())
         self.write("引用.md", f'[甲](甲.md "id:{api.store.frontmatter.get_id(doc.read_text())}")\n')
-        self.ok("status")
+        self.sync()
         asked = self.ok("trash", path=str(doc))
         self.assertTrue(asked["needsConfirm"])
         self.assertTrue(doc.exists())
@@ -135,7 +156,7 @@ class DocsApiTest(unittest.TestCase):
         """Found by the first real run: a project's documents usually sit in its top folder itself."""
         self.write("a.md", "# a\n")
         self.write("b.md", "# b\n")
-        self.ok("status")
+        self.sync()
         top = str(self.root)
         listed = self.ok("children", folder=top)
         self.assertEqual([item["名"] for item in listed["children"]], ["a.md", "b.md"])
@@ -290,7 +311,7 @@ class DocsApiTest(unittest.TestCase):
 
         db = self.write("任务/清单.dbase", "views:\n  - type: table\n    name: 表格\n    id: vt1\n")
         self.write("任务/旧.md", "---\n_id: 01OLD00000000001\n---\n")
-        self.ok("status")  # warm scope
+        self.sync()  # warm scope
         scope = api.service.scope_for([self.root], deny=api.is_sensitive)
         with patch.object(scope, "refresh", side_effect=AssertionError("unexpected full refresh")):
             # Single-folder children read sees newly added files without refreshing the whole project.
@@ -302,7 +323,7 @@ class DocsApiTest(unittest.TestCase):
 
     def test_trash_find_restore_and_delete_routes(self):
         note = self.write("会议/清单.md", "# 会议清单\n")
-        self.ok("status")
+        self.sync()
         note_id = api.store.frontmatter.get_id(note.read_text(encoding="utf-8"))
         self.assertIsNone(self.ok("trash/find", path=str(note), docId=note_id)["item"])
         self.assertEqual(self.post("trash/find", path="/etc/hosts").status_code, 403)
@@ -322,6 +343,80 @@ class DocsApiTest(unittest.TestCase):
         found_again = self.ok("trash/find", path=str(note), docId=note_id)["item"]
         self.ok("trash/delete", trashPath=found_again["trashPath"])
         self.assertIsNone(self.ok("trash/find", path=str(note), docId=note_id)["item"])
+
+    def test_search_stop_resume_and_history_routes(self):
+        self.write("笔记/策略文档.md", "# 增长策略\n\n获客转化漏斗拆解方案。\n")
+        self.sync()
+        found = self.ok("search", query="转化漏斗", content=True)
+        self.assertTrue(found["indexReady"])
+        self.assertTrue(found["contentSearched"])
+        self.assertTrue(any(item["path"] == "笔记/策略文档.md" and item["kind"] == "content" for item in found["items"]))
+
+        stopped = self.ok("reconcile/stop")
+        self.assertEqual(stopped["status"], "stopped")
+        blocked = self.ok("reconcile/index")
+        self.assertEqual(blocked["status"], "stopped")
+        resumed = self.ok("reconcile/resume")
+        self.assertIn(resumed["status"], ("started", "running", "idle"))
+        history = self.ok("reconcile/history", limit=20)
+        self.assertGreaterEqual(len(history["runs"]), 1)
+
+    def test_unified_ranked_search_and_cjk_segmentation(self):
+        self.write("如何从不会写到用AI跑出结果.md", "---\n_id: 01ABCDE12345\n---\n普通记录内容，不包含查询词。\n")
+        self.write("笔记/协作心得.md", "---\n_id: 01ABCDE12346\n---\n如果我们要把一个团队带起来，先统一目标。\n")
+        self.write("笔记/如果与团队.md", "---\n_id: 01ABCDE12347\n---\n如果团队成员都能主动协作，推进会更快。\n")
+        self.write("笔记/纯如果.md", "---\n_id: 01ABCDE12348\n---\n如果明天下雨就不出门了。\n")
+        self.sync()
+
+        found = self.ok("search", query="如果团队", content=True)
+        paths = [item["path"] for item in found["items"]]
+        # 标题 + 正文综合排序：标题和正文都命中的「如果与团队.md」排第一；不含「果团」的「协作心得.md」也能被召回。
+        self.assertEqual(paths[0], "笔记/如果与团队.md")
+        self.assertIn("笔记/协作心得.md", paths)
+        self.assertNotIn("笔记/纯如果.md", paths)
+        # 不再出现重复条目，且返回分词高亮词。
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertIn("如果", found.get("queryTerms", []))
+        self.assertIn("团队", found.get("queryTerms", []))
+        # 摘要剥离 YAML frontmatter，不出现 _id。
+        collab = next(item for item in found["items"] if item["path"] == "笔记/协作心得.md")
+        self.assertNotIn("_id:", collab.get("snippet", ""))
+        self.assertIn("如果", collab.get("snippet", ""))
+        self.assertIn("团队", collab.get("snippet", ""))
+        # 分类计数与召回一致（只计两篇真命中，而非仅含「果团」的 0 篇）。
+        self.assertEqual(found["typeCounts"].get("md"), 2)
+
+        # 中文不做无意义的子序列模糊匹配（「如果」不得命中「如何...结果」）。
+        ruguo = self.ok("search", query="如果", content=True)
+        self.assertNotIn("如何从不会写到用AI跑出结果.md", [item["path"] for item in ruguo["items"]])
+
+    def test_search_pagination_offset_and_has_more(self):
+        for idx in range(5):
+            self.write(f"笔记/分页文档{idx}.md", f"# 分页测试\n\n第 {idx} 篇内容。\n")
+        self.sync()
+
+        page1 = self.ok("search", query="", limit=2, offset=0)
+        self.assertEqual(len(page1["items"]), 2)
+        self.assertTrue(page1["hasMore"])
+        page2 = self.ok("search", query="", limit=2, offset=2)
+        self.assertEqual(len(page2["items"]), 2)
+        self.assertTrue(page2["hasMore"])
+        page3 = self.ok("search", query="", limit=2, offset=4)
+        self.assertEqual(len(page3["items"]), 1)
+        self.assertFalse(page3["hasMore"])
+        all_paths = [it["path"] for p in (page1, page2, page3) for it in p["items"]]
+        self.assertEqual(len(all_paths), len(set(all_paths)))
+
+        q1 = self.ok("search", query="分页测试", limit=2, offset=0, content=True)
+        self.assertEqual(len(q1["items"]), 2)
+        self.assertTrue(q1["hasMore"])
+        q2 = self.ok("search", query="分页测试", limit=10, offset=2, content=True)
+        self.assertEqual(len(q2["items"]), 3)
+        self.assertFalse(q2["hasMore"])
+
+        q_over = self.ok("search", query="分页测试", limit=10, offset=500, content=True)
+        self.assertEqual(q_over["items"], [])
+        self.assertFalse(q_over["hasMore"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,9 @@
 import type { FileContent, FileItem } from '../domain/types'
 import type { BotDocument, BotDocumentSection, BotProfileManagementApi, BotSkill } from '../features/bot-profile/types'
 import { HermesAuthError } from './auth'
+import { previewTooLarge, textWriteTooLarge } from '../domain/file-limits'
+import { readTextUrl } from './file-text'
+import { readDesktopText } from './local-file'
 import { postWriteText } from './write-text'
 
 type DirectoryEntry = {
@@ -54,6 +57,7 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
       method, credentials: 'include',
       ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     })
+    if (response.status === 413 && path.startsWith('/api/fs/read-text')) throw Object.assign(new Error(previewTooLarge), { status: 413 })
     return this.read<T>(response)
   }
 
@@ -63,6 +67,7 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
   }
 
   private async read<T>(response: Response): Promise<T> {
+    if (response.status === 413) throw Object.assign(new Error(textWriteTooLarge), { status: 413 })
     if (response.status === 401) throw new HermesAuthError('Hermes 登录状态已失效，请重新登录。', response.status)
     if (response.status === 403) throw new Error('Hermes 拒绝了这个操作，请检查当前 BOT 的访问权限（HTTP 403）。')
     // Backend errors can contain config values. Never echo their raw payload into this settings surface.
@@ -168,7 +173,9 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
   }
 
   async readFileContent(path: string, profile: string): Promise<FileContent> {
-    const result = await this.request<Partial<FileContent>>(profile, `/api/fs/read-text?path=${encodeURIComponent(path)}`)
+    const local = await readDesktopText(path, profile)
+    if (local) return local
+    const result = await this.request<Partial<FileContent>>(profile, readTextUrl(path))
     if (typeof result.text !== 'string') throw new Error('Hermes 没有返回完整的文本信息。')
     return { ...result, path: result.path ?? path, text: result.text, binary: Boolean(result.binary), truncated: Boolean(result.truncated) }
   }
@@ -183,7 +190,7 @@ export class HermesBotProfileApi implements BotProfileManagementApi {
     const latest = await this.readDocument(profile, document)
     // Native filesystem reads may canonicalize a symlink. Bind to that resolved target,
     // not a guessed equality between the directory entry and the returned path.
-    if (latest.path !== baseline.path) throw new Error('保存目标与打开的文件不一致。')
+    if (latest.path !== baseline.path || latest.localScope !== baseline.localScope) throw new Error('保存目标与打开的文件不一致。')
     const existenceChanged = latest.exists !== undefined && baseline.exists !== undefined && latest.exists !== baseline.exists
     if (existenceChanged || latest.binary || latest.truncated || latest.text !== baseline.text) {
       throw new Error('文件已被其它窗口或 Agent 修改，未覆盖原文件。请保留草稿后重新打开并合并。')

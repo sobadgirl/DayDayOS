@@ -187,6 +187,21 @@
   color: var(--ink);
 }
 
+.ftb-pin {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  color: var(--accent);
+}
+
+.ftb-tab[data-pinned="true"] {
+  border-color: color-mix(in oklch, var(--accent) 22%, var(--line));
+}
+
 .ftb-add {
   margin-left: 2px;
 }

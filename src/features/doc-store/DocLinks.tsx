@@ -6,16 +6,69 @@ import '../file-move/file-move.css'
 import './doc-store.css'
 
 const time = (value: number) => new Date(value).toLocaleString('zh-CN', { hour12: false })
-const display = (root: string, path: string) => root && path.startsWith(`${root}/`) ? relativePath(`${root}/x`, path) : path
+const cleanRoot = (root: string) => root.replace(/\/+$/, '')
+const normalizePath = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '')
+const display = (root: string, path: string) => {
+  const base = cleanRoot(root)
+  return base && path.startsWith(`${base}/`) ? relativePath(`${base}/x`, path) : path
+}
 
-/** 自动改动记录的一行说明：操作名加涉及的路径（只取与当前文档有关的）。 */
+const NON_PATH_KEYS = new Set(['操作', '结果', '原因', 'id', 'docId', '_id', 'action', 'source', 'outcome', 'error', 'actor', 'day', 'task', '时间', 'at', 'seq', 'run_id', 'times'])
+const PATH_KEYS = new Set(['路径', 'path', 'old_path', '从', '到', '文档', '文件夹', '目标', '来源', 'from', 'to', 'document', 'folder', 'target', 'paths'])
+const NOTE_KEYS = new Set(['备注', 'note'])
+const isLikelyRelativePath = (value: string) =>
+  Boolean(value) && value !== '.' && !/^[a-z]+:\/\//i.test(value) && !value.includes('，') && (value.includes('/') || /\.[A-Za-z0-9_-]{1,10}$/.test(value))
+
+function recordPaths(record: JournalRecord): string[] {
+  const paths: string[] = []
+  for (const [key, value] of Object.entries(record)) {
+    if (NON_PATH_KEYS.has(key)) continue
+    const items = typeof value === 'string'
+      ? [value]
+      : Array.isArray(value)
+        ? value.filter((item): item is string => typeof item === 'string')
+        : []
+    for (const item of items) {
+      const trimmed = item.trim()
+      if (!trimmed || trimmed === '.') continue
+      if (trimmed.startsWith('/') || PATH_KEYS.has(key) || (NOTE_KEYS.has(key) && isLikelyRelativePath(trimmed))) {
+        paths.push(trimmed)
+      }
+    }
+  }
+  return paths
+}
+
+/** 自动改动记录的一行说明：操作名加涉及的路径（同时兼容旧绝对路径和 logs.sqlite 相对路径）。 */
 export function describeRecord(record: JournalRecord, root: string) {
-  const paths = Object.values(record).flatMap(value => typeof value === 'string' && value.startsWith('/') ? [value] : Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.startsWith('/')) : [])
+  const paths = recordPaths(record)
   return `${record.操作}${paths.length ? `：${paths.slice(0, 2).map(path => display(root, path)).join(' → ')}` : ''}`
 }
 
-/** 与 `path` 有关的记录：任何字段（含数组）里出现这个路径，或这个路径之下的路径。 */
-export const recordsAbout = (records: JournalRecord[], path: string) => records.filter(record => JSON.stringify(record).includes(JSON.stringify(path).slice(1, -1)))
+/** 与 `path` 有关的记录：兼容绝对路径与相对 POSIX 路径，命中精确路径或其子路径。 */
+export function recordsAbout(records: JournalRecord[], path: string, root?: string) {
+  const target = normalizePath(path.trim())
+  if (!target) return []
+  const base = root ? normalizePath(root.trim()) : ''
+  const exact = new Set<string>([target])
+  let relOnly: string | undefined
+  if (base && target.startsWith(`${base}/`)) {
+    exact.add(target.slice(base.length + 1))
+  } else if (base && !target.startsWith('/')) {
+    exact.add(`${base}/${target}`)
+  } else if (!base && !target.startsWith('/')) {
+    relOnly = target
+  }
+  return records.filter(record => recordPaths(record).some(raw => {
+    const value = normalizePath(raw)
+    if (!value) return false
+    for (const candidate of exact) {
+      if (value === candidate || value.startsWith(`${candidate}/`)) return true
+    }
+    if (relOnly && (value.endsWith(`/${relOnly}`) || value.includes(`/${relOnly}/`))) return true
+    return false
+  }))
+}
 
 const STATE_TEXT: Record<OutgoingLink['状态'], string> = {
   正常: '正常', 路径过期: '路径过期（按编号找到了它）', 未验证: '在项目外，未核对', 有歧义: '有多个候选', 断开: '找不到目标',
@@ -43,7 +96,7 @@ function DocLinksDialog({ target, root, path, onOpen, onClose }: Props & { onClo
     setBusy(true)
     try {
       const [backlinks, outgoing, records] = await Promise.all([docBacklinks(target, path), docOutgoing(target, path), docJournal(target, 200)])
-      setData({ backlinks, outgoing, records: recordsAbout(records, path).slice(-10).reverse() })
+      setData({ backlinks, outgoing, records: recordsAbout(records, path, root).slice(-10).reverse() })
       setError('')
     } catch (cause) { setError(cause instanceof Error ? cause.message : '没有取得引用信息。') }
     finally { setBusy(false) }

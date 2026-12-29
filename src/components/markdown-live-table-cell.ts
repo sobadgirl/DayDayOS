@@ -6,6 +6,11 @@ export type CellRenderOptions = {
   readOnly?: boolean
   onToggleTask?: (lineIndex: number, nextChecked: boolean) => void
   onOpenLink?: (href: string, id?: string, options?: { newTab?: boolean }) => void
+  /** 解析本地标准 Markdown 相对图片地址；返回 data URL，失败或越界则 reject。 */
+  resolveImage?: (href: string, signal?: AbortSignal) => Promise<string>
+  /** 点击已加载的图片时打开大图预览。 */
+  onOpenImage?: (src: string, alt: string) => void
+  signal?: AbortSignal
 }
 
 type ParsedLink = { label: string; href: string; id?: string; end: number }
@@ -169,13 +174,51 @@ function appendInline(parent: HTMLElement, text: string, options: CellRenderOpti
         last = match.index + token.length
         continue
       }
-      if (/^(https?:|data:image\/|blob:|\/)/i.test(parsed.href)) {
+      if (/\.dbase(?:#[^>]*)?$/i.test(parsed.href)) {
+        const badge = document.createElement('span')
+        badge.className = 'cm-md-cell-wiki'
+        badge.textContent = parsed.label || parsed.href
+        parent.append(badge)
+      } else if (/^(https?:|data:image\/|blob:|\/)/i.test(parsed.href)) {
         const img = document.createElement('img')
         img.className = 'cm-md-cell-image'
         img.src = parsed.href
         img.alt = parsed.label
         img.loading = 'lazy'
+        if (options.onOpenImage) {
+          img.addEventListener('click', event => {
+            event.stopPropagation()
+            options.onOpenImage?.(img.src, parsed.label)
+          })
+        }
         parent.append(img)
+      } else if (options.resolveImage) {
+        const label = parsed.label || parsed.href
+        const badge = document.createElement('span')
+        badge.className = 'cm-md-cell-wiki cm-md-cell-image-placeholder'
+        badge.textContent = label
+        badge.title = `${parsed.href}（图片加载中）`
+        parent.append(badge)
+        const signal = options.signal
+        void options.resolveImage(parsed.href, signal).then(url => {
+          if (signal?.aborted || !badge.isConnected) return
+          const img = document.createElement('img')
+          img.className = 'cm-md-cell-image'
+          img.src = url
+          img.alt = parsed.label
+          img.loading = 'lazy'
+          if (options.onOpenImage) {
+            img.addEventListener('click', event => {
+              event.stopPropagation()
+              options.onOpenImage?.(url, label)
+            })
+          }
+          badge.replaceWith(img)
+        }).catch(cause => {
+          if (signal?.aborted || !badge.isConnected) return
+          const reason = cause instanceof Error && cause.message === 'outside' ? '目录外图片' : '图片读取失败'
+          badge.title = `${parsed.href}（${reason}）`
+        })
       } else {
         const badge = document.createElement('span')
         badge.className = 'cm-md-cell-wiki'

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { FileEditor } from '../../components/FileEditor'
 import { FileWorkspacePanel } from '../../components/FileWorkspacePanel'
+import { binaryVisualKind } from '../viewers/kinds'
 import type { FileContent, FileItem } from '../../domain/types'
 import type { BotDocument, BotProfileManagementApi, BotSkill } from './types'
 import { messageOf, useResource } from './useResource'
@@ -80,14 +81,15 @@ export function SkillFileWorkspace({
     const sequence = ++readSequence.current
     setPreview({ key: path, file: null, loading: true, error: '' })
     try {
-      const content = await api.readFileContent(path, profile)
+      const content = binaryVisualKind(path) ? { path, text: '', binary: true, truncated: false }
+        : path === initialFile.path ? await api.readDocument(profile, document) : await api.readFileContent(path, profile)
       if (readSequence.current !== sequence) return
       if (!isWithinSkillRoot(root, content.path)) throw new Error('Hermes 返回的文件不在当前技能目录中，已停止读取。')
       setPreview({ key: path, file: content, loading: false, error: '' })
     } catch (cause) {
       if (readSequence.current === sequence) setPreview({ key: path, file: null, loading: false, error: messageOf(cause) })
     }
-  }, [api, profile, root])
+  }, [api, profile, root, document, initialFile.path])
 
   const loadFolder = useCallback(async (path: string) => {
     if (!isWithinSkillRoot(root, path)) throw new Error('不能浏览当前技能目录之外的文件。')
@@ -128,7 +130,7 @@ export function SkillFileWorkspace({
     setChosenTab(tab)
   }
 
-  // SKILL.md 走原生技能接口，其他文件直接写盘；两种读写都确认仍在技能目录内。
+  // SKILL.md 走原生技能接口，其他文件通过 Hermes 的文本接口保存；两种读写都确认仍在技能目录内。
   const live = useMemo(() => {
     const path = selected?.path
     if (!path || !isWithinSkillRoot(root, path)) return undefined
@@ -142,6 +144,7 @@ export function SkillFileWorkspace({
       read,
       write: async (text: string) => {
         const latest = await read()
+        if (latest.truncated || latest.binary) throw Object.assign(new Error('文件状态已改变，请重新打开。'), { status: 409 })
         if (main) { await api.saveDocument(profile, document, text, latest); setSkillText(text) }
         else await api.writeFile(path, text, profile)
         setPreview(current => current.key === path && current.file ? { ...current, file: { ...current.file, text } } : current)
@@ -167,6 +170,7 @@ export function SkillFileWorkspace({
             roots={[{ path: root, label: skill.name }]}
             selectedFilePath={selected?.path}
             fileContent={preview.file}
+            previewProfile={profile}
             loadFolder={loadFolder}
             onOpenFile={openFile}
             live={live}

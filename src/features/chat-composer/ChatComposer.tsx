@@ -22,7 +22,7 @@ export function ChatComposer(props: ChatComposerProps) {
   return <ScopedComposer key={JSON.stringify([props.context.profile, props.context.sessionId, props.context.cwd])} {...props} />
 }
 
-function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onModelCommand, onReasoningCommand, onSystemNotice, context, api, disabled = false, submitting = false, isStreaming = false, workspace = false, expandable = false, ariaLabel = '输入消息', placeholder = '输入消息（Enter 发送，Shift+Enter 换行，/ 命令，@ 引用，? 帮助）', attachments = [], onAttachmentsChange, history = [], onBusySend, busyMode, awaitingInput = false, controls, leadingTool, transcribe, onOpenReference }: ChatComposerProps) {
+function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onModelCommand, onReasoningCommand, onSystemNotice, context, api, disabled = false, submitting = false, isStreaming = false, workspace = false, expandable = false, ariaLabel = '输入消息', placeholder = '输入消息（Enter 发送，Shift+Enter 换行，/ 命令，@ 引用，? 帮助）', attachments = [], onAttachmentsChange, history = [], onBusySend, busyMode, awaitingInput = false, controls, footerLeading, leadingTool, transcribe, onOpenReference }: ChatComposerProps) {
   const id = useId()
   const textarea = useRef<RichInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -377,7 +377,7 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
         }
       }} />
       </div>
-      <div className="native-composer-footer">{actions}</div>
+      <div className={`native-composer-footer${footerLeading ? ' has-leading' : ''}`}>{footerLeading}{actions}</div>
     </div>
     {error && <p className="native-composer-error" role="alert">{error}</p>}
     </div>

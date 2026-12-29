@@ -1,4 +1,5 @@
 import { Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
+import { readImageUrl } from '../../services/file-image'
 import { refChipLabel } from '../../vendor/hermes-desktop/components/assistant-ui/directive-text'
 import { referenceRe, unwrapReferenceValue } from '../../vendor/hermes-desktop/components/assistant-ui/reference-kinds'
 import { MarkdownContent } from './MarkdownContent'
@@ -32,8 +33,8 @@ function ImageRef({ id, label, body }: { id: string; label: string; body: ReactN
   useEffect(() => {
     if (direct || !access) return
     const controller = new AbortController()
-    void fetch(`/api/fs/read-data-url?path=${encodeURIComponent(resolveDeliveryPath(id, access.cwd))}&profile=${encodeURIComponent(access.profile)}`, { credentials: 'include', signal: controller.signal })
-      .then(async response => { if (!response.ok) throw new Error(); const { dataUrl } = await response.json() as { dataUrl?: string }; if (!dataUrl) throw new Error(); setSource(dataUrl) })
+    void readImageUrl(resolveDeliveryPath(id, access.cwd), access.profile, controller.signal)
+      .then(url => { if (!controller.signal.aborted) setSource(url) })
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [id, direct, access?.profile, access?.cwd])

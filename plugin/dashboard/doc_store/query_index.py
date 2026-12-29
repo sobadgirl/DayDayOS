@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import unquote
 
-from . import dbase_refs, formula_engine, rules
+from . import dbase_refs, formula_engine, migrations, rules
 from .formula_engine import (  # noqa: F401 - re-exported for callers/tests
     FormulaSyntaxError,
     MAX_FORMULA_CHARS,
@@ -108,28 +108,36 @@ def _json_default(value: Any) -> Any:
     return str(value)
 
 
+SCHEMA_VERSION = 1
+_MIGRATIONS: tuple[migrations.Migration, ...] = ()
+
+
 def _open_rw(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), timeout=5.0)
-    conn.row_factory = sqlite3.Row
-    try:
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.executescript(_SCHEMA_SQL)
-    except sqlite3.DatabaseError:
-        conn.close()
-        # Disposable derived read-model: recreate cleanly on corruption.
-        for suffix in ("", "-wal", "-shm"):
-            try:
-                Path(f"{db_path}{suffix}").unlink(missing_ok=True)
-            except OSError:
-                pass
+    for attempt in range(2):
         conn = sqlite3.connect(str(db_path), timeout=5.0)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.executescript(_SCHEMA_SQL)
-    return conn
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            migrations.apply_migrations(
+                conn,
+                latest_version=SCHEMA_VERSION,
+                base_sql=_SCHEMA_SQL,
+                migrations=_MIGRATIONS,
+            )
+            return conn
+        except sqlite3.DatabaseError:
+            conn.close()
+            # Disposable derived read-model: recreate cleanly on corruption or incompatible version.
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    Path(f"{db_path}{suffix}").unlink(missing_ok=True)
+                except OSError:
+                    pass
+            if attempt == 1:
+                raise
+    raise sqlite3.DatabaseError("无法打开数据库查询缓存库。")
 
 
 # ------------------------------------------------------------------ YAML & ref parsing

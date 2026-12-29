@@ -5,6 +5,8 @@ Hermes's 24-permit process-wide read pool semaphore), uses ``idx_sessions_source
 rewriting so huge cron-dominated DBs return non-cron rows in milliseconds, caches unchanged profiles
 by ``(db_mtime_ns, db_size, wal_mtime_ns, wal_size)`` with per-profile single-flight locking, and
 fetches message previews only for the final paginated window.
+The project bootstrap is the exception: it now reads the official projects service,
+whose own additive schema migration may run when a new-version project store opens.
 """
 
 from __future__ import annotations
@@ -283,13 +285,47 @@ def _csv_set(raw: Optional[str]) -> set[str]:
     return {item.strip() for item in raw.split(",") if item.strip()}
 
 
-def _conditional_json(request: Optional[Request], payload: dict[str, Any]) -> Any:
+def compute_sessions_etag(
+    *,
+    profile_homes: list[tuple[str, Path]],
+    limit: int = 100,
+    offset: int = 0,
+    min_messages: int = 0,
+    archived: str = "exclude",
+    order: str = "recent",
+    source: Optional[str] = None,
+    exclude_sources: Optional[str] = None,
+    search: Optional[str] = None,
+    cwd_prefix: Optional[str] = None,
+    now: Optional[float] = None,
+) -> str:
+    """Compute a cheap ETag from each profile DB's stat stamp and normalized query parameters."""
+    ts_now = time.time() if now is None else now
+    stamps = [[name, _db_stamp(home / "state.db")] for name, home in sorted(profile_homes, key=lambda item: item[0])]
+    basis = {
+        "stamps": stamps,
+        "limit": max(0, min(int(limit), 500)),
+        "offset": max(0, int(offset)),
+        "min_messages": max(0, int(min_messages)),
+        "archived": archived,
+        "order": order,
+        "source": source or "",
+        "exclude_sources": sorted(_csv_set(exclude_sources)),
+        "search": (search or "").strip().casefold(),
+        "cwd_prefix": _norm_prefix(cwd_prefix) if cwd_prefix else "",
+        "bucket": int(ts_now // 60),
+    }
+    encoded = json.dumps(basis, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    return f'"{hashlib.sha1(encoded).hexdigest()[:20]}"'
+
+
+def _conditional_json(request: Optional[Request], payload: dict[str, Any], etag: Optional[str] = None) -> Any:
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    etag = f'"{hashlib.sha1(encoded).hexdigest()[:20]}"'
-    headers = {"ETag": etag, "Cache-Control": "no-cache"}
+    resolved_etag = etag or f'"{hashlib.sha1(encoded).hexdigest()[:20]}"'
+    headers = {"ETag": resolved_etag, "Cache-Control": "no-cache"}
     if request is not None:
         inm = request.headers.get("if-none-match")
-        if inm and (etag in inm or inm.strip() == "*"):
+        if inm and (resolved_etag in inm or inm.strip() == "*"):
             return Response(status_code=304, headers=headers)
     return Response(content=encoded, media_type="application/json", headers=headers)
 
@@ -481,55 +517,33 @@ def query_project_sessions(
 
 
 def _read_profile_projects(profile_name: str, home: Path) -> list[dict[str, Any]]:
-    database = home / "projects.db"
-    if not database.is_file():
+    """Use Hermes's project service, never infer project membership from raw project SQL."""
+    from hermes_cli import projects_db
+    shared = callable(getattr(projects_db, "shared_projects_root", None))
+    database = projects_db.projects_db_path(home) if shared else home / "projects.db"
+    if not database.is_file() and not (shared and (home / "projects.db").is_file()):
         return []
-    with closing(_open_ro(database)) as conn:
-        cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(projects)").fetchall()}
-        if not cols:
-            return []
-        where = "WHERE COALESCE(archived, 0) = 0" if "archived" in cols else ""
-        active_id: Optional[str] = None
-        try:
-            meta_row = conn.execute("SELECT value FROM project_meta WHERE key = 'active_project_id'").fetchone()
-            if meta_row and isinstance(meta_row[0], str):
-                active_id = meta_row[0]
-        except sqlite3.Error:
-            active_id = None
-
-        folders_by_pid: dict[str, list[str]] = {}
-        try:
-            for frow in conn.execute(
-                "SELECT project_id, path FROM project_folders ORDER BY is_primary DESC, added_at ASC"
-            ).fetchall():
-                pid = str(frow[0])
-                fpath = str(frow[1] or "").strip()
-                if fpath:
-                    folders_by_pid.setdefault(pid, []).append(fpath)
-        except sqlite3.Error:
-            pass
-
-        items: list[dict[str, Any]] = []
-        for row in conn.execute(f"SELECT * FROM projects {where}").fetchall():
-            pid = str(row["id"])
-            fpaths = folders_by_pid.get(pid, [])
-            items.append({
-                "id": pid,
-                "ownerProfile": profile_name,
-                "name": row["name"] or pid,
-                "slug": row["slug"] if "slug" in cols else None,
-                "description": row["description"] if "description" in cols else None,
-                "icon": row["icon"] if "icon" in cols else None,
-                "color": row["color"] if "color" in cols else None,
-                "boardSlug": row["board_slug"] if "board_slug" in cols else None,
-                "primaryPath": row["primary_path"] if "primary_path" in cols else (fpaths[0] if fpaths else None),
-                "archived": bool(row["archived"]) if "archived" in cols else False,
-                "active": bool(active_id and active_id == pid),
-                "folderPaths": fpaths,
-                "folders": len(fpaths),
-                "createdAt": row["created_at"] if "created_at" in cols else None,
-            })
-        return items
+    scope = {"profile": profile_name} if shared else {}
+    with projects_db.connect_closing(database, **scope) as conn:
+        projects = projects_db.list_projects(conn, include_archived=False, **scope)
+        active_id = projects_db.get_active_id(conn, **scope)
+        return [{
+            "id": project.id,
+            "ownerProfile": profile_name,  # routing profile, not a native business owner
+            **({"nativeAgents": list(project.agents)} if shared else {}),
+            "name": project.name,
+            "slug": project.slug,
+            "description": project.description,
+            "icon": project.icon,
+            "color": project.color,
+            "boardSlug": project.board_slug,
+            "primaryPath": project.primary_path,
+            "archived": project.archived,
+            "active": project.id == active_id,
+            "folderPaths": [folder.path for folder in project.folders],
+            "folders": len(project.folders),
+            "createdAt": project.created_at,
+        } for project in projects]
 
 
 def _read_hosted_rooms(owner_profile: str, db_path: Path) -> tuple[list[dict[str, Any]], set[str]]:
@@ -599,7 +613,9 @@ def workspace_bootstrap(profile_homes: list[tuple[str, Path]]) -> dict[str, Any]
             except sqlite3.Error as exc:
                 group_errors[name] = str(exc)
 
+    from hermes_cli import projects_db
     return {
+        "nativeProjectSharing": callable(getattr(projects_db, "shared_projects_root", None)),
         "projects": projects,
         "projectErrors": project_errors,
         "groups": list(groups_by_key.values()),
@@ -611,5 +627,5 @@ def list_profile_homes(wanted: Optional[set[str]] = None) -> list[tuple[str, Pat
     return _list_profile_homes(wanted)
 
 
-def conditional_json(request: Optional[Request], payload: dict[str, Any]) -> Any:
-    return _conditional_json(request, payload)
+def conditional_json(request: Optional[Request], payload: dict[str, Any], etag: Optional[str] = None) -> Any:
+    return _conditional_json(request, payload, etag=etag)

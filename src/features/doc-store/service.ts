@@ -12,30 +12,215 @@ export type PendingItem =
   | { 类型: '名称不一致'; id: string; 文档: string; 文件夹: string; 原因: string }
 
 export type DocsReport = { 待处理: number; 版本?: number; 自动改名?: unknown[]; 自动认领?: unknown[]; 新补编号?: unknown[]; 待补编号?: number; [key: string]: unknown }
-export type DocsStatus = { report: DocsReport; pending: PendingItem[]; links: { 过期?: number; [key: string]: unknown }; watch: { watching: boolean; last?: DocsReport } }
-export type DocsWatch = { watching: boolean; mode?: string; running?: boolean; status?: string; error?: string | null; last?: DocsReport }
+export type FileCategory = 'all' | 'md' | 'dbase' | 'txt' | 'pdf' | 'word' | 'ppt' | 'excel' | 'image' | 'video' | 'audio' | 'other'
+export type IndexTaskStatus = 'idle' | 'started' | 'running' | 'stopping' | 'stopped' | 'interrupted' | 'error' | 'done'
 export type ReconcileKind = 'index' | 'dbase' | 'trash'
 export type ReconcileTaskState = {
   running: boolean
-  status: 'idle' | 'running' | 'done' | 'error'
-  runs: number
+  status: IndexTaskStatus
+  runs?: number
+  stage?: string | null
+  done?: number | null
+  total?: number | null
+  current?: string | null
   startedAt?: number | null
   finishedAt?: number | null
+  checkedAt?: number | null
+  pending?: number | null
   error?: string | null
   last?: DocsReport | null
   deduplicated?: boolean
 }
+export type IndexStats = {
+  exists: boolean
+  files?: number
+  nodes?: number
+  searchable?: number
+  refs?: number
+  shards?: number
+  tokenizer?: string
+  indexBytes?: number
+  logsBytes?: number
+  vectorsBytes?: number
+  totalBytes?: number
+  typeCounts?: Partial<Record<Exclude<FileCategory, 'all'>, number>>
+}
+export type DocsStatus = {
+  report: DocsReport
+  pending: PendingItem[]
+  links: { 过期?: number; [key: string]: unknown }
+  refs?: IndexStats[]
+  watch: { watching: boolean; last?: DocsReport }
+  index?: ReconcileTaskState
+}
+export type DocsWatch = { watching: boolean; mode?: string; running?: boolean; status?: string; error?: string | null; last?: DocsReport }
+export type IndexRunRecord = {
+  id: number
+  task: string
+  source: string
+  outcome: string
+  started_at: number
+  finished_at: number
+  took_ms: number
+  added: number
+  modified: number
+  removed: number
+  automatic: number
+  error?: string | null
+  times: number
+}
+export type IndexChangeRecord = {
+  id: number
+  run_id: number
+  at: number
+  action: string
+  path: string
+  note?: string | null
+}
+export type IndexEventRecord = {
+  seq: number
+  day: string
+  action: string
+  path: string
+  old_path?: string | null
+  source: string
+  actor?: string | null
+  times: number
+  first_at: number
+  last_at: number
+}
+export type IndexHistoryResult = {
+  runs: IndexRunRecord[]
+  changes: IndexChangeRecord[]
+  events: IndexEventRecord[]
+}
+export type DocSearchItem = {
+  path: string
+  name?: string
+  label?: string
+  kind: 'doc' | 'file' | 'folder' | 'content' | string
+  id?: string | null
+  category?: Exclude<FileCategory, 'all'>
+  size?: number
+  mtime?: number
+  snippet?: string
+  line?: number
+  [key: string]: unknown
+}
+export type SemanticHit = {
+  path: string
+  name?: string
+  kind: 'text' | 'image' | 'pdf' | 'video' | 'audio' | string
+  category?: Exclude<FileCategory, 'all'>
+  score: number
+  loc: string
+  snippet?: string
+  startSec?: number
+  endSec?: number
+  page?: number
+  size?: number
+  mtime?: number
+}
+export type SemanticSearchResult = {
+  status: 'ready' | 'warming' | 'unavailable' | 'empty' | 'error'
+  reason?: string
+  model?: string
+  embedMs?: number
+  searchMs?: number
+  totalChunks?: number
+  hasMore?: boolean
+  offset?: number
+  items: SemanticHit[]
+}
+export type VectorStats = {
+  available: boolean
+  reason?: string | null
+  exists: boolean
+  model?: string | null
+  backend?: string | null
+  chunks?: number
+  doneFiles?: number
+  totalFiles?: number
+  failedChunks?: number
+  unusedSha?: number
+  vectorsBytes?: number
+  countsByKind?: Record<string, number>
+}
+export type VectorStatusResult = {
+  task: ReconcileTaskState
+  stats: VectorStats
+}
+export type DocSearchResult = {
+  items: DocSearchItem[]
+  contentSearched: boolean
+  indexReady: boolean
+  hasMore?: boolean
+  offset?: number
+  queryTerms?: string[]
+  typeCounts?: Partial<Record<Exclude<FileCategory, 'all'>, number>>
+  typeCountsScope?: 'all' | 'match'
+  semantic?: SemanticSearchResult
+}
 export type ReconcileTriggerResult = ReconcileTaskState & { kind: ReconcileKind; revision?: number; pending?: number }
+export type VectorTriggerResult = ReconcileTriggerResult & { stats?: VectorStats }
 export type ReconcileStatusResult = {
   running: boolean
   revision: number
   pending: number
+  stats?: IndexStats | null
   tasks: Record<ReconcileKind, ReconcileTaskState>
+  vector?: ReconcileTaskState
+  vectorStats?: VectorStats
 }
 export type LinkState =
   | { 状态: '正常' | '路径过期' | '未验证'; 路径: string; id?: string | null; 依据?: string }
   | { 状态: '有歧义'; 候选: string[]; id?: string | null }
   | { 状态: '断开'; id?: string | null }
+
+export type IndexFtsTypeKey = 'md' | 'txt' | 'word' | 'ppt' | 'pdf'
+export type IndexSettings = {
+  autoRun: boolean
+  autoStamp: boolean
+  ftsTypes: IndexFtsTypeKey[]
+  excludeDirs: string[]
+  extraStampExcludes: string[]
+}
+export type BuiltinExcludes = {
+  dirs: string[]
+  files: string[]
+  suffixes: string[]
+  stampStems: string[]
+  sensitiveParts: string[]
+  sensitiveNames: string[]
+  sensitiveSuffixes: string[]
+}
+export type VectorTypeKey = 'md' | 'txt' | 'word' | 'ppt' | 'pdf' | 'image' | 'audio' | 'video'
+export type VectorOverLimitMode = 'skip' | 'truncate' | 'unlimited'
+export type VectorSortWithin = 'mtime_desc' | 'size_asc' | 'path_asc'
+export type VectorKindOrderKey = 'text' | 'image' | 'pdf' | 'audio' | 'video'
+export type VectorSettings = {
+  autoRun: boolean
+  types: VectorTypeKey[]
+  typeOrder: VectorKindOrderKey[]
+  sortWithin: VectorSortWithin
+  maxVideoMinutes: number | null
+  videoOverLimit: VectorOverLimitMode
+  maxVideoMB: number | null
+  videoWindowSec: 30 | 60
+  maxAudioMinutes: number | null
+  audioOverLimit: VectorOverLimitMode
+  maxAudioMB: number | null
+  maxPdfPages: number | null
+  minImagePx: number
+  excludeDirs: string[]
+}
+export type DocSettingsResponse = {
+  effective: { index: IndexSettings; vector: VectorSettings }
+  projectDefaults: { index: Partial<IndexSettings>; vector: Partial<VectorSettings> }
+  localOverrides: { index: Partial<IndexSettings>; vector: Partial<VectorSettings> }
+  hasLocalOverride: { index: boolean; vector: boolean }
+  builtinExcludes?: BuiltinExcludes
+}
 
 const MISSING = /^(Not Found|Plugin not found|No such API endpoint.*)$/i
 
@@ -78,6 +263,63 @@ export const triggerReconcile = (target: DocTarget, kind: ReconcileKind, signal?
 /** 只读查询三类对账任务的当前状态，不启动任何扫描。 */
 export const reconcileStatus = (target: DocTarget, signal?: AbortSignal) =>
   post<ReconcileStatusResult>(target, 'reconcile/status', {}, signal)
+/** 请求停止后台文件索引任务（处理完手上这一项后退出，并保持停止直到用户继续）。 */
+export const stopIndex = (target: DocTarget, signal?: AbortSignal) =>
+  post<ReconcileTriggerResult>(target, 'reconcile/stop', {}, signal)
+/** 解除停止状态并继续后台文件索引任务。 */
+export const resumeIndex = (target: DocTarget, signal?: AbortSignal) =>
+  post<ReconcileTriggerResult>(target, 'reconcile/resume', {}, signal)
+/** 读取后台文件索引的运行记录、改动明细和事件记录。 */
+export const indexHistory = (target: DocTarget, limit = 30, signal?: AbortSignal) =>
+  post<IndexHistoryResult>(target, 'reconcile/history', { limit }, signal)
+/** 在项目索引里搜索文件名与正文（正文需满两个字）；`semantic: true` 时附加多模态语义召回结果。 */
+export const searchProjectDocs = (
+  target: DocTarget,
+  query: string,
+  options?: { limit?: number; offset?: number; kind?: string; category?: FileCategory; content?: boolean; semantic?: boolean; fromPath?: string; signal?: AbortSignal },
+) => {
+  const body: Record<string, unknown> = { query }
+  if (options?.limit !== undefined) body.limit = options.limit
+  if (options?.offset !== undefined && options.offset > 0) body.offset = options.offset
+  if (options?.kind !== undefined) body.kind = options.kind
+  if (options?.category && options.category !== 'all') body.category = options.category
+  if (options?.content !== undefined) body.content = options.content
+  if (options?.semantic) body.semantic = true
+  if (options?.fromPath) body.fromPath = options.fromPath
+  return post<DocSearchResult>(target, 'search', body, options?.signal)
+}
+/** 更新本机 `index.sqlite` 的 `files.last_accessed`（不递增 `change_seq`，不触发向量索引重算）。 */
+export const touchProjectDoc = (target: DocTarget, path: string, signal?: AbortSignal) =>
+  post<{ updated: boolean }>(target, 'touch', { path }, signal)
+/** 只读查询语义向量索引任务状态与统计。 */
+export const vectorStatus = (target: DocTarget, signal?: AbortSignal) =>
+  post<VectorStatusResult>(target, 'vector/status', {}, signal)
+/** 启动或重新触发语义向量索引任务。 */
+export const startVectorIndex = (target: DocTarget, signal?: AbortSignal) =>
+  post<VectorTriggerResult>(target, 'vector/start', {}, signal)
+/** 请求停止语义向量索引任务。 */
+export const stopVectorIndex = (target: DocTarget, signal?: AbortSignal) =>
+  post<VectorTriggerResult>(target, 'vector/stop', {}, signal)
+/** 解除停止状态并继续语义向量索引任务。 */
+export const resumeVectorIndex = (target: DocTarget, signal?: AbortSignal) =>
+  post<VectorTriggerResult>(target, 'vector/resume', {}, signal)
+/** 重试失败的语义向量分片。 */
+export const retryFailedVectors = (target: DocTarget, signal?: AbortSignal) =>
+  post<VectorTriggerResult>(target, 'vector/retry-failed', {}, signal)
+/** 读取文件索引与语义索引的生效设置、项目默认值和本机覆盖项。 */
+export const getDocSettings = (target: DocTarget, signal?: AbortSignal) =>
+  post<DocSettingsResponse>(target, 'settings/get', {}, signal)
+/** 保存文件索引或语义索引设置到本机个性化或项目默认。 */
+export const saveDocSettings = (
+  target: DocTarget,
+  section: 'index' | 'vector',
+  patch: Partial<IndexSettings | VectorSettings>,
+  targetScope: 'local' | 'project',
+  signal?: AbortSignal,
+) => post<DocSettingsResponse>(target, 'settings/save', { section, target: targetScope, patch }, signal)
+/** 清除本机覆盖，恢复该项目板块的默认设置。 */
+export const resetDocSettings = (target: DocTarget, section: 'index' | 'vector', signal?: AbortSignal) =>
+  post<DocSettingsResponse>(target, 'settings/reset', { section }, signal)
 export const findDocs = async (target: DocTarget, query: { id?: string; name?: string }, signal?: AbortSignal) =>
   (await post<{ documents: { path: string; id: string | null }[] }>(target, 'find', query, signal)).documents
 export const resolveDocLink = (target: DocTarget, link: { document: string; path?: string; id?: string; label?: string }, signal?: AbortSignal) =>

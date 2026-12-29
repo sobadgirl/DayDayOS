@@ -1,15 +1,14 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { isAbsolute, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { installHermes, localStatus, reachable, startLocal } from './hermes.mjs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs'
+import { join, isAbsolute } from 'node:path'
+import { hermesHome, localStatus, reachable } from './hermes.mjs'
 import { startServer } from './server.mjs'
+import { registerPptIpc } from './ppt-ipc.mjs'
+import { registerLocalFileIpc } from './local-file-ipc.mjs'
 
 const webRoot = app.isPackaged ? join(process.resourcesPath, 'web') : join(import.meta.dirname, '../dist')
 
-const chooser = join(import.meta.dirname, 'connect.html')
-const chooserUrl = pathToFileURL(chooser).href
 const iconPath = join(import.meta.dirname, 'icon.png')
 const configFile = () => join(app.getPath('userData'), 'config.json')
 
@@ -24,15 +23,8 @@ function save(values) {
 
 let target = 'http://127.0.0.1:9120'
 let origin = ''
-let busy = false
-
-/** Points the local server at a backend. Cookies belong to one backend, so another one starts signed out. */
-async function connect(window, api, values) {
-  if (saved().lastApi !== api) await session.defaultSession.clearStorageData({ storages: ['cookies'] })
-  target = api
-  save({ ...values, lastApi: api })
-  await window.loadURL(origin)
-}
+let closeOpenFiles = () => {}
+let localFiles = { serveMedia: (_id, _req, res) => { res.writeHead(404); res.end() } }
 
 /** `https://host[:port][/prefix]` without credentials, query or fragment. */
 function remoteAddress(input) {
@@ -41,38 +33,6 @@ function remoteAddress(input) {
   try { url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`) } catch { url = null }
   if (!text || !url || !/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('请填写 http:// 或 https:// 开头的 Hermes 地址。')
   return url.href.replace(/\/$/, '')
-}
-
-function handle(channel, action) {
-  ipcMain.handle(channel, async (event, argument) => {
-    if (!event.senderFrame?.url.startsWith(chooserUrl)) throw new Error('forbidden')
-    const window = BrowserWindow.fromWebContents(event.sender)
-    const report = text => { if (!event.sender.isDestroyed()) event.sender.send('connection:progress', text) }
-    if (channel === 'connection:state') return action()
-    if (busy) return { error: '正在处理上一个操作，请稍候。' }
-    busy = true
-    try { await action({ window, report, argument }); return {} }
-    catch (error) { return { error: error.message } }
-    finally { busy = false }
-  })
-}
-
-function registerConnection() {
-  handle('connection:state', async () => {
-    const { mode, remoteUrl } = saved()
-    const { command: _command, ...local } = await localStatus()
-    return { mode, remoteUrl: remoteUrl ?? saved().apiOrigin, local }
-  })
-  handle('connection:local', async ({ window, report }) => {
-    await connect(window, await startLocal(report), { mode: 'local' })
-  })
-  handle('connection:install', async ({ report }) => { await installHermes(report) })
-  handle('connection:remote', async ({ window, report, argument }) => {
-    const url = remoteAddress(argument)
-    report('正在连接…')
-    if (!await reachable(url)) throw new Error('连接不上这个地址。请确认远程 Hermes 已启动、开启了 Web 访问，并且网络可达。')
-    await connect(window, url, { mode: 'remote', remoteUrl: url })
-  })
 }
 
 /** The system folder dialog and local file actions see this computer, so they only serve a Hermes running here. */
@@ -94,6 +54,116 @@ const openWithMacApp = (appPath, filePath) => new Promise((resolve, reject) => {
     else resolve()
   })
 })
+
+const DIAGNOSTIC_LOGS = [
+  { id: 'gateway', label: 'Gateway', file: 'gateway.log' },
+  { id: 'gateway-error', label: 'Gateway 错误', file: 'gateway.error.log' },
+  { id: 'exit-diag', label: '退出诊断', file: 'gateway-exit-diag.log' },
+  { id: 'shutdown-diag', label: '关闭诊断', file: 'gateway-shutdown-diag.log' },
+  { id: 'dashboard-restart', label: 'Dashboard 重启', file: 'dashboard-restart.log' },
+  { id: 'agent', label: 'Agent', file: 'agent.log' },
+]
+
+function readJsonSafe(filePath) {
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8'))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
+  } catch { return null }
+}
+
+/** Reads only the last chunk of a log file so huge logs never stall the main process. */
+function readLogTail(filePath, maxLines = 40, maxBytes = 16 * 1024) {
+  if (!existsSync(filePath)) return null
+  let fd
+  try {
+    const size = statSync(filePath).size
+    const start = Math.max(0, size - maxBytes)
+    const length = size - start
+    if (length <= 0) return ''
+    fd = openSync(filePath, 'r')
+    const buffer = Buffer.alloc(length)
+    const bytesRead = readSync(fd, buffer, 0, length, start)
+    const text = buffer.subarray(0, bytesRead).toString('utf8')
+    const lines = text.split(/\r?\n/)
+    if (start > 0 && lines.length > 1) lines.shift()
+    return lines.slice(-maxLines).join('\n').trimEnd()
+  } catch {
+    return null
+  } finally {
+    if (fd !== undefined) { try { closeSync(fd) } catch { /* ignore */ } }
+  }
+}
+
+function execText(command, args, timeout = 3000) {
+  return new Promise(resolve => {
+    execFile(command, args, { timeout }, (error, stdout) => {
+      resolve(error ? '' : String(stdout ?? '').trim())
+    })
+  })
+}
+
+function targetPortOf(url) {
+  try {
+    const parsed = new URL(url)
+    return Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80)) || 9120
+  } catch { return 9120 }
+}
+
+async function readLocalDiagnostics() {
+  const home = hermesHome()
+  const port = targetPortOf(target)
+  const state = readJsonSafe(join(home, 'gateway_state.json'))
+  const pidInfo = readJsonSafe(join(home, 'gateway.pid'))
+  const pid = typeof state?.pid === 'number' ? state.pid : (typeof pidInfo?.pid === 'number' ? pidInfo.pid : null)
+  const rawStartTime = typeof state?.start_time === 'number' ? state.start_time : (typeof pidInfo?.start_time === 'number' ? pidInfo.start_time : null)
+  const startTime = rawStartTime !== null && rawStartTime > 0
+    ? (rawStartTime > 1e12 ? rawStartTime : rawStartTime > 1e10 ? Math.round(rawStartTime * 10) : rawStartTime * 1000)
+    : null
+
+  let listenerPid = null
+  if (process.platform !== 'win32') {
+    const out = await execText('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'])
+    const first = out.split(/\s+/).find(token => /^\d+$/.test(token))
+    if (first) listenerPid = Number(first)
+  }
+
+  let launchdStatus = null
+  if (process.platform === 'darwin') {
+    const out = await execText('launchctl', ['list'])
+    const line = out.split(/\r?\n/).find(row => row.endsWith('\tai.hermes.gateway') || row.endsWith(' ai.hermes.gateway'))
+    if (line) {
+      const [lpid, exitCode, label] = line.trim().split(/\s+/)
+      launchdStatus = lpid && lpid !== '-' ? `${label} (PID ${lpid})` : `${label} (未运行, 退出码 ${exitCode ?? '?'})`
+    }
+  }
+
+  const logsDir = join(home, 'logs')
+  const logs = []
+  for (const spec of DIAGNOSTIC_LOGS) {
+    const fullPath = join(logsDir, spec.file)
+    const tail = readLogTail(fullPath)
+    if (tail !== null) {
+      logs.push({ id: spec.id, label: spec.label, file: spec.file, path: fullPath, tail })
+    }
+  }
+
+  return {
+    available: true,
+    checkedAt: Date.now(),
+    home,
+    port,
+    pid,
+    listenerPid,
+    gatewayState: typeof state?.gateway_state === 'string' ? state.gateway_state : null,
+    startTime,
+    updatedAt: typeof state?.updated_at === 'string' ? state.updated_at : null,
+    activeAgents: typeof state?.active_agents === 'number' ? state.active_agents : null,
+    restartRequested: typeof state?.restart_requested === 'boolean' ? state.restart_requested : null,
+    exitReason: typeof state?.exit_reason === 'string' ? state.exit_reason : null,
+    launchdStatus,
+    logs,
+  }
+}
 
 function registerFolderPicker() {
   ipcMain.handle('desktop:pick-folder', async (event, initial) => {
@@ -147,9 +217,22 @@ function registerFolderPicker() {
     assertAppSender(event)
     return target
   })
-  ipcMain.handle('desktop:open-connection-chooser', event => {
+  ipcMain.handle('desktop:local-diagnostics', async event => {
     assertAppSender(event)
-    void BrowserWindow.fromWebContents(event.sender)?.loadFile(chooser)
+    if (!isLocalBackend()) {
+      return { available: false, reason: '当前连接的是远程 Hermes，无法读取本机进程与日志。' }
+    }
+    return readLocalDiagnostics()
+  })
+  ipcMain.handle('desktop:open-logs-folder', async event => {
+    assertAppSender(event)
+    if (!isLocalBackend()) {
+      return { ok: false, native: false, error: '当前连接的是远程 Hermes，无法打开本机日志目录。' }
+    }
+    const logsDir = join(hermesHome(), 'logs')
+    if (!existsSync(logsDir)) return { ok: false, native: true, error: '本机尚未生成 Hermes 日志目录。' }
+    const message = await shell.openPath(logsDir)
+    return message ? { ok: false, native: true, error: message } : { ok: true, native: true }
   })
   ipcMain.handle('desktop:connect-api', async (event, input) => {
     assertAppSender(event)
@@ -159,6 +242,7 @@ function registerFolderPicker() {
         return { error: '连接不上这个地址。请确认远程 Hermes 已启动、开启了 Web 访问，并且网络可达。' }
       }
       if (target !== url) {
+        closeOpenFiles()
         await session.defaultSession.clearStorageData({ storages: ['cookies'] })
       }
       target = url
@@ -172,7 +256,10 @@ function registerFolderPicker() {
 }
 
 function applicationMenu() {
-  const switchConnection = () => { void (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0])?.loadFile(chooser) }
+  const switchConnection = () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    if (win && !win.isDestroyed()) win.webContents.send('desktop:open-backend-switch')
+  }
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: '连接', submenu: [{ label: '切换连接…', accelerator: 'CmdOrCtrl+Shift+K', click: switchConnection }] },
@@ -184,11 +271,21 @@ const originOf = url => { try { return new URL(url).origin } catch { return '' }
 const openInBrowser = url => { if (/^https?:/i.test(url)) void shell.openExternal(url) }
 
 function createWindow() {
+  const isMac = process.platform === 'darwin'
+  const isWin = process.platform === 'win32'
   const window = new BrowserWindow({
     width: 1440, height: 900, minWidth: 480, minHeight: 480, title: 'DayDayOS',
+    backgroundColor: '#eeeae4',
+    ...(isMac ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 6, y: 12 } } : {}),
+    ...(isWin ? {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { color: '#eeeae4', symbolColor: '#2d2621', height: 32 },
+    } : {}),
     ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: join(import.meta.dirname, 'preload.cjs') },
   })
+  window.webContents.on('did-navigate', closeOpenFiles)
+  window.webContents.on('destroyed', closeOpenFiles)
   window.webContents.setWindowOpenHandler(({ url }) => { openInBrowser(url); return { action: 'deny' } })
   // A link that leaves the app opens in the system browser. Sign-in redirects, and pages already
   // on an identity provider, are left alone.
@@ -197,9 +294,26 @@ function createWindow() {
     event.preventDefault()
     openInBrowser(url)
   })
-  // HERMES_API_ORIGIN names the backend outright; otherwise every launch starts by choosing one.
-  if (process.env.HERMES_API_ORIGIN) void window.loadURL(origin)
-  else void window.loadFile(chooser)
+  // Always open straight into the main UI (no separate connect.html page).
+  // Users switch backends via the bottom-left Hermes status popover or CmdOrCtrl+Shift+K.
+  const state = saved()
+  if (process.env.HERMES_API_ORIGIN) {
+    void window.loadURL(origin)
+  } else if (state.lastApi) {
+    target = state.lastApi
+    void window.loadURL(origin)
+  } else {
+    void localStatus().then(local => {
+      if (window.isDestroyed()) return
+      if (local.installed && local.running) {
+        target = local.origin
+        save({ mode: 'local', lastApi: local.origin })
+      }
+      void window.loadURL(origin)
+    }).catch(() => {
+      if (!window.isDestroyed()) void window.loadURL(origin)
+    })
+  }
 }
 
 async function listenWithFallback(preferredPort, allowFallback) {
@@ -208,7 +322,7 @@ async function listenWithFallback(preferredPort, allowFallback) {
     : [preferredPort]
   let lastError
   for (const candidate of candidates) {
-    try { return await startServer({ root: webRoot, port: candidate, api: () => target }) }
+    try { return await startServer({ root: webRoot, port: candidate, api: () => target, media: (...args) => localFiles.serveMedia(...args) }) }
     catch (error) {
       if (error.code !== 'EADDRINUSE' || !allowFallback) throw error
       lastError = error
@@ -237,8 +351,11 @@ else {
     try { ({ origin, port: actualPort } = await listenWithFallback(preferredPort, !explicitPort)) }
     catch (error) { return fail(error.code === 'EADDRINUSE' ? `端口 ${preferredPort} 已被其它程序占用。` : String(error)) }
     if (!explicitPort && saved().port !== actualPort) save({ port: actualPort })
-    registerConnection()
     registerFolderPicker()
+    const fileContext = { ipcMain, assertAppSender, origin, getTarget: () => target, isLocalBackend }
+    const closePptFiles = registerPptIpc(fileContext)
+    localFiles = registerLocalFileIpc(fileContext)
+    closeOpenFiles = () => { closePptFiles(); localFiles.close() }
     applicationMenu()
     createWindow()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })

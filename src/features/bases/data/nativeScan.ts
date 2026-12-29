@@ -1,7 +1,8 @@
 /*
- * 非项目目录的笔记清单：只用 Hermes 原生的列目录和读文件接口，在浏览器里整理。
+ * 非项目目录的笔记清单：通过 Hermes 列目录，按环境读取文件，在浏览器里整理。
  * 比插件扫描慢，拿不到大小和时间；有数量上限。
  */
+import { readTextContent } from '../../../services/file-text'
 import { splitNote } from './frontmatter'
 import type { Scan, ScanFile } from './vault'
 
@@ -64,7 +65,7 @@ export async function scanNative(root: string, owner: string, signal?: AbortSign
   for (let index = 0; index < notes.length; index += PARALLEL) {
     await Promise.all(notes.slice(index, index + PARALLEL).map(async file => {
       try {
-        const result = await get<{ text?: string; binary?: boolean; truncated?: boolean }>(`/api/fs/read-text?${query(`${base}/${file.path}`)}`, signal)
+        const result = await readTextContent(`${base}/${file.path}`, owner, signal)
         if (result.binary || result.truncated) { unread++; return }
         file.size = new Blob([result.text ?? '']).size
         Object.assign(file, parseNoteText(result.text ?? ''))

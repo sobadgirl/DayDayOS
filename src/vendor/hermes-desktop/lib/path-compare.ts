@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/lib/path-compare.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/lib/path-compare.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Whole file. Local changes: import paths only.
  */
 /** Comparing two paths for identity or containment, across host spellings.
@@ -33,3 +33,10 @@ export const isUnderPath = (parent: string, child: string): boolean => {
 
   return c === p || c.startsWith(`${p}/`)
 }
+
+/** isUnderPath for an unnormalized `child`: a `.` or `..` segment counts as
+ *  outside, since the prefix test cannot tell where it ends up. A POSIX root
+ *  `parent` holds every absolute POSIX child. */
+export const isContainedPath = (parent: string, child: string): boolean =>
+  !/(?:^|[\\/])\.\.?(?:[\\/]|$)/.test(child) &&
+  (cleanPath(parent) === '/' ? cleanPath(child).startsWith('/') : isUnderPath(parent, child))

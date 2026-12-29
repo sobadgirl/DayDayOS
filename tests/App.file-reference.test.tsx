@@ -104,11 +104,11 @@ describe('App opened file to native conversation draft', () => {
     fireEvent.change(await screen.findByLabelText('新位置'), { target: { value: '归档/方案.md' } })
     fireEvent.click(screen.getByRole('button', { name: '预览' }))
     await screen.findByText(/没有启用 daydayos 插件/)
-    // 打开项目时还会由客户端触发三类独立对账（reconcile/index、dbase、trash）；这里只看移动请求。
+    // 打开项目时先触发 reconcile/index；若插件返回 404 则停止启动级联，不继续请求 dbase/trash。
     expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/index')).toBe(true)
-    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/dbase')).toBe(true)
-    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/trash')).toBe(true)
-    const request = requests.find(item => item.url.includes('/api/plugins/') && !item.url.includes('/docs/'))!
+    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/dbase')).toBe(false)
+    expect(requests.some(item => item.url === '/api/plugins/daydayos/projects/project/docs/reconcile/trash')).toBe(false)
+    const request = requests.find(item => item.url.includes('/api/plugins/') && item.url.includes('/move/preview'))!
     expect(request.url).toBe('/api/plugins/daydayos/projects/project/move/preview')
     expect(JSON.parse(request.body)).toEqual({ owner: 'default', source: path, target: '/workspace/归档/方案.md' })
     vi.unstubAllGlobals()

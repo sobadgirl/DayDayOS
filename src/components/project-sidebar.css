@@ -15,10 +15,10 @@
 .project-sidebar button:hover { background: var(--hover); }
 .project-sidebar button:focus-visible { outline: 2px solid var(--ps-purple); outline-offset: -2px; }
 .project-sidebar svg { flex: 0 0 auto; width: 16px; height: 16px; stroke-width: 1.7; }
-.ps-brand { flex: none; min-height: 68px; display: flex; align-items: center; gap: 10px; padding: 10px 15px 10px 19px; }
-.ps-brand > strong { flex: 1; min-width: 0; letter-spacing: -.035em; white-space: nowrap; font-size: 16px; }
+.ps-brand { flex: none; min-height: 54px; display: flex; align-items: center; gap: 9px; padding: 12px 12px 8px 18px; }
+.ps-brand > strong { flex: 1; min-width: 0; letter-spacing: -.03em; white-space: nowrap; font-size: 15px; line-height: 1; }
 .ps-brand > strong span { color: var(--ink-2); font-weight: 450; margin-left: 1px; }
-.ps-brand .brand-mark { width: 26px; height: 26px; border-radius: 8px; }
+.ps-brand .brand-mark { width: 26px; height: 26px; border-radius: 8px; box-shadow: none; }
 .ps-brand .brand-mark > svg { width: 100%; height: 100%; }
 .ps-brand button { display: grid; place-items: center; padding: 0; width: 32px; height: 32px; color: var(--ps-muted); border-radius: 6px; }
 .ps-brand .ps-menu-toggle { display: none; }
@@ -51,7 +51,7 @@
 .ps-load-more { width: 100%; margin-top: 2px; padding: 5px 8px; border-radius: 5px; font-size: 12px; color: var(--ps-muted); text-align: left; cursor: pointer; }
 .ps-load-more:hover:not(:disabled) { color: var(--ps-text); }
 .ps-load-more:disabled { opacity: .6; cursor: default; }
-.ps-footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: none; min-height: 48px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.ps-footer { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: none; min-height: 48px; padding: 6px 10px 8px; border-top: 1px solid var(--line); }
 .ps-footer .backend-status { min-width: 0; }
 .ps-footer .sidebar-settings { min-height: 30px; padding: 4px; border-radius: 5px; }
 .ps-footer .sidebar-settings svg { width: 15px; height: 15px; }
@@ -63,7 +63,7 @@
   .ps-collapsed .ps-status-label, .ps-collapsed .sidebar-settings span { display: none; }
   .ps-collapsed .ps-navigation { padding-inline: 4px; }
   .ps-collapsed .ps-primary button { flex-direction: column; gap: 4px; padding: 7px 1px; font-size: 12px; }
-  .ps-collapsed .ps-footer { justify-content: center; padding-inline: 4px; }
+  .ps-collapsed .ps-footer { align-items: center; padding-inline: 4px; }
 }
 @media (max-width: 850px) {
   .app-shell:has(> .project-sidebar) { flex-direction: column; }
@@ -122,3 +122,19 @@
 .ps-menu-item.is-danger { color: var(--bad); }
 .ps-menu-item.is-danger[data-highlighted] { background: var(--bad-soft); }
 .ps-menu-separator { height: 1px; margin: 4px 6px; background: var(--line); }
+
+/* macOS Electron hidden titlebar: traffic lights float in the sidebar header like Feishu. */
+html.desktop-mac .project-sidebar .ps-frame { -webkit-app-region: drag; }
+html.desktop-mac .project-sidebar :is(button, a, input, select, textarea, [role="button"], [role="menu"], [role="menuitem"], .ps-projects, .ps-row, .ps-footer) { -webkit-app-region: no-drag; }
+html.desktop-mac .app-shell > .wl-resizer { -webkit-app-region: no-drag; }
+@media (min-width: 851px) {
+  .project-sidebar[data-resized]:not(.ps-collapsed) { flex: 0 0 var(--ps-width); max-width: min(420px, 45vw); }
+  html.desktop-mac .project-sidebar .ps-brand { min-height: 76px; padding: 34px 12px 8px 18px; }
+  html.desktop-mac .project-sidebar.ps-collapsed { flex-basis: 72px; }
+  html.desktop-mac .ps-collapsed .ps-brand { min-height: 68px; padding: 34px 0 6px; }
+}
+@media (max-width: 850px) {
+  .app-shell > .wl-resizer { display: none; }
+  html.desktop-mac .project-sidebar .ps-brand { min-height: 46px; padding: 6px 12px 6px 72px; }
+  html.desktop-mac .ps-open .ps-brand { padding: 34px 12px 10px 19px; }
+}

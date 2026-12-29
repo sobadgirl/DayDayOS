@@ -1,5 +1,5 @@
 /*
- * Copied from hermes-agent apps/desktop/src/lib/media.ts @ 2e0157dd93 (MIT, Nous Research; see LICENSE).
+ * Copied from hermes-agent apps/desktop/src/lib/media.ts @ d8778557d3 (MIT, Nous Research; see LICENSE).
  * Excerpt: pure path and href helpers. Local change: mediaExternalUrl keeps only its local branch.
  */
 import { fileUrlToNativePath } from '@hermes/shared'

@@ -33,6 +33,7 @@ import type {
 } from '../../domain/types'
 import { HermesLiteGateway } from './client'
 import { ProjectMemberStore } from '../state/project-members'
+import { NativeProjectMemberStore, nativeProjectAgents, NATIVE_PROJECT_KEY_OWNER } from '../state/native-projects'
 import { projectTranscript, type NativeTranscriptRow } from '../../features/chat-messages/native-transcript'
 import { readTags, TAG_NAMESPACE } from '../../features/bot-directory/bot-tags'
 import { botAvatarColor } from '../../components/BotAvatar'
@@ -108,6 +109,7 @@ export type WorkspaceBootstrap = {
   projectErrors: Record<string, string>
   groups: BotGroup[]
   groupErrors: Record<string, string>
+  nativeProjectSharing?: boolean
 }
 
 type ResumeResult = {
@@ -221,6 +223,12 @@ export class HermesDomainApi {
     private readonly gateway: HermesLiteGateway,
     private readonly memberStore = new ProjectMemberStore((method, params) => gateway.request(method, params))
   ) {}
+
+  private readonly nativeMemberStore = new NativeProjectMemberStore((method, params) => this.gateway.request(method, params))
+
+  changeNativeProjectMember(profile: string, projectId: string, member: string, add: boolean): Promise<string[]> {
+    return this.nativeMemberStore.change(profile, projectId, member, add)
+  }
 
   async listBots(): Promise<Bot[]> {
     const result = await this.gateway.request<{ profiles?: ProfileRow[] }>('profiles.list', { include_sessions: true })
@@ -484,10 +492,10 @@ export class HermesDomainApi {
   /** Ask Hermes for attribution. The UI must not invent a path/project relationship. */
   async getProjectForCwd(profile: string, cwd: string): Promise<ProjectItem | null> {
     if (!cwd.trim()) return null
-    const result = await this.gateway.request<{ project?: { id: string; name: string; description?: string; primary_path?: string; folders?: Array<{ path: string }>; board_slug?: string; color?: string; slug?: string; archived?: boolean } | null }>('projects.for_cwd', { profile, cwd })
+    const result = await this.gateway.request<{ project?: { id: string; name: string; description?: string; primary_path?: string; folders?: Array<{ path: string }>; board_slug?: string; color?: string; slug?: string; archived?: boolean; agents?: unknown } | null }>('projects.for_cwd', { profile, cwd })
     const project = result.project
     if (!project) return null
-    return { id: project.id, ownerProfile: profile, name: project.name, description: project.description ?? '', primaryPath: project.primary_path, folderPaths: project.folders?.map(folder => folder.path), folders: project.folders?.length ?? 0, sessions: 0, boardSlug: project.board_slug, color: project.color ?? 'var(--accent)', slug: project.slug, archived: project.archived }
+    return { id: project.id, ownerProfile: profile, ...(nativeProjectAgents(project.agents) ? { nativeAgents: nativeProjectAgents(project.agents) } : {}), name: project.name, description: project.description ?? '', primaryPath: project.primary_path, folderPaths: project.folders?.map(folder => folder.path), folders: project.folders?.length ?? 0, sessions: 0, boardSlug: project.board_slug, color: project.color ?? 'var(--accent)', slug: project.slug, archived: project.archived }
   }
 
   async resumeSession(profile: string, sessionId: string): Promise<SessionResumeState> {
@@ -691,11 +699,8 @@ export class HermesDomainApi {
   }
 
   async readFile(path: string, profile?: string): Promise<{ text: string; truncated: boolean; binary: boolean }> {
-    const query = `?path=${encodeURIComponent(path)}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}`
-    const response = await fetch(`/api/fs/read-text${query}`, { credentials: 'include' })
-    if (!response.ok) throw new Error('无法读取这个文件')
-    const result = await response.json() as { text?: string; truncated?: boolean; binary?: boolean }
-    return { text: result.text ?? '', truncated: Boolean(result.truncated), binary: Boolean(result.binary) }
+    const { text, truncated, binary } = await readTextContent(path, profile)
+    return { text, truncated, binary }
   }
 
   async readFileContent(path: string, profile?: string): Promise<FileContent> {
@@ -707,10 +712,11 @@ export class HermesDomainApi {
   }
 
   async listProjects(profile?: string): Promise<ProjectItem[]> {
-    const result = await this.gateway.request<{ projects?: Array<{ id: string; name: string; slug?: string; description?: string | null; color?: string | null; icon?: string | null; board_slug?: string | null; primary_path?: string | null; archived?: boolean; created_at?: number; folders?: Array<{ path?: string }> }>; active_id?: string | null }>('projects.list', profile ? { profile } : {})
+    const result = await this.gateway.request<{ projects?: Array<{ id: string; name: string; slug?: string; description?: string | null; color?: string | null; icon?: string | null; board_slug?: string | null; primary_path?: string | null; archived?: boolean; created_at?: number; agents?: unknown; folders?: Array<{ path?: string }> }>; active_id?: string | null }>('projects.list', profile ? { profile } : {})
     return (result.projects ?? []).map(project => ({
       id: project.id,
       ownerProfile: profile,
+      ...(nativeProjectAgents(project.agents) ? { nativeAgents: nativeProjectAgents(project.agents) } : {}),
       name: project.name,
       description: project.description ?? 'Hermes project',
       color: project.color ?? 'var(--accent)',
@@ -778,14 +784,27 @@ export class HermesDomainApi {
     return pinnedProjectState(await response.json())
   }
 
-  async setProjectPinned(owner: string, id: string, pinned: boolean): Promise<Set<string>> {
+  async setProjectPinned(owner: string, id: string, pinned: boolean, nativeAgents?: string[]): Promise<Set<string>> {
+    const pinOwner = nativeAgents ? NATIVE_PROJECT_KEY_OWNER : owner
+    const values: Record<string, string | null> = { [`${PINNED_PROJECT_PREFIX}${pinOwner}.${id}`]: pinned ? '1' : null }
+    // Shared native IDs have one pin. Remove existing aliases (including former agents),
+    // only for this native project on this machine, atomically with the new UI preference.
+    if (nativeAgents) {
+      const previous = await this.listPinnedProjectState()
+      for (const key of previous.pins) {
+        const colon = key.indexOf(':')
+        if (colon > 0 && key.slice(colon + 1) === id && key.slice(0, colon) !== pinOwner) {
+          values[`${PINNED_PROJECT_PREFIX}${key.slice(0, colon)}.${id}`] = null
+        }
+      }
+    }
     const response = await fetch('/api/ui-preferences', {
       method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ values: { [`${PINNED_PROJECT_PREFIX}${owner}.${id}`]: pinned ? '1' : null } })
+      body: JSON.stringify({ values })
     })
     if (!response.ok) throw new Error(`Hermes 未保存（HTTP ${response.status}）。`)
     const pins = pinnedProjectKeys(await response.json())
-    if (pins.has(`${owner}:${id}`) !== pinned) throw new Error('Hermes 返回的固定状态与操作不一致。')
+    if (pins.has(`${pinOwner}:${id}`) !== pinned || (!pinned && nativeAgents && [...pins].some(key => key.slice(key.indexOf(':') + 1) === id))) throw new Error('Hermes 返回的固定状态与操作不一致。')
     return pins
   }
 
@@ -835,12 +854,13 @@ export class HermesDomainApi {
   }
 
   async getProject(profile: string | undefined, projectId: string): Promise<ProjectDetail | null> {
-    const result = await this.gateway.request<{ project?: { id: string; slug?: string; name: string; description?: string | null; color?: string | null; icon?: string | null; board_slug?: string | null; primary_path?: string | null; archived?: boolean; created_at?: number; folders?: Array<{ path: string; label?: string | null; is_primary?: boolean }> } }>('projects.get', { ...(profile ? { profile } : {}), id: projectId })
+    const result = await this.gateway.request<{ project?: { id: string; slug?: string; name: string; description?: string | null; color?: string | null; icon?: string | null; board_slug?: string | null; primary_path?: string | null; archived?: boolean; created_at?: number; agents?: unknown; folders?: Array<{ path: string; label?: string | null; is_primary?: boolean }> } }>('projects.get', { ...(profile ? { profile } : {}), id: projectId })
     const project = result.project
     if (!project) return null
     return {
       id: project.id,
       ownerProfile: profile,
+      ...(nativeProjectAgents(project.agents) ? { nativeAgents: nativeProjectAgents(project.agents) } : {}),
       name: project.name,
       description: project.description ?? 'Hermes project',
       color: project.color ?? 'var(--accent)',
@@ -877,6 +897,7 @@ export class HermesDomainApi {
     })
     const project = result.project
     if (!project) return null
+    if (project.id !== projectId) throw new Error('Hermes 返回了其他项目的会话。')
     const lanes = (project.repos ?? []).flatMap(repo => (repo.groups ?? []).map(group => ({
       id: group.id,
       label: group.label,
@@ -923,6 +944,7 @@ export class HermesDomainApi {
     })
     const project = result.project
     if (!project) return null
+    if (project.id !== projectId) throw new Error('Hermes 返回了其他项目的会话。')
     const laneSessions = (project.repos ?? []).flatMap(repo => (repo.groups ?? []).flatMap(group => (group.sessions ?? []).map(row => this.mapProjectBoardSession(row))))
     const previewSessions = (project.previewSessions ?? []).map(row => this.mapProjectBoardSession(row))
     const owner = profile ?? ''
@@ -972,6 +994,31 @@ export class HermesDomainApi {
         members: (room.members ?? []).map(member => ({ profile: member.profile ?? undefined, displayName: member.display_name ?? undefined, memberId: member.member_id ?? undefined }))
       })
       if (result.next_offset == null) return [...rooms.values()]
+      if (!Number.isSafeInteger(result.next_offset) || result.next_offset <= offset) throw new Error('Hermes 群聊分页没有推进，请重试')
+      offset = result.next_offset
+    }
+  }
+
+  /** Unified native room catalog on newer Hermes. Fall back only for method-not-found. */
+  async listAllGroups(): Promise<{ groups: BotGroup[]; groupErrors: Record<string, string> } | null> {
+    const rooms = new Map<string, BotGroup>()
+    const groupErrors: Record<string, string> = {}
+    let offset = 0
+    for (;;) {
+      let result: { rooms: Array<{ profile: string; room_id: string; name: string; members?: Array<{ profile?: string | null; display_name?: string | null; member_id?: string | null }>; updated_at?: number }>; next_offset?: number | null; unread_profiles?: string[] | null }
+      try {
+        result = await this.gateway.request<typeof result>('groups.list_all', { include_disbanded: false, limit: 100, offset })
+      } catch (cause) {
+        if (offset === 0 && (cause as { code?: number } | null)?.code === -32601) return null
+        throw cause
+      }
+      if (!Array.isArray(result.rooms) || result.rooms.some(room => !room.profile || !room.room_id)) throw new Error('Hermes 返回的原生群聊目录格式无效。')
+      for (const room of result.rooms) rooms.set(JSON.stringify([room.profile, room.room_id]), {
+        roomId: room.room_id, name: room.name, ownerProfile: room.profile, updatedAt: room.updated_at,
+        members: (room.members ?? []).map(member => ({ profile: member.profile ?? undefined, displayName: member.display_name ?? undefined, memberId: member.member_id ?? undefined }))
+      })
+      for (const profile of result.unread_profiles ?? []) groupErrors[profile] = `暂时无法读取 ${profile} 的群聊。`
+      if (result.next_offset == null) return { groups: [...rooms.values()], groupErrors }
       if (!Number.isSafeInteger(result.next_offset) || result.next_offset <= offset) throw new Error('Hermes 群聊分页没有推进，请重试')
       offset = result.next_offset
     }
@@ -1171,11 +1218,13 @@ export class HermesDomainApi {
       projectErrors?: Record<string, string>
       groups?: BotGroup[]
       groupErrors?: Record<string, string>
+      nativeProjectSharing?: boolean
     }
     signal?.throwIfAborted()
     const projects: ProjectItem[] = (body.projects ?? []).map(project => ({
       id: project.id,
       ownerProfile: project.ownerProfile,
+      ...(nativeProjectAgents(project.nativeAgents) ? { nativeAgents: nativeProjectAgents(project.nativeAgents) } : {}),
       name: project.name ?? project.id,
       description: project.description ?? 'Hermes project',
       color: project.color ?? 'var(--accent)',
@@ -1190,11 +1239,23 @@ export class HermesDomainApi {
       folderPaths: project.folderPaths,
       ...(typeof project.createdAt === 'number' ? { createdAt: project.createdAt } : {}),
     }))
+    let groups = Array.isArray(body.groups) ? body.groups : []
+    let groupErrors = body.groupErrors && typeof body.groupErrors === 'object' ? body.groupErrors : {}
+    if (body.nativeProjectSharing) {
+      // Keep the legacy plugin data as a compatibility fallback only if the official catalog is absent.
+      try {
+        const native = await this.listAllGroups()
+        signal?.throwIfAborted()
+        if (native) { groups = native.groups; groupErrors = native.groupErrors }
+      } catch (cause) {
+        signal?.throwIfAborted()
+        groupErrors = { ...groupErrors, native: cause instanceof Error ? cause.message : String(cause) }
+      }
+    }
     return {
       projects,
       projectErrors: body.projectErrors && typeof body.projectErrors === 'object' ? body.projectErrors : {},
-      groups: Array.isArray(body.groups) ? body.groups : [],
-      groupErrors: body.groupErrors && typeof body.groupErrors === 'object' ? body.groupErrors : {},
+      groups, groupErrors, nativeProjectSharing: body.nativeProjectSharing === true,
     }
   }
 

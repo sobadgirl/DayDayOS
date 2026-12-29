@@ -1,4 +1,4 @@
-import { Archive, ArrowDownUp, Check, ChevronDown, ChevronRight, CircleDot, Info, MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, Search, SquarePen, Trash2 } from 'lucide-react'
+import { Archive, ArrowDownUp, Check, ChevronDown, ChevronRight, CircleDot, Copy, Info, MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, Search, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { Bot, SessionSummary } from '../domain/types'
@@ -81,6 +81,7 @@ function PickerScope({ history, bot, session, projectName, triggerRef, canRegene
   const [hoveredAvatar, setHoveredAvatar] = useState<HoveredAvatar | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [renameSubmenuStyle, setRenameSubmenuStyle] = useState<CSSProperties | null>(null)
+  const [copyError, setCopyError] = useState('')
   const [sortMode, setSortMode] = useProjectSessionSort()
   const directory = history.directory
   const current = session ? JSON.stringify([bot.id, session.id]) : undefined
@@ -102,6 +103,7 @@ function PickerScope({ history, bot, session, projectName, triggerRef, canRegene
     setHoveredAvatar(null)
     setContextMenu(null)
     setRenameSubmenuStyle(null)
+    setCopyError('')
     if (restore) trigger.current?.focus({ preventScroll: true })
   }
   const choose = (row: Row) => {
@@ -250,6 +252,18 @@ function PickerScope({ history, bot, session, projectName, triggerRef, canRegene
     onRegenerateTitle()
   }
 
+  const copySessionId = () => {
+    if (!contextMenu) return
+    const id = contextMenu.row.session.id
+    setCopyError('')
+    setContextMenu(null)
+    setRenameSubmenuStyle(null)
+    void Promise.resolve().then(() => {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      return navigator.clipboard.writeText(id)
+    }).catch(() => setCopyError('复制会话 ID 失败，请检查剪贴板权限。'))
+  }
+
   const runRowAction = (action: 'rename' | 'pin' | 'unpin' | 'unread' | 'read' | 'archive' | 'delete') => {
     if (!contextMenu || !history.onSessionAction) return
     const target = contextMenu.row
@@ -313,6 +327,7 @@ function PickerScope({ history, bot, session, projectName, triggerRef, canRegene
           <span>{sortMode === 'active' ? '活跃' : '创建'}</span>
         </button>
       </div>
+      {copyError && <div role="alert" className="project-picker-error"><p>{copyError}</p></div>}
       <div className="project-picker-body" onScroll={() => { setHoveredAvatar(null); setContextMenu(null); setRenameSubmenuStyle(null) }}>
         {linkedRows.length > 0 && <section><h4>当前对话</h4>{rows(linkedRows, '当前对话', 'linked')}</section>}
         <section>
@@ -383,6 +398,10 @@ function PickerScope({ history, bot, session, projectName, triggerRef, canRegene
         <Pencil size={14} aria-hidden="true" />
         <span>重命名</span>
         <ChevronRight size={14} aria-hidden="true" className="project-picker-submenu-arrow" />
+      </button>
+      <button type="button" role="menuitem" onMouseEnter={() => setRenameSubmenuStyle(null)} onClick={copySessionId}>
+        <Copy size={14} aria-hidden="true" />
+        <span>复制会话 ID</span>
       </button>
       {!contextMenu.row.session.archived && <button type="button" role="menuitem" onMouseEnter={() => setRenameSubmenuStyle(null)} onClick={() => runRowAction('archive')}>
         <Archive size={14} aria-hidden="true" />

@@ -3,6 +3,10 @@ _id: 01MA13XN8TM57K8A
 ---
 # 功能、需求与验收追踪
 
+**FEATURE:DOCTOR-01 / [R-DOCTOR-01](qa/customer-acceptance/requirements.md#r-doctor-01) / [DOCTOR-08～12](qa/customer-acceptance/test-matrix.md#doctor-08至12)**　[技能定位](../skills/daydayos-doctor/SKILL.md) → [前置环境与 Hermes](../skills/daydayos-doctor/references/hermes.md) → [插件与桌面](../skills/daydayos-doctor/references/daydayos.md) → [预检测试](../tests/daydayos-doctor/preflight.cases.mjs)、[范围和连接测试](../tests/daydayos-doctor/check.cases.mjs)及[本轮结果](qa/daydayos-doctor-bootstrap-20261228.md)。保留[早期场景](qa/customer-acceptance/test-matrix.md#doctor-01至07)。
+
+**2026-12-27 · FEATURE:AVATAR-01 / R-AVATAR-01 / AVATAR-01**　优化渲染时保留各 BOT 的个性化动作。核对同一身份的造型与节奏、空闲和工作状态切换、离屏暂停与恢复、减少动态效果，并在相同条件下比较渲染开销。见[组件测试](../tests/BotAvatar.test.tsx)和[本轮证据与限制](qa/avatar-motion-20261227.md)。
+
 更新：2026-11-21。这里是查找入口，不重写历史验收状态。以 [FEATURES](FEATURES.md) 的稳定 `FEATURE:` ID 为起点，关联[客户需求](qa/customer-acceptance/requirements.md)的 `R-` ID、[场景矩阵](qa/customer-acceptance/test-matrix.md)的场景 ID，以及现有测试文件。
 
 原索引基线覆盖 **75 个功能、44 项需求、80 个场景**（含 2 个明确不提供的能力边界场景），后续追加 R-NAV-03 / N04。这表示关联可查，**不表示全部场景及其子状态均已真实执行通过**。同一行可聚合相关功能，场景和测试入口共同覆盖该组，并非逐项一一对应或完整覆盖证明。这里的 `S01` 等均指客户验收矩阵，不与旧 TEST-PLAN 的同号条目混用。
@@ -51,7 +55,7 @@ _id: 01MA13XN8TM57K8A
 | FEATURE:CHAT-13、FEATURE:CHAT-14：真实技能与文件引用 | R-CMD-02 | C03、C04 | [补全与调用协议](../tests/chat-composer-service.test.ts)、[输入组件](../tests/ChatComposer.test.tsx)、[聊天命令](../tests/ChatView.commands.test.tsx) |
 | FEATURE:CHAT-16：标题、元信息与标题菜单（重新生成标题／编辑） | R-SES-04、R-SES-05 | S08、S09 | [标题协议](../tests/session-title-service.test.ts)、[标题界面](../tests/session-title-ui.test.tsx)、[改名入口](../tests/SessionActions.test.tsx)、[会话上下文](../tests/session-context.test.tsx) |
 | FEATURE:CHAT-18：项目/cwd 与会话文件 | R-SES-04、R-FILE-01、R-FILE-02 | S08、F01、F03、F05 | [上下文协议](../tests/session-context-service.test.ts)、[上下文状态](../tests/session-context.test.tsx)、[App 导航](../tests/App.navigation.test.tsx) |
-| FEATURE:CHAT-19：手动改名、归档/恢复、删除 | R-SES-06 | S10、S11、S12 | [管理协议](../tests/session-management-service.test.ts)、[操作界面](../tests/SessionActions.test.tsx)、[App 管理](../tests/App.session-management.test.tsx)、[删除草稿隔离](../tests/conversation-draft-deletion.test.tsx) |
+| FEATURE:CHAT-19：手动改名、复制会话 ID、归档/恢复、删除 | R-SES-06 | S10、S11、S12 | [管理协议](../tests/session-management-service.test.ts)、[操作界面](../tests/SessionActions.test.tsx)、[App 管理](../tests/App.session-management.test.tsx)、[删除草稿隔离](../tests/conversation-draft-deletion.test.tsx) |
 | FEATURE:GROUP-01、FEATURE:GROUP-05：原生群清单、筛选与创建 | R-GROUP-01 | G01、G02 | [原生投影](../tests/domain-api.test.ts)、[创建协议](../tests/group-creation-service.test.ts)、[创建界面](../tests/GroupCreatePanel.test.tsx)、[App 群入口](../tests/App.navigation.test.tsx) |
 | FEATURE:GROUP-02、FEATURE:GROUP-03、FEATURE:GROUP-04：群日志、同步、分页与呈现 | R-GROUP-02 | G03、G04 | [群分页](../tests/domain-api.test.ts)、[群聊天](../tests/GroupChatView.test.tsx)、[共享渲染](../tests/chat-message-renderer.test.tsx)；真实双端同步须查历史 LIVE 证据 |
 | FEATURE:AUTOMATION-01、FEATURE:AUTOMATION-02：定时任务生命周期与执行控制 | R-CRON-01 | T01、T02、T03 | [任务协议](../tests/bot-automation-service.test.ts)、[任务界面](../tests/bot-automation-ui.test.tsx) |
@@ -85,13 +89,17 @@ _id: 01MA13XN8TM57K8A
 | FEATURE:FILE-21：选区右键菜单 | R-FILE-08、R-UX-02 | F11 | [菜单](../tests/selection-menu.test.ts)、[批注锚点](../tests/doc-comments.test.ts)；[记录](qa/customer-acceptance/doc-comments-20261129.md) |
 | FEATURE:FILE-22：统一文件组件与目录树 | R-FILE-07、R-UX-02 | F11 | 本轮未新增、未运行测试（按用户要求）；原“编辑→保存”相关用例已过时；[记录](qa/customer-acceptance/unified-file-editor-20261130.md) |
 | FEATURE:FILE-23：编辑前确认 | R-FILE-07、R-UX-02 | F11 | 未新增测试（按用户要求）；[记录](qa/customer-acceptance/unified-file-editor-20261130.md) |
-| FEATURE:FILE-24：更多文件类型 | R-FILE-07、R-UX-02 | F11 | 未新增自动化测试；浏览器样例核对见[记录](qa/customer-acceptance/file-types-20261130.md) |
+| FEATURE:FILE-24：更多文件类型 | R-FILE-07、R-UX-02 | F11 | [2026-11-30 历史样例核对](qa/customer-acceptance/file-types-20261130.md)，当前 PowerPoint 预览见 FILE-36 |
+| FEATURE:FILE-36：PowerPoint 本机直读与远程预览 | [R-FILE-09](qa/customer-acceptance/requirements.md#r-file-09) | [F12](qa/customer-acceptance/test-matrix.md#f12) | [预览分派](../src/features/viewers/BinaryViewers.tsx) · [远程分级下载](../src/features/viewers/ppt-download.ts) · [本轮验证](qa/html-full-20261229.md) · [历史验证](qa/ppt-react-20261229.md) |
+| FEATURE:FILE-37：PowerPoint 放映、本机编辑与 Hermes 保存 | [R-FILE-10](qa/customer-acceptance/requirements.md#r-file-10) | [F13](qa/customer-acceptance/test-matrix.md#f13) | [宿主](../src/features/viewers/PptViewer.tsx) · [演示与编辑](../src/features/viewers/ppt-frame.tsx) · [保存检查](../src/features/viewers/ppt-save.ts) · [主进程授权与上传](../desktop/ppt-ipc.mjs) · [原件核对](../desktop/ppt-file.mjs) · [宿主测试](../tests/ppt-viewer.test.tsx) · [保存测试](../tests/ppt-save.test.ts) · [原件测试](../tests/ppt-file.test.ts) · [本轮验证](qa/html-full-20261229.md) |
 | FEATURE:FILE-25：列表缩进与分层标记 | R-FILE-07、R-UX-02 | F11 | 未新增回归测试（按用户要求） |
 | FEATURE:FILE-29：Notion 风格块手柄（`+` 插入与 `⋮⋮` 拖动/菜单） | R-FILE-08、R-UX-02 | F11 | [块识别与操作测试](../tests/markdown-blocks.test.ts)（7 项：front matter 保护、列表父子整体识别与拖动、代码块/表格/引用识别、副本/删除、实时预览挂载与只读隐藏）；真实浏览器拖拽视觉待验 |
 | FEATURE:FILE-34：Markdown 图片分栏与拖动排版 | R-FILE-08、R-UX-02 | F11 | [图片分栏测试](../tests/markdown-media-row.test.ts)（6 项：适用范围、合并、换序、拆行、空行整理、无变化不写）；2026-12-24 用临时独立页面在 ego lite 里核对拖动合并/换序/拆行/撤销/只点不拖/500px 窄屏（图片为页面内生成数据）；真实项目写盘、真实后端图片、触屏未验 |
 | FEATURE:FILE-35：图片双击看大图 | R-FILE-08、R-UX-02 | F11 | [大图测试](../tests/markdown-lightbox.test.ts)（3 项：张数与切换、Esc 不传给下层、缩放/比例菜单/换图复位）；2026-12-24 独立页面核对按钮位置固定、滚轮缩放、拖动、菜单、复位；真实项目图片、触控板捏合、触屏未验 |
 | FEATURE:FILE-30（2026-12-24 追加）：弹窗放大与 Shift 点击开新标签 | R-FILE-07、R-UX-02 | F11 | [弹窗放大测试](../tests/popup-new-tab.test.tsx)（6 项：一级直接/带修饰键、二级并关闭外层）；Shift 点链接、记录弹窗放大、弹窗内拖图层级未做自动化与浏览器验收 |
 | FEATURE:FILE-32：HTML 渲染预览（PC 端 / 移动端切换与 URL 同步 PC 全屏查看） | R-FILE-07、R-UX-02 | F11 | [HTML 预览测试](../tests/html-preview.test.tsx)、[路由测试](../tests/routes.test.ts)（沙箱隔离、全屏按钮位置与移动端禁用、PC/移动端切换保活、1280px 缩放与宽屏铺满、URL `fullscreen=1` 往返/刷新保持/返回退出/切源码清除、PC 全屏门户/刷新/`Esc` 含 `iframe` 转发/焦点归还、非 HTML 不误清 URL、`.htm` 与 SVG 边界）；浏览器实测待验 |
+| FEATURE:FILE-38：HTML 完整预览与源码编辑 | [R-FILE-11](qa/customer-acceptance/requirements.md#r-file-11) | [F14](qa/customer-acceptance/test-matrix.md#f14) | [读取与显示测试](../tests/html-full-preview.test.tsx) · [对话网页卡片](../src/features/chat-messages/DeliveryBlocks.tsx) · [验证与限制](qa/html-full-20261229.md) |
+| FEATURE:FILE-39：Desktop 本机读取与全端 Hermes 保存 | [R-FILE-12](qa/customer-acceptance/requirements.md#r-file-12) | [F15](qa/customer-acceptance/test-matrix.md#f15) | [文件服务](../src/services/file-text.ts) · [保存服务](../src/services/write-text.ts) · [本机读取测试](../tests/local-file.test.ts) · [授权测试](../tests/local-file-ipc.test.ts) · [验证与限制](qa/html-full-20261229.md) |
 | FEATURE:FILE-33：沉浸式阅读激光笔与通用阅读视图全屏 | R-FILE-07、R-UX-02 | F11 | [激光笔与全屏测试](../tests/laser-pointer-and-fullscreen.test.tsx)（非沉浸不展示、未开启时悬停限定 `Space` 开启并忽略聊天栏/输入框、开启后单层全屏覆盖整屏且跨栏可用/单击按钮直接关闭/聊天区 `Space` 关闭、切编辑与卸载自动退出、`@excalidraw/laser-pointer` 二次贝塞尔曲线、双击派发单击、`Esc` 先退激光再退全屏、`.excalidraw`/`.canvas`/`.mmd`/`.csv` 原位全屏不重挂载、`.svg`/`.pdf` 全屏及二进制激光笔）；BROWSER / LIVE 待验收 |
 | FEATURE:FILE-26：阅读排版主题 | R-FILE-07、R-UX-02 | F11 | 未新增测试；浏览器样例核对 |
 | FEATURE:FILE-27：表格结束规则同 Obsidian | R-FILE-07 | F11 | 未新增回归测试 |
@@ -210,11 +218,14 @@ _id: 01MA13XN8TM57K8A
 | DOC-10 三类独立对账（纯 HTTP、无 Python 定时器） | [test_doc_store.py](../tests/plugin/test_doc_store.py)（`Watching`：单飞去重/无定时器/零脏写）、[test_doc_api.py](../tests/plugin/test_doc_api.py)（`reconcile/{index,dbase,trash,status}`、`dbase/ensure` O(1)、`children` 服务端分页与签名短路、`outgoing` 冷态单篇）、[doc-store.test.tsx](../tests/doc-store.test.tsx)（独立 60s/5m/10m 节奏、`running` 期间轮询状态）、[App.file-reference](../tests/App.file-reference.test.tsx) | AUTO PASS（2026-12-23）；待重装插件并重启 Hermes 后做 LIVE/BROWSER 验收 |
 | DOC-11 顺序、混排、排序、回收、日志 | [test_doc_store.py](../tests/plugin/test_doc_store.py)（`FolderView`、`Trash`、`Journal`、`test_sort_and_mix_persist_and_children_include_mtime`） | AUTO PASS；旧版顺序 LIVE/BROWSER 隔离 QA 通过；2026-12-20 新增 `混排`/`排序`/文件夹 `修改` 需重装插件并重启 Hermes 后做 LIVE/BROWSER 验收 |
 | DOC-12 命令行 | [test_doc_store.py](../tests/plugin/test_doc_store.py)（`CommandLine`）；`npm run plugin` 后用打包副本手动冒烟 | AUTO PASS |
-| DOC-13 文件树顺序、自动定位、混排开关与排序菜单、子文档展开与添加子文档 | [doc-tree.test.tsx](../tests/doc-tree.test.tsx)（纯逻辑、“项目文件树”、根目录空白处右键菜单、混排开关/422 提示、显示隐藏文件与显示系统配置文件、合并行文件夹图标与 `db`/`md` 角标）、[FileTree.test.tsx](../tests/FileTree.test.tsx)（自动展开定位、解耦异步元数据不阻塞列表渲染）、[test_doc_store.py](../tests/plugin/test_doc_store.py)（`FolderView`） | AUTO PASS；2026-12-23 新增解耦加载、服务端分页/签名短路与虚拟滚动待浏览器实测与重装插件 |
-| DOC-14 上移/下移、拖放热区与自动混排/自定义 | [doc-tree.test.tsx](../tests/doc-tree.test.tsx)（含上下 30% 排序与中部 40% 移入、跨类型自动混排/自定义）、[test_doc_api.py](../tests/plugin/test_doc_api.py) | AUTO PASS；旧版真实指针拖放 LIVE/BROWSER 隔离 QA 通过（Chromium）；2026-12-20 新版热区待浏览器验收 |
+| DOC-13 文件树顺序、自动定位、混排开关与排序菜单、子文档展开与添加子文档 | [doc-tree.test.tsx](../tests/doc-tree.test.tsx)（纯逻辑、“项目文件树”、根目录空白处右键菜单、混排开关/422 提示、显示隐藏文件与显示系统配置文件、合并行文件夹图标与 `db`/`md` 角标、半展开 `.dbase` 保留混合文档行与三态切换）、[FileTree.test.tsx](../tests/FileTree.test.tsx)（自动展开定位、解耦异步元数据不阻塞列表渲染）、[test_doc_store.py](../tests/plugin/test_doc_store.py)（`FolderView`） | AUTO PASS；2026-12-23 新增解耦加载、服务端分页/签名短路与虚拟滚动待浏览器实测与重装插件 |
+| DOC-14 上移/下移、拖放热区与自动混排/自定义、混合文档行拖入与新建 | [doc-tree.test.tsx](../tests/doc-tree.test.tsx)（含上下 30% 排序与中部 40% 移入、跨类型自动混排/自定义、混合文档行拖入子目录/禁拖入自身及新建落在子目录）、[test_doc_api.py](../tests/plugin/test_doc_api.py) | AUTO PASS；旧版真实指针拖放 LIVE/BROWSER 隔离 QA 通过（Chromium）；2026-12-20 新版热区与 2026-12-25 混合文档行修正待浏览器验收 |
 | DOC-15 复制与回收对话框 | [doc-tree.test.tsx](../tests/doc-tree.test.tsx)、[test_doc_store.py](../tests/plugin/test_doc_store.py)（`Copies`、`Trash`） | AUTO PASS；LIVE/BROWSER 隔离 QA 通过 |
 | DOC-16 引用面板、自动改动查看 | [doc-tree.test.tsx](../tests/doc-tree.test.tsx)（引用面板）、[doc-store.test.tsx](../tests/doc-store.test.tsx)（整理对话框）、[test_doc_store.py](../tests/plugin/test_doc_store.py)（出链状态）、[test_doc_api.py](../tests/plugin/test_doc_api.py)（`outgoing`） | AUTO PASS；LIVE/BROWSER 隔离 QA 通过（反向链接仅看到 0 篇的情形）；无回退 |
 | DOC-17 自动认领同名文件夹 | [test_doc_store.py](../tests/plugin/test_doc_store.py)（`Pairs` 里的认领 6 项）、[doc-store.test.tsx](../tests/doc-store.test.tsx)（版本变化让文件树重读） | AUTO PASS；LIVE/BROWSER 隔离 QA 通过 |
+| DOC-19 后台任务底座、去 10 万上限与接口事件解耦 | [test_tasks.py](../tests/plugin/test_tasks.py)（真实进程启动/重复触发/强杀后续跑/6 进程并发/停止继续/事件不丢/嵌套互斥/日志上限/项目编号防并发）、[test_doc_store.py](../tests/plugin/test_doc_store.py)（`Watching`/`Journal`/`CommandLine`）、[test_doc_api.py](../tests/plugin/test_doc_api.py)（`/docs/status` 只读、stop/resume/history） | AUTO PASS（macOS，Python 3.11，插件 182/182）；LIVE/BROWSER、Windows 未验证 |
+| DOC-20 v4 指纹、`index.sqlite` FTS5、`typeCounts`/分类筛选、紧凑项目头与 Notion 风格 `DocSearchDialog` | [test_refs_and_dbase_moves.py](../tests/plugin/test_refs_and_dbase_moves.py)（v4 指纹、全分片同步与本机 `index.sqlite`）、[test_references_api.py](../tests/plugin/test_references_api.py)（`index.sqlite` 含非文档文件）、[test_doc_api.py](../tests/plugin/test_doc_api.py)（`/docs/search`、标题/正文综合排序、分层中文分词召回与去子序列伪命中）、[doc-store.test.tsx](../tests/doc-store.test.tsx)（静默状态栏/进度/停止/继续/历史/单一「文本检索」综合分组/平铺类型胶囊与右上角取消 `×`/单清除按钮/分组最近打开/悬停预览缓存/新标签打开）、[FileTree.test.tsx](../tests/FileTree.test.tsx)、[hermes-connection.test.tsx](../tests/hermes-connection.test.tsx)（移除连接向导后的 `BackendSwitchDialog`） | AUTO PASS（2026-12-25）；待重装插件并重启 Hermes 与桌面端实机视觉验收 |
+| DOC-21 多模态语义检索（`vectors.sqlite` + `vector_daemon` + 设置弹窗 + UI） | [test_settings.py](../tests/plugin/test_settings.py)（默认/项目/本机分层与重置）、[test_vectors.py](../tests/plugin/test_vectors.py)（切片/去重/水位线/校验/7 天清理/失败重试/`vector_log`）、隔离 `DAYDAYOS_HOME` 真实 GPU EmbeddingGemma 2 端到端冒烟、[doc-store.test.tsx](../tests/doc-store.test.tsx)（`综合` 模式 RRF 融合排序与双源徽标、`综合/文本搜索/语义搜索` 下拉框、触底分页、文本/语义命中高亮与长文居中自动滚动、相似度/时间段/页码徽标、`#t=` 预览、双齿轮设置弹窗、黄色 `语义检索建立中` 状态与双绿规则） | AUTO PASS（2026-12-25，macOS arm64 GPU）；真实全量项目建库、Windows 与桌面端实机交互待验收 |
 
 ## 2026-12-16 `.dbase` 数据库
 
@@ -295,3 +306,14 @@ _id: 01MA13XN8TM57K8A
 | --- | --- | --- |
 | 分片 v3 提取 `.dbase` 引用 + 清单 `mtimeNs`/`size`/`rev`/`rootHash` 指纹 + `refs.sqlite`（项目级引用图/反链/改名候选）+ `dbase.sqlite`（原 `query.sqlite`）+ `moves.py` 保留格式局部改写 `.dbase`（含 `file.inFolder`、`views[].filters`、`schema.sources`、`properties[].folder`、动态条件保护、`glob` 提示与嵌套项目 `A ⊃ B` 分片复用） | [test_refs_and_dbase_moves.py](../tests/plugin/test_refs_and_dbase_moves.py)（5 项）、[test_query_index.py](../tests/plugin/test_query_index.py)、[test_doc_store.py](../tests/plugin/test_doc_store.py)、[test_doc_api.py](../tests/plugin/test_doc_api.py) | PLUGIN PASS（见本轮验证结果）；插件需 `npm run plugin -- --install` 并重启 Hermes 生效；BROWSER / 大仓库压测未执行 |
 
+
+
+## 2026-12-28 Hermes 1.x 原生适配追加（用户确认阶段要求）
+
+| 功能 ID | 需求与风险门 | 定向检查 |
+| --- | --- | --- |
+| PROJECT-12 | 共享原生 agents 真源、旧版兼容、添加/解除明确确认、去重、写回核验 | tests/native-projects.test.ts; tests/project-members.test.ts; tests/project-management.test.tsx; tests/plugin/test_native_project_migration.py |
+| PROJECT-13 | 按 native ID 的快访与旧 UI 状态兼容；多 BOT 项目分组与同目录其它对话分开 | tests/project-pins.test.ts; tests/project-directory-conversations.test.tsx; tests/native-projects.test.ts; tests/plugin/test_sessions_api.py |
+| COMPAT-01 | 固定官方 v1.1.2 同步、兼容 v1.0.0、旧/新版官方项目 scope、新版原生群目录、凭据隔离 | sync:hermes --check、typecheck、gateway/client/composer/projection 定向、两版本 plugin 真实源隔离数据库 |
+
+实际结果、未执行生产迁移与验收详见[适配迁移方案](proposals/hermes-v112-native-adaptation.md)。禁止以这些定向检查代替全量/真运行验收。

@@ -19,7 +19,7 @@ const BINARY: [RegExp, BinaryKind][] = [
   [/\.(mp4|webm|mov|mkv)$/i, 'video'],
   [/\.docx$/i, 'docx'],
   [/\.(xlsx|xlsm)$/i, 'xlsx'],
-  [/\.pptx$/i, 'pptx'],
+  [/\.pptx?$/i, 'pptx'],
   [/\.zip$/i, 'zip'],
 ]
 

@@ -24,6 +24,7 @@ import { useLinkRepair } from '../../file-links/BrokenLink'
 import { isInternalFrontmatterKey } from '../../doc-properties/split-body'
 import { httpStatusOf } from '../../live-file/sync-engine'
 import { PeekModal } from '../../peek/PeekModal'
+import { PeekPathLabel } from '../../peek/PeekPathLabel'
 import { bodyChannel } from '../data/notes'
 import { isEmptyValue, labelOf } from '../model/properties'
 import { BASE_RESERVED_KEYS, inferFieldType } from '../model/schema'
@@ -143,6 +144,7 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
 
   const panel = <aside className="base-panel" data-mode={mode} aria-label={`记录 ${displayName}`} onKeyDown={popup ? undefined : event => { if (event.key === 'Escape' && !event.defaultPrevented && !(event.target as HTMLElement).closest('.cm-editor')) onClose() }}>
     <div className="base-panel-bar">
+      <PeekPathLabel fullPath={fullPath} relativePath={path} />
       <div className="base-panel-bar-actions">
         <button
           type="button"
@@ -241,6 +243,10 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
           allEntries={extraEntries}
           reservedKeys={reservedKeys}
           editable={editable}
+          filePath={fullPath}
+          root={vault.root}
+          profile={owner}
+          onOpenLink={(target, _id, options) => openAbsolute(target, options)}
           onSet={(key, value) => { void update(path, { [key]: value }) }}
           onRename={(oldKey, newKey, value) => { void update(path, { [oldKey]: undefined, [newKey]: value }) }}
           onOpenRef={(ref, raw) => {

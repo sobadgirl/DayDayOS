@@ -103,6 +103,7 @@ beforeEach(() => {
   })
   backend.http.mockImplementation(async (input: string) => {
     const url = new URL(input, 'http://test.local'), profile = url.searchParams.get('profile') ?? ''
+    if (url.pathname === '/api/health') return new Response('{}', { status: 404 })
     if (url.pathname === '/api/skills') return new Response(JSON.stringify({ skills: [] }))
     const match = url.pathname.match(/^\/api\/sessions\/([^/]+)(\/mutation-snapshot)?$/)
     if (!match) throw new Error(`Unexpected HTTP ${input}`)
@@ -116,8 +117,16 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearConversationDrafts(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 async function openAction(label: string) {
-  fireEvent.click(await screen.findByRole('combobox', { name: '会话操作' }))
-  fireEvent.click(screen.getByRole('option', { name: label, exact: true }))
+  fireEvent.keyDown(await screen.findByRole('button', { name: '会话操作' }), { key: 'Enter' })
+  if (label === '修改标题') {
+    const renameTrigger = await screen.findByRole('menuitem', { name: '修改标题' })
+    renameTrigger.focus()
+    fireEvent.keyDown(renameTrigger, { key: 'ArrowRight' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: '编辑标题' }))
+  } else {
+    fireEvent.click(await screen.findByRole('menuitem', { name: label, exact: true }))
+  }
+  await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
   await waitFor(() => expect(screen.queryByText('正在核对会话状态…')).toBeNull())
 }
 async function rename(title: string) {
