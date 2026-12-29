@@ -52,7 +52,7 @@ import { applyMove, createProjectFolder, movedPathAfter, previewMove, type MoveR
 import { removeStoredFileTabs, updateStoredFileTabsForMove } from '../features/file-tabs/file-tabs'
 import { ProjectActionDialog, type ProjectDialogAction } from '../components/ProjectActionDialog'
 import { ProjectCreateDialog } from '../components/ProjectCreateDialog'
-import { quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../features/project-pins'
+import { belongsToOtherChildProject, quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../features/project-pins'
 import { coalesceNativeProjects, nativeProjectMembers, projectVisibleTo, projectIdentityKey, migrateNativeProjectUiPreferences, normalizeNativeProjectKeys } from '../services/state/native-projects'
 import { SessionsView } from '../components/SessionsView'
 import { HermesAuthError, connectHermesApi, currentHermesIdentity, currentHermesUser, getSavedHermesApiOrigin, listAuthProviders, logoutHermes, passwordLogin, resolveActiveHermesOrigin, syncSavedHermesApiOrigin, type HermesAuthProvider, type HermesIdentity } from '../services/auth'
@@ -768,20 +768,29 @@ export function App() {
     const bot = bots.find(item => item.id === session.profile)
     return bot ? [{ bot, session }] : []
   }), [nativeProjectSessions.sessions, bots])
+  const projectMemberIdsKey = JSON.stringify(projectTeamBots.map(bot => bot.id))
+  const projectMemberIds = useMemo<string[]>(() => JSON.parse(projectMemberIdsKey), [projectMemberIdsKey])
   const directoryConversations = useProjectDirectoryConversations(api, {
     enabled: ready && authenticated && route.view === 'projects' && Boolean(selectedProject),
     connected: status === 'connected', identity: authIdentityEpoch.current,
     projectKey: selectedProject ? projectKey(selectedProject) : '',
     owner: selectedProject?.nativeAgents ? undefined : selectedProject?.ownerProfile,
     projectId: selectedProject?.nativeAgents ? undefined : selectedProject?.id,
-    profiles: bots.map(bot => bot.id),
+    profiles: projectMemberIds,
     roots: [...new Set([selectedProject?.primaryPath, ...(selectedProject?.folderPaths ?? [])].filter((path): path is string => Boolean(path)))],
     priorityProfiles: [selectedProject?.ownerProfile, route.chatProfile].filter((id): id is string => Boolean(id)),
   })
-  const directoryProjectSessions = useMemo(() => directoryConversations.sessions.flatMap(session => {
-    const bot = bots.find(item => item.id === session.profile)
-    return bot ? [{ bot, session }] : []
-  }), [directoryConversations.sessions, bots])
+  const directoryProjectSessions = useMemo(() => {
+    if (!selectedProject) return []
+    const allowedProfiles = new Set(projectMemberIds)
+    return directoryConversations.sessions.flatMap(session => {
+      if (!session.profile || !allowedProfiles.has(session.profile)) return []
+      if (session.projectId && session.projectId !== selectedProject.id) return []
+      if (session.projectId !== selectedProject.id && belongsToOtherChildProject(session.cwd, selectedProject, projects)) return []
+      const bot = bots.find(item => item.id === session.profile)
+      return bot ? [{ bot, session }] : []
+    })
+  }, [directoryConversations.sessions, bots, selectedProject, projectMemberIds, projects])
   useEffect(() => {
     if (ready && authenticated && status === 'connected' && route.view === 'projects' && selectedProject
       && !directoryConversations.started && !directoryConversations.unavailable && !directoryConversations.loading) {

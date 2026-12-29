@@ -154,6 +154,28 @@ function matchPinnedProjectByCwd(
 }
 
 /**
+ * Returns true when `cwd` falls inside a strictly more specific folder owned by
+ * another non-archived project (e.g. a nested child project inside a workspace root).
+ */
+export function belongsToOtherChildProject(
+  cwd: string | null | undefined,
+  project: ProjectItem,
+  allProjects: ProjectItem[],
+): boolean {
+  if (!cwd) return false
+  const selfKey = projectIdentityKey(project)
+  const selfRoots = projectRoots(project)
+  const bestSelf = Math.max(0, ...selfRoots.filter(root => cwdMatchesPrefix(cwd, root)).map(root => root.length))
+  for (const other of allProjects) {
+    if (other.archived || projectIdentityKey(other) === selfKey) continue
+    for (const root of projectRoots(other)) {
+      if (cwdMatchesPrefix(cwd, root) && root.length > bestSelf) return true
+    }
+  }
+  return false
+}
+
+/**
  * Only pinned projects get their own sidebar section; other projects' talks stay reachable under 其他对话.
  * Cross-bot sessions without a native `project_id` whose `cwd` sits inside a pinned project's registered
  * folder path are aligned with that project even while collapsed or paged past the first 5 rows, matching

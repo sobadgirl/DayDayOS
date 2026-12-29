@@ -694,6 +694,33 @@ describe('starting with another BOT and finding the discussion again from its pr
     expect(parseRoute(window.location.hash)).toMatchObject({ profile: 'default', chatProfile: 'designer', chatSession: 'outside' })
     expect(backend.api.resumeSession).not.toHaveBeenCalledWith('default', 'outside')
   })
+
+  it('excludes non-member BOTs and nested child-project sessions from project conversation discovery', async () => {
+    const teacher = { id: 'teacher-grading', name: '考试管理 | 独立教师', group: '教师', subtitle: '', description: '', emoji: 'T', accent: '#aa3333', online: true, lastSeen: '' }
+    const parentProject = { ...project, id: 'p_parent', ownerProfile: 'default', nativeAgents: ['default'], primaryPath: '/workspace/parent', folderPaths: ['/workspace/parent'] }
+    const childProject = { ...project, id: 'p_child', name: '琳琳老师工作台', ownerProfile: 'teacher-grading', nativeAgents: ['teacher-grading'], primaryPath: '/workspace/parent/teacher-demo', folderPaths: ['/workspace/parent/teacher-demo'] }
+    backend.api.listBots.mockResolvedValue([...bots, teacher])
+    backend.api.listProjects.mockImplementation(async (profile: string) => profile === 'default' ? [parentProject] : profile === 'teacher-grading' ? [childProject] : [])
+    backend.api.listDirectorySessionsPage.mockImplementation(async (profile: string, root: string) => {
+      if (root !== '/workspace/parent') return { sessions: [], total: 0 }
+      if (profile === 'default') return { sessions: [
+        { id: 'own-root', profile: 'default', title: '父项目自己会话', preview: '', cwd: '/workspace/parent', lastActive: 500 },
+        { id: 'own-in-child', profile: 'default', title: '误放子项目的成员会话', preview: '', cwd: '/workspace/parent/teacher-demo', lastActive: 600 },
+      ], total: 2 }
+      if (profile === 'teacher-grading') return { sessions: [
+        { id: 'child-grading', profile: 'teacher-grading', title: '批改昨天函数班试卷', preview: '', cwd: '/workspace/parent/teacher-demo', lastActive: 700 },
+      ], total: 1 }
+      return { sessions: [], total: 0 }
+    })
+    window.history.replaceState(null, '', '#/projects/default/p_parent?immersive=1')
+    render(<App />)
+    await screen.findByRole('textbox', { name: '发送消息给 开发 BOT' })
+    fireEvent.click(await screen.findByRole('combobox', { name: '切换项目对话' }))
+    expect(await screen.findByRole('option', { name: /父项目自己会话/ })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: /批改昨天函数班试卷/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /误放子项目的成员会话/ })).toBeNull()
+    expect(backend.api.listDirectorySessionsPage.mock.calls.every(([profile]) => profile === 'default')).toBe(true)
+  })
 })
 
 describe('section navigation restores the last accepted working location', () => {

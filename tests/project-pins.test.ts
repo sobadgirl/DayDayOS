@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import { quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../src/features/project-pins'
+import { belongsToOtherChildProject, quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../src/features/project-pins'
 import type { Bot, ProjectItem } from '../src/domain/types'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
@@ -263,4 +263,18 @@ it('uses official native project pages per attached BOT for shared project quick
   expect(getProjectSessionsPage.mock.calls.map(c=>c[0]).sort()).toEqual(['a','b'])
   expect(getAggregatedProjectSessionsPage).not.toHaveBeenCalled()
   expect(result.current.byKey.get('@shared:shared')!.items.map(r=>r.kind==='session'?r.bot.id:'' )).toEqual(['b','a'])
+})
+
+it('excludes sessions whose cwd belongs to a strictly more specific child project root', () => {
+  const parent: ProjectItem = { ...proj('p_parent', 'assistant'), nativeAgents: ['assistant', 'default'], primaryPath: '/workspace/personal-assistant', folderPaths: ['/workspace/personal-assistant'] }
+  const child: ProjectItem = { ...proj('p_child', 'teacher-steward'), nativeAgents: ['teacher-steward', 'teacher-grading'], primaryPath: '/workspace/personal-assistant/teacher-demo', folderPaths: ['/workspace/personal-assistant/teacher-demo'] }
+  const archivedChild: ProjectItem = { ...proj('p_archived', 'other'), archived: true, primaryPath: '/workspace/personal-assistant/old', folderPaths: ['/workspace/personal-assistant/old'] }
+  const all = [parent, child, archivedChild]
+
+  expect(belongsToOtherChildProject('/workspace/personal-assistant', parent, all)).toBe(false)
+  expect(belongsToOtherChildProject('/workspace/personal-assistant/sub', parent, all)).toBe(false)
+  expect(belongsToOtherChildProject('/workspace/personal-assistant/teacher-demo', parent, all)).toBe(true)
+  expect(belongsToOtherChildProject('/workspace/personal-assistant/teacher-demo/class-1', parent, all)).toBe(true)
+  expect(belongsToOtherChildProject('/workspace/personal-assistant/old', parent, all)).toBe(false)
+  expect(belongsToOtherChildProject('/workspace/personal-assistant/teacher-demo', child, all)).toBe(false)
 })
