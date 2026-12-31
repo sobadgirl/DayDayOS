@@ -96,15 +96,21 @@ class PluginEntryTest(unittest.TestCase):
         api_mod = importlib.util.module_from_spec(api_spec)
         sys.modules[api_spec.name] = api_mod
         api_spec.loader.exec_module(api_mod)
-        api_mod._initial_seed_thread.join(timeout=5)
 
-        # Wait briefly for any initial background seed thread on the throwaway HOME
-        profile_dir = Path(HOME)
+        # `default` is never seeded by per-profile seeding.
+        default_result = api_mod.seed_profile_daydayos("default")
+        self.assertFalse(default_result["seeded"])
+        self.assertTrue(default_result["skipped"])
+
+        # Seed a brand-new named profile once.
+        profile_name = "seed-test-bot"
+        profile_dir = Path(HOME) / "profiles" / profile_name
+        profile_dir.mkdir(parents=True, exist_ok=True)
         target = profile_dir / "plugins" / "daydayos"
         shutil.rmtree(target, ignore_errors=True)
-        (profile_dir / "config.yaml").write_text("", encoding="utf-8")
+        (profile_dir / "config.yaml").write_text("{}\n", encoding="utf-8")
 
-        first = api_mod.seed_profile_daydayos("default")
+        first = api_mod.seed_profile_daydayos(profile_name)
         self.assertTrue(first["seeded"])
         self.assertTrue((target / "plugin.yaml").is_file())
         cfg = yaml.safe_load((profile_dir / "config.yaml").read_text(encoding="utf-8"))
@@ -118,31 +124,35 @@ class PluginEntryTest(unittest.TestCase):
             encoding="utf-8",
         )
 
-        second = api_mod.seed_profile_daydayos("default")
+        second = api_mod.seed_profile_daydayos(profile_name)
         self.assertFalse(second["seeded"])
         self.assertTrue(second["skipped"])
         self.assertFalse(target.exists())
         cfg2 = yaml.safe_load((profile_dir / "config.yaml").read_text(encoding="utf-8"))
         self.assertEqual(cfg2["plugins"]["enabled"], [])
 
-    def test_seeded_profile_replaces_stale_same_name_skill(self):
+    def test_seed_profile_never_overwrites_existing_plugin_or_disabled_config(self):
         api_spec = importlib.util.spec_from_file_location("daydayos_plugin_api_sync_test", PLUGIN_DIR / "dashboard/plugin_api.py")
         api_mod = importlib.util.module_from_spec(api_spec)
         sys.modules[api_spec.name] = api_mod
         api_spec.loader.exec_module(api_mod)
-        api_mod._initial_seed_thread.join(timeout=5)
 
-        with tempfile.TemporaryDirectory() as tmp:
-            source_root = Path(tmp) / "src"
-            target_root = Path(tmp) / "dst"
-            (source_root / "skills" / "daydayos" / "references").mkdir(parents=True)
-            (source_root / "skills" / "daydayos" / "SKILL.md").write_text("---\nname: daydayos\nversion: 0.3.3\n---\nnew\n", encoding="utf-8")
-            (source_root / "skills" / "daydayos" / "references" / "doc-store.md").write_text("new-rule\n", encoding="utf-8")
-            (target_root / "skills" / "daydayos" / "references").mkdir(parents=True)
-            (target_root / "skills" / "daydayos" / "SKILL.md").write_text("---\nname: daydayos\n---\nold\n", encoding="utf-8")
-            (target_root / "skills" / "daydayos" / "references" / "doc-store.md").write_text("old-rule\n", encoding="utf-8")
+        existing_dir = Path(HOME) / "profiles" / "existing-bot"
+        plugin_dir = existing_dir / "plugins" / "daydayos"
+        plugin_dir.mkdir(parents=True, exist_ok=True)
+        marker = plugin_dir / "marker.txt"
+        marker.write_text("keep-me", encoding="utf-8")
+        (existing_dir / "config.yaml").write_text("", encoding="utf-8")
 
-            self.assertEqual(api_mod._sync_profile_skills(source_root, target_root), ["daydayos"])
-            self.assertIn("version: 0.3.3", (target_root / "skills" / "daydayos" / "SKILL.md").read_text(encoding="utf-8"))
-            self.assertEqual((target_root / "skills" / "daydayos" / "references" / "doc-store.md").read_text(encoding="utf-8"), "new-rule\n")
-            self.assertEqual(api_mod._sync_profile_skills(source_root, target_root), [])
+        res_existing = api_mod.seed_profile_daydayos("existing-bot")
+        self.assertFalse(res_existing["seeded"])
+        self.assertTrue(res_existing["skipped"])
+        self.assertEqual(marker.read_text(encoding="utf-8"), "keep-me")
+
+        disabled_dir = Path(HOME) / "profiles" / "disabled-bot"
+        disabled_dir.mkdir(parents=True, exist_ok=True)
+        (disabled_dir / "config.yaml").write_text("plugins:\n  disabled:\n    - daydayos\n", encoding="utf-8")
+        res_disabled = api_mod.seed_profile_daydayos("disabled-bot")
+        self.assertFalse(res_disabled["seeded"])
+        self.assertTrue(res_disabled["skipped"])
+        self.assertFalse((disabled_dir / "plugins" / "daydayos").exists())

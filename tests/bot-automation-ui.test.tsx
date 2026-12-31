@@ -41,7 +41,7 @@ describe('BOT automation flows', () => {
       { id: 'local-run', source: 'cron', title: '对话运行标题', preview: '一次原生执行' }
     ])
     render(<BotAutomationPanel profile="owner" />); fireEvent.click(await screen.findByText('晨报'))
-    await screen.findByText('Hermes 原生最近 20 条运行记录，本次返回 2 条。')
+    await screen.findByText('显示最近 2 条运行记录。')
     expect(screen.getAllByText('相同的原生摘要')).toHaveLength(1)
     const region = screen.getByRole('region', { name: '最近运行记录' })
     expect(region.getAttribute('tabindex')).toBe('0')

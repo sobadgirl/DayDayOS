@@ -44,7 +44,7 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done }); return { resolve, promise } }
 async function open(hash = projectHash('designer'), profile = 'designer') {
   window.history.replaceState(null, '', hash); render(<App />)
-  if (!hash.includes('immersive=1')) await screen.findByRole('button', { name: '已连接 Hermes' })
+  if (!hash.includes('immersive=1')) await screen.findByRole('button', { name: '工作台已连接' })
   // 会话文件区按只读打开，沉浸工作区默认可编辑，均由 CodeMirror 按需加载。
   await waitFor(() => expect(screen.queryByRole('textbox', { name: /^(查看|编辑)文件 .*资料 方案\.md$/ })).not.toBeNull(), { timeout: 5000 })
   await waitFor(() => expect(draft(profile).disabled).toBe(false))
@@ -123,7 +123,7 @@ describe('App opened file to native conversation draft', () => {
   it('checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending', async () => {
     await open()
     fireEvent.change(draft(), { target: { value: '请核对材料中的结论' } }); clickReference()
-    await waitFor(() => expect(draft().value).toBe(`请核对材料中的结论\n\n${reference}`))
+    await waitFor(() => expect(draft().value).toBe(`请核对材料中的结论 ${reference}`))
     const chip = draft().querySelector<HTMLElement>('[data-ref-kind="file"]')
     expect(chip?.dataset.refId).toBe('资料 方案.md')
     expect(chip?.textContent).toBe('资料 方案.md')
@@ -154,11 +154,11 @@ describe('App opened file to native conversation draft', () => {
   it('prepares a new project draft without native creation and sends its token only on explicit send', async () => {
     await open(projectHash(), 'default')
     fireEvent.change(draft('default'), { target: { value: '依据材料继续工作' } }); clickReference()
-    await waitFor(() => expect(draft('default').value).toBe(`依据材料继续工作\n\n${reference}`))
+    await waitFor(() => expect(draft('default').value).toBe(`依据材料继续工作 ${reference}`))
     expect(completions()).toHaveLength(0); expectNoWrite()
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(backend.api.createSession).toHaveBeenCalledExactlyOnceWith('default', { cwd: '/workspace' }))
-    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledExactlyOnceWith('default', 'runtime-created', `依据材料继续工作\n\n${reference.trimEnd()}`))
+    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledExactlyOnceWith('default', 'runtime-created', `依据材料继续工作 ${reference.trimEnd()}`))
     expect(backend.api.writeFile).not.toHaveBeenCalled()
   })
 
@@ -203,13 +203,13 @@ describe('App opened file to native conversation draft', () => {
     await open(); fireEvent.change(draft(), { target: { value: '最初问题' } }); clickReference()
     fireEvent.change(draft(), { target: { value: '等待时补充的问题' } })
     await act(async () => pending.resolve({ items: [{ text: '@file:资料 方案.md' }] }))
-    expect(draft().value).toBe(`等待时补充的问题\n\n${reference}`); expectNoWrite()
+    expect(draft().value).toBe(`等待时补充的问题 ${reference}`); expectNoWrite()
   })
 
   it('isolates new directory drafts from another directory and ordinary new chat, restoring each on return', async () => {
     await open(directoryHash('/work/A'), 'default')
     fireEvent.change(draft('default'), { target: { value: '目录 A 的问题' } }); clickReference()
-    const expectedA = '目录 A 的问题\n\n@file:`资料 方案.md` '
+    const expectedA = '目录 A 的问题 @file:`资料 方案.md` '
     await waitFor(() => expect(draft('default').value).toBe(expectedA))
     await navigate(directoryHash('/work/B'))
     await waitFor(() => expect(draft('default').value).toBe(''))
@@ -243,7 +243,7 @@ describe('App opened file to native conversation draft', () => {
     backend.api.submit.mockRejectedValueOnce(new Error('原生发送暂时失败'))
     await open(directoryHash('/work/A'), 'default')
     fireEvent.change(draft('default'), { target: { value: '按目录 A 材料继续' } }); clickReference()
-    const expected = '按目录 A 材料继续\n\n@file:`资料 方案.md` '
+    const expected = '按目录 A 材料继续 @file:`资料 方案.md` '
     await waitFor(() => expect(draft('default').value).toBe(expected))
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(window.location.hash).toContain('chatSession=created'))

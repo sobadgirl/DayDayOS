@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[2] / "plugin/dashboard"))
 
-from doc_store import file_index, index, migrations, search, service  # noqa: E402
+from doc_store import file_index, index, migrations, search, service, task_store  # noqa: E402
 from doc_store.moves import apply_moves, check_moves, plan_moves  # noqa: E402
 from doc_store.scope import Scope  # noqa: E402
 from doc_store.task_store import TaskStore  # noqa: E402
@@ -87,7 +87,7 @@ class FileAccessAndRankingTest(unittest.TestCase):
 
         store = TaskStore(logs_dir)
         with closing(sqlite3.connect(str(store.path))) as conn:
-            self.assertEqual(migrations.user_version(conn), 2)
+            self.assertEqual(migrations.user_version(conn), task_store.SCHEMA_VERSION)
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             self.assertIn("vector_log", tables)
             self.assertEqual(conn.execute("SELECT stopped FROM tasks WHERE task='index'").fetchone()[0], 1)

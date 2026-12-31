@@ -907,7 +907,7 @@ describe('后台索引控制、历史与搜索', () => {
     fireEvent.click(idxGear)
 
     const idxDialog = await screen.findByRole('dialog', { name: '文件索引设置' })
-    expect(await within(idxDialog).findByText('当前生效：项目默认（.daydayos/config.yaml）')).toBeTruthy()
+    expect(await within(idxDialog).findByText('正在使用项目默认设置')).toBeTruthy()
     expect(within(idxDialog).queryByRole('button', { name: '恢复项目默认' })).toBeNull()
 
     expect(within(idxDialog).queryByLabelText('单文档大小上限（MB）')).toBeNull()
@@ -922,7 +922,7 @@ describe('后台索引控制、历史与搜索', () => {
     fireEvent.click(vecGear)
 
     const vecDialog = await screen.findByRole('dialog', { name: '语义索引设置' })
-    expect(await within(vecDialog).findByText('当前生效：项目默认（.daydayos/config.yaml）')).toBeTruthy()
+    expect(await within(vecDialog).findByText('正在使用项目默认设置')).toBeTruthy()
     fireEvent.click(within(vecDialog).getByRole('button', { name: '视频优先' }))
     fireEvent.click(within(vecDialog).getByLabelText('小文件优先'))
     fireEvent.change(within(vecDialog).getByLabelText('时长上限（分钟）', { selector: '#doc-vec-video-min' }), { target: { value: '' } })
@@ -955,10 +955,10 @@ describe('后台索引控制、历史与搜索', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: '文件索引设置' }))
     const dialogFromSync = await screen.findByRole('dialog', { name: '文件索引设置' })
-    expect(await within(dialogFromSync).findByText('当前生效：本机个性化（~/.daydayos）')).toBeTruthy()
+    expect(await within(dialogFromSync).findByText('正在使用这台电脑的设置')).toBeTruthy()
     fireEvent.click(within(dialogFromSync).getByRole('button', { name: '恢复项目默认' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(call => call[0] === route('settings/reset'))).toBe(true))
-    expect(await within(dialogFromSync).findByText('当前生效：项目默认（.daydayos/config.yaml）')).toBeTruthy()
+    expect(await within(dialogFromSync).findByText('正在使用项目默认设置')).toBeTruthy()
   })
 
   it('DocSearchDialog 高亮文本/语义命中、长文居中定位、安全处理正则字符并展示检索来源徽标', async () => {

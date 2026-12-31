@@ -72,7 +72,7 @@ describe('工作台登录', () => {
     render(<HermesConnectionNotice status={{ phase: 'plugin_missing', origin, error: 'private logs' }} onReconnect={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: '复制求助信息' }))
     await waitFor(() => expect(screen.getByText(/已复制/)).toBeTruthy())
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('工作台组件没有加载'))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('工作台还不能使用'))
     expect(writeText.mock.calls.flat().join('')).not.toMatch(/private logs|example.com/)
   })
 })

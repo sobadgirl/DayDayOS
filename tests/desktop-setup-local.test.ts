@@ -129,7 +129,7 @@ describe('本机新安装只交给核实过的官方安装流程', () => {
     expect(results).toEqual([{ state: 'stopped', origin }, { state: 'stopped', origin }])
     const win = platform === 'win32'
     expect(f.download).toHaveBeenCalledTimes(1)
-    expect(f.download).toHaveBeenCalledWith(win)
+    expect(f.download).toHaveBeenCalledWith(win, undefined, undefined)
     expect(f.scripts.map(args => args[args.indexOf(win ? '-Stage' : '--stage') + 1]))
       .toEqual(['prerequisites', 'repository', 'venv', 'python-deps', 'config', 'products', 'complete'])
     for (const args of f.scripts) {
@@ -141,7 +141,7 @@ describe('本机新安装只交给核实过的官方安装流程', () => {
     expect(await readFile(join(f.target, 'dashboard/app/index.html'), 'utf8')).toBe('dashboard/app/index.html')
     const events = f.report.mock.calls.map(([event]) => event)
     expect(events.filter(e => e.type === 'stage').map(e => [e.id, e.status])).toEqual([
-      ['runtime', 'running'], ['runtime', 'done'], ['plugin', 'running'], ['plugin', 'done'], ['connect', 'running'],
+      ['inspect', 'done'], ['runtime', 'running'], ['runtime', 'done'], ['plugin', 'running'], ['plugin', 'done'], ['connect', 'running'],
     ])
     expect(JSON.stringify(events)).not.toContain(marker)
     expect(JSON.stringify(events)).not.toContain(f.home)

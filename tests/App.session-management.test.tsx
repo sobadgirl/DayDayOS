@@ -104,6 +104,8 @@ beforeEach(() => {
   backend.http.mockImplementation(async (input: string) => {
     const url = new URL(input, 'http://test.local'), profile = url.searchParams.get('profile') ?? ''
     if (url.pathname === '/api/health') return new Response('{}', { status: 404 })
+    if (url.pathname === '/api/plugins/daydayos/app-config') return new Response(JSON.stringify({ chatMode: 'session' }), { headers: { 'Content-Type': 'application/json' } })
+    if (url.pathname === '/api/plugins/daydayos/hub/managed-status') return new Response(JSON.stringify({ loggedIn: false, offline: true, checkedRemote: false, profiles: {} }), { headers: { 'Content-Type': 'application/json' } })
     if (url.pathname === '/api/skills') return new Response(JSON.stringify({ skills: [] }))
     const match = url.pathname.match(/^\/api\/sessions\/([^/]+)(\/mutation-snapshot)?$/)
     if (!match) throw new Error(`Unexpected HTTP ${input}`)
@@ -298,7 +300,7 @@ describe('App BOT create/settings entry integration', () => {
     fireEvent.click(screen.getByRole('option', { name: /large/ }))
     fireEvent.click(screen.getByRole('button', { name: '保存资料' }))
     await screen.findByText(/BOT 资料已保存。新的默认模型/)
-    expect(await screen.findByRole('heading', { name: '体验设计师', exact: true })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '体验设计师', level: 1, exact: true })).toBeTruthy()
     expect(field('显示名称').value).toBe('体验设计师')
     expect(profiles.find(row => row.name === 'designer')).toMatchObject({ description: '负责完整的产品体验', model: 'large' })
     expect(profiles.find(row => row.name === 'default')).toMatchObject({ description: '开发产品', model: 'small' })

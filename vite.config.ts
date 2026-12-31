@@ -2,7 +2,7 @@ import { cpSync, existsSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
-import type {} from 'vitest/config'
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { pptFrame } from './scripts/ppt-frame.ts'
 
@@ -190,7 +190,10 @@ export default defineConfig(({ mode }) => {
   resolve: { alias: { obsidian: fileURLToPath(new URL('./src/features/doc-comments/obsidian/index.ts', import.meta.url)) } },
   // 它以 TypeScript 源码发布：不做预打包，测试时一起转译。上游自带测试单独运行：npm run test:comments-upstream。
   optimizeDeps: { exclude: ['document-comments'] },
-  test: { server: { deps: { inline: [/document-comments/] } } },
+  test: {
+    exclude: [...configDefaults.exclude, '.runtime/**', 'desktop/release/**'],
+    server: { deps: { inline: [/document-comments/] } },
+  },
   server: {
     host: '127.0.0.1',
     port: 5180,

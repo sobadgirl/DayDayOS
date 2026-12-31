@@ -240,14 +240,13 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
   if (current) {
     const probe = probes[current.name], runtime = runtimeRows[current.name], state = status(current), own = current.source !== 'plugin'
     const authRecommended = canAuthenticate(current, state.kind)
-    const detailError = (probe && !probe.ok ? probe.error : undefined) ?? (runtime?.status === 'failed' || runtime?.needs_auth ? runtime.error ?? undefined : undefined)
     return <section ref={detail} tabIndex={-1} className="bot-management-panel plugin-detail" aria-label={`MCP ${current.name}`}>
       <button type="button" className="plugin-back" disabled={editingHere} title={editingHere ? '请先保存或取消正在编辑的内容' : undefined} onClick={() => open(null)}><ArrowLeft size={14} />已安装</button>
       <header className="plugin-detail-head"><span className="plugin-icon" aria-hidden="true">{current.name.slice(0, 1).toUpperCase()}</span><div><h2>{current.name}</h2><span className="plugin-status" data-tone={state.tone}>{state.text}</span></div>{own && switchButton(current)}</header>
       {feedback}
       {state.kind === 'needs-auth' && (
         <div role="status" className="management-confirm">
-          <p>{detailError ? `需要完成 OAuth 授权：${detailError}` : '此 MCP 需要先完成 OAuth 授权，授权后即可恢复可用工具。'}</p>
+          <p>此 MCP 需要先完成 OAuth 授权，授权后即可恢复可用工具。</p>
           {own && current.url && <button type="button" className="primary-action" disabled={locked || Boolean(oauth)} onClick={() => startOAuth(current.name)}>去授权</button>}
         </div>
       )}
@@ -265,7 +264,7 @@ function McpSession({ profile, profileName, request, onDirtyChange, refreshVersi
       {keyServer === current.name && request && <form className="management-form" aria-label={`更新 ${current.name} 凭据`} onSubmit={e => { e.preventDefault(); if (!secret.trim()) { setError('请输入新凭据。'); return } void act('credential', async () => { try { const result = await request<{ ok: boolean }>('mcp.servers.set_api_key', { profile, name: current.name, value: secret, ...(envKey.trim() ? { env_var: envKey.trim() } : {}) }); if (!result.ok) throw new Error(); forget(current.name) } catch { throw new Error('凭据未能更新，请检查连接和变量名后重试。') } }, '凭据已更新，原始值不会回显。', true) }}><label>新 API Key<input type="password" autoComplete="new-password" required value={secret} onChange={e => setSecret(e.target.value)} disabled={externalDisabled || Boolean(busy)} /></label>{!current.url && <label>环境变量名<input required value={envKey} onChange={e => setEnvKey(e.target.value)} placeholder="SERVICE_API_KEY" disabled={externalDisabled || Boolean(busy)} /></label>}<div className="management-actions"><button type="submit" disabled={externalDisabled || Boolean(busy)}>保存凭据</button><button type="button" disabled={externalDisabled || Boolean(busy)} onClick={() => { setKeyServer(''); setSecret('') }}>取消更新凭据</button></div></form>}
       {confirm?.name === current.name && <div role="alertdialog" aria-label="确认删除 MCP" className="management-confirm"><p>确定从 Hermes 删除“{current.name}”的 MCP 配置？</p><button type="button" disabled={locked} onClick={() => void act(`delete:${current.name}`, async () => { await mcpService.remove(profile, current.name); forget(current.name); if (mounted.current) setSelected(null) }, 'MCP 配置已删除。', true)}>确认删除 MCP</button><button type="button" disabled={locked} onClick={() => setConfirm(null)}>保留 MCP</button></div>}
       {editingHere && editorForm}
-      {probe && <div className="plugin-tools" role="status">{probe.ok ? <><h3>可用工具 {probe.tools.length}</h3><ul>{probe.tools.map(tool => <li key={tool.name}><code>{tool.name}</code>{tool.description && <span>{tool.description}</span>}</li>)}</ul></> : <p>{probe.error || '连接失败，请检查服务器、命令或认证配置。'}</p>}</div>}
+      {probe && <div className="plugin-tools" role="status">{probe.ok ? <><h3>可用工具 {probe.tools.length}</h3><ul>{probe.tools.map(tool => <li key={tool.name}><code>{tool.name}</code>{tool.description && <span>{tool.description}</span>}</li>)}</ul></> : <p>连接失败，请检查服务器、命令或认证配置。</p>}</div>}
     </section>
   }
   return <section className="bot-management-panel" aria-label={`${profileName ?? profile} 的工具连接`}>

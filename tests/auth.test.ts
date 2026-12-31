@@ -29,7 +29,7 @@ describe('native Hermes authentication', () => {
 
   it('surfaces unsuccessful logout instead of pretending the cookie was cleared', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ detail: 'Session could not be cleared' }, { status: 500 })))
-    await expect(logoutHermes()).rejects.toMatchObject({ name: 'HermesAuthError', message: 'Session could not be cleared（HTTP 500）', status: 500 })
+    await expect(logoutHermes()).rejects.toMatchObject({ name: 'HermesAuthError', message: 'Hermes 退出登录失败', status: 500 })
   })
 
   it('accepts an empty successful logout response', async () => {

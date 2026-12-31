@@ -65,7 +65,7 @@ function deferred<T>() {
   const promise = new Promise<T>(complete => { resolve = complete })
   return { promise, resolve }
 }
-async function ready() { await screen.findByRole('button', { name: '已连接 Hermes' }) }
+async function ready() { await screen.findByRole('button', { name: '工作台已连接' }) }
 function list() { return screen.getByRole('complementary', { name: '会话列表与筛选' }) }
 
 beforeEach(() => {
@@ -148,7 +148,7 @@ describe('App authentication lifecycle and unsaved work', () => {
     act(() => { for (const callback of backend.stateHandlers) callback('error') })
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true })) })
-    expect(screen.queryByRole('heading', { name: '登录 Hermes' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '登录工作台' })).toBeNull()
     expect(view.state.doc.toString()).toBe('未保存但必须保留的草稿')
     expect(backend.api.writeFile).toHaveBeenCalledTimes(1)
     // Once the failed draft is saved on retry, dirty clears and auth expiry enters auth_required on the shell.
@@ -168,12 +168,12 @@ describe('App authentication lifecycle and unsaved work', () => {
     fireEvent.change(input, { target: { value: '旧登录发起的消息' } })
     fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
     await waitFor(() => expect(backend.api.getWorkspacePath).toHaveBeenCalledWith('designer'))
-    fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
+    fireEvent.click(screen.getByRole('button', { name: '工作台已连接' }))
     fireEvent.click(await screen.findByRole('button', { name: '退出登录' }))
     const authBtn = await screen.findByRole('button', { name: '登录' })
     expect(backend.api.createSession).not.toHaveBeenCalled()
     fireEvent.click(authBtn)
-    await screen.findByRole('heading', { name: '登录 Hermes' })
+    await screen.findByRole('heading', { name: '登录工作台' })
     fireEvent.change(screen.getByLabelText('用户名'), { target: { value: 'alice' } })
     fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: '登录并连接' }))
@@ -197,13 +197,13 @@ describe('App authentication lifecycle and unsaved work', () => {
     backend.currentUser.mockResolvedValueOnce(false)
     window.history.replaceState(null, '', '#/home')
     render(<App />)
-    await screen.findByRole('button', { name: '需要登录 Hermes' })
+    await screen.findByRole('button', { name: '请登录工作台' })
     expect(window.location.hash).toBe('#/home')
     expect(within(screen.getByRole('main')).getAllByRole('button')).toEqual([screen.getByRole('button', { name: '登录' })])
     expect(screen.queryByRole('textbox', { name: '新的工作任务' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: '登录 Hermes' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '登录工作台' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '登录' }))
-    await screen.findByRole('heading', { name: '登录 Hermes' })
+    await screen.findByRole('heading', { name: '登录工作台' })
     expect(screen.getByRole('button', { name: '关闭' })).toBeTruthy()
   })
 
@@ -211,7 +211,7 @@ describe('App authentication lifecycle and unsaved work', () => {
     backend.pluginHealth.mockRejectedValueOnce(new PluginMissingError())
     window.history.replaceState(null, '', '#/home')
     render(<App />)
-    await screen.findByRole('button', { name: '插件未加载' })
+    await screen.findByRole('button', { name: '工作台暂不可用' })
     expect(screen.queryByRole('button', { name: '登录' })).toBeNull()
   })
 })
@@ -258,6 +258,8 @@ describe('Desktop 首次设置与工作台交接', () => {
     const install = vi.fn(async () => ({ state: 'stopped', origin: state.origin }))
     const start = vi.fn(async () => ({ ok: true }))
     Object.assign(window.hermesLiteDesktop!, { setup: {
+      required: async () => true,
+      stop: async () => ({ ok: true }),
       inspect: async () => ({ state: 'needsSetup' }), onProgress: () => () => {}, install, complete,
     }, startLocalConnection: start })
     backend.gateway.request.mockImplementation(async method => {
@@ -265,6 +267,17 @@ describe('Desktop 首次设置与工作台交接', () => {
       if (method === 'profiles.list') return { profiles: [{ name: 'default', ...choice }] }
       if (method === 'setup.runtime_check') return { ok: true, ...choice }
       if (method === 'model.options') return { providers: [{ slug: 'gemini', authenticated: true, models: ['fast'] }] }
+      if (method === 'runtime.describe') return { capabilities: ['durable-admission-v1'], session_create: { sources: ['oneshot'] }, authority_epoch: 1, profile_id: 'default' }
+      if (method === 'session.create') return { session_id: 'greeting-session', subscription_id: 'greeting-sub', authority_epoch: 1, running: false, messages: [] }
+      if (method === 'prompt.submit') return { admission_id: 'adm-1', ref: { session_id: 'greeting-session', profile_id: 'default' } }
+      if (method === 'prompt.receipt') return {
+        admission_id: 'adm-1',
+        status: 'terminal',
+        outcome: 'completed',
+        ref: { session_id: 'greeting-session', profile_id: 'default' },
+        result: { completed: true, api_calls: 1, final_response: '你好，我是你的默认助手。', ...choice },
+      }
+      if (method === 'session.detach') return { ok: true }
     })
     render(<StrictMode><App /></StrictMode>)
     const button = await screen.findByRole('button', { name: '立即安装' })
@@ -272,25 +285,27 @@ describe('Desktop 首次设置与工作台交接', () => {
       expect(fn).not.toHaveBeenCalled()
     }
     fireEvent.click(button)
-    const enter = await screen.findByRole('button', { name: '开始使用 DayDayOS' })
+    const next = await screen.findByRole('button', { name: '下一步' })
     expect(install).toHaveBeenCalledOnce()
     expect(start).toHaveBeenCalledOnce()
-    expect(backend.gateway.request).toHaveBeenCalledWith('setup.runtime_check', { profile: 'default' })
     expect(complete).not.toHaveBeenCalled()
-    expect(backend.api.submit).not.toHaveBeenCalled()
+    fireEvent.click(next)
+    const send = await screen.findByRole('button', { name: '发送' })
+    expect(backend.gateway.request).toHaveBeenCalledWith('setup.runtime_check', { profile: 'default', provider: 'gemini' })
+    expect(complete).not.toHaveBeenCalled()
     const pluginChecks = backend.pluginHealth.mock.calls.length
     expect(pluginChecks).toBeGreaterThan(0)
-    fireEvent.click(enter)
-    await ready()
+    fireEvent.click(send)
+    await screen.findByText('设置完成')
     expect(complete).toHaveBeenCalledExactlyOnceWith(state.origin)
-    expect(complete.mock.invocationCallOrder[0]).toBeGreaterThan(backend.api.listBots.mock.invocationCallOrder[0])
+    await waitFor(() => expect(screen.getByRole('button', { name: '工作台已连接' })).toBeTruthy(), { timeout: 5000 })
     expect(authenticateLocal).toHaveBeenCalledOnce()
     expect(backend.pluginHealth).toHaveBeenCalledTimes(pluginChecks)
     expect(backend.gateway.connect).toHaveBeenCalledOnce()
   })
   it('已完成引导只走工作台启动检查，不再次枚举 AI 或安装', async () => {
     await desktopSession()
-    const setup = { inspect: async () => ({ state: 'skip' }), complete: vi.fn(), install: vi.fn() }
+    const setup = { required: async () => false, stop: async () => ({ ok: true }), inspect: async () => ({ state: 'skip' }), complete: vi.fn(), install: vi.fn() }
     Object.assign(window.hermesLiteDesktop!, { setup })
     render(<App />)
     await ready()
@@ -300,11 +315,12 @@ describe('Desktop 首次设置与工作台交接', () => {
   })
   it('插件未就绪时停在连接步骤，不能保存完成标志或发起模型设置', async () => {
     const { state } = await desktopSession()
-    const setup = { inspect: async () => ({ state: 'running', origin: state.origin }), complete: vi.fn() }
+    const setup = { required: async () => true, stop: async () => ({ ok: true }), onProgress: () => () => {}, inspect: async () => ({ state: 'running', origin: state.origin }), complete: vi.fn() }
     Object.assign(window.hermesLiteDesktop!, { setup })
     backend.pluginHealth.mockRejectedValue(new PluginMissingError())
     render(<App />)
-    expect((await screen.findByRole('alert')).textContent).toContain('工作台组件')
+    fireEvent.click(await screen.findByRole('button', { name: '立即安装' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('重新打开 Hermes')
     expect(setup.complete).not.toHaveBeenCalled()
     expect(backend.gateway.request).not.toHaveBeenCalled()
   })
@@ -320,7 +336,7 @@ describe('Desktop 免登录与重连', () => {
     expect(backend.pluginHealth.mock.invocationCallOrder[0]).toBeGreaterThan(me.mock.invocationCallOrder[1])
     expect(backend.gateway.connect).toHaveBeenCalledOnce()
     expect(backend.api.listBots).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
+    fireEvent.click(screen.getByRole('button', { name: '工作台已连接' }))
     fireEvent.click(await screen.findByText('连接设置'))
     expect(await screen.findByText('本机免登录')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '退出登录' })).toBeNull()
@@ -331,7 +347,7 @@ describe('Desktop 免登录与重连', () => {
     authenticateLocal.mockRejectedValueOnce(new Error('private-ipc-detail'))
     render(<App />)
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('无法连接本机 Hermes')
+    expect(alert.textContent).toContain('暂时连不上这台电脑上的工作台')
     expect(document.body.textContent).not.toMatch(/private-ipc-detail|密码|认证 Hermes 后端/)
     expect(backend.pluginHealth).not.toHaveBeenCalled()
     expect(backend.gateway.connect).not.toHaveBeenCalled()
@@ -346,7 +362,7 @@ describe('Desktop 免登录与重连', () => {
     state.required = true
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: '登录' }))
-    await screen.findByRole('heading', { name: '登录 Hermes' })
+    await screen.findByRole('heading', { name: '登录工作台' })
     expect(authenticateLocal).not.toHaveBeenCalled()
     expect(backend.gateway.connect).not.toHaveBeenCalled()
   })
@@ -367,9 +383,9 @@ describe('Desktop 免登录与重连', () => {
     render(<App />)
     await waitFor(() => expect(authenticateLocal).toHaveBeenCalledOnce())
     act(switchBackend)
-    fireEvent.change(await screen.findByLabelText('Hermes 后台地址'), { target: { value: 'https://remote.example.com' } })
+    fireEvent.change(await screen.findByLabelText('工作台地址'), { target: { value: 'https://remote.example.com' } })
     fireEvent.click(screen.getByRole('button', { name: '连接并切换' }))
-    await screen.findByRole('button', { name: '需要登录 Hermes' })
+    await screen.findByRole('button', { name: '请登录工作台' })
     await act(async () => old.resolve({ native: true, ok: true }))
     expect(me).toHaveBeenCalledTimes(2)
     expect(backend.pluginHealth).not.toHaveBeenCalled()
@@ -395,12 +411,12 @@ describe('Desktop 免登录与重连', () => {
     await act(async () => wait.resolve(Response.json({ ok: true, auth_required: false })))
     expect(authenticateLocal).toHaveBeenCalledOnce()
     expect(backend.gateway.connect).toHaveBeenCalledTimes(3)
-    expect(screen.getByText(/无法连接本机 Hermes/).closest('[role="alert"]')).toBeTruthy()
+    expect(screen.getByText(/暂时连不上这台电脑上的工作台/).closest('[role="alert"]')).toBeTruthy()
     expect(document.body.textContent).not.toContain('不应回显的密码提示')
     await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
     expect(backend.gateway.connect).toHaveBeenCalledTimes(3)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重新连接' })) })
-    expect(screen.getByRole('button', { name: '已连接 Hermes' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '工作台已连接' })).toBeTruthy()
   })
 
   it('连接票据过期时只重取一次，保留编辑器中的草稿且不自动重放失败的保存', async () => {
@@ -434,7 +450,7 @@ describe('从打开 DayDayOS 到连接工作台', () => {
     backend.api.listBots.mockReturnValueOnce(directory.promise)
     render(<App />)
     await waitFor(() => expect(backend.api.listBots).toHaveBeenCalledOnce())
-    expect(screen.queryByRole('button', { name: '已连接 Hermes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '工作台已连接' })).toBeNull()
     await act(async () => directory.resolve(bots))
     await ready()
   })
@@ -569,8 +585,8 @@ describe('从打开 DayDayOS 到连接工作台', () => {
     const button = await screen.findByRole('button', { name: '启动并连接' })
     expect(start).not.toHaveBeenCalled()
     fireEvent.click(button)
-    expect(screen.getByText(/正在启动这台电脑/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '已连接 Hermes' })).toBeNull()
+    expect(screen.getByText(/正在启动工作台/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '工作台已连接' })).toBeNull()
     await act(async () => launch.resolve({ ok: true }))
     await ready()
     expect(start).toHaveBeenCalledOnce()
@@ -586,7 +602,7 @@ describe('从打开 DayDayOS 到连接工作台', () => {
     render(<App />)
     await waitFor(() => expect(listAuthProviders).toHaveBeenCalledOnce())
     act(switchBackend)
-    fireEvent.change(await screen.findByLabelText('Hermes 后台地址'), { target: { value: 'https://remote.example.com' } })
+    fireEvent.change(await screen.findByLabelText('工作台地址'), { target: { value: 'https://remote.example.com' } })
     fireEvent.click(screen.getByRole('button', { name: '连接并切换' }))
     await screen.findByRole('button', { name: '复制求助信息' })
     await act(async () => providers.resolve([{ name: 'basic', displayName: 'Basic', supportsPassword: true }]))

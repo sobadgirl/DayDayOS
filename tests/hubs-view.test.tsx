@@ -424,21 +424,21 @@ describe('HubsView', () => {
 
     // Skill symlink install
     fireEvent.click(screen.getByRole('button', { name: /Skills/ }))
-    fireEvent.change(screen.getByLabelText('选择安装 周报技能 的目标 Profile'), { target: { value: 'work' } })
-    fireEvent.click(screen.getByRole('button', { name: '安装（软链）' }))
-    expect(await screen.findByText(/daydayos-hub\.json/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('选择要安装 周报技能 的助手'), { target: { value: 'work' } })
+    fireEvent.click(screen.getByRole('button', { name: '安装技能' }))
+    expect(await screen.findByText('已为所选助手安装技能。')).toBeTruthy()
 
     // Profile bind ID
     fireEvent.click(screen.getByRole('button', { name: /Partner/ }))
-    fireEvent.change(screen.getByLabelText('输入绑定 研究搭档 的目标 Profile'), { target: { value: 'work' } })
-    fireEvent.click(screen.getByRole('button', { name: '安装 / 绑定 ID' }))
-    expect(await screen.findByText(/config\.yaml/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('选择要与 研究搭档 关联的助手'), { target: { value: 'work' } })
+    fireEvent.click(screen.getByRole('button', { name: '关联助手' }))
+    expect(await screen.findByText('已关联所选助手。')).toBeTruthy()
 
     // Template export (no script execution)
     fireEvent.click(screen.getByRole('button', { name: /模板 \(Templates\)/ }))
     fireEvent.change(screen.getByLabelText('输入导出 项目模板 的目标目录'), { target: { value: '/tmp/exported-template' } })
     fireEvent.click(screen.getByRole('button', { name: '导出模板（不执行脚本）' }))
-    expect(await screen.findByText('已导出至 /tmp/exported-template')).toBeTruthy()
+    expect(await screen.findByText('模板已导出至 /tmp/exported-template')).toBeTruthy()
 
     expect(requests.map(r => r.url)).toEqual([
       '/api/plugins/daydayos/hub/assets/kb_1/kb/search',

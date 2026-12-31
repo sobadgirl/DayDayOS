@@ -4,7 +4,7 @@ import { HermesAuthForm } from '../../components/HermesAuthDialog'
 import { BackendSwitchDialog } from '../../components/BackendSwitchDialog'
 import { ConnectionAction, connectionMessage } from '../../components/HermesConnectionNotice'
 import type { HermesStatusPopoverProps } from '../../components/HermesStatusPopover'
-import { connectHermesApi, isLoopbackOrigin, normalizeHermesApiOrigin } from '../../services/auth'
+import { HermesAuthError, connectHermesApi, isLoopbackOrigin, normalizeHermesApiOrigin } from '../../services/auth'
 import type { ModelSelection, NativeModelRequest } from '../chat-composer/model-service'
 import type { SetupController } from './useDesktopSetup'
 import { SetupAction, SetupBusy, SetupFrame, SetupProgressPanel } from './SetupFrame'
@@ -22,7 +22,7 @@ function RemoteLink() {
   const [open, setOpen] = useState(false)
   const connect = async (address: string) => {
     const url = normalizeHermesApiOrigin(address)
-    if (isLoopbackOrigin(url)) throw new Error('这是本机地址。要在这台电脑上安装，请点「取消」，再点「立即安装」。')
+    if (isLoopbackOrigin(url)) throw new HermesAuthError('这是本机地址。要在这台电脑上安装，请点「取消」，再点「立即安装」。')
     await connectHermesApi(url)
     // Start a clean workspace identity. No local setup state or pending login
     // should be carried across to the newly selected remote target.

@@ -10,7 +10,7 @@
   "main": "main.mjs",
   "scripts": {
     "pack": "electron-builder --dir --publish never",
-    "build:assets": "npm --prefix .. run runtime:prepare && npm --prefix .. run build && npm --prefix .. run plugin",
+    "build:assets": "node build-assets.mjs",
     "prepack": "npm run build:assets",
     "predist:mac": "npm run build:assets",
     "predist:win": "npm run build:assets",

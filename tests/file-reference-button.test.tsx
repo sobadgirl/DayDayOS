@@ -23,7 +23,7 @@ it('adds a quoted reference to the current project draft without creating or sen
     render(<Host input={makeInput()} />)
     fireEvent.change(draft(), { target: { value: '请核对这些结论' } })
     await act(async () => { click() })
-    expect(draft().value).toBe('请核对这些结论\n\n@file:`计划.md` ')
+    expect(draft().value).toBe('请核对这些结论 @file:`计划.md` ')
     expect(api.completeReferences).not.toHaveBeenCalled(); expect(inserted).toHaveBeenCalledOnce()
     // 成功不展示按钮下方说明文字，只在按钮上展示约 2 秒反馈后自动恢复。
     expect(screen.queryByRole('status')).toBeNull()
@@ -45,7 +45,7 @@ it('preserves text edited during native verification and only inserts into the a
   render(<Host input={input} />); click()
   fireEvent.change(draft(), { target: { value: '等待时补充的问题' } })
   await act(async () => request.resolve([{ text: '@file:计划.md' }]))
-  expect(draft().value).toBe('等待时补充的问题\n\n@file:`计划.md` ')
+  expect(draft().value).toBe('等待时补充的问题 @file:`计划.md` ')
   expect(api.completeReferences).toHaveBeenCalledExactlyOnceWith({ profile: 'owner', sessionId: 'runtime', cwd: '/work' }, '@file:/work/计划.md')
 })
 it('does not turn a prepared slash command into a file prompt', async () => {

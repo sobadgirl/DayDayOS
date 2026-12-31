@@ -50,6 +50,6 @@ describe('DayDayOS brand mark', () => {
     cleanup()
     const auth = render(<HermesAuthForm currentOrigin="http://127.0.0.1:9120" onClose={() => {}} onLogin={async () => {}} />)
     expect(auth.getByLabelText('DayDayOS')).toBeTruthy()
-    expect(auth.getByRole('heading', { name: '登录 Hermes' })).toBeTruthy()
+    expect(auth.getByRole('heading', { name: '登录工作台' })).toBeTruthy()
   })
 })

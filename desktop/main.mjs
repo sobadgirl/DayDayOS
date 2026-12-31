@@ -15,10 +15,15 @@ import { registerWebappAuth } from './webapp-auth.mjs'
 const webRoot = app.isPackaged ? join(process.resourcesPath, 'web') : join(import.meta.dirname, '../dist')
 
 // The standalone shell built by an existing plugin already has a host Hermes.
+// Lightweight local builds (DAYDAYOS_SKIP_BUNDLED_RUNTIME=1) write
+// daydayos-external-runtime.json in runtime-after-pack.mjs so they fall back to
+// local ~/.hermes while a broken full release still fails loudly.
 // Only development runs may override the location of the release resources.
 if (app.isPackaged) {
   const pkg = JSON.parse(readFileSync(join(import.meta.dirname, 'package.json'), 'utf8'))
-  if (pkg.daydayosStandaloneClient !== true) {
+  const externalRuntime = pkg.daydayosStandaloneClient === true ||
+    existsSync(join(process.resourcesPath, 'daydayos-external-runtime.json'))
+  if (!externalRuntime) {
     const cache = process.platform === 'linux' && process.env.APPIMAGE
       ? join(app.getPath('userData'), 'runtimes') : undefined
     configureBundledHermes(process.resourcesPath, join(import.meta.dirname, 'hermes-runtime.lock.json'), cache)

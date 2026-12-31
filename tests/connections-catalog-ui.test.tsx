@@ -10,7 +10,7 @@ import type { McpCatalogEntry, NativeRpcRequest } from '../src/features/connecti
 vi.mock('../src/features/connections/catalog-service', async importOriginal => ({ ...await importOriginal<typeof import('../src/features/connections/catalog-service')>(), mcpCatalogService: { list: vi.fn(), install: vi.fn() } }))
 vi.mock('../src/features/connections/mcp-service', async importOriginal => ({
   ...await importOriginal<typeof import('../src/features/connections/mcp-service')>(),
-  mcpService: { list: vi.fn().mockResolvedValue([]) },
+  mcpService: { list: vi.fn().mockResolvedValue([]), startOAuth: vi.fn(), pollOAuth: vi.fn(), cancelOAuth: vi.fn() },
 }))
 
 const available: McpCatalogEntry = {
@@ -30,6 +30,9 @@ const configure = async () => {
 beforeEach(() => {
   list.mockReset(); install.mockReset()
   vi.mocked(mcpService.list).mockReset(); vi.mocked(mcpService.list).mockResolvedValue([])
+  vi.mocked(mcpService.startOAuth).mockReset(); vi.mocked(mcpService.startOAuth).mockRejectedValue(Object.assign(new Error('not found'), { status: 404 }))
+  vi.mocked(mcpService.pollOAuth).mockReset()
+  vi.mocked(mcpService.cancelOAuth).mockReset()
   list.mockResolvedValue(directory())
   install.mockResolvedValue(undefined)
 })

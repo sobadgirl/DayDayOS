@@ -79,12 +79,19 @@ function deferred<T>() {
   const promise = new Promise<T>(complete => { resolve = complete })
   return { promise, resolve }
 }
-async function ready() { await screen.findByRole('button', { name: '已连接 Hermes' }) }
+async function ready() { await screen.findByRole('button', { name: '工作台已连接' }) }
 function list() { return screen.getByRole('complementary', { name: '会话列表与筛选' }) }
 
 beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage?.clear()
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://test.local')
+    if (url.pathname === '/api/plugins/daydayos/app-config') {
+      return new Response(JSON.stringify({ chatMode: 'session' }), { headers: { 'Content-Type': 'application/json' } })
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
+  }))
   backend.gateway.request.mockReset()
   clearGroupCreationIntents()
   window.history.replaceState(null, '', '#/bots')
@@ -181,6 +188,9 @@ describe('native group creation entry and connection fencing', () => {
     window.history.replaceState(null, '', '#/groups?create=1')
     render(<App />)
     fireEvent.change(await screen.findByRole('textbox', { name: '群名称' }), { target: { value: '连接围栏测试群' } })
+    // Select default explicitly after session mode finishes loading so initial bot-mode default does not stick.
+    fireEvent.click(screen.getByRole('combobox', { name: '群创建者' }))
+    fireEvent.click(await screen.findByRole('option', { name: /开发 BOT/ }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /开发 BOT/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /设计 BOT/ }))
     fireEvent.click(screen.getByRole('button', { name: '创建群聊', exact: true }))
@@ -211,6 +221,9 @@ describe('native group creation entry and connection fencing', () => {
     window.history.replaceState(null, '', '#/groups?create=1')
     render(<App />)
     fireEvent.change(await screen.findByRole('textbox', { name: '群名称' }), { target: { value: '保留未知回执的群' } })
+    // Select default explicitly after session mode finishes loading so initial bot-mode default does not stick.
+    fireEvent.click(screen.getByRole('combobox', { name: '群创建者' }))
+    fireEvent.click(await screen.findByRole('option', { name: /开发 BOT/ }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /开发 BOT/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /设计 BOT/ }))
     fireEvent.click(screen.getByRole('button', { name: '创建群聊', exact: true }))
@@ -412,7 +425,7 @@ describe('ordinary conversation native metadata and file context', () => {
     act(() => { for (const callback of backend.stateHandlers) callback('error') })
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
-    await screen.findByText(/Hermes 认证已过期，未保存的修改仍保留在本页/)
+    await screen.findByText(/登录已过期。请先复制未保存的内容，再退出编辑并重新登录/)
     expect(screen.queryByRole('heading', { name: '登录 Hermes' })).toBeNull()
     expect(view.state.doc.toString()).toBe('登录失效也要保留的文件草稿')
     expect(backend.api.writeFile).toHaveBeenCalledTimes(1)
@@ -761,7 +774,13 @@ describe('section navigation restores the last accepted working location', () =>
   })
 
   it('restores the exact BOT tab after switching to a project and does not reset an already selected section', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ cwd: '/workspace/default' })))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://test.local')
+      if (url.pathname === '/api/plugins/daydayos/app-config') {
+        return new Response(JSON.stringify({ chatMode: 'session' }), { headers: { 'Content-Type': 'application/json' } })
+      }
+      return new Response(JSON.stringify({ cwd: '/workspace/default' }), { headers: { 'Content-Type': 'application/json' } })
+    })
     window.history.replaceState(null, '', '#/bots/default?tab=workspace')
     render(<App />)
     await screen.findByRole('heading', { name: '开发 BOT', exact: true })

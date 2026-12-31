@@ -82,7 +82,7 @@ describe('MCP status & health alignment with official Desktop', () => {
     expect(screen.getByText('需要处理')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: /查看 scys-mcp/ }))
-    expect(await screen.findByText(/需要完成 OAuth 授权/)).toBeTruthy()
+    expect(await screen.findByText(/完成 OAuth 授权/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '去授权' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/mcp/servers/scys-mcp/auth'), expect.objectContaining({ method: 'POST' })))

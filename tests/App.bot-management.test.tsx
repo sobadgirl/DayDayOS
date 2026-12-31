@@ -64,6 +64,15 @@ beforeEach(() => {
   })
   backend.http.mockImplementation(async (input: string, init?: RequestInit) => {
     const url = new URL(input, 'http://test.local')
+    if (url.pathname === '/api/health' && (init?.method ?? 'GET') === 'GET') {
+      return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
+    }
+    if (url.pathname === '/api/plugins/daydayos/app-config' && (init?.method ?? 'GET') === 'GET') {
+      return new Response(JSON.stringify({ chatMode: 'session' }), { headers: { 'Content-Type': 'application/json' } })
+    }
+    if (url.pathname === '/api/plugins/daydayos/hub/managed-status' && (init?.method ?? 'GET') === 'GET') {
+      return new Response(JSON.stringify({ loggedIn: false, offline: true, checkedRemote: false, profiles: {} }), { headers: { 'Content-Type': 'application/json' } })
+    }
     const profile = url.searchParams.get('profile')
     if (!profile || (init?.method ?? 'GET') !== 'GET') throw new Error(`Unexpected test HTTP: ${input}`)
     const data = url.pathname === '/api/fs/default-cwd' ? { cwd: `/workspace/${profile}` }
@@ -99,7 +108,9 @@ describe('App BOT management route and dirty integration', () => {
     backend.api.listBots.mockImplementation(async () => bots.map(bot => ({ ...bot, tags: rows.find(row => row.name === bot.id)!.ui_meta['daydayos']?.tags })))
     window.history.replaceState(null, '', '#/bots')
     const view = render(<StrictMode><App /></StrictMode>)
-    fireEvent.click(await screen.findByRole('button', { name: '新建标签' }))
+    const tagBar = await screen.findByRole('navigation', { name: '按标签筛选 BOT' })
+    fireEvent.click(within(tagBar).getByRole('button', { name: '编辑' }))
+    fireEvent.click(await within(tagBar).findByRole('button', { name: '新建标签' }))
     fireEvent.change(screen.getByRole('textbox', { name: '标签名' }), { target: { value: '研究' } })
     fireEvent.click(screen.getByRole('checkbox', { name: '选择 开发 BOT' }))
     expect(writes).toEqual([])
@@ -125,7 +136,9 @@ describe('App BOT management route and dirty integration', () => {
     home()
     expect(confirm).not.toHaveBeenCalled()
     fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: 'BOT', exact: true }))
-    fireEvent.click(await screen.findByRole('button', { name: '新建标签' }))
+    const tagBar = await screen.findByRole('navigation', { name: '按标签筛选 BOT' })
+    fireEvent.click(within(tagBar).getByRole('button', { name: '编辑' }))
+    fireEvent.click(await within(tagBar).findByRole('button', { name: '新建标签' }))
     fireEvent.change(screen.getByRole('textbox', { name: '标签名' }), { target: { value: '写作' } })
     home()
     expect(confirm).toHaveBeenCalledOnce()
@@ -200,7 +213,7 @@ describe('App BOT management route and dirty integration', () => {
     expect(transcript.length).toBeGreaterThan(0)
     expect([...history, ...transcript].every(({ url }) => url.searchParams.get('profile') === 'designer')).toBe(true)
     for (const { url } of transcript) expect(Object.fromEntries(url.searchParams)).toEqual({ limit: '100', offset: '0', order: 'oldest', include_compacted: 'true', profile: 'designer' })
-    expect(reads.every(({ init }) => (init?.method ?? 'GET') === 'GET' && init?.credentials === 'include')).toBe(true)
+    expect(reads.filter(({ url }) => url.pathname.startsWith('/api/')).every(({ init }) => (init?.method ?? 'GET') === 'GET' && init?.credentials === 'include')).toBe(true)
 
     fireEvent.click(within(details).getByRole('button', { name: '关闭运行详情' }))
     expect(screen.queryByRole('region', { name: '运行记录详情' })).toBeNull()

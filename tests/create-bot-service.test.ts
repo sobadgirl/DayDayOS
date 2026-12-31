@@ -81,7 +81,7 @@ describe('native BOT creation', () => {
   it('retains acknowledged creation when title save fails and never retries the unknown metadata write', async () => {
     const f = fixture()
     f.request.mockImplementation((method, params) => method === 'profiles.configure' ? Promise.reject(new Error('private failure')) : f.native(method, params))
-    expect(await f.attempt.run()).toMatchObject({ profileId: draft.name, warning: expect.stringContaining('显示名保存回执未确认') })
+    expect(await f.attempt.run()).toMatchObject({ profileId: draft.name, warning: '助手已创建。请在个人资料中核对显示名称。' })
     await f.attempt.run()
     expect(f.writes()).toHaveLength(2)
   })

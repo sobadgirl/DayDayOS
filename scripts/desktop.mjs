@@ -2,8 +2,9 @@
 /**
  * One command from a fresh copy of the source to a running desktop app, like `hermes desktop`:
  *
- *   npm run desktop                   install what is missing, build, package, open
+ *   npm run desktop                   lightweight local build (uses local ~/.hermes), package, open
  *   npm run desktop -- --build-only   stop after packaging
+ *   npm run desktop -- --with-runtime bundle the pinned Hermes runtime locally
  *
  * The app is built for this machine only: no developer certificate, notarisation or auto update.
  */
@@ -39,9 +40,18 @@ function install(label, directory) {
 
 install('安装网页依赖', root)
 install('安装桌面依赖（首次会下载 Electron）', desktop)
+// Local `npm run desktop` skips bundling the Hermes runtime by default;
+// pass `--with-runtime` (or DAYDAYOS_SKIP_BUNDLED_RUNTIME=0) to opt back in.
+// Full distribution targets (`--dist=mac|win|linux`) always bundle Hermes.
+const withRuntime = process.argv.includes('--with-runtime')
+const skipRuntime = !target && !withRuntime && process.env.DAYDAYOS_SKIP_BUNDLED_RUNTIME !== '0'
+if (skipRuntime) console.log('\n轻量本机构建：跳过内置 Hermes 运行包（如需内置运行时请加 --with-runtime 或使用 npm run dist:*）。')
 // All entry points run the same desktop build:assets lifecycle before packaging.
 const extra = process.argv.includes('--isolated-output') ? ['--', '--config.directories.output=release/bundled'] : []
-run('打包应用', npm, ['run', target ? `dist:${target}` : 'pack', ...extra], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
+run('打包应用', npm, ['run', target ? `dist:${target}` : 'pack', ...extra], desktop, {
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false',
+  DAYDAYOS_SKIP_BUNDLED_RUNTIME: skipRuntime ? '1' : '0',
+})
 if (target) process.exit(0)
 
 const arch = process.arch === 'arm64' ? '-arm64' : ''

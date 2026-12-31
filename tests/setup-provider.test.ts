@@ -96,19 +96,38 @@ describe('default BOT service setup', () => {
     h.pin('gemini', 'fast')
     h.models([model('gemini', true)])
     h.active({ ok: true, provider: 'gemini', model: 'fast' })
-    expect(await h.setup.inspect()).toMatchObject({ kind: 'ready', provider: 'gemini', model: 'fast', label: 'Gemini' })
+    expect(await h.setup.inspect()).toEqual({
+      kind: 'existing',
+      services: [{ provider: 'gemini', label: 'Gemini', current: true, model: 'fast', needsLogin: false }],
+    })
+    expect(await h.setup.useExisting('gemini')).toMatchObject({ kind: 'ready', provider: 'gemini', model: 'fast', label: 'Gemini' })
     h.models([model('gemini', false)])
-    expect(await h.setup.inspect()).toMatchObject({ kind: 'choose' })
+    expect(await h.setup.inspect()).toEqual({
+      kind: 'existing',
+      services: [{ provider: 'gemini', label: 'Gemini', current: true, model: 'fast', needsLogin: true }],
+    })
+    expect(await h.setup.useExisting('gemini')).toMatchObject({ kind: 'choose', reconnect: 'gemini', canReturn: true })
+    h.models([model('gemini', true)])
     for (const active of [{ provider: 'gemini', model: 'wrong' }, { provider: 'other', model: 'fast' }, { provider: 'gemini' }]) {
       h.active({ ok: true, ...active })
-      expect(await h.setup.inspect()).toMatchObject({ kind: 'choose' })
+      expect(await h.setup.inspect()).toMatchObject({ kind: 'existing' })
+      await expect(h.setup.useExisting('gemini')).rejects.toMatchObject({ action: 'choose' })
     }
-    h.pin('', '')
-    h.models([model('gemini', true)])
-    h.active({ ok: true, provider: 'gemini', model: 'fast' })
-    expect(await h.setup.inspect()).toMatchObject({ kind: 'choose' })
     h.active({ ok: true, provider: 'nous', model: 'welcome', free_tier_route: true })
-    expect(await h.setup.inspect()).toMatchObject({ kind: 'choose' })
+    expect(await h.setup.inspect()).toMatchObject({ kind: 'existing' })
+    await expect(h.setup.useExisting('gemini')).rejects.toMatchObject({ action: 'choose' })
+    h.pin('', '')
+    h.active({ ok: true, provider: 'gemini', model: 'fast' })
+    expect(await h.setup.inspect()).toEqual({
+      kind: 'existing',
+      services: [{ provider: 'gemini', label: 'Gemini', current: false, needsLogin: false }],
+    })
+    h.pin('nous', 'nous/welcome')
+    h.models([model('nous', true, { models: ['nous/welcome'] })])
+    expect(await h.setup.inspect()).toEqual({ kind: 'choose' })
+    h.pin('', '')
+    h.models([])
+    expect(await h.setup.inspect()).toEqual({ kind: 'choose' })
     expect(h.network).not.toHaveBeenCalled()
     expect(h.request.mock.calls.every(([method]) => ['profiles.list', 'setup.runtime_check', 'model.options'].includes(method))).toBe(true)
   })
@@ -126,7 +145,7 @@ describe('default BOT service setup', () => {
       'oauth:other', 'apiKey:abc', 'apiKey:def', 'apiKey:new-provider', 'model:cloud', 'custom'])
     expect(list.filter(c => c.shared).map(c => c.provider)).toEqual(['abc', 'def'])
     expect(JSON.stringify(list)).not.toMatch(/never-display|private@example|API_KEY/)
-    await expect(h.setup.select('oauth:external')).rejects.toMatchObject({ action: 'help' })
+    await expect(h.setup.select('oauth:external')).rejects.toMatchObject({ action: 'choose' })
     await expect(h.setup.select('apiKey:never-display')).rejects.toBeInstanceOf(ProviderSetupError)
     expect(h.events.every(e => e.method === 'GET')).toBe(true)
   })
@@ -363,6 +382,17 @@ describe('default BOT service setup', () => {
 
   it('uses the endpoint resolved by model discovery without submitting a chat or falling back to a bare profile pin', async () => {
     const h = harness()
+    h.save(params => {
+      h.pin(String(params.provider), String(params.model))
+      h.active({ ok: true, provider: String(params.provider), model: String(params.model), base_url: params.base_url })
+      h.models([
+        model('openai-codex'),
+        model('gemini', false, { auth_type: 'api_key', key_env: 'GEMINI_API_KEY' }),
+        { slug: 'custom:local', name: 'Local', authenticated: true, is_current: true, is_user_defined: true,
+          api_url: String(params.base_url), models: [String(params.model)] },
+      ])
+      return { ok: true, applied: { model: true } }
+    })
     await h.choose('custom')
     h.probe({ ok: true, reachable: true, models: ['local-small'], resolved_base_url: 'http://localhost:4000/v1' })
     const result = await h.setup.custom({ url: 'http://localhost:4000', apiKey: 'private-test-field' })

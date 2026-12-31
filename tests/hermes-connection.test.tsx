@@ -66,13 +66,13 @@ describe('HermesStatusPopover', () => {
         onLogout={onLogout}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
+    fireEvent.click(screen.getByRole('button', { name: '工作台已连接' }))
     fireEvent.click(screen.getByText('连接设置'))
     expect(screen.getByText('本机免登录')).toBeTruthy()
     expect(screen.getByText('在线 · 1.0.0')).toBeTruthy()
     expect(screen.getByText('正常 · v0.3.1')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '退出登录' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '切换后台' }))
+    fireEvent.click(screen.getByRole('button', { name: '切换工作台' }))
     expect(onSwitch).toHaveBeenCalledOnce()
   })
 
@@ -88,12 +88,12 @@ describe('HermesStatusPopover', () => {
         onReconnect={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '插件未加载' }))
+    fireEvent.click(screen.getByRole('button', { name: '工作台暂不可用' }))
     fireEvent.click(screen.getByText('连接设置'))
     expect(screen.getByText('在线 · 1.0.0')).toBeTruthy()
     expect(screen.getByText('未加载')).toBeTruthy()
     expect(document.body.textContent).not.toContain('/api/plugins/daydayos/health')
-    expect(screen.getByRole('alert').textContent).toBe('未检测到 DayDayOS 后端插件。请检查后重试。')
+    expect(screen.getByText('工作台还不能使用。请复制求助信息，发给帮你安装的人。')).toBeTruthy()
   })
 
   it('shows restarting attempt count, auth button when auth_required, and logout for webapp auth', () => {
@@ -112,7 +112,7 @@ describe('HermesStatusPopover', () => {
         onLogout={onLogout}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '正在重启 / 重连中…' }))
+    fireEvent.click(screen.getByRole('button', { name: '正在重新连接…' }))
     fireEvent.click(screen.getByText('连接设置'))
     expect(screen.getByText('重连中（第 3 次）')).toBeTruthy()
     expect(screen.getByText('远程')).toBeTruthy()
@@ -142,7 +142,7 @@ describe('HermesStatusPopover', () => {
         onLogout={onLogout}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
+    fireEvent.click(screen.getByRole('button', { name: '工作台已连接' }))
     fireEvent.click(screen.getByText('连接设置'))
     expect(screen.getByText('账号登录（Alice）')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '退出登录' }))
@@ -155,9 +155,9 @@ describe('HermesStatusPopover', () => {
         status={{ phase: 'restarting', origin: 'http://127.0.0.1:9120', reconnectAttempt: 2 }}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '正在重启 / 重连中…' }))
+    fireEvent.click(screen.getByRole('button', { name: '正在重新连接…' }))
     fireEvent.click(screen.getByText('连接设置'))
-    expect((screen.getByRole('button', { name: '进程与日志' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '诊断信息' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: '打开日志目录' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('仅桌面端连接本机 Hermes 时可用')).toBeTruthy()
 
@@ -173,7 +173,7 @@ describe('HermesStatusPopover', () => {
         status={{ phase: 'restarting', origin: 'https://hermes.example.com', reconnectAttempt: 2 }}
       />,
     )
-    expect((screen.getByRole('button', { name: '进程与日志' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '诊断信息' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: '打开日志目录' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('仅连接本机 Hermes 时可用')).toBeTruthy()
     expect(getLocalDiagnostics).not.toHaveBeenCalled()
@@ -212,9 +212,9 @@ describe('HermesStatusPopover', () => {
         status={{ phase: 'restarting', origin: 'http://127.0.0.1:9120', reconnectAttempt: 5 }}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: '正在重启 / 重连中…' }))
+    fireEvent.click(screen.getByRole('button', { name: '正在重新连接…' }))
     fireEvent.click(screen.getByText('连接设置'))
-    const inspectBtn = screen.getByRole('button', { name: '进程与日志' }) as HTMLButtonElement
+    const inspectBtn = screen.getByRole('button', { name: '诊断信息' }) as HTMLButtonElement
     const logsBtn = screen.getByRole('button', { name: '打开日志目录' }) as HTMLButtonElement
     expect(inspectBtn.disabled).toBe(false)
     expect(logsBtn.disabled).toBe(false)
@@ -247,10 +247,10 @@ describe('BackendSwitchDialog', () => {
         onClose={onClose}
       />,
     )
-    const input = await screen.findByLabelText('Hermes 后台地址') as HTMLInputElement
+    const input = await screen.findByLabelText('工作台地址') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'https://new.example.com' } })
     fireEvent.click(await screen.findByRole('button', { name: '连接并切换' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('连接不上这个地址')
+    expect((await screen.findByRole('alert')).textContent).toBe('连接失败，请核对工作台地址后重试。')
     expect(onClose).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: /本机默认/ }))

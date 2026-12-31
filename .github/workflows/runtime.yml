@@ -114,6 +114,8 @@ jobs:
       - name: Verify or prepare the runtime
         env:
           DAYDAYOS_PYTHON: ${{ steps.python.outputs.python-path }}
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
         run: npm run runtime:prepare
       - name: Save the verified runtime from main only
         if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'

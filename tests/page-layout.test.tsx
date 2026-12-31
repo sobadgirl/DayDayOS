@@ -26,7 +26,7 @@ describe('secondary-page layout behavior', () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith('sessions')
     fireEvent.click(screen.getByRole('button', { name: 'BOT', exact: true }))
     expect(navigate).toHaveBeenLastCalledWith('bots')
-    fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
+    fireEvent.click(screen.getByRole('button', { name: '工作台已连接' }))
     fireEvent.click(screen.getByRole('button', { name: '退出登录' }))
     expect(logout).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: '展开主导航' }))

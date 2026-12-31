@@ -227,7 +227,7 @@ describe('BOT profile management', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'SKILL.md' }))
     await edit('updated skill')
     await screen.findByText(/已自动保存/, {}, { timeout: 3000 })
-    expect(service.saveDocument).toHaveBeenLastCalledWith('designer', expect.objectContaining({ kind: 'skill', skillName: 'writer' }), 'updated skill', expect.objectContaining({ path: '/designer/skills/writer/SKILL.md' }))
+    expect(service.saveDocument).toHaveBeenLastCalledWith('designer', expect.objectContaining({ kind: 'skill', skillName: 'writer' }), '---\nname: writer\n---\nupdated skill', expect.objectContaining({ path: '/designer/skills/writer/SKILL.md' }))
   })
 
   it('defaults to a rendered README overview when the skill provides one', async () => {

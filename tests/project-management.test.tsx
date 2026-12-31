@@ -39,7 +39,7 @@ describe('ProjectActionDialog and ProjectWorkspaceView management entries', () =
     render(<ProjectActionDialog action="delete" name="协作项目" onSubmit={vi.fn()} onClose={vi.fn()} />)
     await screen.findByRole('button', { name: '确认删除' })
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: '取消' })))
-    expect(screen.getByText(/该项目保存的成员名单/)).toBeTruthy()
+    expect(screen.getByText(/项目记录和成员名单将被删除/)).toBeTruthy()
     expect(screen.queryByText(/本站点/)).toBeNull()
   })
 

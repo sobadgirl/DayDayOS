@@ -12,7 +12,7 @@ npm run runtime:verify
 npm run desktop -- --build-only
 ```
 
-只执行第三行也会准备依赖并核对运行包。省略 `--build-only` 会在完成后打开应用。使用 `--isolated-output` 可将此次打包放在 `desktop/release/bundled/`，保留标准目录中的旧包。单独打包 Web、插件和外置客户端无需准备运行包。`npm run plugin` 只组装插件，不加 `--install`。`hermes daydayos --build-only` 仍为已有 Hermes 生成轻量客户端。
+只执行第三行时默认进行轻量本机构建（设置 `DAYDAYOS_SKIP_BUNDLED_RUNTIME=1`），跳过 `runtime:prepare` 与运行包复制，并在应用 `Resources` 中写入 `daydayos-external-runtime.json`，启动时复用本机 `~/.hermes`。如需在本机构建带内置 Hermes 的完整包，可传 `npm run desktop -- --with-runtime`（或 `DAYDAYOS_SKIP_BUNDLED_RUNTIME=0 npm run desktop`）。`npm run dist:mac`、`npm run dist:win`、`npm run dist:linux` 及 CI/Release 流程保持不变，始终内置 Hermes 运行包。省略 `--build-only` 会在完成后打开应用。使用 `--isolated-output` 可将此次打包放在 `desktop/release/bundled/`，保留标准目录中的旧包。单独打包 Web、插件和外置客户端无需准备运行包。`npm run plugin` 只组装插件，不加 `--install`。`hermes daydayos --build-only` 仍为已有 Hermes 生成轻量客户端。
 
 | 目标系统与架构 | 项目根目录命令 | 产物在 desktop/release 下 |
 | --- | --- | --- |
