@@ -1,4 +1,28 @@
 .sys-settings-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hover); }
+.sys-settings-section.sys-settings-first { margin-top: 0; padding-top: 0; border-top: 0; }
+.sys-mode-current { font-size: calc(12px + var(--ui-font-delta)); font-weight: 500; color: var(--accent); }
+.sys-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sys-mode-switch button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--raise);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.sys-mode-switch button strong { font-size: calc(13px + var(--ui-font-delta)); font-weight: 600; color: var(--ink); }
+.sys-mode-switch button small { font-size: calc(12px + var(--ui-font-delta)); color: var(--mute); }
+.sys-mode-switch button:hover:not(:disabled) { background: var(--hover); border-color: var(--line-2); }
+.sys-mode-switch button[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.sys-mode-switch button:disabled { opacity: .6; cursor: default; }
 .sys-settings-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .sys-settings-section h3 { margin: 0; font-size: calc(13px + var(--ui-font-delta)); font-weight: 600; color: var(--ink-2); }
 .sys-font-reset { padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink-2); font-size: calc(12px + var(--ui-font-delta)); cursor: pointer; }

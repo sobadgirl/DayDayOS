@@ -13,6 +13,7 @@ import {
   resolveDuplicate,
   resumeIndex,
   resumeVectorIndex,
+  retryFailedIndex,
   retryFailedVectors,
   startVectorIndex,
   stopIndex,
@@ -22,6 +23,7 @@ import {
   type DocsStatus,
   type DocTarget,
   type IndexChangeRecord,
+  type IndexFailureRecord,
   type IndexRunRecord,
   type IndexStats,
   type IndexTaskStatus,
@@ -90,6 +92,7 @@ const toTaskState = (value: ReconcileTaskState): ReconcileTaskState => ({
   error: value.error,
   last: value.last,
   deduplicated: value.deduplicated,
+  failures: value.failures,
 })
 
 export function formatIndexBytes(bytes?: number): string {
@@ -716,6 +719,12 @@ export function DocIndexStatusBar({
               <dd>{stats?.exists && typeof stats.shards === 'number' ? `${stats.shards.toLocaleString('zh-CN')} 个` : '—'}</dd>
               <dt>上次核对</dt>
               <dd>{indexState?.checkedAt ? formatTime(indexState.checkedAt) : '尚未完成'}</dd>
+              {Boolean(indexState?.failures && (indexState.failures.ignored > 0 || indexState.failures.total > 0)) && <>
+                <dt>失败文件</dt>
+                <dd>
+                  <strong>{indexState!.failures!.ignored > 0 ? `已忽略 ${indexState!.failures!.ignored} 个` : `重试中 ${indexState!.failures!.total} 个`}</strong>
+                </dd>
+              </>}
             </dl>
 
             {indexState?.error && <p className="sm-error doc-index-error" role="alert">{indexState.error}</p>}
@@ -745,6 +754,11 @@ export function DocIndexStatusBar({
               {!indexActive && !indexStopped && !indexInterrupted && !indexErrored && (
                 <button type="button" className="ghost-action" disabled={busy} onClick={() => void runAction(() => triggerReconcile(target, 'index'))}>
                   立即核对
+                </button>
+              )}
+              {Boolean(indexState?.failures && (indexState.failures.ignored > 0 || indexState.failures.total > 0)) && (
+                <button type="button" className="ghost-action" disabled={busy} onClick={() => void runAction(() => retryFailedIndex(target))}>
+                  重试失败
                 </button>
               )}
               <button type="button" className="ghost-action" onClick={() => { setHoverOpen(false); onOpenDetails() }}>
@@ -837,6 +851,7 @@ export function DocSyncDialog({
   const [notice, setNotice] = useState('')
   const [runs, setRuns] = useState<IndexRunRecord[]>([])
   const [changes, setChanges] = useState<IndexChangeRecord[]>([])
+  const [indexFailures, setIndexFailures] = useState<IndexFailureRecord[]>([])
   const [legacyRecords, setLegacyRecords] = useState<JournalRecord[]>([])
   const [settingsSection, setSettingsSection] = useState<'index' | 'vector' | null>(null)
   const prevActiveRef = useRef(isActiveIndex(indexState))
@@ -865,6 +880,7 @@ export function DocSyncDialog({
       const history = await indexHistory(target, 30)
       setRuns(Array.isArray(history?.runs) ? history.runs : [])
       setChanges(Array.isArray(history?.changes) ? history.changes : [])
+      setIndexFailures(Array.isArray(history?.index_failures) ? history.index_failures : [])
       setLegacyRecords([])
     } catch (cause) {
       const err = cause as { status?: number; routeMissing?: boolean } | null
@@ -1009,7 +1025,22 @@ export function DocSyncDialog({
           <button type="button" className="ghost-action" disabled={busy} onClick={() => void runIndexAction(() => triggerReconcile(target, 'index'), '已触发核对。', true)}>立即核对</button>
           {taskActive && <button type="button" className="ghost-action" disabled={busy || taskStatus === 'stopping'} onClick={() => void runIndexAction(() => stopIndex(target), '已请求停止后台索引。')}>停止</button>}
           {(taskStatus === 'stopped' || taskStatus === 'interrupted' || taskStatus === 'error') && <button type="button" className="ghost-action" disabled={busy} onClick={() => void runIndexAction(() => resumeIndex(target), '已继续后台索引。')}>继续</button>}
+          {(indexFailures.length > 0 || Boolean(effectiveIndex?.failures && (effectiveIndex.failures.total > 0 || effectiveIndex.failures.ignored > 0))) && (
+            <button type="button" className="ghost-action" disabled={busy} onClick={() => void runIndexAction(() => retryFailedIndex(target), '已重置失败次数并重新触发核对。', true)}>重试失败</button>
+          )}
         </div>
+        {indexFailures.length > 0 && (
+          <details className="doc-sync-item" style={{ marginTop: 8 }}>
+            <summary>失败记录（{indexFailures.length} 项，其中已忽略 {indexFailures.filter(item => item.ignored).length} 项）</summary>
+            <ul className="doc-sync-runs">
+              {indexFailures.map(item => (
+                <li key={`${item.scope}:${item.path}`} className="doc-sync-run-row">
+                  <span title={item.path}>{item.path}</span> · {item.scope} · 失败 {item.attempts} 次{item.ignored ? '（已忽略）' : ''} · {item.reason}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
       {(effectiveVectorState || effectiveVectorStats) && (
         <VectorIndexSection

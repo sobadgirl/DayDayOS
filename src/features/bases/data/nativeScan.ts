@@ -4,6 +4,7 @@
  */
 import { readTextContent } from '../../../services/file-text'
 import { splitNote } from './frontmatter'
+import { vaultPath } from './paths'
 import type { Scan, ScanFile } from './vault'
 
 const SKIP = new Set(['node_modules', 'venv', 'dist', 'build', '__pycache__'])
@@ -43,10 +44,10 @@ export function parseNoteText(text: string): Pick<ScanFile, 'frontmatter' | 'tag
 }
 
 export async function scanNative(root: string, owner: string, signal?: AbortSignal): Promise<Scan> {
-  const base = root.replace(/\/+$/, '')
+  const base = vaultPath(root).replace(/\/+$/, '')
   const query = (path: string) => new URLSearchParams({ path, profile: owner })
   const files: ScanFile[] = [], notes: ScanFile[] = [], folders: string[] = []
-  const queue = [base]
+  const queue = [vaultPath(root)]
   let truncated = false, unread = 0
   for (let visited = 0; queue.length;) {
     if (visited >= MAX_FOLDERS) { truncated = true; break }
@@ -55,7 +56,7 @@ export async function scanNative(root: string, owner: string, signal?: AbortSign
     const listings = await Promise.all(batch.map(folder => get<{ entries?: { name: string; path?: string; isDirectory?: boolean; is_dir?: boolean }[] }>(`/api/fs/list?${query(folder)}`, signal).then(result => ({ folder, entries: result.entries ?? [] }))))
     for (const { folder, entries } of listings) for (const entry of entries) {
       if (entry.name.startsWith('.')) continue
-      const path = entry.path ?? `${folder}/${entry.name}`
+      const path = entry.path ? vaultPath(entry.path) : `${folder.replace(/\/+$/, '')}/${entry.name}`
       if (entry.isDirectory || entry.is_dir) { if (!SKIP.has(entry.name)) { folders.push(path.slice(base.length + 1)); queue.push(path) } continue }
       const file: ScanFile = { path: path.slice(base.length + 1), size: 0, ctime: 0, mtime: 0 }
       files.push(file)

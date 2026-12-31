@@ -1,0 +1,65 @@
+DayDayOS 2026-12-30 · FILE-30 / R-FILE-14 / F17 · e50ba84 + working tree
+macOS · Node 22.22.3 · Vitest 5.1.0 · Vite 8.3.8
+
+Initial focused integration
+> vitest run --maxWorkers=2 tests/file-tab-residency.test.tsx tests/file-tabs.test.tsx tests/tab-view-state.test.tsx tests/bases-tab-retention.test.tsx tests/doc-comments.test.ts tests/live-file-sync.test.ts tests/live-file-draft-recovery.test.tsx tests/file-workspace.test.tsx tests/bases-notion.test.tsx tests/file-move.test.tsx tests/markdown-properties.test.tsx tests/live-file-trash.test.tsx tests/popup-new-tab.test.tsx tests/html-preview.test.tsx tests/ppt-viewer.test.tsx tests/useVault-and-tabs.test.tsx
+Test Files  16 passed (16)
+Tests  242 passed (242)
+
+Full suite before removing a redundant unmount state update
+> vitest run --maxWorkers=3 --reporter=dot
+Test Files  9 failed | 159 passed | 1 skipped (169)
+Tests  33 failed | 2002 passed | 14 skipped (2049)
+
+Final focused integration
+> vitest run --maxWorkers=2 tests/file-tab-residency.test.tsx tests/file-tabs.test.tsx tests/tab-view-state.test.tsx tests/bases-tab-retention.test.tsx tests/doc-comments.test.ts tests/live-file-sync.test.ts tests/live-file-draft-recovery.test.tsx tests/file-workspace.test.tsx tests/bases-notion.test.tsx tests/file-move.test.tsx tests/markdown-properties.test.tsx tests/live-file-trash.test.tsx tests/popup-new-tab.test.tsx tests/html-preview.test.tsx tests/ppt-viewer.test.tsx tests/useVault-and-tabs.test.tsx
+Test Files  16 passed (16)
+Tests  242 passed (242)
+
+Final working tree, serial rerun of all failures
+> vitest run --maxWorkers=1 --testTimeout=15000 --testNamePattern <33 exact titles below> <9 affected files>
+Test Files  6 failed | 3 passed (9)
+Tests  21 failed | 12 passed | 156 skipped (189)
+
+Pre-change src snapshot, same serial selection
+> vitest run --maxWorkers=1 --testTimeout=15000 --testNamePattern <33 exact titles below> <9 affected files>
+Test Files  6 failed | 3 passed (9)
+Tests  21 failed | 12 passed | 156 skipped (189)
+
+npm run typecheck  PASS
+npm run build -- --outDir <isolated-output>  PASS
+
+Serial reruns, including the pre-change comparison. Each line corresponds to one full-suite failure.
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > creates a tag from the directory on the native profile and reads it back after a reload
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > keeps an unsaved tag draft when leaving is declined, and leaves an untouched one without asking
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > opens a scheduler run as owner-scoped read-only history within the BOT automation route
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > restores the BOT connector-market subtab through section navigation and reload
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+baseline=FAIL working=FAIL | tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+baseline=FAIL working=FAIL | tests/App.file-reference.test.tsx > App opened file to native conversation draft > appends to text edited while native verification was pending
+baseline=FAIL working=FAIL | tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending
+baseline=FAIL working=FAIL | tests/App.file-reference.test.tsx > App opened file to native conversation draft > isolates new directory drafts from another directory and ordinary new chat, restoring each on return
+baseline=FAIL working=FAIL | tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send
+baseline=PASS working=PASS | tests/App.file-reference.test.tsx > App opened file to native conversation draft > offers move only in a project file tree and names the project and owner to the plugin
+baseline=FAIL working=FAIL | tests/App.file-reference.test.tsx > App opened file to native conversation draft > prepares a new project draft without native creation and sends its token only on explicit send
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > App navigation with backend responses > restores a selected conversation and filters from the URL on remount
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > shows a conversation file read-only and changes session without a discard prompt
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > shows full metadata, opens cwd files in place, and restores the selected file from the deep link
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > switches owner and cwd without retaining the previous file or directory in the URL
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > original project and directory workspace requirements > switches project chat in place without losing the selected file
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > discovers a first-send conversation after a fresh mount without its old route or recent-list shortcut
+baseline=PASS working=PASS | tests/App.navigation.test.tsx > starting with another BOT and finding the discussion again from its project > keeps an available directory result selectable when another root fails, with exact profile identity
+baseline=PASS working=PASS | tests/App.session-management.test.tsx > App persisted session management integration > keeps archived rows out of ordinary lists after manual renaming and hides archive controls for groups
+baseline=PASS working=PASS | tests/App.session-management.test.tsx > App persisted session management integration > renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation
+baseline=FAIL working=FAIL | tests/BotProfileManagement.test.tsx > BOT profile management > loads full skill detail and separately toggles enablement and Agent-edit protection
+baseline=FAIL working=FAIL | tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > keeps the same native OAuth flow alive while switching tabs
+baseline=FAIL working=FAIL | tests/connections-mcp-ui.test.tsx > MCP native management UI > hides URL userinfo, path and query tokens and does not offer OAuth for header auth
+baseline=FAIL working=FAIL | tests/connections-mcp-ui.test.tsx > MCP native management UI > keeps an OAuth flow when native cancellation returns ok false
+baseline=FAIL working=FAIL | tests/connections-mcp-ui.test.tsx > MCP native management UI > rejects an unsafe OAuth link without rendering it
+baseline=FAIL working=FAIL | tests/connections-mcp-ui.test.tsx > MCP native management UI > reports a failed test without claiming a connection or exposing backend credential text
+baseline=FAIL working=FAIL | tests/connections-mcp-ui.test.tsx > MCP native management UI > starts a profile-owned OAuth flow, offers its safe link, and cancels it on profile change
+baseline=PASS working=PASS | tests/doc-tree.test.tsx > 项目文件树：顺序、子文档、复制、回收 > 同名文件夹并入文档，展开按钮读取它的内容；_config.yaml 不显示；合并行显示文件夹图标与类型角标
+baseline=PASS working=PASS | tests/doc-tree.test.tsx > 项目文件树：顺序、子文档、复制、回收 > 大目录分批渲染并支持按选中项自动展开到对应批次；重复的 children 结果不会触发无意义刷新
+baseline=FAIL working=FAIL | tests/file-reference-button.test.tsx > adds a quoted reference to the current project draft without creating or sending anything
+baseline=FAIL working=FAIL | tests/file-reference-button.test.tsx > preserves text edited during native verification and only inserts into the actual persisted identity

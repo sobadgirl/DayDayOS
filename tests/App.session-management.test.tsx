@@ -8,7 +8,7 @@ import type { SessionSummary } from '../src/domain/types'
 const backend = vi.hoisted(() => {
   const events = new Set<(event: unknown) => void>(), states = new Set<(state: string) => void>()
   return {
-    api: Object.fromEntries(['listBots', 'listSessionPage', 'getSessionSummary', 'listProjects', 'listGroups', 'listBoards', 'loadProjectMembers', 'getWorkspacePath', 'getProjectForCwd', 'getProjectBoard', 'listFiles', 'readFileContent', 'writeFile', 'resumeSession', 'createSession', 'history', 'submit', 'interrupt', 'getSessionStatus'].map(name => [name, vi.fn()])),
+    api: Object.fromEntries(['listBots', 'listSessionPage', 'getSessionSummary', 'listProjects', 'listGroups', 'listBoards', 'loadProjectMembers', 'getWorkspacePath', 'getProjectForCwd', 'getProjectBoard', 'listFiles', 'readFileContent', 'writeFile', 'resumeSession', 'branchSession', 'createSession', 'history', 'submit', 'interrupt', 'getSessionStatus'].map(name => [name, vi.fn()])),
     gateway: {
       connect: vi.fn(async () => { for (const cb of states) cb('open') }),
       onEvent: vi.fn((cb: (event: unknown) => void) => { events.add(cb); return () => events.delete(cb) }),
@@ -60,7 +60,7 @@ beforeEach(() => {
   backend.api.writeFile.mockResolvedValue({ path: filePath })
   backend.api.resumeSession.mockImplementation(async (profile: string, id: string) => {
     if (!nativeRow(profile, id)) throw new Error('会话已删除')
-    return { sessionId: `runtime-${profile}-${id}`, storedSessionId: id, running: false, cwd: '/workspace', messages: [{ id: 'history', role: 'assistant', text: `${profile} 的原生历史`, createdAt: '2026-01-01T00:00:00Z' }] }
+    return { sessionId: `runtime-${profile}-${id}`, storedSessionId: id, running: false, cwd: '/workspace', messages: [{ id: 'history', rowId: 719, role: 'assistant', text: `${profile} 的原生历史`, createdAt: '2026-01-01T00:00:00Z' }] }
   })
   backend.api.history.mockResolvedValue([]); backend.api.getSessionStatus.mockResolvedValue({ running: false })
   backend.gateway.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {
@@ -138,6 +138,34 @@ async function rename(title: string) {
 }
 
 describe('App persisted session management integration', () => {
+  it('branches by owning BOT and durable row, then loads the returned child without sending a prompt', async () => {
+    backend.api.branchSession.mockImplementationOnce(async () => {
+      sessions.push({ ...nativeRow('designer', 'shared')!, id: 'child', title: '历史分支' })
+      return 'child'
+    })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '在新对话中分支' }))
+    await waitFor(() => expect(backend.api.resumeSession).toHaveBeenCalledWith('designer', 'child'))
+    expect(backend.api.branchSession).toHaveBeenCalledExactlyOnceWith('designer', 'shared', 719, expect.any(AbortSignal))
+    expect(window.location.hash).toBe('#/sessions/designer/child?profile=designer')
+    expect(backend.api.createSession).not.toHaveBeenCalled()
+    expect(backend.api.submit).not.toHaveBeenCalled()
+    expect(nativeRow('designer', 'shared')).toBeDefined()
+  })
+
+  it('does not steal navigation when a different conversation opens before the branch receipt', async () => {
+    const receipt = deferred<string>()
+    backend.api.branchSession.mockReturnValueOnce(receipt.promise)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '在新对话中分支' }))
+    changeRoute('#/sessions/default/shared?profile=default')
+    await screen.findByText('default 的原生历史')
+    await act(async () => { receipt.resolve('child'); await receipt.promise })
+    expect(window.location.hash).toBe('#/sessions/default/shared?profile=default')
+    expect(backend.api.resumeSession).not.toHaveBeenCalledWith('designer', 'child')
+  })
+
+
   it('renames, archives, restores and deletes the exact BOT-owned row with synchronized lists and no accidental runtime mutation', async () => {
     render(<App />)
     await screen.findByText('designer 的原生历史')
@@ -303,7 +331,7 @@ describe('App sidebar row menus', () => {
     fireEvent.change(input, { target: { value: '侧栏改名' } })
     fireEvent.click(screen.getByRole('button', { name: '保存标题' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await quick().findByRole('button', { name: /^侧栏改名/ })).toBeTruthy()
+    await waitFor(() => expect(quick().getByRole('button', { name: /^侧栏改名/ })).toBeTruthy())
 
     await openMenu('侧栏改名 的对话操作'); choose('删除…')
     await waitFor(() => expect((screen.getByRole('button', { name: '确认删除会话' }) as HTMLButtonElement).disabled).toBe(false))

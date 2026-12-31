@@ -423,7 +423,7 @@ def _read_trash_index(trash_dir: Path) -> dict[str, dict]:
         return {}
     records: dict[str, dict] = {}
     try:
-        for line in index_file.read_text(encoding="utf-8").splitlines():
+        for line in index_file.read_text(encoding="utf-8").split("\n"):
             line = line.strip()
             if not line:
                 continue
@@ -459,7 +459,7 @@ def _read_root_trash_index(root: Path) -> dict[str, dict] | None:
         return None
     pointers: dict[str, dict] = {}
     try:
-        for line in index_file.read_text(encoding="utf-8").splitlines():
+        for line in index_file.read_text(encoding="utf-8").split("\n"):
             line = line.strip()
             if not line:
                 continue

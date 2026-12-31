@@ -288,7 +288,7 @@ export function DocSettingsDialog({ target, section, onClose, onSaved }: DocSett
             <h2>{title}</h2>
             {data && (
               <span className={`doc-settings-scope${hasLocal ? ' is-local' : ''}`}>
-                {hasLocal ? '当前生效：本机个性化（~/.daydayos）' : '当前生效：项目默认（.daydayos/config.yaml）'}
+                {hasLocal ? '正在使用这台电脑的设置' : '正在使用项目默认设置'}
               </span>
             )}
           </div>

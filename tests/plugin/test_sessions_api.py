@@ -234,6 +234,28 @@ class SessionsApiTest(unittest.TestCase):
         self.assertEqual(result["sessions"][0]["preview"], "")
         self.assertFalse(result["sessions"][0]["unread"])
 
+    def test_message_branches_are_independent_list_entries_and_worker_rows_stay_hidden(self):
+        with sqlite3.connect(self.default_home / "state.db") as db:
+            db.execute("ALTER TABLE sessions ADD COLUMN model_config TEXT")
+            db.executemany(
+                "INSERT INTO sessions (id, source, parent_session_id, model_config, last_activity_at, hidden) "
+                "VALUES (?, 'local', ?, ?, 900, ?)",
+                [
+                    ("fork", "s-cli-1", '{"_branched_from":"s-cli-1"}', 0),
+                    ("nested", "fork", '{"_branched_from":"fork"}', 0),
+                    ("delegate", "s-cli-1", '{"_delegate_from":"s-cli-1"}', 0),
+                    ("compact", "s-cli-1", '{}', 0),
+                    ("malformed", "s-cli-1", '{', 0),
+                    ("wrong-parent", "s-cli-1", '{"_branched_from":"other"}', 0),
+                    ("hidden-fork", "s-cli-1", '{"_branched_from":"s-cli-1"}', 1),
+                ],
+            )
+        page = sessions_api.query_sessions(profile_homes=self.profile_homes, exclude_sources="cron", limit=2)
+        self.assertEqual({row["id"] for row in page["sessions"]}, {"fork", "nested"})
+        self.assertEqual(page["profileTotals"], {"default": 6, "worker": 1})
+        self.assertEqual(page["total"], 7)
+        self.assertTrue(page["hasMore"])
+
     def test_query_sessions_source_cron_and_non_cron_exclude_edge_cases(self):
         cron_only = sessions_api.query_sessions(
             profile_homes=self.profile_homes,

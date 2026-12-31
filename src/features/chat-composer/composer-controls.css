@@ -9,8 +9,15 @@
 .composer-pill-model { display: inline-flex; align-items: center; white-space: nowrap; }
 .composer-signal-icon { display: block; flex: none; }
 .composer-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.composer-panel { position: absolute; bottom: calc(100% + 6px); right: 0; left: auto; z-index: 40; display: flex; flex-direction: column; width: 270px; max-width: calc(100vw - 32px); max-height: min(340px, 42dvh); overflow-y: auto; padding: 6px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: var(--sheet-shadow); }
-.composer-panel-model { width: 310px; overflow: hidden; }
+.composer-panel { display: flex; flex-direction: column; width: 270px; max-width: calc(100vw - 32px); max-height: min(340px, 42dvh); overflow-y: auto; padding: 6px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: var(--sheet-shadow); }
+.composer-panel-add .composer-panel-row { height: auto; min-height: 34px; line-height: 1.5; }
+.composer-panel-add .composer-panel-row > span { flex-wrap: nowrap; gap: 9px; }
+.composer-panel-add .composer-panel-row svg { flex: none; color: var(--ink-2); }
+.composer-panel-add .composer-panel-row > .composer-snippet { display: grid; gap: 2px; }
+.composer-panel-add .composer-panel-note { margin-top: 4px; padding-top: 9px; }
+.composer-panel[data-side] { z-index: 1080; max-height: min(340px, 42dvh, var(--radix-popover-content-available-height)); }
+.composer-panel-model { width: 310px; }
+.composer-panel-model > input { flex: none; }
 .composer-panel > input, .composer-panel-confirm > input { width: 100%; box-sizing: border-box; margin-bottom: 4px; padding: 7px 8px; border: 1px solid var(--line-2); border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 13px; }
 .composer-panel-scroll { min-height: 0; flex: 1; overflow-y: auto; }
 .composer-panel-label, .composer-panel legend { padding: 7px 8px 3px; color: var(--mute); font-size: 11px; font-weight: 600; }
@@ -25,7 +32,6 @@
 .composer-panel-note button, .composer-panel-confirm button { margin: 0 6px 0 0; padding: 3px 8px; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .composer-panel-confirm { padding: 4px 8px; font-size: 13px; line-height: 1.5; }
 .composer-panel progress { width: calc(100% - 16px); margin: 0 8px 6px; accent-color: var(--accent); }
-.composer-add .composer-panel { left: 0; right: auto; }
 .composer-add > button { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 28px; border: 0; border-radius: 9px; padding: 0 7px; background: transparent; color: var(--mute); font: inherit; font-size: 12px; cursor: pointer; }
 .composer-add > button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
 .composer-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 7px; padding: 0; list-style: none; }
@@ -88,7 +94,7 @@
 /* 上下文用量：靠控制行右端，弹层向左展开 */
 .native-composer-controls > .composer-settings { flex: 1; }
 .composer-popover-context { margin-left: auto; }
-.composer-panel-context { right: 0; left: auto; width: 288px; }
+.composer-panel-context { width: 288px; }
 .context-ring { flex: none; width: 12px; height: 12px; border-radius: 50%; background: conic-gradient(var(--accent) var(--context-fill, 0%), var(--line-2) 0); mask: radial-gradient(farthest-side, transparent 52%, black 56%); }
 .context-ring.context-ring-lg { width: 15px; height: 15px; }
 .context-head { display: flex; flex: none; justify-content: space-between; gap: 8px; padding: 5px 8px 0; font-size: 13px; }
@@ -102,3 +108,14 @@
 .context-list li > span:last-child { font-variant-numeric: tabular-nums; }
 .context-swatch { width: 8px; height: 8px; border-radius: 2px; }
 .context-swatch-free { background: var(--line-2); }
+.goal-controls { display: flex; gap: 3px; align-items: center; padding-inline-end: 8px; }
+.goal-controls .status-stack-trigger { flex: 1; min-width: 0; }
+.goal-controls .goal-icon { flex: none; color: var(--accent); }
+.goal-controls .status-stack-action { flex: none; width: 26px; height: 26px; }
+.goal-details { padding: 2px 10px 8px 34px; color: var(--ink-2); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18vh; overflow-y: auto; }
+.goal-details p, .goal-details ul { margin: 4px 0 0; }
+.goal-details ul { padding-inline-start: 1.25em; }
+.goal-confirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 10px 8px; }
+.goal-confirm span { margin-inline-end: auto; }
+.goal-confirm button { padding: 3px 8px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); font: inherit; color: var(--ink); cursor: pointer; }
+.goal-confirm button:last-child { color: var(--bad); }

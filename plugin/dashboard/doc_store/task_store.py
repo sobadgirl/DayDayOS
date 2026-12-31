@@ -18,7 +18,8 @@ from .errors import DocStoreError
 from .run_lock import RunLock
 
 FILE_NAME = "logs.sqlite"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+MAX_INDEX_FAILURES = 3
 
 MAX_EVENTS = 20_000
 MAX_RUNS = 2_000
@@ -54,6 +55,11 @@ CREATE TABLE IF NOT EXISTS vector_log (
     path TEXT PRIMARY KEY, sha256 TEXT, chunks INTEGER NOT NULL DEFAULT 0, took_ms INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL, error TEXT, updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS index_failures (
+    scope TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT, reason TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL,
+    PRIMARY KEY(scope, path)
+);
 """
 
 
@@ -69,8 +75,18 @@ def _v2_add_vector_log(conn: sqlite3.Connection) -> None:
     )
 
 
+def _v3_add_index_failures(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS index_failures ("
+        "scope TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT, reason TEXT NOT NULL, "
+        "attempts INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, "
+        "PRIMARY KEY(scope, path))"
+    )
+
+
 _MIGRATIONS: tuple[migrations.Migration, ...] = (
     (2, _v2_add_vector_log),
+    (3, _v3_add_index_failures),
 )
 
 
@@ -274,9 +290,98 @@ class TaskStore:
         with self._db(write=True) as db:
             db.execute("DELETE FROM vector_log WHERE path = ?", (path,))
 
+    # ------------------------------------------------------- index failures
+
+    def record_index_failure(self, scope: str, path: str, reason: str, *, sha256: Optional[str] = None) -> int:
+        """Increment failure attempts for ``(scope, path)``; returns the new attempt count."""
+        now = now_ms()
+        with self._db(write=True) as db:
+            db.execute(
+                "INSERT INTO index_failures(scope, path, sha256, reason, attempts, updated_at) "
+                "VALUES (?, ?, ?, ?, 1, ?) "
+                "ON CONFLICT(scope, path) DO UPDATE SET "
+                "sha256 = COALESCE(excluded.sha256, index_failures.sha256), "
+                "reason = excluded.reason, "
+                "attempts = index_failures.attempts + 1, "
+                "updated_at = excluded.updated_at",
+                (scope, path, sha256, reason[:240], now),
+            )
+            row = db.execute(
+                "SELECT attempts FROM index_failures WHERE scope = ? AND path = ?",
+                (scope, path),
+            ).fetchone()
+            return int(row["attempts"]) if row else 1
+
+    def clear_index_failure(self, scope: str, path: str) -> None:
+        with self._db(write=True) as db:
+            db.execute("DELETE FROM index_failures WHERE scope = ? AND path = ?", (scope, path))
+
+    def ignored_index_paths(self, scope: str, max_attempts: int = MAX_INDEX_FAILURES) -> set[str]:
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT path FROM index_failures WHERE scope = ? AND attempts >= ?",
+                (scope, int(max_attempts)),
+            ).fetchall()
+        return {str(row["path"]) for row in rows}
+
+    def index_failure_counts(self, max_attempts: int = MAX_INDEX_FAILURES) -> dict[str, int]:
+        with self._db() as db:
+            row = db.execute(
+                "SELECT COUNT(*) AS total, "
+                "SUM(CASE WHEN attempts >= ? THEN 1 ELSE 0 END) AS ignored "
+                "FROM index_failures",
+                (int(max_attempts),),
+            ).fetchone()
+        return {
+            "total": int(row["total"] or 0) if row else 0,
+            "ignored": int(row["ignored"] or 0) if row else 0,
+        }
+
+    def list_index_failures(self, limit: int = 50, max_attempts: int = MAX_INDEX_FAILURES) -> list[dict]:
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT scope, path, sha256, reason, attempts, updated_at "
+                "FROM index_failures ORDER BY attempts DESC, updated_at DESC LIMIT ?",
+                (max(1, int(limit or 50)),),
+            ).fetchall()
+        return [
+            {
+                "scope": str(r["scope"]),
+                "path": str(r["path"]),
+                "sha256": r["sha256"],
+                "reason": str(r["reason"]),
+                "attempts": int(r["attempts"]),
+                "ignored": int(r["attempts"]) >= int(max_attempts),
+                "updatedAt": int(r["updated_at"]),
+            }
+            for r in rows
+        ]
+
+    def reset_index_failures(self, scope: Optional[str] = None) -> int:
+        with self._db(write=True) as db:
+            if scope:
+                return int(db.execute("DELETE FROM index_failures WHERE scope = ?", (scope,)).rowcount or 0)
+            return int(db.execute("DELETE FROM index_failures").rowcount or 0)
+
     def history(self, limit: int = 30) -> dict:
         with self._db() as db:
             out = {name: [dict(row) for row in db.execute(f"SELECT * FROM {table} ORDER BY {key} DESC LIMIT ?", (limit,))]
                    for name, table, key in (("runs", "runs", "id"), ("changes", "reconcile_log", "id"), ("events", "events", "seq"))}
             out["vector_logs"] = [dict(row) for row in db.execute("SELECT * FROM vector_log ORDER BY updated_at DESC LIMIT ?", (limit,))]
+            out["index_failures"] = [
+                {
+                    "scope": str(r["scope"]),
+                    "path": str(r["path"]),
+                    "sha256": r["sha256"],
+                    "reason": str(r["reason"]),
+                    "attempts": int(r["attempts"]),
+                    "ignored": int(r["attempts"]) >= MAX_INDEX_FAILURES,
+                    "updatedAt": int(r["updated_at"]),
+                }
+                for r in db.execute(
+                    "SELECT scope, path, sha256, reason, attempts, updated_at "
+                    "FROM index_failures ORDER BY attempts DESC, updated_at DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            ]
             return out

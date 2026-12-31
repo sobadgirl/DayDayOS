@@ -28,6 +28,8 @@ export type OpenFileTabOptions = {
   newTab?: boolean
   /** 当前标签存在冲突、保存失败或文件被删除等异常态时，不覆盖原标签。 */
   protectActive?: boolean
+  /** 达到标签上限时，自动关闭应跳过仍在编辑、保存或处理冲突的文件。 */
+  protectedPaths?: ReadonlySet<string>
 }
 
 export type OpenFileTabResult = {
@@ -70,14 +72,14 @@ function partitionPinned(tabs: FileTab[]): FileTab[] {
   return pinned.length && unpinned.length ? [...pinned, ...unpinned] : tabs
 }
 
-function appendTab(tabs: FileTab[], tab: FileTab): FileTab[] {
+function appendTab(tabs: FileTab[], tab: FileTab, protectedPaths?: ReadonlySet<string>): FileTab[] {
   const next = partitionPinned([...tabs, tab])
   if (next.length <= MAX_TABS) return next
-  // 超出上限时优先淘汰最早的非固定标签，绝不静默丢弃固定标签。
+  // 只移除可释放的旧标签。全被固定或保护时允许暂时超额，下一次新增再尝试收回。
   const excess = next.length - MAX_TABS
   let dropped = 0
   return next.filter(item => {
-    if (dropped < excess && !item.pinned) {
+    if (dropped < excess && item !== tab && !item.pinned && !(item.path && protectedPaths?.has(item.path))) {
       dropped += 1
       return false
     }
@@ -136,7 +138,7 @@ export function openFileTab(state: FileTabsState, path: string, options: OpenFil
   if (options.newTab) {
     const created = makeFileTab(path, resolvedSource)
     return {
-      state: { tabs: appendTab(state.tabs, created), activeId: created.id },
+      state: { tabs: appendTab(state.tabs, created, options.protectedPaths), activeId: created.id },
       preservedDirtyTab: false,
     }
   }
@@ -153,7 +155,7 @@ export function openFileTab(state: FileTabsState, path: string, options: OpenFil
   if (!active) {
     const created = makeFileTab(path, resolvedSource)
     return {
-      state: { tabs: appendTab(state.tabs, created), activeId: created.id },
+      state: { tabs: appendTab(state.tabs, created, options.protectedPaths), activeId: created.id },
       preservedDirtyTab: false,
     }
   }
@@ -174,7 +176,7 @@ export function openFileTab(state: FileTabsState, path: string, options: OpenFil
     if (options.protectActive) {
       const created = makeFileTab(path, resolvedSource)
       return {
-        state: { tabs: appendTab(state.tabs, created), activeId: created.id },
+        state: { tabs: appendTab(state.tabs, created, options.protectedPaths), activeId: created.id },
         preservedDirtyTab: true,
       }
     }
@@ -190,12 +192,12 @@ export function openFileTab(state: FileTabsState, path: string, options: OpenFil
 
   const created = makeFileTab(path, resolvedSource)
   return {
-    state: { tabs: appendTab(state.tabs, created), activeId: created.id },
+    state: { tabs: appendTab(state.tabs, created, options.protectedPaths), activeId: created.id },
     preservedDirtyTab: false,
   }
 }
 
-export function openBlankFileTab(state: FileTabsState): FileTabsState {
+export function openBlankFileTab(state: FileTabsState, protectedPaths?: ReadonlySet<string>): FileTabsState {
   const existingBlank = state.tabs.find(tab => tab.path === null)
   if (existingBlank) {
     return state.activeId === existingBlank.id ? state : { ...state, activeId: existingBlank.id }
@@ -208,7 +210,7 @@ export function openBlankFileTab(state: FileTabsState): FileTabsState {
     historyIndex: -1,
   }
   return {
-    tabs: appendTab(state.tabs, blank),
+    tabs: appendTab(state.tabs, blank, protectedPaths),
     activeId: blank.id,
   }
 }
@@ -342,7 +344,7 @@ export function navigateFileTabHistory(
 /**
  * 同步外部路由变化（深链、新建文档、浏览器前进/后退或切换目录清空 file）。
  */
-export function syncExternalFile(state: FileTabsState, routeFile: string | null | undefined): FileTabsState {
+export function syncExternalFile(state: FileTabsState, routeFile: string | null | undefined, protectedPaths?: ReadonlySet<string>): FileTabsState {
   if (!routeFile) {
     const active = getActiveFileTab(state)
     if (!active || active.path === null) return state
@@ -354,7 +356,7 @@ export function syncExternalFile(state: FileTabsState, routeFile: string | null 
   if (existing) return { ...state, activeId: existing.id }
   const created = makeFileTab(routeFile, 'tree')
   return {
-    tabs: appendTab(state.tabs, created),
+    tabs: appendTab(state.tabs, created, protectedPaths),
     activeId: created.id,
   }
 }

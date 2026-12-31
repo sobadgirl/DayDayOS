@@ -1,5 +1,6 @@
 import { previewTooLarge } from '../domain/file-limits'
 import { readDesktopBytes } from './local-file'
+import { fetchFile, readFailure } from './file-read'
 
 const imageTypes: Record<string, string> = {
   png: 'png', jpg: 'jpeg', jpeg: 'jpeg', gif: 'gif', webp: 'webp', avif: 'avif', bmp: 'bmp', svg: 'svg+xml', ico: 'x-icon',
@@ -22,9 +23,9 @@ export async function readImageUrl(path: string, profile: string, signal?: Abort
       reader.readAsDataURL(new Blob([bytes], { type: 'image/' + type }))
     })
   }
-  const response = await fetch(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`, { credentials: 'include', signal })
+  const response = await fetchFile(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`, signal)
   if (response.status === 413) throw new Error(previewTooLarge)
-  if (!response.ok) throw new Error('无法在此预览')
+  if (!response.ok) throw readFailure(response.status)
   const { dataUrl } = await response.json() as { dataUrl?: string }
   if (!dataUrl?.startsWith('data:image/')) throw new Error('无法在此预览')
   return dataUrl

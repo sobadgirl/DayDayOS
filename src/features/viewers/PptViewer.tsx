@@ -3,6 +3,7 @@ import playerUrl from 'virtual:ppt-frame-url'
 import { downloadPpt, type PptNotice } from './ppt-download'
 import { desktopBridge } from '../../services/desktop'
 import { readDesktopBytes } from '../../services/local-file'
+import { FileReadError } from '../../services/file-read'
 import { assertPptx, PPTX_WRITE_LIMIT } from './ppt-save'
 import './ppt-viewer.css'
 
@@ -133,8 +134,8 @@ export default function PptViewer({ url, path, profile, ...callbacks }: Props) {
         grantRef.current = grant
         setPreview({ stage: 'ready', bytes: result, grant, local: Boolean(local), notice })
       }
-    })().catch(() => {
-      if (!signal.aborted) setPreview({ stage: 'error', message: '无法读取这个 PPT 文件，请检查连接和读取权限。' })
+    })().catch(cause => {
+      if (!signal.aborted) setPreview({ stage: 'error', message: cause instanceof FileReadError ? cause.message : '演示文稿读取中断，请重新打开。' })
     })
     return () => abort.abort()
   }, [stage, url, path, profile])

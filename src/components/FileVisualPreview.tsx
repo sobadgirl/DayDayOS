@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { binaryVisualKind, type BinaryKind } from '../features/viewers/kinds'
 import { HtmlFilePreview, type HtmlPreviewDevice } from '../features/viewers/HtmlPreview'
 import { readDesktopBytes } from '../services/local-file'
+import { fetchFile, readFailure } from '../services/file-read'
 
 export { binaryVisualKind }
 const BinaryViewer = lazy(() => import('../features/viewers/BinaryViewers'))
@@ -28,10 +29,10 @@ function ImagePreview({ path, profile }: { path: string; profile: string }) {
         setSource(objectUrl)
         return
       }
-      const response = await fetch(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`, { credentials: 'include', signal })
+      const response = await fetchFile(`/api/fs/read-data-url?path=${encodeURIComponent(path)}&profile=${encodeURIComponent(profile)}`, signal)
       if (response.status === 413) throw new Error('图片预览上限为 16 MiB。文件过大，无法预览，请在文件所在电脑上打开。')
-      if (!response.ok) throw new Error('Hermes 无法读取这张图片。')
-      const { dataUrl } = await response.json() as { dataUrl?: string }
+      if (!response.ok) throw readFailure(response.status)
+      const { dataUrl } = await response.json().catch(() => ({})) as { dataUrl?: string }
       if (!dataUrl) throw new Error('无法预览这张图片。')
       if (!signal.aborted) setSource(dataUrl)
     })().catch(cause => { if (!signal.aborted) setError(cause instanceof Error ? cause.message : '无法预览这张图片。') })

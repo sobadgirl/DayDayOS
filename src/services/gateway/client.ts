@@ -6,6 +6,7 @@ import {
   type ServerRequestHandler
 } from '@hermes/shared'
 import { HermesAuthError } from '../auth'
+import { connectionTimeout } from '../hermes-health'
 
 export type GatewayConfig = {
   wsUrl?: string
@@ -54,7 +55,7 @@ export class HermesLiteGateway {
       const ticketPath = this.config.ticketPath ?? '/api/webapp/socket-ticket?socket=gateway'
       let response: Response
       try {
-        response = await fetch(ticketPath, { method: 'POST', credentials: 'include' })
+        response = await fetch(ticketPath, { method: 'POST', credentials: 'include', signal: connectionTimeout() })
       } catch {
         throw new Error('无法连接 Hermes 服务，请检查服务是否运行后重试。')
       }

@@ -3,6 +3,10 @@ DayDayOS Third-Party Software Notices
 
 DayDayOS includes and syncs certain frontend shared modules and editor
 components derived from Hermes Agent (@hermes/shared, rich-editor).
+The full desktop installer also includes a native Hermes Agent runtime.
+See agent-payload/hermes-agent/LICENSE for the original license and the
+Third-Party Credentials and Fork Notice. Dependencies retain their own
+licenses in the runtime. No Google Cloud OAuth registration is transferred.
 Those portions are licensed under the MIT License:
 
 MIT License

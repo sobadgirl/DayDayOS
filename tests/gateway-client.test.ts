@@ -51,7 +51,7 @@ describe('native gateway connection tickets', () => {
     const fetch = vi.fn(async () => Response.json({ ticket: 'isolated-ticket-fixture' }))
     vi.stubGlobal('fetch', fetch)
     await new HermesLiteGateway().connect()
-    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/webapp/socket-ticket?socket=gateway', { method: 'POST', credentials: 'include' })
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/webapp/socket-ticket?socket=gateway', expect.objectContaining({ method: 'POST', credentials: 'include' }))
     expect(shared.buildUrl).toHaveBeenCalledExactlyOnceWith({ path: '/api/ws', authParam: ['ticket', 'isolated-ticket-fixture'] })
     expect(shared.connect).toHaveBeenCalledExactlyOnceWith('ws://fixture.local/api/ws')
   })

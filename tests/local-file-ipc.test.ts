@@ -128,14 +128,32 @@ describe('Desktop 只读本机 IPC 与实际 preload', () => {
   it('明确拒绝和元数据冲突不能回退，也不暴露响应详情或文件正文', async () => {
     const file = fixture('拒绝.md', '私有正文')
     const ipc = connect()
-    for (const status of [401, 403, 404]) {
+    for (const [status, reason] of [
+      [400, '请求无效'], [401, '身份验证'], [403, '拒绝读取'], [404, '找不到文件'],
+      [409, '冲突'], [422, '请求'], [429, '频繁'], [500, '检查文件状态失败'], [503, '服务暂时不可用'], [504, '超时'],
+    ] as const) {
       ipc.fetch.mockResolvedValueOnce(new Response('内部详情', { status }))
       const result = await ipc.read(file)
       expect(result).toMatchObject({ native: true, ok: false, status })
+      expect(result.error).toContain(reason)
+      expect(result.error).toContain(`HTTP ${status}`)
       expect(JSON.stringify(result)).not.toMatch(/内部详情|私有正文/)
     }
     ipc.fetch.mockResolvedValueOnce(Response.json({ ...stat(file), size: 1 }))
     expect(await ipc.read(file, true)).toMatchObject({ native: true, ok: false, status: 409 })
+  })
+
+  it('连接失败、超时和非 JSON 响应分别提示，不回显异常详情或回退直读', async () => {
+    const file = fixture('状态.md', '私有正文')
+    const ipc = connect()
+    ipc.fetch.mockRejectedValueOnce(Object.assign(new Error('内部详情'), { status: 500 }))
+    ipc.fetch.mockRejectedValueOnce(new DOMException('内部详情', 'TimeoutError'))
+    ipc.fetch.mockResolvedValueOnce(new Response('<html>内部详情</html>'))
+    for (const [status, reason] of [[503, '无法连接'], [504, '超时'], [502, '格式异常']] as const) {
+      const result = await ipc.read(file)
+      expect(result).toMatchObject({ native: true, ok: false, status, error: expect.stringContaining(reason) })
+      expect(JSON.stringify(result)).not.toMatch(/内部详情|私有正文/)
+    }
   })
 
   it('连接切换丢弃在途结果，窗口销毁后不再核对或返回正文', async () => {

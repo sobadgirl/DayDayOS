@@ -10,6 +10,7 @@ import { createStatusChannel, PanelStatus } from '../../../components/EmbeddedSt
 import { LiveFileSession } from '../../../components/LiveFileSession'
 import { MarkdownPropertiesPanel } from '../../../components/MarkdownPropertiesPanel'
 import { isInternalFrontmatterKey } from '../../doc-properties/split-body'
+import { isWindowsAbsolutePath } from '../../../vendor/hermes-desktop/lib/path-compare'
 import { PeekModal } from '../../peek/PeekModal'
 import { readDbTemplate, saveDbTemplate, type DocTarget } from '../../doc-store/service'
 import { labelOf } from '../model/properties'
@@ -22,6 +23,7 @@ import {
   type Repeat,
 } from '../model/templates'
 import { useBase } from '../session'
+import { useBaseWrite } from '../useBaseWrite'
 import { fieldIcon } from './fieldIcons'
 import { Popover } from './Popover'
 import { PropertyEditor } from './PropertyEditor'
@@ -45,12 +47,14 @@ function renderValue(value: unknown, kind: FieldType, options: Option[]) {
 
 export function TemplateEditor({
   name,
+  active,
   target,
   dbPath,
   onClose,
   onRenamed,
 }: {
   name: string
+  active: boolean
   target: DocTarget
   dbPath: string
   onClose: () => void
@@ -62,6 +66,7 @@ export function TemplateEditor({
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const withWrite = useBaseWrite()
   const statusChannel = useMemo(() => createStatusChannel(), [])
   const latest = useRef('')
   const currentEntry = templates.find(item => item.name === name)
@@ -99,13 +104,13 @@ export function TemplateEditor({
     latest.current = next
     setContent(next)
     try {
-      const saved = await saveDbTemplate(target, dbPath, name, next)
+      const saved = await withWrite(() => saveDbTemplate(target, dbPath, name, next))
       latest.current = saved.content
       setContent(saved.content)
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : '无法保存模板属性。')
     }
-  }, [target, dbPath, name])
+  }, [target, dbPath, name, withWrite])
 
   const bodyIo = useMemo(() => ({
     read: async () => {
@@ -117,11 +122,11 @@ export function TemplateEditor({
     write: async (body: string) => {
       const next = replaceTemplateBody(latest.current, body)
       latest.current = next
-      const saved = await saveDbTemplate(target, dbPath, name, next)
+      const saved = await withWrite(() => saveDbTemplate(target, dbPath, name, next))
       latest.current = saved.content
     },
-  }), [target, dbPath, name])
-  const bodySource = useMemo(() => ({ io: bodyIo }), [bodyIo])
+  }), [target, dbPath, name, withWrite])
+  const bodySource = useMemo(() => ({ io: bodyIo, active }), [bodyIo, active])
 
   const commitName = async () => {
     const next = draftName.trim()
@@ -244,7 +249,7 @@ export function TemplateEditor({
                     allEntries={extraEntries}
                     reservedKeys={reservedKeys}
                     editable
-                    filePath={templatePath.startsWith('/') ? templatePath : `${vault.root}/${templatePath}`}
+                    filePath={templatePath.startsWith('/') || isWindowsAbsolutePath(templatePath) ? templatePath : `${vault.root}/${templatePath}`}
                     root={vault.root}
                     profile={owner}
                     onSet={(key, value) => { void updateProps({ [key]: value }) }}
@@ -256,6 +261,7 @@ export function TemplateEditor({
                     <LiveFileSession
                       key={`template:${dbPath}:${name}`}
                       embedded
+                      active={active}
                       onStatusChange={statusChannel.publish}
                       file={{ path: templatePath, text: parsed.body, binary: false, truncated: false }}
                       source={bodySource}
@@ -264,7 +270,7 @@ export function TemplateEditor({
                   </ProjectFileEditorState.Provider>
                 </div>
                 <footer className="base-panel-footer">
-                  <p className="base-panel-path" title={templatePath}>{templatePath}（重复计划存放在 templates.json）</p>
+                  <p className="base-panel-path" title={templatePath}>{templatePath}</p>
                   <div className="base-panel-footer-actions">
                     <button type="button" className="base-quiet" onClick={() => { onClose(); void createFromTemplate(name) }}>
                       <FilePlus2 size={13} aria-hidden="true" />用此模板新建

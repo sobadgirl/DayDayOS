@@ -48,8 +48,8 @@ describe('DayDayOS brand mark', () => {
     expect(sidebar.container.querySelector('.ps-brand strong')?.textContent).toBe('DayDayOS')
 
     cleanup()
-    const auth = render(<HermesAuthForm providers={[]} onLogin={async () => {}} />)
+    const auth = render(<HermesAuthForm currentOrigin="http://127.0.0.1:9120" onClose={() => {}} onLogin={async () => {}} />)
     expect(auth.getByLabelText('DayDayOS')).toBeTruthy()
-    expect(auth.getByText(/DayDayOS 本身没有账号/)).toBeTruthy()
+    expect(auth.getByRole('heading', { name: '登录 Hermes' })).toBeTruthy()
   })
 })

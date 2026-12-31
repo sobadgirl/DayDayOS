@@ -1,0 +1,168 @@
+name: Runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - desktop/hermes-runtime.lock.json
+      - desktop/bundled-*.mjs
+      - scripts/runtime*.mjs
+      - scripts/stage-hermes-runtime.py
+      - scripts/prepare-hermes-web.mjs
+      - .github/workflows/runtime.yml
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Native runtime to prepare
+        type: choice
+        default: all
+        options: [all, windows-x64, windows-arm64, macos-arm64, linux-x64]
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: all
+      package-desktop:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  targets:
+    # Explicit selection avoids starting all four runners for one internal test.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - id: select
+        env:
+          TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          targets = [
+              dict(label="windows-x64", os="windows-2025", platform="win32", arch="x64", script="dist:win", installer="*-x64.exe"),
+              dict(label="windows-arm64", os="windows-11-arm", platform="win32", arch="arm64", script="dist:win", installer="*-arm64.exe"),
+              dict(label="macos-arm64", os="macos-15", platform="darwin", arch="arm64", script="dist:mac", installer="*.dmg"),
+              dict(label="linux-x64", os="ubuntu-24.04", platform="linux", arch="x64", script="dist:linux", installer="*.AppImage"),
+          ]
+          selected = [row for row in targets if os.environ["TARGET"] in ("all", row["label"])]
+          if not selected:
+              raise SystemExit("Unknown runtime target")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("matrix=" + json.dumps({"include": selected}), file=output)
+          PY
+
+  native:
+    name: ${{ matrix.label }}
+    needs: targets
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - name: Short Windows build paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+          $work = Join-Path (Split-Path -Qualifier $env:RUNNER_TEMP) '\ddrt'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          "DAYDAYOS_RUNTIME_WORKDIR=$work" >> $env:GITHUB_ENV
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+      - name: Check the native target and compute the exact runtime key
+        id: runtime
+        shell: bash
+        env:
+          EXPECTED: ${{ matrix.platform }}-${{ matrix.arch }}
+        run: |
+          node -e 'if (process.platform + "-" + process.arch !== process.env.EXPECTED) throw Error("Wrong runner for " + process.env.EXPECTED)'
+          key=$(node scripts/runtime.mjs key)
+          [[ "$key" =~ ^[a-zA-Z0-9_.-]+$ && "$key" == *-"$EXPECTED"-* ]]
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Restore exactly this OS, architecture, revision and build recipe
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime/current
+          key: ${{ steps.runtime.outputs.key }}
+      - id: python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          architecture: ${{ matrix.arch }}
+      - name: Install native Linux build prerequisites
+        if: runner.os == 'Linux' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential cmake libx11-dev libxi-dev libxtst6 zstd
+      # Hermes PM prepares the locked Python, uv, Node, pnpm and native Windows ARM64 tools.
+      # Even a cache hit must pass the same checks as a local build.
+      - name: Verify or prepare the runtime
+        env:
+          DAYDAYOS_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: npm run runtime:prepare
+      - name: Save the verified runtime from main only
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime/current
+          key: ${{ steps.runtime.outputs.key }}
+      - name: Export a portable archive preserving modes and links
+        if: ${{ !inputs.package-desktop || steps.cache.outputs.cache-hit != 'true' }}
+        run: node scripts/runtime.mjs export "${{ runner.temp }}/${{ steps.runtime.outputs.key }}.tar.gz"
+      - name: Attach runtime separately from desktop installers
+        if: ${{ !inputs.package-desktop || steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-${{ steps.runtime.outputs.key }}
+          path: ${{ runner.temp }}/${{ steps.runtime.outputs.key }}.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+      # Package on this runner so a cold build never has to upload and extract a
+      # second copy before electron-builder can read the validated native files.
+      - if: inputs.package-desktop
+        run: npm ci
+      - if: inputs.package-desktop
+        run: npm --prefix desktop ci
+      - name: Build the installer without publishing
+        if: inputs.package-desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run ${{ matrix.script }}
+      - name: Check for a complete installer
+        if: inputs.package-desktop
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(desktop/release/${{ matrix.installer }})
+          [[ ${#files[@]} -gt 0 && -s "${files[0]}" ]]
+      - name: Upload internal or release desktop packages
+        if: inputs.package-desktop
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daydayos-desktop-${{ matrix.label }}
+          path: |
+            desktop/release/${{ matrix.installer }}
+            desktop/release/*.zip
+            desktop/release/*.blockmap
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true

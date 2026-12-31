@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "website/**"
+      - "**.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "website/**"
+      - "**.md"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      archive-plugin:
+        description: Attach the exact plugin bundle that passed this run to a tagged build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-versions:
+    name: Check version consistency
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify versions and release tag
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          versions = {
+              path: json.loads(Path(path).read_text(encoding="utf-8"))["version"]
+              for path in ("package.json", "package-lock.json", "desktop/package.json",
+                           "desktop/package-lock.json", "plugin/dashboard/manifest.json")
+          }
+          yaml = Path("plugin/plugin.yaml").read_text(encoding="utf-8")
+          versions["plugin/plugin.yaml"] = re.search(r"^version:\s*(\S+)\s*$", yaml, re.M)[1]
+          version = versions["package.json"]
+          if not version or len(set(versions.values())) != 1:
+              raise SystemExit(f"Version mismatch: {versions}")
+          if os.environ["GITHUB_REF_TYPE"] == "tag" and os.environ["GITHUB_REF_NAME"] != f"v{version}":
+              raise SystemExit(f"Expected release tag v{version}")
+          print(versions)
+          PY
+
+  test-web:
+    name: Typecheck, test and build Web and plugin
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm --prefix desktop ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run plugin
+      - name: Archive the release plugin
+        if: inputs.archive-plugin
+        working-directory: plugin-dist
+        run: |
+          version=$(node -p "require('../package.json').version")
+          zip -qr "../daydayos-plugin-$version.zip" daydayos
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.archive-plugin
+        with:
+          name: daydayos-plugin
+          path: daydayos-plugin-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  test-plugin:
+    name: Python plugin tests against the pinned Hermes revision
+    runs-on: ubuntu-24.04
+    env:
+      DAYDAYOS_BACKGROUND: "off"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Syntax check including vendored jieba
+        run: |
+          python3 -W error::SyntaxWarning - <<'PY'
+          from pathlib import Path
+          for f in sorted(Path("plugin/dashboard/doc_store").rglob("*.py")):
+              compile(f.read_text(encoding="utf-8"), str(f), "exec")
+          PY
+      - name: Fetch the same Hermes commit as the desktop runtime
+        run: |
+          commit=$(python3 -c 'import json; print(json.load(open("desktop/hermes-runtime.lock.json"))["commit"])')
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          git init -q "$RUNNER_TEMP/hermes-agent"
+          cd "$RUNNER_TEMP/hermes-agent"
+          git fetch --depth=1 --no-tags https://github.com/NousResearch/hermes-agent.git "$commit"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$commit"
+      - name: Install plugin test dependencies
+        run: python3 -m pip install fastapi httpx pyyaml ruamel.yaml python-multipart python-dotenv psutil
+      - name: Run all plugin unit tests
+        env:
+          PYTHONPATH: ${{ runner.temp }}/hermes-agent
+        run: python3 -m unittest discover -s tests/plugin -p "test_*.py"

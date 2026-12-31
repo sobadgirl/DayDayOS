@@ -1,31 +1,32 @@
+import { fetchFile, readFailure } from '../../services/file-read'
+
 const MiB = 1024 ** 2
 const AUTO_BYTES = 100 * MiB
 export const PPT_MAX_BYTES = 500 * MiB
 
 export type PptNotice = { stage: 'confirm'; size?: number } | { stage: 'error'; message: string }
 
-const inaccessible: PptNotice = { stage: 'error', message: 'Hermes 无法读取这个文件。' }
+const inaccessible = (status: number): PptNotice => ({ stage: 'error', message: readFailure(status).message })
 const tooLarge: PptNotice = { stage: 'error', message: '演示文稿预览上限为 500 MiB。文件过大，无法预览，请在文件所在电脑上打开。' }
 
 /** HEAD 只探测大小。仍需检查 GET 和实际字节数，以防文件变化或 SSH 流没有长度。 */
 export async function downloadPpt(url: string, confirmed: boolean, signal: AbortSignal): Promise<PptNotice | ArrayBuffer> {
-  const options = { credentials: 'include', signal } as const
   const check = (size: number, exact = true): PptNotice | undefined => {
     if (size > PPT_MAX_BYTES) return tooLarge
     if (!confirmed && size > AUTO_BYTES) return { stage: 'confirm', size: exact ? size : undefined }
   }
   if (!confirmed) {
-    const head = await fetch(url, { ...options, method: 'HEAD' })
+    const head = await fetchFile(url, signal, 'HEAD')
     if (head.status === 413) return tooLarge
     if (head.ok) {
       const notice = check(Number(head.headers.get('content-length')))
       if (notice) return notice
-    } else if (head.status !== 405 && head.status !== 501) return inaccessible
+    } else if (head.status !== 405 && head.status !== 501) return inaccessible(head.status)
   }
   signal.throwIfAborted()
-  const response = await fetch(url, options)
+  const response = await fetchFile(url, signal)
   const size = Number(response.headers.get('content-length'))
-  const notice = response.ok ? check(size) : response.status === 413 ? tooLarge : inaccessible
+  const notice = response.ok ? check(size) : response.status === 413 ? tooLarge : inaccessible(response.status)
   if (notice) {
     void response.body?.cancel()
     return notice

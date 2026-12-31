@@ -63,14 +63,14 @@ html.desktop-mac .wl-mode-toolbar { padding-left: 76px; -webkit-app-region: drag
 html.desktop-mac .wl-mode-toolbar button { -webkit-app-region: no-drag; }
 
 /* Windows Electron titleBarOverlay: keep immersive workspace below the 32px top strip and show DayDayOS brand. */
-html.desktop-win .wl-immersive-workspace { padding-top: 32px; background: var(--bg); }
+html.desktop-win .wl-immersive-workspace { padding-top: var(--desktop-titlebar-height); background: var(--bg); }
 html.desktop-win .wl-immersive-workspace::before {
   content: '';
   position: fixed;
   top: 0;
   left: 0;
   right: 138px;
-  height: 32px;
+  height: var(--desktop-titlebar-height);
   z-index: 29;
   background: var(--bg);
   -webkit-app-region: drag;

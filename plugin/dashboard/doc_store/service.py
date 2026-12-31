@@ -110,6 +110,12 @@ def _index_snapshot(roots: list[Path], results: list[dict], *, last: Optional[di
         "error": next((item.get("error") for item in results if item.get("error")), None),
         "last": last,
     }
+    failures = [item.get("failures") for item in results if isinstance(item.get("failures"), dict)]
+    if failures:
+        snap["failures"] = {
+            "total": sum(int(f.get("total") or 0) for f in failures),
+            "ignored": sum(int(f.get("ignored") or 0) for f in failures),
+        }
     if deduplicated:
         snap["deduplicated"] = True
     return snap
@@ -271,6 +277,11 @@ def vector_resume(roots: list[Path]) -> dict:
 def vector_retry_failed(roots: list[Path]) -> dict:
     results = [tasks.retry_failed_vectors(root, source="web") for root in roots if root.is_dir()]
     return {"kind": "vectors", **_index_snapshot(roots, results)}
+
+
+def reconcile_retry_failed(roots: list[Path]) -> dict:
+    results = [tasks.retry_failed_files(root, source="web") for root in roots if root.is_dir()]
+    return {"kind": "index", **_index_snapshot(roots, results)}
 
 
 def reconcile_status(roots: list[Path]) -> dict:

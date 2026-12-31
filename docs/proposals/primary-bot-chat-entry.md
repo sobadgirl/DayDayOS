@@ -3,9 +3,24 @@ _id: 01MAY10PQYYPE2J9
 ---
 # 主 Bot 统一沟通入口（类似 Grok Bot）方案与待办
 
-> 状态：**待办（规划中，暂未实施）**
-> 登记日期：2026-12-25
+> 状态：**阶段 1 已实现并完成单元测试 / 构建 / 插件同步 / DMG 打包（2026-12-30）；v3 Apple 弹簧 FLIP 过渡与设置弹窗分离待用户在桌面端实测确认；阶段 2 后台隐身多 session 调度暂缓**
+> 登记日期：2026-12-25（2026-12-30 增补首页卡片叠层、Apple 弹簧 FLIP 过渡与配置方案）
 > 关联背景：调研是否可用 `mira.pro` 替代 DayDayOS 后端后的决策结论
+
+## 0. 2026-12-30 简化落地决策（已执行代码）
+
+为先跑通核心体验、避免过早引入 `hidden` 多 session 调度复杂度，本轮明确只接入 Hermes 原生 `Bot Chat` 单线模式：
+
+- **双模式配置存 `~/.daydayos/config.yaml`**（`DAYDAYOS_HOME` 可覆盖）：经 `daydayos/plugin/dashboard/plugin_api.py` 新增 `GET /api/plugins/daydayos/app-config` 与 `PUT /api/plugins/daydayos/app-config`，键名 `chat_mode`（`bot` / `session`，默认 `bot`），保留文件内其余未知键并原子写盘。
+- **双模式切换入口**：放在侧栏底部「工作台已连接」上方的独立 **「设置」** 按钮（打开 `SystemSettingsDialog`，复用沉浸式「目录设置」同款弹窗与文字大小设置）；左下角绿点 `HermesStatusPopover` 仅用于后台连接状态、诊断日志与二次确认启动/重启 Gateway，不混放产品模式切换。**不删除**现有 `session` 模式及 `HomeView` 代码。
+- **`bot` 模式 3 项前端改造**：
+  1. 前端全面隐藏 `default` profile 及其名下所有旧普通会话（BOT 目录、名片、筛选器、建群、新建项目负责人、项目成员、对话列表、快速访问全部过滤），仅保留内部引用供首页常驻 `"Bot Chat"` 使用。
+  2. **仅首页**移除 BOT 选择器与工作目录选择器（其他入口不变）。
+  3. 首页替换为 `BotModeHomeView`：保留原首页下方「常用项目 / 最近对话」网格与 3 个快捷建议按钮；仅改造输入框区域，静置时将真实历史最后 3 条消息渲染为输入框背后叠层卡片；拖拽/滚轮采用 **Apple Fluid Interfaces** 物理引擎（[apple-spring.ts](../../src/features/bot-mode/apple-spring.ts)）：精确 `UIScrollView` 阻尼公式（`c = 0.55`）、速度投射与解析式阻尼谐振子（`expand`: `response 0.56 / ζ 0.68`，`collapse`: `response 0.64 / ζ 0.64`，未达阈值回弹 `snapBack`: `response 0.44 / ζ 0.54`），通过 **FLIP 连续位移**让对话框真实从首页中间滑到底部停靠、并立刻从底部飞回首页中间带过冲回弹落稳，支持中途打断续接实时速度与位置；直接发送消息原地展开并复用真实 `ChatComposer`、审批、排队与后台任务栈。
+- **与未来桌面宠物（`default` `"Bot Chat"` 共享入口）的衔接**：
+  - 定位与挂载逻辑抽离在 [primary-bot-chat.ts](../../src/features/bot-mode/primary-bot-chat.ts)（复用 `session.create { title: "Bot Chat" }` 与 `conversations.ensure` → `session.resume`）。
+  - 秒级同步直接依赖 Hermes 原生 `SessionEvents.fanout`（`FanoutTransport`）：首页与未来独立桌面宠物进程挂载同一个 `profile: 'default'` + `"Bot Chat"` 的 `LiveSession`，由 `/api/ws` 毫秒级广播流式帧与消息事件（短时断线靠 256 KB replay ring，超限拉 `/messages?order=latest` 补齐；收起首页不触发销毁性 `detach`）。
+- **暂缓项（阶段 2）**：基于 `hidden = true` 的后台多 session 并发工具（`open / chat / list / promote`）与交棒锁。
 
 ## 1. 背景与决策
 

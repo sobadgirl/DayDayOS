@@ -80,19 +80,28 @@ function impact(home, root, source) {
   const profiles = join(root, 'profiles')
   const dirs = children(profiles)
   const skills = source ? children(join(source, 'plugin', 'skills')) : null
+  // This doctor can also be pointed at a previous release. Do not report
+  // non-destructive updates for an older installer just because it has the same name.
+  let preserves = false
+  if (source && kind(join(source, 'desktop', 'plugin-install.mjs')) === 'file') {
+    try {
+      const script = readFileSync(join(source, 'scripts', 'plugin.mjs'), 'utf8')
+      preserves = script.includes('await installMainPlugin(') && !script.includes('rmSync(profileTarget')
+    } catch { /* Retain the conservative impact estimate for unknown sources. */ }
+  }
   const counts = items => {
     if (items === null) return null
-    const result = { replace: 0, skipLinks: 0, unknown: 0 }
+    const result = { replace: 0, skipLinks: 0, unknown: 0, ...(preserves && { preserve: 0 }) }
     for (const target of items) {
       const type = kind(target)
       if (type === 'link') result.skipLinks++
       else if (type === 'unknown') result.unknown++
-      else if (type !== 'absent') result.replace++
+      else if (type !== 'absent') result[preserves ? 'preserve' : 'replace']++
     }
     return result
   }
   return {
-    // The gateway may initialize profiles with no plugin when the plugin loads.
+    // Earlier releases also initialized other profiles on gateway startup.
     profileDirectories: dirs?.length ?? null,
     defaultPlugin: kind(join(root, 'plugins', 'daydayos')),
     profilePlugins: counts(dirs?.map(name => join(profiles, name, 'plugins', 'daydayos')) ?? null),

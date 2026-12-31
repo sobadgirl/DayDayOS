@@ -413,14 +413,14 @@ describe('ordinary conversation native metadata and file context', () => {
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
     await screen.findByText(/Hermes 认证已过期，未保存的修改仍保留在本页/)
-    expect(screen.queryByRole('heading', { name: '认证当前 Hermes 后端' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '登录 Hermes' })).toBeNull()
     expect(view.state.doc.toString()).toBe('登录失效也要保留的文件草稿')
     expect(backend.api.writeFile).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: '立即重试' }))
     await screen.findByText(/已自动保存/)
     backend.gateway.connect.mockRejectedValueOnce(new HermesAuthError('登录状态已失效', 401))
     fireEvent.click(screen.getByRole('button', { name: '重新连接', exact: true }))
-    await screen.findByRole('button', { name: '认证 Hermes 后端' })
+    await screen.findByRole('button', { name: '登录' })
     expect(backend.api.writeFile).toHaveBeenCalledTimes(2)
   })
 
@@ -935,12 +935,13 @@ describe('integrated native workspaces', () => {
 
 
 describe('authentication and first-send recovery', () => {
-  it('can recover from a transient authentication check failure by logging in without reloading the app', async () => {
-    backend.currentUser.mockRejectedValueOnce(new Error('服务暂不可用'))
+  it('can recover from a transient authentication check without exposing internal errors or asking for a password', async () => {
+    backend.currentUser.mockRejectedValueOnce(new Error('Failed to fetch'))
     render(<App />)
-    await screen.findByText('服务暂不可用')
-    fireEvent.click(screen.getByRole('button', { name: 'Hermes 未连接' }))
-    fireEvent.click(await screen.findByRole('button', { name: '立即重连' }))
+    await screen.findByText('暂时无法连接工作台，请稍后重试。')
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    expect(screen.queryByRole('button', { name: '登录' })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: '重新连接' }))
     await ready()
     fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: 'BOT', exact: true }))
     await screen.findByRole('heading', { name: 'BOT', exact: true })
@@ -1207,7 +1208,7 @@ describe('original project and directory workspace requirements', () => {
     await screen.findByText('designer 的历史消息')
     act(() => { for (const callback of backend.stateHandlers) callback('closed') })
     expect(screen.getByRole('button', { name: '重新连接', exact: true })).toBeTruthy()
-    expect(screen.getByText(/Hermes 连接已中断，可能正在重启/)).toBeTruthy()
+    expect(screen.getByText(/连接已中断，正在自动重连/)).toBeTruthy()
   })
 })
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useCallback, useContext } from 'react'
 import { modifiedClick, PopupLayer } from '../../peek/popup-layer'
+import { relativeToVault } from '../data/paths'
 import { RowScope } from '@type32/obsidian-bases-parser'
 import { ProjectFileEditorState } from '../../../components/file-editor-state'
 import { createStatusChannel, PanelStatus } from '../../../components/EmbeddedStatus'
@@ -30,6 +31,7 @@ import { isEmptyValue, labelOf } from '../model/properties'
 import { BASE_RESERVED_KEYS, inferFieldType } from '../model/schema'
 import { NewField } from '../fields/NewField'
 import { useBase } from '../session'
+import { useBaseWrite } from '../useBaseWrite'
 import { Popover } from './Popover'
 import { propertyIcon } from './fieldIcons'
 import { Comments } from './Comments'
@@ -57,7 +59,7 @@ function propertyIconFor(property: string, kind: string) {
   return propertyIcon(property, kind)
 }
 
-export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose: () => void; onExpand: (options?: { newTab?: boolean }) => void }) {
+export function RecordPanel({ path, active, onClose, onExpand }: { path: string; active: boolean; onClose: () => void; onExpand: (options?: { newTab?: boolean }) => void }) {
   const closeOuter = useContext(PopupLayer)
   const closeAll = useCallback(() => { onClose(); closeOuter?.() }, [onClose, closeOuter])
   const { base, view, result, catalog, vault, editable, locked, movable, sourceFolders, sourceOf, moveToSource, addField, update, syncFrontmatter, getWriteVersion, rename, trash, duplicate, openRecord, openFile, owner, recordName } = useBase()
@@ -75,8 +77,14 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
     getVersion: () => syncRef.current.getWriteVersion?.() ?? 0,
     onFrontmatter: (frontmatter, startedAt) => syncRef.current.syncFrontmatter?.(syncRef.current.path, frontmatter, startedAt),
   }), [owner, fullPath])
-  const bodySource = useMemo(() => ({ io: bodyIo }), [bodyIo])
-  const openAbsolute = (target: string, options?: { newTab?: boolean }) => openFile(target.startsWith(`${vault.root}/`) ? target.slice(vault.root.length + 1) : target, options)
+  const withWrite = useBaseWrite()
+  // 关闭记录也可能触发最后一次写入；切到后台只暂停轮询，保持同一个读写通道。
+  const io = useMemo(() => ({ ...bodyIo, write: (body: string) => withWrite(() => bodyIo.write(body)) }), [bodyIo, withWrite])
+  const bodySource = useMemo(() => ({ io, active }), [io, active])
+  const openAbsolute = (target: string, options?: { newTab?: boolean }) => {
+    const relative = relativeToVault(vault.root, target)
+    if (relative) openFile(relative, options)
+  }
   const extraRelink = useRef(null)
   const extraLinks = useLinkRepair(fullPath, openAbsolute, extraRelink)
   const [bodyState, setBodyState] = useState<{ path: string; text?: string; error?: string }>()
@@ -88,7 +96,7 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
     void bodyIo.read().then(
       result => { if (!canceled) setBodyState({ path: fullPath, text: result?.text ?? '' }) },
       cause => {
-        if (!canceled) setBodyState({ path: fullPath, error: httpStatusOf(cause) === 404 ? '这篇笔记已被移动或删除。' : cause instanceof Error ? cause.message : '无法读取正文。' })
+        if (!canceled) setBodyState({ path: fullPath, error: httpStatusOf(cause) === 404 ? '原位置找不到这篇笔记，请刷新目录后重试。' : cause instanceof Error ? cause.message : '无法读取正文。' })
       },
     )
     return () => { canceled = true }
@@ -270,6 +278,7 @@ export function RecordPanel({ path, onClose, onExpand }: { path: string; onClose
                 <LiveFileSession
                   key={`${fullPath}:${editable}`}
                   embedded
+                  active={active}
                   onStatusChange={statusChannel.publish}
                   file={{ path: fullPath, text: bodyState.text ?? '', binary: false, truncated: false }}
                   source={editable ? bodySource : undefined}

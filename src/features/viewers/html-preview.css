@@ -251,7 +251,7 @@
 
 .html-preview-fullscreen {
   position: fixed;
-  inset: 0;
+  inset: var(--desktop-titlebar-height, 0px) 0 0;
   z-index: 1050;
   display: flex;
   flex-direction: column;

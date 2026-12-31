@@ -19,6 +19,12 @@ export type HermesHealthProbe =
   | { status: 'unreachable'; reason: string }
   | { status: 'unavailable' }
 
+export function connectionTimeout(signal?: AbortSignal): AbortSignal | undefined {
+  if (!AbortSignal.timeout || !AbortSignal.any) return signal
+  const timeout = AbortSignal.timeout(12_000)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
 /**
  * Probes Hermes's public `/api/health` endpoint (no session cookie required).
  * Returns `unavailable` for 404/non-JSON/relative-URL test environments so older
@@ -27,22 +33,22 @@ export type HermesHealthProbe =
 export async function probeHermesHealth(signal?: AbortSignal): Promise<HermesHealthProbe> {
   let response: Response
   try {
-    response = await fetch('/api/health', { method: 'GET', credentials: 'include', signal, cache: 'no-store' })
+    response = await fetch('/api/health', { method: 'GET', credentials: 'include', signal: connectionTimeout(signal), cache: 'no-store' })
   } catch (cause) {
     if (cause instanceof Error && cause.name === 'AbortError') throw cause
     if (cause instanceof TypeError && /parse URL|Invalid URL/i.test(cause.message)) {
       return { status: 'unavailable' }
     }
-    return { status: 'unreachable', reason: '无法连接 Hermes 后端，服务可能正在重启或未启动。' }
+    return { status: 'unreachable', reason: '暂时连不上工作台，请重新连接。' }
   }
   if (response.status === 502 || response.status === 503 || response.status === 504) {
-    return { status: 'unreachable', reason: `Hermes 后端暂时不可用（HTTP ${response.status}），可能正在重启。` }
+    return { status: 'unreachable', reason: '工作台暂时不可用，请稍后重试。' }
   }
   if (response.status === 404 || response.status === 405) {
     return { status: 'unavailable' }
   }
   if (!response.ok) {
-    return { status: 'unreachable', reason: `Hermes 健康检查失败（HTTP ${response.status}）。` }
+    return { status: 'unreachable', reason: '无法确认工作台状态，请重新连接。' }
   }
   let payload: unknown
   try {
@@ -55,7 +61,7 @@ export async function probeHermesHealth(signal?: AbortSignal): Promise<HermesHea
   }
   const data = payload as Record<string, unknown>
   if (data.ok === false) {
-    return { status: 'unreachable', reason: 'Hermes 后端尚未就绪，正在等待恢复。' }
+    return { status: 'unreachable', reason: '工作台尚未就绪，请稍后重试。' }
   }
   if (data.ok !== true) {
     return { status: 'unavailable' }

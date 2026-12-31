@@ -86,6 +86,18 @@ async function writeProfile(request: DepartmentRequest, first: ProfileRow, chang
 }
 
 /**
+ * 仅更新单个 BOT 的标签（profile.yaml 的 ui_meta['daydayos'].tags），严格隔离不触碰 hermes-bots。
+ * 返回空字符串表示成功，否则返回错误信息。
+ */
+export async function setBotTags(request: DepartmentRequest, profileId: string, tags: string[]): Promise<void> {
+  const normalized = [...new Set(tags.map(normalizeTag).filter(Boolean))]
+  const rows = await readProfiles(request, profileId)
+  const row = rows.find(item => item.name === profileId)
+  if (!row) throw new Error('这个 BOT 已不存在或无法访问。')
+  await writeProfile(request, row, () => normalized)
+}
+
+/**
  * 保存一个标签：members 中的 BOT 带上 name，原来带 original 的其他 BOT 去掉它。
  * members 为空即删除该标签。逐个 profile 写入，返回未成功的 BOT。
  */

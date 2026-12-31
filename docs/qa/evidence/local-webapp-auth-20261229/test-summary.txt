@@ -1,0 +1,56 @@
+2026-12-29 / e50ba84 + local changes / Node v22.22.3 / npm 10.9.8 / Vitest v5.1.0
+
+Final focused suite
+> vitest run --maxWorkers=2 tests/desktop-webapp-auth.test.ts tests/auth.test.ts tests/App.lifecycle.test.tsx tests/hermes-connection.test.tsx tests/gateway-client.test.ts tests/local-file-ipc.test.ts tests/ppt-file.test.ts tests/file-access-routing.test.ts
+ Test Files  8 passed (8)
+      Tests  117 passed (117)
+   Start at  23:50:04
+   Duration  5.05s (tests 54%, environment 19%, import 19%, transform 6%)
+
+Full suite before Desktop-only late-start adjustment
+> vitest run --maxWorkers=3
+ Test Files  8 failed | 154 passed | 1 skipped (163)
+      Tests  23 failed | 1918 passed | 14 skipped (1955)
+   Start at  23:44:03
+   Duration  198.76s (environment 44%, tests 31%, import 24%, transform 1%)
+
+Single-worker rerun on the current tree
+> vitest run --maxWorkers=1 tests/App.navigation.test.tsx tests/markdown-blocks.test.ts
+ Test Files  2 passed (2)
+      Tests  72 passed (72)
+   Start at  23:47:49
+   Duration  25.42s (tests 77%, environment 11%, import 9%, transform 3%)
+
+Unmodified e50ba84 / same eight failing files
+> vitest run --maxWorkers=3 tests/App.navigation.test.tsx tests/markdown-blocks.test.ts tests/App.bot-management.test.tsx tests/App.file-reference.test.tsx tests/file-reference-button.test.tsx tests/connections-mcp-ui.test.tsx tests/BotProfileManagement.test.tsx tests/connections-catalog-ui.test.tsx
+ Test Files  6 failed | 2 passed (8)
+      Tests  21 failed | 119 passed (140)
+   Start at  23:48:15
+   Duration  38.05s (tests 69%, import 11%, environment 10%, transform 9%)
+
+Failures also reproduced on unmodified e50ba84 (21)
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > creates a tag from the directory on the native profile and reads it back after a reload
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > keeps an unsaved tag draft when leaving is declined, and leaves an untouched one without asking
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > opens a scheduler run as owner-scoped read-only history within the BOT automation route
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > restores the BOT connector-market subtab through section navigation and reload
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > appends to text edited while native verification was pending
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > isolates new directory drafts from another directory and ordinary new chat, restoring each on return
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send
+FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > prepares a new project draft without native creation and sends its token only on explicit send
+FAIL  tests/BotProfileManagement.test.tsx > BOT profile management > loads full skill detail and separately toggles enablement and Agent-edit protection
+FAIL  tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > keeps the same native OAuth flow alive while switching tabs
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > hides URL userinfo, path and query tokens and does not offer OAuth for header auth
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > keeps an OAuth flow when native cancellation returns ok false
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > rejects an unsafe OAuth link without rendering it
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > reports a failed test without claiming a connection or exposing backend credential text
+FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > starts a profile-owned OAuth flow, offers its safe link, and cancels it on profile change
+FAIL  tests/file-reference-button.test.tsx > adds a quoted reference to the current project draft without creating or sending anything
+FAIL  tests/file-reference-button.test.tsx > preserves text edited during native verification and only inserts into the actual persisted identity
+
+Additional failures on full run, passed in focused rerun (2)
+FAIL  tests/App.navigation.test.tsx > App navigation with backend responses > restores a selected conversation and filters from the URL on remount
+FAIL  tests/markdown-blocks.test.ts > markdown-blocks 逻辑块识别 > 代码块、表格、引用块识别为多行整体

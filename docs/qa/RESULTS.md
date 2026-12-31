@@ -3,6 +3,43 @@ _id: 01MA13XN9EK5091Q
 ---
 # 系统测试执行结果
 
+[Windows Desktop 数据库与助手服务](windows-desktop-base-bots.md)记录 2026-12-31 Parallels 实测。本地同名库读写、重启恢复和退出全屏通过。测试助手已导入本机服务，复用后连接数仍为一条。模型已保存，修订后的成功提示待复测。第 3 步自动启用插件未通过，首次设置后半段在手动准备插件后完成。
+
+## 2026-12-31 内置 Hermes 和旧资料保护
+
+见[本机打包与桌面实测](desktop-runtime-20261230.md)。分别记录官方初始化、插件备份、旧资料比对、本地模型问候、后台重开和各平台验证边界。
+
+Desktop 斜杠命令 · [逐项对照与验证](desktop-slash-results.md)　类型检查和前端生产构建通过。定向回归 23 个文件 321 项通过，随后 5 文件 105 项复测通过。开发中的全量回归 2038 项通过、66 项失败、14 项跳过。浏览器与真实写入待验。
+
+
+## 2026-12-30 聊天输入框
+
+[定向验证、全量失败与待测项](composer-native-20261230.md)覆盖 BOT 提及、文件夹选择、常用提示和新会话命令。
+
+## 2026-12-30 桌面首次设置
+
+[SETUP-01.1～.13](customer-acceptance/test-matrix.md#setup-01) 覆盖本机安装、远程连接、AI 服务选择、默认模型、示例对话和完成标记。[Windows 11 验收](windows-desktop-utm-20261230.md)单独记录 x64 安装包在 ARM64 虚拟机中的表现。全新安装未通过。人工处理后收到本地模型实际回复，重开应用直达首页，重启电脑还需启动工作台。[本轮分层结果](desktop-setup-20261230.md)区分隔离测试、真实 CLI、目标系统与用户账号验收。
+
+## 2026-12-30 多文件标签的内存与恢复
+
+[场景 F17](customer-acceptance/test-matrix.md#f17)覆盖 30 个文件、回收后重读、位置恢复及未完成编辑保护。见[分层验证与对照数据](file-tabs-memory-20261230.md)。
+
+## 2026-12-30 打开并连接 DayDayOS
+
+[场景 A06](customer-acceptance/test-matrix.md#a06)覆盖首次打开、服务停止、私有网页与密码登录、求助和恢复。见[分层结果与限制](../proposals/daydayos-connection.md#证据与限制)。
+
+## 2026-12-30 Windows 图标与文件错误
+
+[定向验证与限制](win-icon-file-errors-20261230.md)涵盖图标尺寸、窗口会话、读写和预览。
+
+## 2026-12-30 DayDayOS Doctor
+
+[Windows 命令验收](daydayos-doctor-powershell-20261230.md)记录脚本解析、离线检查、对话试用和待实测范围。
+
+## 2026-12-29 Desktop 本机认证
+
+[AUTH-01 本轮记录](local-webapp-auth-20261229.md)对应[场景 A05](customer-acceptance/test-matrix.md#a05)。定向 117 项通过。真实隔离环境验证了首次连接、稍后启动服务再重连、会话失效恢复和窗口外请求隔离。全量 23 项失败中，21 项在改动前复现，另两项单独复跑通过。macOS arm64 包独立构建，未覆盖已安装版本。
+
 ## 2026-12-29 Desktop 本机读取与全端 Hermes 保存
 
 [本轮验证与限制](html-full-20261229.md)区分 [FILE-38 完整网页](customer-acceptance/test-matrix.md#f14)、[FILE-39 统一读取与保存](customer-acceptance/test-matrix.md#f15)及 [PPTX 经 Hermes 保存](customer-acceptance/test-matrix.md#f13)。已安装录屏版是中间版本，本机 HTML 不限大小直接读写，PPTX 由 Desktop 直接写回。该版本结果单独保留。

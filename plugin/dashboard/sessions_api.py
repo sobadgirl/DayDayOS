@@ -134,7 +134,13 @@ def _read_profile_rows(
             if "hidden" in cols:
                 where_parts.append("COALESCE(hidden, 0) = 0")
             if "parent_session_id" in cols:
-                where_parts.append("parent_session_id IS NULL")
+                # Hermes stores user-created branches as children too. Only surface
+                # a native fork marker for this parent, never arbitrary worker rows.
+                visible = "parent_session_id IS NULL"
+                if "model_config" in cols:
+                    visible += (" OR CASE WHEN json_valid(model_config) THEN "
+                                "json_extract(model_config, '$._branched_from') END = parent_session_id")
+                where_parts.append(f"({visible})")
 
             if not include_cron and "source" in cols:
                 distinct_rows = conn.execute("SELECT DISTINCT source FROM sessions").fetchall()
@@ -625,6 +631,58 @@ def workspace_bootstrap(profile_homes: list[tuple[str, Path]]) -> dict[str, Any]
 
 def list_profile_homes(wanted: Optional[set[str]] = None) -> list[tuple[str, Path]]:
     return _list_profile_homes(wanted)
+
+
+def find_primary_bot_chat(profile: str = "default", title: str = "Bot Chat") -> Optional[dict[str, Any]]:
+    """Locate a profile's canonical Bot Chat session even when ``hidden = 1`` (Hermes hides Bot Chat by default)."""
+    wanted = {profile.strip() or "default"}
+    homes = _list_profile_homes(wanted)
+    if not homes:
+        return None
+    name, home = homes[0]
+    db_path = home / "state.db"
+    if not db_path.is_file():
+        return None
+    with closing(_open_ro(db_path)) as conn:
+        stamp = _db_stamp(db_path)
+        if stamp is None:
+            return None
+        cols = _table_columns(conn, "sessions", str(db_path), stamp)
+        if not cols or "id" not in cols or "title" not in cols:
+            return None
+        where = ["title = ?"]
+        params: list[Any] = [title]
+        if "archived" in cols:
+            where.append("COALESCE(archived, 0) = 0")
+        order_expr = "COALESCE(last_activity_at, ended_at, started_at, 0)" if "last_activity_at" in cols else "COALESCE(ended_at, started_at, 0)"
+        select_sql = ", ".join([
+            _col(cols, "id"),
+            _col(cols, "title"),
+            _col(cols, "cwd"),
+            _col(cols, "started_at", "0"),
+            _col(cols, "ended_at"),
+            _col(cols, "last_activity_at"),
+            _col(cols, "message_count", "0"),
+            _col(cols, "hidden", "0"),
+            _col(cols, "archived", "0"),
+        ])
+        row = conn.execute(
+            f"SELECT {select_sql} FROM sessions WHERE {' AND '.join(where)} ORDER BY {order_expr} DESC LIMIT 1",
+            params,
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "id": str(row["id"]),
+            "profile": name,
+            "title": str(row["title"] or title),
+            "cwd": row["cwd"],
+            "startedAt": _float_or_none(row["started_at"]),
+            "lastActive": _float_or_none(row["last_activity_at"]) or _float_or_none(row["ended_at"]) or _float_or_none(row["started_at"]),
+            "messageCount": int(row["message_count"] or 0),
+            "hidden": bool(row["hidden"]),
+            "archived": bool(row["archived"]),
+        }
 
 
 def conditional_json(request: Optional[Request], payload: dict[str, Any], etag: Optional[str] = None) -> Any:

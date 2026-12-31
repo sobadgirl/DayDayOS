@@ -140,7 +140,8 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(30px, 4vw, 46px); font-weigh
 .message-row { display: flex; align-items: flex-start; gap: 9px; }
 .message-row.user { justify-content: flex-end; }
 .message-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 38px; height: 38px; color: var(--accent-ink); border-radius: 50%; font-size: 16px; }
-.message-bubble { max-width: min(86%, 800px); padding: 11px 14px; border-radius: 15px 15px 15px 4px; background: color-mix(in oklch, var(--panel) 85%, transparent); box-shadow: 0 5px 18px color-mix(in oklch, var(--ink) 5%, transparent); }
+.message-turn { max-width: min(86%, 800px); }
+.message-bubble { padding: 11px 14px; border-radius: 15px 15px 15px 4px; background: color-mix(in oklch, var(--panel) 85%, transparent); box-shadow: 0 5px 18px color-mix(in oklch, var(--ink) 5%, transparent); }
 .message-row.user .message-bubble { border-radius: 15px 15px 4px 15px; background: var(--accent-soft); }
 .message-text { color: var(--ink-2); font-size: var(--chat-font-size); line-height: 1.7; white-space: pre-wrap; }
 .message-row.user .message-text { color: var(--ink); }
@@ -176,20 +177,12 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(30px, 4vw, 46px); font-weigh
 .login-copy code { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
 .login-form { display: grid; gap: 16px; }
 .login-form label { display: grid; gap: 7px; color: var(--mute); font-size: 12px; }
-.login-form select { width: 100%; padding: 11px 12px; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; outline: 0; background: var(--panel); }
 .login-input { display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .login-input svg { flex: 0 0 auto; color: var(--faint); }
 .login-input input { width: 100%; padding: 12px 0; color: var(--ink); border: 0; outline: 0; background: transparent; font-size: 13px; }
 .login-error { padding: 10px 12px; color: var(--bad); border: 1px solid color-mix(in oklch, var(--bad) 20%, transparent); border-radius: 9px; background: var(--bad-soft); font-size: 12px; line-height: 1.5; }
 .login-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; padding: 12px 14px; color: var(--panel); border-radius: 10px; background: var(--purple); box-shadow: 0 8px 18px color-mix(in oklch, var(--accent) 20%, transparent); font-size: 13px; }
 .login-submit:disabled { cursor: default; opacity: .45; }
-.login-remote-hint { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
-.login-remote-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; line-height: 1.5; cursor: pointer; transition: color .15s; }
-.login-remote-toggle:hover:not(:disabled) { color: var(--purple); text-decoration: underline; text-underline-offset: 3px; }
-.login-remote-toggle:disabled { cursor: default; opacity: .45; }
-.login-empty { display: grid; gap: 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.login-empty p { margin: 0; }
-.login-empty a { display: inline-flex; align-items: center; gap: 7px; width: fit-content; color: var(--purple); text-decoration: none; }
 
 @media (max-width: 900px) {
   .sidebar { width: 208px; flex-basis: 208px; }
@@ -217,7 +210,7 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(30px, 4vw, 46px); font-weigh
   .session-switcher select { max-width: 120px; }
   .message-scroll { padding: 44px 18px 28px; }
   .chat-composer-wrap { padding: 0 18px 18px; }
-  .message-bubble { max-width: 86%; }
+  .message-turn { max-width: 86%; }
   .login-card { padding: 30px 24px; }
 }
 
@@ -426,9 +419,6 @@ textarea, input:not([type="checkbox"], [type="radio"]) { outline: none; }
 .project-board .ghost-action { justify-content: flex-start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .project-board .empty-panel { margin: 0; padding: 0; }
 .login-error { margin-bottom: 16px; }
-.login-external { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
-.login-retry { margin-top: 18px; }
-.login-empty a[aria-disabled="true"] { opacity: .55; cursor: default; }
 
 /* Ordinary projects keep files and live conversation in the same workspace. */
 .projects-workspace.page-width { width: 100%; max-width: none; padding: 32px 28px; }
@@ -452,7 +442,7 @@ textarea, input:not([type="checkbox"], [type="radio"]) { outline: none; }
 .project-chat-slot .chat-intro h1 { font-size: 23px; }
 .project-chat-slot .chat-intro p { font-size: 13px; }
 .project-chat-slot .message-text { font-size: var(--chat-font-size); }
-.project-chat-slot .message-bubble { max-width: 90%; }
+.project-chat-slot .message-turn { max-width: 90%; }
 .project-session-section, .project-relations { padding: 12px; border-top: 1px solid var(--line); }
 .project-session-details > summary, .project-relations > summary { padding: 6px 0; color: var(--ink-2); cursor: pointer; font-size: 13px; line-height: 1.5; }
 .project-session-details > summary:focus-visible, .project-relations > summary:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
@@ -524,9 +514,13 @@ html.desktop-mac .app-shell::before {
   -webkit-app-region: drag;
 }
 
-/* Windows Electron titleBarOverlay: reserve a 32px integrated top strip matching --bg. */
+/* Fixed viewers bypass the shell padding. Reserve the same native controls
+   strip there so the Windows close button never covers “退出全屏”. */
+html.desktop-win {
+  --desktop-titlebar-height: env(titlebar-area-height, 32px);
+}
 html.desktop-win .app-shell {
-  padding-top: 32px;
+  padding-top: var(--desktop-titlebar-height);
 }
 html.desktop-win .app-shell::before {
   content: '';
@@ -534,7 +528,7 @@ html.desktop-win .app-shell::before {
   top: 0;
   left: 0;
   right: 138px;
-  height: 32px;
+  height: var(--desktop-titlebar-height);
   z-index: 10;
   background: var(--bg);
   -webkit-app-region: drag;

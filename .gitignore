@@ -14,6 +14,7 @@ __pycache__/
 *.py[cod]
 .hallmark/
 desktop/release/
+.runtime/
 # 构建时从依赖复制的字体
 public/excalidraw-assets/
 public/pdfjs-assets/
@@ -29,3 +30,4 @@ public/pdfjs-assets/
 _config.yaml
 .*_dbase_config/
 .assets/
+daydayos-doctor-*.zip

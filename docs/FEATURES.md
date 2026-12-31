@@ -3,11 +3,20 @@ _id: 01MA13XN8FNMMVYP
 ---
 # Hermes Lite 功能清单
 
-**FEATURE:DOCTOR-01（2026-12-28）**　[DayDayOS Doctor](../skills/daydayos-doctor/SKILL.md) 能在没有 Node.js 和 Python 的电脑上开始检查，指导本机助手按系统补齐环境并验收 Hermes。通过后再安装和验证插件，按需构建与连接桌面版。已验证离线检查与限定对话，完整装机待实测。见[结果与限制](qa/daydayos-doctor-bootstrap-20261228.md)。
+## 2026-12-31 · Desktop
+
+- `BOT-AI-01` 助手基本设置显示当前服务，支持添加、按来源助手选一项导入、沿用现有连接和单独确认默认模型。支持从首页助手导入安装时添加的无密钥本机服务。导入需新版 DayDayOS 插件，账号是否能复用取决于该服务允许的授权方式。
+- `DBASE-WIN-01` Windows 项目及普通文件夹按真实相对路径读取 `.dbase` 和关联记录。支持反斜杠、混合分隔符和盘符大小写差异。全屏工具栏在 Windows 窗口按钮下方，支持用鼠标退出。网络共享盘不在本轮 Desktop 验收内。
+
+[代码、协议与桌面操作结果](qa/windows-desktop-base-bots.md)
+
+**FEATURE:WIN-ICON-01 / FEATURE:FILE-13**　Windows 窗口和可执行文件共用多尺寸图标。本机窗口会话过期时合并并发认证，文件状态查询最多重试一次。目录、文档、图片、演示文稿和保存提示按已知原因给出下一步。见[验证记录](qa/win-icon-file-errors-20261230.md)。
+
+**FEATURE:DOCTOR-01（2026-12-28）**　[DayDayOS Doctor](../skills/daydayos-doctor/SKILL.md) 能在没有 Node.js 和 Python 的电脑上开始检查，指导本机助手按系统补齐环境并验收 Hermes。通过后再安装和验证插件，按需构建与连接桌面版。已验证离线检查与限定对话，完整装机待实测。见[结果与限制](qa/daydayos-doctor-bootstrap-20261228.md)。2026-12-30 增补 [Windows PowerShell 验收](qa/daydayos-doctor-powershell-20261230.md)，覆盖命令冲突、用户 PATH 和新窗口复验。原生 Windows 待实测。
 
 **FEATURE:AVATAR-01（2026-12-27）**　BOT 头像保留按身份生成的造型、呼吸、眨眼和工作时的个性化跳动。滚出画面后暂停，返回时恢复，并遵循系统“减少动态效果”设置。见[头像动效验证](qa/avatar-motion-20261227.md)。
 
-适用版本：当前 `daydayos` 0.1.0。本文按实际入口与接线描述功能，代码已接入不等于全部真实操作已验收。当前范围见[客户需求](qa/customer-acceptance/requirements.md)，最终结果与证据边界见[交付结果](qa/customer-acceptance/completion.md)、[需求与证据对应](qa/customer-acceptance/final-gates.md)；历次结果保留在 [RESULTS](qa/RESULTS.md)。
+本轮使用 DayDayOS 0.9.0-beta.1。本文按实际入口与接线描述功能，代码已接入不等于全部真实操作已验收。当前范围见[客户需求](qa/customer-acceptance/requirements.md)，最终结果与证据边界见[交付结果](qa/customer-acceptance/completion.md)、[需求与证据对应](qa/customer-acceptance/final-gates.md)。历次结果保留在 [RESULTS](qa/RESULTS.md)。
 
 当前 BOT 目录支持就地编辑分组。创建、改名、换组、移出和解散的本轮证据见[分组编辑验收](qa/customer-acceptance/inline-groups.md)。原生群聊和项目成员仍各有独立入口。
 
@@ -43,20 +52,21 @@ _id: 01MA13XN8FNMMVYP
 
 | ID | 功能 | 实现状态 | 当前证据 / 待验证 |
 | --- | --- | --- | --- |
-| AUTH-01 | 原生 Webapp 认证（账号密码 / 外部 provider）、免认证 loopback 识别；通过弹窗按需触发并支持随时切换后台 | 已实现 | 2026-12-24 已移除独立 `LoginView` 页面与 `#/login` 路由，改为打开直接进首页，认证表单收敛进 `HermesAuthDialog`（由左下角 `HermesStatusPopover` 或状态条触发）；`auth.ts`、`hermes-health.ts`、`plugin-health.ts`、`HermesAuthDialog`、`hermes-connection` 单元覆盖，真实远程 Webapp OAuth/登录待验证 |
-| AUTH-02 | `/api/health` + `/api/plugins/daydayos/health` 健康探测、Cookie + 一次性 Gateway ticket、重启/断线自动退避重连及切换后台弹窗（桌面端已于 2026-12-25 移除独立 `connect.html` 向导页，菜单 `⌘⇧K` 直接弹出应用内 `BackendSwitchDialog`） | 已实现 | 区分 `connecting/connected/restarting/auth_required/plugin_missing/error` 六态；401 不再误报插件缺失，502/503/504 自动退避探测恢复；`hermes-connection.test.tsx` 通过，真实后端重启与桌面实机弹窗待验证 |
+| AUTH-01 | 本机授权与工作台内登录 | [连接决策](proposals/daydayos-connection.md) | 桌面版复用有效会话，必要时按[本机授权条件](qa/local-webapp-auth-20261229.md)建立窗口会话。支持密码时在当前页登录，仅提供单一外部认证时沿用指定入口。本机私有服务尚未给网页版授权时，提示打开桌面版 |
+| AUTH-02 | 连接检查与恢复 | [操作说明](USER-GUIDE.md#desktop-本机认证) | 工作台连接时主区只显示当前一步，使用中断线保留页面。读取失败提示「重新连接」。插件缺失、启动未成功、会话没有保存、权限受限或无明确可用登录方式时提示「复制求助信息」。切换地址在左下角连接设置。验收要求工作台显示已连接且能看到 BOT，见[交付结果](qa/customer-acceptance/completion.md) |
 | AUTH-03 | 原生退出后端认证（仅非 loopback Webapp 认证会话显示），失败不假报成功 | 已实现 | `HermesStatusPopover` 按 `identity.provider !== 'loopback'` 控制显隐；auth 用例与生命周期回归覆盖，实际认证 cookie 退出待验证 |
 | NAV-01 | Hash路由、刷新/深链/前进后退、非法地址反馈 | 已实现 | routes/useHashRoute/App导航测试；真实浏览器行为待验证 |
 | NAV-02 | 搜索替换历史、实体选择进入历史 | 已实现 | 路由测试覆盖，避免每输入一字增加历史 |
 | NAV-03 | 桌面主导航折叠、窄窗口导航菜单 | 已实现 | 保留名称/当前页语义；2026-12-29 移除进入「对话」自动折叠侧栏逻辑，仅保留手动收起/展开；Hub 入口默认隐藏，由 `VITE_DAYDAYOS_ENABLE_HUB` 控制 |
 | NAV-04 | 主导航恢复各模块最近位置，显式返回全部清单 | 已实现 | BOT/项目等模块分别保存已接受的完整 URL；刷新/前进后退/身份清理，BOT 搜索及连接 Tab、项目搜索与面板状态受控恢复；[回归记录](qa/navigation-restoration.md)及[最终F3/F4](qa/customer-acceptance/final-gates.md)覆盖当前代表性往返、保稿与连接市场恢复 |
 | NAV-05 | 全局「对话」、「项目」与下方「快速访问」 | 已接线 | 原生最近单聊/群聊统一取最多八项并按真实归属分组；排除归档、cron、kanban、oneshot、空会话及无效身份，无法确证时保留待确认状态。组名仅折叠，具体条目直接打开独立详情。「全部对话」/主导航恢复完整浏览位置，旧深链兼容。产品逻辑见[快速访问方案](proposals/quick-access.md)，本轮最终统一回归待执行。 |
-| NAV-06 | 快速访问行菜单与移除“进行中” | 已接线 | 项目标题：＋新对话、重命名/设置/文件/复制/删除；「其他对话」标题：＋新建对话（与「对话」页新建一致，2026-12-29）；单聊：新标签页、重命名、置顶、已读、复制、归档、删除；群聊仅打开与复制；原生置顶单列。未移植 Desktop 的外观颜色、分支、导出、移动到项目、添加文件夹、设为活跃。见[本轮记录](qa/sidebar-menus-20261127.md)。 |
+| NAV-06 | 快速访问行菜单与移除“进行中” | 已接线 | 项目标题：＋新对话、重命名/设置/文件/复制/删除；「其他对话」标题：＋新建对话（与「对话」页新建一致，2026-12-29）；单聊：新标签页、重命名、置顶、已读、复制、归档、删除；群聊仅打开与复制；原生置顶单列。此菜单未移植 Desktop 的外观颜色、整段会话分支、导出、移动到项目、添加文件夹、设为活跃。按回复创建分支见 CHAT-26。菜单见[本轮记录](qa/sidebar-menus-20261127.md)。 |
 | HOME-01 | 首页选择BOT、输入任务创建真实会话 | 已实现 | App连接create/send；输入法、防重和失败反馈代码存在；真实创建待验证 |
 | HOME-02 | 发送前选择默认、项目或自定义工作目录 | 已实现 | 三模式互斥，目的地摘要显示 BOT/工作位置；默认模式发送时读取 BOT 最新默认目录，项目固定主目录，自定义不携带旧项目；无主目录/空路径保稿并提示。[本轮证据与边界](qa/customer-acceptance/product-polish-20261118.md) |
 | HOME-03 | 项目、最近会话快捷入口与任务建议 | 已实现 | 项目/会话来自已加载原生列表；首页项目仅前4项，不宣称按最近使用排序。任务建议对已有输入追加文字并聚焦，不覆盖或发送 |
-| BOT-01 | 紧凑BOT列表、搜索、分组与真实统计 | 已实现 | 角色描述不展示配置路径指引；目录卡片展示技能、会话、项目、定时任务（运行中/总数）与连接数（MCP 已启用/已安装），移除默认模型；统计经 `/api/plugins/daydayos/bot-metrics` 一次批量汇总，不做自动刷新，支持搜索栏右侧手动刷新。未知/失败不显示为0；有before/after与定向证据 |
-| BOT-02 | 点击BOT卡片先看名片，再进入工作台 | 已接线，统一回归待执行 | 浅色名片显示职责、状态、真实模型/技能/会话数、BOT ID；只提供“开始聊天”和统一“查看详情”，详情进入全屏工作台。含Escape、遮罩关闭、焦点回卡片和背景滚动锁定，见[BOT预览记录](qa/customer-acceptance/bot-preview-dialog-20261121.md) |
+| HOME-04 | Bot 模式首页叠层卡片长对话与 `default` 全局隐藏 | 已实现（2026-12-30，浏览器复验中） | `~/.daydayos/config.yaml` 保存 `chat_mode`（`bot` / `session`，默认 `bot`），经 `GET/PUT /api/plugins/daydayos/app-config` 读写；切换入口位于侧栏底部独立「设置」弹窗（`SystemSettingsDialog`，绿点 `HermesStatusPopover` 仅负责后台连接状态与二次确认重启/启动 Gateway）；`bot` 模式下前端全局隐藏 `default` profile 及其全部普通会话，仅首页去掉 BOT/目录选择器并替换为 `BotModeHomeView`（经 `/api/plugins/daydayos/primary-bot-chat` 定位 `hidden=1` 的规范 `"Bot Chat"`，保留原「常用项目 / 最近对话」下栏），详见[主 Bot 统一沟通入口](proposals/primary-bot-chat-entry.md) |
+| BOT-01 | 紧凑BOT列表、搜索、分组与真实统计 | 已实现 | 2026-12-30 改版：标签及以上区域固定不滚，下方列表独立滚动；紧凑卡片（封面 76px、头像 50px、统一 16px 内外呼吸感），头像右侧排布名称与单行溢出隐藏标签，悬停显示完整标签；统计经 `/api/plugins/daydayos/bot-metrics` 一次批量汇总，支持手动刷新 |
+| BOT-02 | 点击BOT卡片先看名片，再进入工作台 | 已接线，统一回归待执行 | 浅色名片显示职责、状态、真实模型/技能/会话数、BOT ID，2026-12-30 新增名片内标签展示与快捷增删（`ui_meta['daydayos'].tags`）；只提供“开始聊天”和统一“查看详情”，详情进入全屏工作台。含Escape（先关标签输入再关弹窗）、遮罩关闭、焦点回卡片和背景滚动锁定，见[BOT预览记录](qa/customer-acceptance/bot-preview-dialog-20261121.md) |
 | BOT-03 | “开始聊天”进入选中BOT的筛选列表 | 已实现 | 名片与工作台入口都只跳到筛选清单，不自动resume或create |
 | BOT-04 | 区分拥有项目与参与项目，并进入项目 | 已接线 | owner来源原生，member查询本地；两项进入全屏工作台“项目”Tab，多owner同名项目真实往返待验证 |
 | BOT-05 | BOT profile Markdown 文件查看/编辑 | 已接线，统一回归待执行 | 原生 roster 精确定位 BOT；只展示允许的 Markdown；使用共享文件工作区、冲突/截断/目标校验及 dirty 保护；原始 config.yaml/.env 不展示。栏目划分见 BOT-14；旧真实写入证据不替代当前共享组件回归 |
@@ -64,7 +74,7 @@ _id: 01MA13XN8FNMMVYP
 | BOT-07 | 已安装技能卡片、搜索、分类筛选、启停、防 Agent 修改与技能文件浏览 | 已接线，统一回归待执行 | 默认卡片网格，点“查看详情”进入竖排清单与详情；顶层为概述、Skill、文件，README存在时默认概述，否则只显示Skill与文件；文档Tab不挂载文件树/编辑器，进入文件Tab并点击文件后才打开正文；`SKILL.md`继续用skills content写入，分类链接技能有精确owner fallback；不含技能市场安装/卸载。见[本轮记录](qa/customer-acceptance/skill-file-workspace-20261121.md) |
 | BOT-08 | 详情 tab 深链、刷新、离开保护 | 已实现 | SOUL、记忆、日记、文件、工作空间、技能、项目、基本设置、任务、连接均有地址入口；切 BOT/tab 及返回保护未保存修改 |
 | BOT-09 | 创建真实BOT | 已实现并接入App | BOT页“新建BOT”；名称校验、模型目录、原生创建及显示名保存；未知结果只能核对，不直接重复创建。[最终F1](qa/customer-acceptance/final-gates.md)已UI创建专用BOT、原生回读并清理 |
-| BOT-10 | 目录内新建、改名、解散分组和移动 BOT | 已接线 | 分组标题编辑名称，卡片上的目标分组入口移动 BOT。新组至少选一名成员，解散仅清归属。保存使用原生版本校验，部分失败按 BOT 反馈。见[本轮验收](qa/customer-acceptance/inline-groups.md)。 |
+| BOT-10 | 官方分组区块与标签并存（吸顶分组、拖拽移组、菜单操作） | 已实现（2026-12-30） | 与官方 `ui_meta['hermes-bots'].sectionId/sectionName` 互通；存在分组时默认按分组区块纵向排布，分组标题滚动吸顶紧贴标签栏下方，支持折叠/展开与「分组 / 平铺」视图切换（本机 `localStorage` 记忆）；支持拖拽卡片跨组移动及封面右上角 `⋯` 菜单移组；标题栏「新建分组」进入勾选模式（至少选一名成员），组标题 `⋯` 菜单支持重命名/解散。写入带原生版本校验 CAS，严格隔离不触碰 `ui_meta['daydayos'].tags`。定向单测、类型检查与构建通过；真实浏览器视觉与拖拽手感待验收 |
 | BOT-11 | 显示名、简介和BOT默认模型编辑 | 已实现并接入App | “基本设置”；取消/重读、原生模型确认、保存后刷新目录。显示名全namespace CAS；简介/model不具备原生原子CAS，窄字段写入并读回；模块及App回归纳入最终全量，[最终F1](qa/customer-acceptance/final-gates.md)验证显示名/简介保存与原生回读，未重新在线写遍所有模型选项 |
 | BOT-12 | 唯一共享文件浏览/编辑组合与技能支持文件编辑 | 已接线，统一回归待执行 | `FileWorkspacePanel`是全局文件、BOT文档、技能文件、项目、会话与沉浸的唯一高层组合；提供标准或自定义树、受控搜索与面板状态、`autoShowFile`、`forceCompact`、保存和dirty交接。业务页不再直接装配`FileTree`/`FileEditor`。技能根目录由canonical`SKILL.md`路径推导，普通文本写前重读baseline；不识别业务协议。见[BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md)与[技能记录](qa/customer-acceptance/skill-file-workspace-20261121.md) |
 | BOT-13 | BOT名片预览与全屏管理工作台 | 已接线，统一回归待执行 | 目录卡片打开浅色模态名片，显示身份、职责、真实状态数据与BOT ID，只保留“开始聊天”和统一“查看详情”；不内置六个栏目。详情默认进入SOUL，Tab继续承载记忆、日记、文件、工作空间、技能、项目、基本设置、定时任务和连接管理。无概述页、长页滚动或吸顶。见[BOT名片记录](qa/customer-acceptance/bot-preview-dialog-20261121.md) |
@@ -79,11 +89,11 @@ _id: 01MA13XN8FNMMVYP
 | CHAT-08 | 切换保留单聊/群聊未发送草稿 | 已实现 | 18项草稿测试及App回归；create前捕获源revision/提交文本，失败可重试，旧提交不清新草稿；退出清理已接 |
 | CHAT-09 | 原生审批与澄清面板、显式回答 | 已实现 | controller15项和Panel4项覆盖owner/generation隔离、并发/重复hydrate、取消/失败、多选和新轮答案；真实请求待验证 |
 | CHAT-10 | unknown admission结果不明提示 | 部分实现 | 停止无限等待、保留原生已接收状态并引导官方客户端处理；未提供prompt.resolve_unknown的Discard入口，不自动重发 |
-| CHAT-11 | 首页、单聊、普通项目与沉浸聊天共用命令输入 | 已实现 | 原生目录/关键词补全；命令与技能分组；/new、/help、/stop及技能意图分流，未知命令不转普通消息；2026-12-09 对齐 `commands.catalog.retired` 拦截退役斜杠命令。建议打开时 Enter 仅选候选，加载/空/失败保稿；Escape 关闭后 Enter 或显式发送才执行 |
-| CHAT-12 | /model会话选择与新会话模型草稿 | 已实现限定范围 | 输入时内联原生model.options，模型和服务商完整补全，发送后才session.mutate；新会话用create override，不改BOT默认；支持精确目录模型和--provider，生成中、全局/单次/reset及其它flags未开放 |
-| CHAT-17 | /reasoning会话推理强度与新会话草稿 | 已实现限定范围 | 原生complete.slash候选；发送时用revision/generation隔离的reasoning mutation；新会话首条消息create携带reasoning，实际wire强度由Hermes按模型调整 |
+| CHAT-11 | 首页、单聊、普通项目与沉浸聊天共用命令输入 | 已接入，部分受宿主限制 | BOT 目录、官方别名与迁移、界面操作、专用 RPC 和网关执行。查看本会话标识使用 /status。目标、后台任务、检查点、审批和当前限制见 [逐项对照与验证](qa/desktop-slash-results.md)。 |
+| CHAT-12 | /model会话选择与新会话模型草稿 | 已实现限定范围 | 输入时内联原生model.options，模型和服务商完整补全，发送后才session.mutate；新会话用create override，不改BOT默认；支持精确目录模型和--provider，生成中、全局/单次/reset及其它flags未开放；输入框模型菜单支持跨栏显示和视口避让 |
+| CHAT-17 | 思考强度、显示和作用范围 | 已实现，按后端能力生效 | 查询当前配置，已有对话可更改本会话强度，草稿支持临时选择；显示与明确指定的全局设置写入当前 BOT。见[用法和限制](qa/desktop-reasoning.md)。 |
 | CHAT-13 | 技能菜单、关键词匹配与真实调用 | 已实现 | 原生commands.catalog/complete.slash/command.dispatch；真实runtime重新核验技能、展开后发送；命令碰撞不当作技能，无静态假技能 |
-| CHAT-14 | @文件/目录引用、键盘与输入法交互 | 已实现限定范围 | 原生complete.path、cwd与路径引号；裸@BOT不当作调度，未知候选不生成假路由；迟到owner隔离、IME、菜单选择与重试有定向回归；Shift+Tab 不补全。无已建 session 的路径候选受原生 handler 限制，不承诺新会话必有文件建议 |
+| CHAT-14 | @BOT、文件和目录引用、添加菜单 | 已实现限定范围 | 账号和显示名补全，发送时指明提到的 BOT。跨 BOT 联系取决于当前会话工具。保留文件引用、目录选择、常用提示、键盘与输入法支持。新会话的路径候选取决于工作目录和接口 |
 | CHAT-15 | 最近消息优先、按需加载更早消息、Markdown与折叠详情 | 已实现 | 单聊原生latest消息页与稳定row ID去重（2026-12-09 优先使用 `pagination.has_more`）；尊重原生 `hidden`/`model_only`/`content_refused`/`failed_turn`/机器通知投影，并在 `MessageList` 避免机器通知并入助手气泡，思考/工具折叠；第7轮指定真实样本通过，后续改动按本轮复验；2026-11-28 修复思考过程中气泡宽度随动态文字跳动（按用户要求未做测试验收，仅修复时以注入样例测过宽度）；2026-11-28 工作区/沉浸侧边对话栏改为紧凑布局与三点菜单（仅类型检查，按用户要求未做测试和浏览器验收）；2026-11-28 输入框与用户消息显示引用标签（仅类型检查，输入法、粘贴、删除与现有输入框用例均未验证）；2026-11-28 引用标签支持点击打开（仅类型检查，点击行为未验证）；2026-11-28 后台任务通知改为收起的系统提示（仅类型检查）；2026-12-02：聊天、用户消息与阅读同一解析取舍——段落下方单独一行 `-` / `===` 不再变成标题，四空格缩进不再变成代码块（见[记录](qa/customer-acceptance/markdown-accidental-structure-20261202.md)）；2026-12-09 修复四反引号代码围栏内 `@file:` 正则 |
 | CHAT-16 | 会话主标题、真实元信息与标题菜单（重新生成标题／编辑） | 已实现 | 标题为主、BOT为次；标题旁一个编辑图标，点开菜单两项：重新生成标题、编辑（2026-11-29，取代原常驻文字按钮）；2026-12-21：工作区/沉浸紧凑对话栏的三点菜单移除旧的「修改标题」单项，改为与项目对话行菜单一致的「重命名 → 重新生成标题／编辑标题」子菜单；2026-12-29：非沉浸顶部「会话操作」菜单改为 Radix 下拉菜单，「修改标题」同样展开「重新生成标题／编辑标题」二级菜单（经 `SessionTitleMenuContext` 与 `SessionTitleAction` 联动）；时间/消息数来自原生而非已加载长度；原生oneshot生成后受版本保护改名；编辑复用“会话操作”的改名流程（版本校验、未知回执核对），用户已验收标题操作 |
 | CHAT-18 | 项目/cwd上下文与普通聊天右侧文件 | 已实现 | 原生session详情及projects.for_cwd；目录树/真实编辑复用文件工作区；浏览路径不改变会话cwd，同身份重连保留context和文件稿 |
@@ -142,7 +152,7 @@ _id: 01MA13XN8FNMMVYP
 | UI-13 | 项目详情只做展示（2026-11-26 v4）：名称下固定显示项目简介（无简介时显示“暂无项目简介”）；成员并入读数行（“N 位成员”含负责人，点击进详情）；去掉项目页内的对话页签、停靠对话与文件编辑，页签只剩“文件 / 详情”；文件为只读目录树（逐级展开）+ 只读预览；“继续上次对话/开始对话”与“沉浸工作”进入项目工作区，编辑与对话都在那里；从会话详情带着对话打开项目时直接进入项目工作区；详情补充创建时间、最近活跃、对话与用量 | 已实现 | 类型检查只剩改前已有错误；受影响测试已改为在项目工作区验证对话与编辑，项目相关测试只剩改前已有的 3 项失败；未做浏览器核对（按用户要求） |
 | UI-07 | 看板列名中文化，空列收窄，受阻列强调 | 已实现 | 真实看板可见；原始状态名仍在 title 与 aria-label |
 | UI-08 | 首字圆形头像与在线点（名册式单行排布已于 2026-11-26 按用户要求撤回，恢复卡片） | 已实现 | 真实页面截图 |
-| UI-10 | BOT 页去掉分组区块，改为标签：顶部一行“全部 + 各标签（带图标）”筛选（可多选，命中任一即显示；“全部”为不选标签；筛选状态同步到 URL `?tag=...`，刷新保留）；默认隐藏各标签的编辑图标，顶部标签行右侧为“编辑”，点击“编辑”后才显示各标签编辑图标、“新建标签”和“完成”；顶部按键区提供“新建标签”入口；新建/编辑时卡片进入勾选状态选择成员（新建至少一个），编辑可改名或删除，取消全部成员即删除；卡片上只读显示标签；搜索含标签 | 已实现（2026-11-26；2026-11-27 改存 profile.yaml；2026-12-06 调整标签编辑入口与 URL 同步） | 2026-12-06 改动通过类型检查、构建及 `BotsView.test.tsx` / `routes.test.ts`（70 通过）；`App.bot-management.test.tsx` 存在既有的登录态 mock 失败（7 失败），未做浏览器验收。标签存各 profile 的 `ui_meta['daydayos'].tags`，全部 BOT 合并成标签列表；旧浏览器标签不自动导入 |
+| UI-10 | BOT 页分组与标签并存：标题栏保留“新建分组 / 新建 BOT”；标签及以上固定不滚；搜索栏右侧提供“分组 / 平铺”切换与刷新；标签筛选条保留多选“全部 + 各标签（同步 URL `?tag=...`）”与“编辑”（展开后显示标签编辑图标、“新建标签”和“完成”）；紧凑卡片名称与单行标签置于头像右侧，溢出悬停浮层显示完整标签；BOT 名片弹窗内展示标签并支持快捷增删（已有标签一键添加/新建/移除） | 已实现（2026-11-26；2026-11-27 改存 profile.yaml；2026-12-06 调整编辑入口与 URL 同步；2026-12-30 接入官方分组并重做紧凑卡片与吸顶布局） | 2026-12-30 通过 `npm run typecheck`、`BotCard` / `BotsView` / `bot-departments`（37 项通过）与 `npm run build`；真实浏览器布局、吸顶滚动与拖拽待实测。分组存 `ui_meta['hermes-bots']`，标签存 `ui_meta['daydayos'].tags`，两者严格隔离 |
 | UI-09 | 文件列表默认折叠 `.` 开头隐藏项，可展开；搜索时不折叠 | 已实现 | 单元测试未新增；真实目录截图待补 |
 
 ## 2026-12-16 文档存储与管理层（第一层）
@@ -169,7 +179,7 @@ _id: 01MA13XN8FNMMVYP
 | DOC-16 | 编辑器工具栏“引用”（项目里的 Markdown）：被哪些文档引用（点击打开）、本文每个链接现在指向哪里与状态、只更新本文的过期路径、与本文有关的最近自动改动；整理对话框里“最近的自动改动”只读列出最近 10 条 | 已实现，AUTO、LIVE、BROWSER 通过（隔离 QA 项目，见[验收结果](qa/customer-acceptance/document-storage-layer-results.md#五真实-hermes-与浏览器验收2026-12-16)） | `doc-tree.test.tsx`、`doc-store.test.tsx`、`test_doc_store.py`（出链状态）、`test_doc_api.py`；自动改动**只能查看，不能在界面里回退**；与本文有关的记录取最近 200 条里的匹配项，更早的看不到；真实环境只看到“被 0 篇引用”的情形，非空反向链接未看 |
 | DOC-17 | 自动认领同名文件夹（用户 2026-12-16）：没人说过归属的同名文件夹由后台自动认领：同一目录里有且只有一篇同名文档、该文档已有编号且编号没有重复、它还没有别的配对文件夹时，往文件夹的 `_config.yaml` 写入 `属于`（保留原有内容与注释）；`属于: ""` 表示不认领；认领后文件树自动重读 | 已实现，AUTO、LIVE、BROWSER 通过（隔离 QA 项目，见[验收结果](qa/customer-acceptance/document-storage-layer-results.md#六自动认领同名文件夹2026-12-16)） | `test_doc_store.py`（Pairs）、`doc-store.test.tsx`；代码目录同样会被认领（靠 `属于: ""` 排除）；两篇同名文档、重复编号、只读或截断扫描不认领；没有界面上的“解除”按钮 |
 | DOC-19 | 后台文件索引底座（独立进程、OS 文件锁、`logs.sqlite` 状态与防膨胀记录、项目编号防并发、移除 10 万文件硬上限、`reconcile_dbase` 共用 `tree.lock`、接口发事件不阻塞） | 已实现（2026-12-25），AUTO 通过（插件全量 182/182 通过，前端构建与定向测试通过）；待重装插件并重启 Hermes 后做 LIVE/BROWSER 验收 | `test_tasks.py`（25 项含真实进程强杀续跑、并发启动）、`test_doc_store.py`（`Watching`/`Journal`/`CommandLine`）、`test_doc_api.py` |
-| DOC-20 | 分片 v4 SHA-256 指纹、本机 `index.sqlite`（合并原 `refs.sqlite` + FTS5 中文/Office 全文索引）、`typeCounts` 分类统计与 `category` 筛选、属性媒体只读引用、统一敏感名单、`@` 满 2 字搜正文、标题加权与正文综合排序（`queryTerms` 分层分词召回、去中文子序列伪命中、摘要剥离 frontmatter）、静默单行索引状态栏（悬停明细浮窗）、沉浸工作区紧凑项目头（BOT 小行/文件总数/类型悬停浮窗）与 Notion 风格双栏 `DocSearchDialog`（平铺类型胶囊换行防裁切、单清除按钮、分组最近打开、右侧实时预览、点击/`Shift`/`Alt` 新开标签页） | 已实现（2026-12-25），AUTO 通过；待实机界面验收 | `test_refs_and_dbase_moves.py`、`test_references_api.py`、`test_doc_api.py`、`doc-store.test.tsx`（26/26）、`App.file-reference.test.tsx`、`FileTree.test.tsx`；`jieba` 与 `pypdf`/`fitz` 在 Hermes venv 中为可选依赖（向量运行时使用 Python 3.12 独立 venv） |
+| DOC-20 | 分片 v4 SHA-256 指纹、本机 `index.sqlite`（合并原 `refs.sqlite` + FTS5 中文/Office 全文索引）、`typeCounts` 分类统计与 `category` 筛选、属性媒体只读引用、统一敏感名单、`@` 满 2 字搜正文、标题加权与正文综合排序（内置精简纯 Python `jieba` 分层分词召回、单字中文 token 参与标题/路径多词匹配、平滑 BM25 加分避免平分饱和、去中文子序列伪命中、摘要剥离 frontmatter）、静默单行索引状态栏（悬停明细浮窗）、沉浸工作区紧凑项目头（BOT 小行/文件总数/类型悬停浮窗）与 Notion 风格双栏 `DocSearchDialog`（平铺类型胶囊换行防裁切、单清除按钮、分组最近打开、右侧实时预览、点击/`Shift`/`Alt` 新开标签页） | 已实现（2026-12-25，2026-12-30 内置 `jieba` 与排序修复），AUTO 通过；待安装部署与实机界面验收 | `test_refs_and_dbase_moves.py`、`test_references_api.py`、`test_doc_api.py`、`test_file_access_and_ranking.py`、`doc-store.test.tsx`（26/26）、`App.file-reference.test.tsx`、`FileTree.test.tsx`；`jieba==0.42.1` 已精简内置于 `doc_store/_vendor/jieba/`（6.1 MB，首次切换到 `jieba` 后后台自动重建 FTS 索引）；`pypdf`/`fitz` 为可选依赖 |
 | DOC-21 | 多模态语义检索（`vectors.sqlite` + `sqlite-vec` int8 768 维余弦 + EmbeddingGemma 2 端侧模型 + 常驻 `vector_daemon` 本地 Unix Socket + `doc_store vector` CLI + `/docs/vector/*` & `/docs/settings/*` API）：简介卡与 600 字正文（90 字/15% 同节重叠）、图片、PDF 逐页（默认不限页数）、音视频 30 秒/60 秒切片；双齿轮设置弹窗（新建项目初始化 `.daydayos/config.yaml` 时默认写入 `index`/`vector` 配置：`vector.autoRun: true`，默认不勾选 `video`，大音频按 `vector.maxAudioMB: 50` 跳过、非 PDF 大文档向量化内置 10 MB 上限，PDF 默认不限页数；文件索引不设单文档 MB 用户开关，内置全局排除清单自动生效并在弹窗内只读展示；本机个性化存 `~/.daydayos/db/<id>/settings.json`）；双任务黄色进度状态栏（`语义检索建立中 xxx/xxxx`，两者都完成才亮绿灯）；按 `index.sqlite` `(db_id, change_seq)` 水位线增量同步、指纹去重、7 天回收、`failures` 上限与重试、`logs.sqlite` `vector_log`；与精准搜索分栏展示，含 `文本检索`/`语义检索` 来源徽标、`综合/文本搜索/语义搜索` 检索类型下拉框、文本/语义命中高亮与长文居中自动滚动、相似度、时间段、页码徽标及 `#t=` 视频预览跳转 | 已实现（2026-12-25），AUTO 与真实 GPU EmbeddingGemma 2 端到端冒烟通过；待重启 Gateway 后实机验收 | `test_settings.py`、`test_vectors.py`（切片/去重/水位线/校验/7 天清理/失败重试/`vector_log` 升级）、`vector_daemon` 真实 GPU 端到端冒烟、`doc-store.test.tsx`；运行时固定查找 `~/.daydayos/models/embeddinggemma-2-lite/model.litertlm` 与 `~/.daydayos/venv/bin/python`（可通过 `DAYDAYOS_VECTOR_*` / `~/.daydayos/config.yaml` 覆盖；子进程经 `clean_env()` 隔离 Hermes Python 3.11 环境变量） |
 
 ## 2026-12-16 `.dbase` 数据库
@@ -273,6 +283,8 @@ _id: 01MA13XN8FNMMVYP
 | CHAT-22 | 可信发送时材料、问题与回复分层 | 消费者已实现；纯正上游 `v1.0.0` 退回 CHAT-21 | 严格校验原生`context_references_v1`，通过时分层呈现问题与发送时正文，旧/损坏或缺失结构时安全退回CHAT-21全文原文。R-SES-08 / S14历史补丁版限定证据见[本轮报告](qa/customer-acceptance/material-provenance-20261118.md)；2026-12-09 恢复纯正上游 `v1.0.0` 且禁止改核后不再写入该字段，详情与插件边界见[适配说明](qa/hermes-v1-0-adaptation-20261209.md) |
 | CHAT-23 | 输入框下方上下文用量与分类明细 | 已接线；STATIC/AUTO 通过，浏览器与真实 Hermes 待验（按用户要求本轮不做浏览器验收） | 控制行右端“上下文 N%”（环形指示）；弹层显示已用/窗口、分类条与清单（系统提示词、工具定义、规则、技能、MCP、子代理定义、记忆、对话）、剩余空间、压缩次数与原有“压缩对话”。分类来自原生`session.context_breakdown`（本地估算，不调模型），读不到时退回`session.stats`总量；回复进行中不读估算。仅已有会话runtime时出现；官方的“上下文文件”清单与失败自动退避重试未做 |
 | CHAT-24 | 输入框上方后台任务与子代理状态栏（对齐官方 Desktop `ComposerStatusStack`） | 已接线；STATIC/AUTO/BUILD 通过，真实 Hermes 与浏览器待验 | 通过原生 `process.list`、`process.kill`、`subagent.roster` 以及 `agent.terminal.output`、`terminal.close`、`subagent.*`、`tool.complete`/`message.complete` 同步后台状态；在 `ChatView`（含工作区与沉浸收起窄条）输入框正上方展示折叠卡片（运行中摘要 + 首条预览、展开后支持单进程停止、移除已结束项、查看输出尾部最多 4000 字符、只读子代理列表、`subagent.roster` 占位）；会话列表与收起窄条区分“后台运行”（空心）与“回复中”（实心）。未含 todo/goal/loop/heartbeat 分组与子代理终止入口 |
+| CHAT-25 | 消息编辑与复制 | 已接线 | 单聊提问可回填，手动发送后追加为新消息。单聊和群聊可复制提问与已生成的回复正文。见[验收范围](qa/customer-acceptance/completion.md#消息编辑与复制)。 |
+| CHAT-26 | 在新对话中分支 | 已接线 | 单聊、项目和目录工作区可从已保存的助手回复另开对话，包含选中回复及之前的历史。原会话保留后续消息和草稿。见[验收范围](qa/customer-acceptance/completion.md#在新对话中分支)。 |
 | UX-06 | 跨尺寸保留当前任务面板与位置 | 已实现，限定旅程已验 | 主动目标导航优先，再采用同scope最后明确点击/键盘/滚轮所在面板；忽略hover/程序滚动等自动事件，保草稿/阅读意图与手动收放，不一律滚最新。顺序旅程证据见[R-UX-04 / X07及MR-01记录](qa/customer-acceptance/task-continuity-20261118.md)；本轮另以原重叠序列限定关闭MR-02的compact窗口，不承诺全部设备/重排 |
 | UX-08 | 回到工作时可信的对象与地点状态 | 已实现，限定旅程已验 | 区分首次核实/刷新保值/失败/明确空值/未提供；目录与项目独立，跨身份不借旧值，不改实际cwd/发送/root；指定动作与取消焦点配套。R-UX-06 / X09见[本轮记录](qa/customer-acceptance/session-context-confidence-20261118.md)；冷打开、受控传输失败/恢复、跨owner核对、指定40px与取消回焦已验，null/迟到等主要AUTO。DF-04首发承诺与DF-05重试焦点仍开放 |
 | UX-07 | 短窗口讨论正文与归属核对层级 | 已实现，限定旅程已验 | 标题、身份/状态、直接操作与工作地点摘要清楚，完整资料按命名详情展开；管理/未知回执常驻，异步异常不隐藏；单聊/群聊/项目语义分开。R-UX-05 / X08见[本轮记录](qa/customer-acceptance/discussion-focus-20261118.md)，已加载单聊/群聊/跨owner项目与文件核对后续写、全量及局部键盘已验；当轮DF-01/02后由X09限定处理，不以净高代替真人成效 |
@@ -307,13 +319,31 @@ _id: 01MA13XN8FNMMVYP
 | PROJECT-08 | 项目清单新建原生项目 | 已接线；AUTO 定向通过，浏览器/实机未验证 | 见[本轮记录](qa/project-create-20261127.md) |
 | PROJECT-09 | 项目固定／取消固定快速访问；侧栏只为已固定项目成组 | 已接线；仅 typecheck，未测试未验收 | 整机界面偏好存储，见[本轮记录](qa/project-create-20261127.md)；NAV-05 的项目自动成组规则由此取代 |
 
-## 2026-11-28 桌面应用连接选择追加
+## 桌面首次设置
+
+Windows 上首次读取已有 Hermes 配置可能较慢。安装向导在检查期间保持进度和停止入口，读取超时后提示「重新检查」。[复测记录](qa/windows-desktop-base-bots.md#parallels-复测2026-12-31)
+
+**FEATURE:SETUP-01（2026-12-30）**　[首次使用说明](USER-GUIDE.md#第一次在这台电脑上使用) · [R-SETUP-01](qa/customer-acceptance/requirements.md#r-setup-01) · [验收场景](qa/customer-acceptance/test-matrix.md#setup-01)。Windows、macOS 新机安装、真实账号授权和实际回复待验收。
+
+- [完整桌面安装包](desktop-runtime.md)含固定版本 Hermes 和预编译工作台。新机缺件时提示重新安装，不在用户电脑上下载源码编译。已有工作台保留原有安装。由 DayDayOS 创建并完成设置的本机工作台可在重启后自动恢复。
+- 自定义服务按实际地址和唯一已认证条目识别，支持本机地址自动生成的服务名。受管工作台保留 Gemini 密钥方式，不借用官方登录凭据。
+
+- 点击「立即安装」后才检查本机。按[八个独立步骤](DESIGN.md#桌面首次设置)显示实际进度。可点「停止安装」返回欢迎页，保留已完成部分。已核实的组件、连接和授权直接复用。文字入口「连接远程工作台」打开[已有地址切换框](../src/components/BackendSwitchDialog.tsx)，沿用远程登录，免本机安装，不改远程 AI 配置。
+- 核对本机 Hermes 身份、插件和默认 BOT。需要密码时在第 4 步直接登录。第 5 步列出默认助手已有的 AI 服务，置顶并预选当前项，底部展示所选服务和模型。用户可以点「下一步」沿用、切换服务并确认模型，或添加服务。当前项需重新连接时保留标记。只有自动提供的匿名免费服务时仍需用户选择。
+- 尚未配置服务或用户点「添加 AI 服务」时展开完整目录，支持搜索、识别已连接项。搜索 Claude 能找到 Anthropic 的 API 密钥入口，也能看到需要已有授权的 Anthropic Account 和需要在本机登录的 Claude Code。常用项按 ChatGPT、MiniMax、Gemini 排序置顶，其余服务全部展开，不预选品牌。
+- 按所选服务提供账号登录、内置服务的 API 密钥或本地和自定义模型服务地址。依赖外部工具的方式说明限制。取消返回服务选择并清空敏感输入。
+- 新服务和模型只为 `default` 配置，回读核对。其他 BOT 和已有会话保留各自的模型。部分授权可共用。本版插件加载时不再批量修改已有助手。旧插件如有自动覆盖技能的行为，在冷启动前提示用户备份并更新主插件。
+- 第 6 步显示示例问候。用户点击「发送」后核对默认助手的真实回复。失败和停止不记完成，未收到确定结果时不自动重发。第 7 步仅在收到有效回复后保存完成版本，保存失败可以单独重试。第 8 步显示回复后自动进入工作台，后续直达工作台。保留已有远程连接，网页不进入向导。
+
+## 桌面应用连接（2026-12-30 更新）
+
+2026-11-28 的连接选择向导已于 2026-12-25 移除。新机安装与默认助手配置见[桌面首次设置](#桌面首次设置)。下表记录进入工作台后的[连接与恢复](proposals/daydayos-connection.md)。
 
 | ID | 功能 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| DESKTOP-01 | 打开时选择本机或远程 Hermes，菜单可切换 | 已接线；仅构建通过，未测试未验收（用户要求） | 仅桌面应用，网页版不变 |
-| DESKTOP-02 | 检测本机安装；未安装时按官方阶段协议安装 | 已接线；未实际执行过安装 | Windows 只提示手工安装 |
-| DESKTOP-03 | 已安装未启动时在后台启动，退出应用后继续运行 | 已接线；启动路径未实际执行 | `hermes webapp --no-open`；不注册开机自启 |
+| DESKTOP-01 | 双击 DayDayOS 打开工作台 | 首次设置完成后复用已保存的连接 | 已有远程连接保留，更换地址在左下角连接设置 |
+| DESKTOP-02 | 检测本机 Hermes | 工作台检查已有本机服务 | 需要安装协助时可使用 [Doctor](../skills/daydayos-doctor/SKILL.md) |
+| DESKTOP-03 | 启动已停止的本机服务 | 用户点击「启动并连接」触发 | 仅在确认本机服务已停止且能安全启动时提供。服务状态未知时重新检查，实际验证见[交付结果](qa/customer-acceptance/completion.md) |
 
 ## 2026-11-28 项目成员改存 Hermes
 
@@ -348,7 +378,7 @@ _id: 01MA13XN8FNMMVYP
 
 | ID | 功能 | 状态 | 说明与证据 |
 | --- | --- | --- | --- |
-| FILE-30 | 沉浸工作区 Notion 风格文件标签栏（多实例常驻保活）：目录树/AI 对话按打开入口来源同源替换、异源新开；正文链接替换当前标签并保留来源；普通点击去重聚焦，按住 `Alt/Option`（或目录树菜单“在新标签打开”）强制新开标签；支持 `‹ ›` 标签内历史、`+` 空白标签、`×`/中键关闭、右键菜单（关闭标签页、关闭其他标签页、关闭左侧标签页、关闭右侧标签页，含批量脏标签确认）、拖动排序重排、本机 `localStorage` 记忆、冲突/保存异常态保护以及项目内重命名/移动同步更新路径；每个唯一打开文件路径常驻挂载独立编辑器实例（切换零重载、保留光标/滚动/撤销/独立视图模式、后台暂停轮询并在切回时静默检查） | 已实现，AUTO / TYPECHECK / BUILD 通过；BROWSER / LIVE 待验收 | 新增 [file-tabs.ts](../src/features/file-tabs/file-tabs.ts)、[FileTabBar.tsx](../src/components/FileTabBar.tsx)、[ResidentTabEditors.tsx](../src/components/ResidentTabEditors.tsx)、[file-tab-bar.css](../src/components/file-tab-bar.css)；`useFileWorkspace` 支持 `skipFile`，`useLiveFile` 支持 `active` 暂停后台轮询；单测见 [file-tabs.test.tsx](../tests/file-tabs.test.tsx)（14 项含常驻实例、轮询暂停、右键批量关闭与拖动排序）；2026-12-23 定向 4 文件 70/70、`typecheck`、`build` 通过 |
+| FILE-30 | 沉浸工作区 Notion 风格文件标签栏：目录树/AI 对话按打开入口来源同源替换、异源新开；正文链接替换当前标签并保留来源；普通点击去重聚焦，按住 `Alt/Option`（或目录树菜单“在新标签打开”）强制新开标签；支持 `‹ ›` 标签内历史、`+` 空白标签、`×`/中键关闭、右键菜单（关闭标签页、关闭其他标签页、关闭左侧标签页、关闭右侧标签页，含批量脏标签确认）、拖动排序重排、本机 `localStorage` 记忆、冲突/保存异常态保护以及项目内重命名/移动同步更新路径。最近 4 个文件保留编辑器，未完成的编辑、写入和冲突额外保留。较早的文件再激活时重读，并恢复可用的视图、选区及滚动位置 | 已实现，见[内存对照与验收范围](qa/file-tabs-memory-20261230.md) | [标签栏](../src/components/FileTabBar.tsx)、[编辑器管理](../src/components/ResidentTabEditors.tsx)、[位置恢复](../src/features/file-tabs/tab-view-state.ts)、[写入保护](../src/features/file-tabs/tab-retention.ts)。对应 [R-FILE-14](qa/customer-acceptance/requirements.md#r-file-14) 与 [F17](qa/customer-acceptance/test-matrix.md#f17) |
 
 ## 2026-12-22 本地优先协同与多方编辑（方案与 3 → 2 → 1 基础层）
 

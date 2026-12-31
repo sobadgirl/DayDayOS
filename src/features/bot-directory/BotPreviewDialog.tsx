@@ -1,20 +1,25 @@
 import {
   ArrowUpRight,
   MessageSquare,
+  Plus,
   RotateCcw,
+  Tag,
   X,
 } from 'lucide-react'
-import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { Bot } from '../../domain/types'
 import { botRoleDescription } from './presentation'
 import { BotAvatar } from '../../components/BotAvatar'
+import { normalizeTag } from './bot-tags'
 import type { BotDirectoryMetrics, CronMetricValue, McpMetricValue, Metric } from './metrics-types'
 import './bot-preview-dialog.css'
 
 export type BotPreviewDialogProps = {
   bot: Bot
   metrics?: BotDirectoryMetrics
+  availableTags?: string[]
+  onSaveTags?: (botId: string, nextTags: string[]) => Promise<void>
   onClose: () => void
   onChat?: () => void
   onOpenDetails: () => void
@@ -59,16 +64,27 @@ function modelText(bot: Bot, metric?: Metric<{ model: string; provider?: string 
   return { name, provider: metric?.value?.provider || bot.provider }
 }
 
-export function BotPreviewDialog({ bot, metrics, onClose, onChat, onOpenDetails, onRetryMetrics }: BotPreviewDialogProps) {
+export function BotPreviewDialog({ bot, metrics, availableTags = [], onSaveTags, onClose, onChat, onOpenDetails, onRetryMetrics }: BotPreviewDialogProps) {
   const uid = useId()
   const dialog = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const overlay = useRef<HTMLDivElement>(null)
+  const tagInputRef = useRef<HTMLInputElement>(null)
+  const [addingTag, setAddingTag] = useState(false)
+  const [tagInput, setTagInput] = useState('')
+  const [savingTags, setSavingTags] = useState(false)
+  const [tagError, setTagError] = useState('')
   const description = botRoleDescription(bot.description) || bot.subtitle || '这个 BOT 还没有填写职责说明。'
   const model = modelText(bot, metrics?.model)
   const cron = cronSummary(metrics?.cron)
   const mcp = mcpSummary(metrics?.mcp)
   const failed = Boolean(metrics && Object.values(metrics).some(metric => metric.status === 'error'))
+  const tags = bot.tags ?? []
+  const suggestions = availableTags.filter(tag => !tags.includes(tag) && (!tagInput.trim() || tag.toLowerCase().includes(tagInput.trim().toLowerCase())))
+
+  useEffect(() => {
+    if (addingTag) tagInputRef.current?.focus()
+  }, [addingTag])
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -91,6 +107,42 @@ export function BotPreviewDialog({ bot, metrics, onClose, onChat, onOpenDetails,
       if (previous?.isConnected && !previous.matches(':disabled')) previous.focus()
     }
   }, [])
+
+  const applyTags = async (nextTags: string[], closeOnSuccess = false) => {
+    if (!onSaveTags || savingTags) return
+    setSavingTags(true)
+    setTagError('')
+    try {
+      await onSaveTags(bot.id, nextTags)
+      if (closeOnSuccess) {
+        setTagInput('')
+        setAddingTag(false)
+      }
+    } catch (cause) {
+      setTagError(cause instanceof Error ? cause.message : '标签未能保存，请重试。')
+    } finally {
+      setSavingTags(false)
+    }
+  }
+
+  const handleAddTag = (raw: string) => {
+    const clean = normalizeTag(raw)
+    if (!clean) {
+      setTagError('请输入标签名。')
+      return
+    }
+    if (tags.includes(clean)) {
+      setTagInput('')
+      setAddingTag(false)
+      setTagError('')
+      return
+    }
+    void applyTags([...tags, clean], true)
+  }
+
+  const handleRemoveTag = (tag: string) => {
+    void applyTags(tags.filter(item => item !== tag))
+  }
 
   return createPortal(<div
     ref={overlay}
@@ -132,6 +184,98 @@ export function BotPreviewDialog({ bot, metrics, onClose, onChat, onOpenDetails,
           <div className="bd-preview-title">
             <p>{bot.group || '未分组'}</p>
             <h2 id={`${uid}-title`}>{bot.name}</h2>
+            {(tags.length > 0 || onSaveTags) && (
+              <div className="bd-preview-tags" aria-label={`${bot.name} 的标签`}>
+                {tags.map(tag => (
+                  <span key={tag} className="bd-preview-tag">
+                    <span>#{tag}</span>
+                    {onSaveTags && (
+                      <button
+                        type="button"
+                        className="bd-preview-tag-remove"
+                        disabled={savingTags}
+                        aria-label={`移除标签 ${tag}`}
+                        onClick={() => handleRemoveTag(tag)}
+                      >
+                        <X size={11} />
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {onSaveTags && !addingTag && (
+                  <button
+                    type="button"
+                    className="bd-preview-tag-add"
+                    disabled={savingTags}
+                    aria-label="给此 BOT 添加标签"
+                    onClick={() => { setTagError(''); setAddingTag(true) }}
+                  >
+                    <Plus size={12} />
+                    <span>标签</span>
+                  </button>
+                )}
+              </div>
+            )}
+            {onSaveTags && addingTag && (
+              <form
+                className="bd-preview-tag-form"
+                onSubmit={event => {
+                  event.preventDefault()
+                  handleAddTag(tagInput)
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Escape' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    setAddingTag(false)
+                    setTagInput('')
+                    setTagError('')
+                  }
+                }}
+              >
+                <div className="bd-preview-tag-input-row">
+                  <Tag size={12} aria-hidden="true" />
+                  <input
+                    ref={tagInputRef}
+                    type="text"
+                    aria-label="新标签名"
+                    placeholder="输入标签名，回车添加"
+                    maxLength={20}
+                    value={tagInput}
+                    disabled={savingTags}
+                    onChange={event => { setTagError(''); setTagInput(event.target.value) }}
+                  />
+                  <button type="submit" className="bd-preview-tag-submit" disabled={savingTags || !normalizeTag(tagInput)}>
+                    {savingTags ? '保存中…' : '添加'}
+                  </button>
+                  <button
+                    type="button"
+                    className="bd-preview-tag-cancel"
+                    disabled={savingTags}
+                    onClick={() => { setAddingTag(false); setTagInput(''); setTagError('') }}
+                  >
+                    取消
+                  </button>
+                </div>
+                {suggestions.length > 0 && (
+                  <div className="bd-preview-tag-suggestions" aria-label="已有标签">
+                    {suggestions.map(tag => (
+                      <button
+                        key={tag}
+                        type="button"
+                        className="bd-preview-tag-suggestion"
+                        disabled={savingTags}
+                        onClick={() => handleAddTag(tag)}
+                      >
+                        <Plus size={10} aria-hidden="true" />
+                        <span>{tag}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </form>
+            )}
+            {tagError && <p className="bd-preview-tag-error" role="alert">{tagError}</p>}
             <span className="bd-preview-presence-copy"><span className={`bd-preview-presence ${bot.online ? 'is-online' : ''}`} aria-hidden="true" />{bot.online ? '在线' : '离线'}</span>
           </div>
         </div>

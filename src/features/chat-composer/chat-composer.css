@@ -41,6 +41,11 @@
 .composer-command-notice { margin: 6px 0 9px; color: var(--text-secondary, var(--ink-2)); font-size: 13px; line-height: 1.5; }
 @media (max-width: 600px) { .native-composer-menu > ul { max-height: min(290px, 38vh); } .native-composer-menu li > button { flex-direction: column; gap: 3px; } .native-composer-menu li > button > small { max-width: 100%; } }
 .native-composer-current { justify-self: start; display: inline-block; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft, var(--hover)); color: var(--accent, var(--ink-2)); font: 10px/1.6 inherit; font-style: normal; }
+.native-composer-menu.is-reference { right: auto; width: min(100%, 390px); box-sizing: border-box; }
+.native-composer-menu.is-reference li > button { flex-direction: row; justify-content: flex-start; align-items: center; padding: 7px 9px; }
+.native-composer-menu.is-reference li > button > svg { flex: none; color: var(--accent); }
+.native-composer-menu.is-reference li > button span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.native-composer-menu.is-reference li > button:has(svg) strong { color: var(--accent); }
 .native-composer-menu li > button:disabled { opacity: .55; cursor: not-allowed; }
 
 .composer-actions { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }

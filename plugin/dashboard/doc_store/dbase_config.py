@@ -334,7 +334,7 @@ def read_view_order(database: Path, view: str) -> list[dict]:
     lines: list[str] = []
     for candidate in candidates:
         try:
-            lines = candidate.read_text(encoding="utf-8").splitlines()
+            lines = candidate.read_text(encoding="utf-8").split("\n")
             break
         except (OSError, UnicodeDecodeError):
             continue

@@ -346,7 +346,7 @@
 .prj-workspace .prj-shared-file-workspace .file-reading-surface.is-binary-preview { display: flex; flex-direction: column; overflow: hidden; }
 .prj-workspace .prj-shared-file-workspace .file-reading-surface.is-base-fullscreen,
 .prj-workspace .prj-shared-file-workspace .file-reading-surface.is-viewer-fullscreen,
-.prj-workspace .prj-shared-file-workspace .live-file-stack.is-viewer-fullscreen { position: fixed; inset: 0; z-index: 1050; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); }
+.prj-workspace .prj-shared-file-workspace .live-file-stack.is-viewer-fullscreen { position: fixed; inset: var(--desktop-titlebar-height, 0px) 0 0; z-index: 1050; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); }
 .prj-workspace .prj-shared-file-workspace .fw-file-editor > .file-editor-empty { margin: auto; color: var(--faint); font-size: 13px; text-align: center; }
 
 @media (max-width: 640px) {

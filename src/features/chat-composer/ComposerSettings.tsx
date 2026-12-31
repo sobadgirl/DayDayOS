@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Popover as Radix } from 'radix-ui'
 import { compactNumber, DEFAULT_REASONING_EFFORT, REASONING_EFFORTS } from '@hermes/shared'
 import { Check, ChevronDown, RefreshCw, ShieldCheck } from 'lucide-react'
 import { loadModelCatalog, type ModelOption, type NativeModelRequest } from './model-service'
@@ -62,19 +63,27 @@ type Props = {
 /** One popover button: closes on Escape or an outside press and gives focus back. */
 function Popover({ name, label, title, ariaLabel, disabled, children, onOpen }: { name: string; label: ReactNode; title: string; ariaLabel?: string; disabled?: boolean; children: (close: () => void) => ReactNode; onOpen?: () => void }) {
   const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: Event) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
-    document.addEventListener('mousedown', outside)
-    return () => document.removeEventListener('mousedown', outside)
-  }, [open])
-  const close = () => { setOpen(false); trigger.current?.focus() }
-  return <div className={`composer-popover composer-popover-${name}`} ref={root} onKeyDown={event => {
-    if (open && event.key === 'Escape' && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); close() }
-  }}>
-    <button ref={trigger} type="button" className="composer-pill is-icon" aria-label={ariaLabel ?? title} title={title} aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={() => { if (!open) onOpen?.(); setOpen(!open) }}>{label}</button>
-    {open && <div className={`composer-panel composer-panel-${name}`} role="dialog" aria-label={ariaLabel ?? title}>{children(close)}</div>}
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [container, setContainer] = useState<HTMLElement | null>(null)
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      // An expanded composer lives in the browser top layer, above body portals.
+      setContainer(trigger.current?.closest<HTMLElement>('.native-composer.is-expanded') ?? null)
+      onOpen?.()
+    }
+    setOpen(next)
+  }
+  return <div className={`composer-popover composer-popover-${name}`}>
+    <Radix.Root open={open} onOpenChange={changeOpen}>
+      <Radix.Trigger ref={trigger} type="button" className="composer-pill is-icon" aria-label={ariaLabel ?? title} title={title} disabled={disabled}>{label}</Radix.Trigger>
+      <Radix.Portal container={container}>
+        <Radix.Content className={`composer-panel composer-panel-${name}`} aria-label={ariaLabel ?? title}
+          side="top" align="end" sideOffset={6} collisionPadding={12}
+          onEscapeKeyDown={event => { if (event.isComposing) event.preventDefault() }}>
+          {children(() => setOpen(false))}
+        </Radix.Content>
+      </Radix.Portal>
+    </Radix.Root>
   </div>
 }
 
@@ -94,7 +103,11 @@ export function ComposerSettings({ request, profile, sessionId, existingSession 
     setFailed(false)
     if (!profile || waiting) return
     let current = true
-    void readSessionSettings(request, profile, sessionId).then(result => { if (current) setSettings(result) })
+    void readSessionSettings(request, profile, sessionId).then(result => {
+      if (!current) return
+      setSettings(result)
+      if (result.showReasoning !== undefined) command.setReasoningVisibility(result.showReasoning)
+    })
       .catch(() => { if (current) setFailed(true) })
     return () => { current = false }
     // A finished turn can apply a deferred pick, so `running` re-reads too.

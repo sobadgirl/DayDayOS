@@ -660,7 +660,7 @@ views:
     expect(subIdx).toBeLessThan(writeIdx)
   })
 
-  it('写入返回 HTTP 400 时保留后端 detail 原因', async () => {
+  it('写入返回 HTTP 400 时把已知的保存目录错误翻译成操作提示', async () => {
     vi.stubGlobal('fetch', vi.fn((input: string) => {
       const url = String(input)
       if (url.startsWith('/api/fs/read-text')) return Promise.resolve(new Response('{}', { status: 404 }))
@@ -669,7 +669,7 @@ views:
       }
       return Promise.resolve(new Response('{}', { status: 404 }))
     }))
-    await expect(createNote('default', '/proj/missing', '未命名', {})).rejects.toThrow('写入失败（HTTP 400）：Parent directory does not exist')
+    await expect(createNote('default', '/proj/missing', '未命名', {})).rejects.toThrow('保存目录不存在。请刷新文件列表，确认保存位置。（HTTP 400）')
   })
 
   it('伴生隐藏目录模板：新建/编辑、复制记录为模板、独立重复计划与旧 schema.templates 自动迁移', async () => {

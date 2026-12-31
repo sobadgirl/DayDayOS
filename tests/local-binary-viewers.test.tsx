@@ -51,11 +51,11 @@ describe('本机二进制预览', () => {
     const image = await screen.findByRole('img')
     expect(image.getAttribute('src')).toBe('blob:local')
     expect(read).toHaveBeenCalledExactlyOnceWith({ path, profile, binary: true })
-    read.mockRejectedValueOnce(new Error('禁止访问'))
+    read.mockResolvedValueOnce({ native: true, ok: false, status: 403 })
     rerender(<BinaryFilePreview path={path} profile="访客" kind="image" />)
     expect(image.isConnected).toBe(false)
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:local')
-    expect((await screen.findByRole('alert')).textContent).toContain('禁止访问')
+    expect((await screen.findByRole('alert')).textContent).toContain('HTTP 403')
     expect(fetched).not.toHaveBeenCalled()
   })
 

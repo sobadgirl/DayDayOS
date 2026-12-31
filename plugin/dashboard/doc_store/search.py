@@ -111,7 +111,7 @@ def _read_manifest_dirs(root: Path) -> Optional[list[str]]:
     if not manifest_path.is_file():
         return None
     try:
-        lines = manifest_path.read_text(encoding="utf-8").splitlines()
+        lines = index.split_jsonl(manifest_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return None
     dirs: list[str] = []
@@ -492,6 +492,12 @@ def search_index(
     return results
 
 
+def _bm25_bonus(raw_bm25: float, max_bonus: float = 40.0) -> float:
+    """Smooth monotonic BM25 bonus avoiding flat saturation on typical FTS5 scores (-10 to -20)."""
+    val = max(0.0, -float(raw_bm25))
+    return max_bonus * (val / (val + 10.0))
+
+
 def _title_path_score(name: str, folder: str, query: str, tokens: list[str]) -> tuple[float, bool]:
     """Return ``(score, matched_title)`` weighting exact/prefix/substring title hits above path hits."""
     n = name.lower()
@@ -506,7 +512,11 @@ def _title_path_score(name: str, folder: str, query: str, tokens: list[str]) -> 
     if len(tokens) >= 2 and all(tok in n for tok in tokens):
         return 280.0, True
     if folder and q in folder.lower():
-        return 120.0, False
+        return 160.0, False
+    if len(tokens) >= 2 and folder:
+        rel_low = f"{folder}/{n}".lower()
+        if all(tok in rel_low for tok in tokens):
+            return (145.0 if any(tok in n for tok in tokens) else 90.0), False
     return 0.0, False
 
 
@@ -566,7 +576,7 @@ def _unified_text_search(
 ) -> tuple[list[dict], list[str], bool]:
     """Merge title/path and tiered FTS5 body matches into one relevance-ranked, paginated list."""
     plan = file_index.query_plan(trimmed)
-    tokens = [t for t in plan["matchTokens"] if len(t) >= 2]
+    tokens = file_index.title_match_tokens(plan)
     merged: dict[str, dict] = {}
     off = max(0, int(offset or 0))
     if off >= MAX_SEARCH_RESULTS:
@@ -618,11 +628,11 @@ def _unified_text_search(
         score = float(entry["titleScore"])
         tier = entry["bodyTier"]
         if tier == 1:
-            score += 220.0 + min(40.0, max(0.0, -float(entry["bm25"]) * 4.0))
+            score += 220.0 + _bm25_bonus(entry["bm25"], 40.0)
         elif tier == 2:
-            score += 100.0 + min(40.0, max(0.0, -float(entry["bm25"]) * 4.0))
+            score += 100.0 + _bm25_bonus(entry["bm25"], 40.0)
         elif tier == 3:
-            score += 25.0 + min(20.0, max(0.0, -float(entry["bm25"]) * 2.0))
+            score += 25.0 + _bm25_bonus(entry["bm25"], 20.0)
         return score
 
     def sort_key(entry: dict, score: float):
@@ -659,13 +669,13 @@ def _unified_text_search(
                     plan["displayTerms"],
                     plan["fallbackTerms"],
                 )
-            bm25_bonus = min(40.0, max(0.0, -float(entry["bm25"]) * 4.0))
+            bm25_bonus = _bm25_bonus(entry["bm25"], 40.0)
             if tier == 1:
                 score += (220.0 if literal_hit else 110.0) + bm25_bonus
             elif tier == 2:
                 score += 100.0 + bm25_bonus
             else:
-                score += 25.0 + min(20.0, max(0.0, -float(entry["bm25"]) * 2.0))
+                score += 25.0 + _bm25_bonus(entry["bm25"], 20.0)
         enriched.append((score, {**entry, "snippet": snippet, "rankScore": round(score, 2)}))
 
     enriched.sort(key=lambda pair: sort_key(pair[1], pair[0]))

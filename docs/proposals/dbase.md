@@ -101,7 +101,7 @@ _id: 01MA13XP06S9EC5N
 
 | 分组 | 项目 | 验证 |
 | --- | --- | --- |
-| 格式 | `.dbase` 打开、新建、`.base` 另存为、编号与配对 | 实测 |
+| 格式 | `.dbase` 打开、新建、编号与配对。旧 `.base` 另存为是历史验收项，2026-12-20 起已停止支持该扩展名 | [当前说明](../USER-GUIDE.md)与 [Windows 复测](../qa/windows-desktop-base-bots.md) |
 | 格式 | 笔记内嵌入 `![名称](路径.dbase)` / `![名称](路径.dbase#视图名)`（2026-12-22 改为标准 Markdown 写法，不再支持 `![[...]]`；2026-12-23 占满正文宽度、高度上限 `min(560px, 70vh)` 内部滚动及 `ResizeObserver` 触发重测） | 测试 / 主要路径 BROWSER 通过，未验部分见[浏览器验收](../qa/customer-acceptance/embed-calendar-20261223.md) |
 | 属性 | 公式（Notion 公式语法） | 实测 |
 | 属性 | 创建时间、最后编辑时间 | 测试 |

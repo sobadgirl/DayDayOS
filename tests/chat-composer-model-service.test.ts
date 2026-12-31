@@ -89,14 +89,14 @@ describe('native model selection', () => {
   })
   it('refuses malformed confirmation or mismatched receipts instead of claiming success', async () => {
     const request = vi.fn().mockResolvedValueOnce(snapshot).mockResolvedValueOnce({ session_id: 'runtime', operation: 'model', status: 'confirmation_required', confirm_message: 'ask' })
-    await expect(createModelSwitch(request as NativeModelRequest, 'designer', 'runtime', selection).apply()).rejects.toThrow('有效的确认信息')
+    await expect(createModelSwitch(request as NativeModelRequest, 'designer', 'runtime', selection).apply()).rejects.toThrow('未能完成确认')
     const wrong = vi.fn().mockResolvedValueOnce(snapshot).mockResolvedValueOnce({ ...applied, session_id: 'other' })
     await expect(createModelSwitch(wrong as NativeModelRequest, 'designer', 'runtime', selection).apply()).rejects.toMatchObject({ uncertain: true })
   })
 })
 
 describe('native reasoning selection', () => {
-  it('accepts official ultra and disabled aliases but refuses display/global controls', () => {
+  it('keeps the session-only switch limited to valid native effort values', () => {
     expect(parseReasoningCommand(' ULTRA ')).toBe('ultra')
     expect(parseReasoningCommand('false')).toBe('none'); expect(parseReasoningCommand('disabled')).toBe('none')
     for (const value of ['show', 'hide', 'full', 'high --global', 'reset', 'arbitrary']) expect(() => parseReasoningCommand(value)).toThrow('原生推理档位')

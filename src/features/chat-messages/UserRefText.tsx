@@ -104,5 +104,10 @@ export function UserRefText({ text }: { text: string }) {
 
 /** User prose keeps its Markdown rendering unless it carries references. */
 export function UserText({ text }: { text: string }) {
+  const goal = /^\/goal(?=\s|$)/i.exec(text)
+  if (goal) return <div className="user-ref-text">
+    <span className="ref" data-ref="command" title={goal[0]}><RefIcon kind="command" />{goal[0].slice(1)}</span>
+    {inline(text.slice(goal[0].length), 'goal-argument')}
+  </div>
   return hasReferences(text) ? <UserRefText text={text} /> : <MarkdownContent text={text} />
 }

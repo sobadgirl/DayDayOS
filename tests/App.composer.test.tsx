@@ -19,7 +19,7 @@ vi.mock('../src/services/plugin-health', async original => ({ ...await original<
 import { App } from '../src/app/App'
 import { clearConversationDrafts } from '../src/app/hooks/useConversationDraft'
 
-const catalog = { pairs: [['/new', '新建会话'], ['/model', '选择模型'], ['/reasoning', '推理强度'], ['/design-review', '设计审阅']], canon: { '/new': '/new', '/model': '/model', '/reasoning': '/reasoning' }, commands: {}, sub: {}, skills: { '/design-review': {} } }
+const catalog = { pairs: [['/goal', '设定目标'], ['/new', '新建会话'], ['/model', '选择模型'], ['/reasoning', '推理强度'], ['/design-review', '设计审阅']], canon: { '/goal': '/goal', '/new': '/new', '/model': '/model', '/reasoning': '/reasoning' }, commands: { '/goal': { argument_mode: 'mixed' } }, sub: {}, skills: { '/design-review': {} } }
 function nativeResponse(method: string, params: Record<string, unknown> = {}) {
   if (method === 'commands.catalog') return catalog
   if (method === 'complete.slash' || method === 'complete.path') return { items: [] }
@@ -33,7 +33,7 @@ function deferred<T>() { let resolve!: (value: T) => void; const promise = new P
 function input() { return screen.getByRole('textbox', { name: '发送消息给 设计 BOT' }) as HTMLTextAreaElement }
 async function open(hash = '#/sessions/designer/shared?profile=designer&q=登录') {
   window.history.replaceState(null, '', hash); render(<App />)
-  await screen.findByRole('button', { name: '已连接 Hermes' })
+  await screen.findByRole('button', { name: '工作台已连接' })
   await waitFor(() => expect(input().disabled).toBe(false))
   await waitFor(() => expect(backend.gateway.request).toHaveBeenCalledWith('commands.catalog', expect.objectContaining({ profile: 'designer' })))
 }
@@ -69,11 +69,91 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearConversationDrafts(); vi.restoreAllMocks() })
 
 describe('App native composer integration', () => {
+  it('completes a teammate and submits once in the current session with a separate agent prompt', async () => {
+    const [owner] = await backend.api.listBots()
+    backend.api.listBots.mockResolvedValue([owner, { ...owner, id: 'mini', name: '小助手' }])
+    await open()
+    fireEvent.click(screen.getByTitle('提及 BOT 或引用文件'))
+    fireEvent.click(await screen.findByRole('option', { name: /@mini.*小助手/ }))
+    expect(input().value).toBe('@mini ')
+    expect(backend.api.submit).not.toHaveBeenCalled()
+    send('@mini 请帮忙核对')
+    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledExactlyOnceWith(
+      'designer', 'runtime-shared', '@mini 请帮忙核对', { apiText: expect.stringContaining('agent profile "mini"') }
+    ))
+    expect(backend.api.createSession).not.toHaveBeenCalled()
+  })
   it('/new opens a draft in the same BOT/filter without creating or submitting a backend conversation', async () => {
     await open(); send('/new')
     await waitFor(() => expect(window.location.hash).toBe('#/sessions/designer/new?profile=designer&q=%E7%99%BB%E5%BD%95'))
     expect(input().value).toBe(''); expect(backend.api.createSession).not.toHaveBeenCalled(); expect(backend.api.submit).not.toHaveBeenCalled()
     expect(backend.gateway.request.mock.calls.some(call => call[0] === 'command.dispatch')).toBe(false)
+  })
+  it('carries a new title through the draft into exactly one native creation', async () => {
+    await open()
+    send('/new 本周设计评审')
+    await screen.findByText(/新会话标题：本周设计评审/)
+    expect(backend.api.createSession).not.toHaveBeenCalled()
+    send('开始核对')
+    await waitFor(() => expect(backend.api.createSession).toHaveBeenCalledWith('designer', expect.objectContaining({ title: '本周设计评审' })))
+    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledWith('designer', 'runtime-created', '开始核对'))
+    expect(backend.api.createSession).toHaveBeenCalledTimes(1)
+  })
+  it('creates the selected BOT session first and kicks off a goal only from the native send directive', async () => {
+    const kickoff = deferred<undefined>()
+    backend.api.submit.mockReturnValue(kickoff.promise)
+    backend.gateway.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {
+      if (method === 'slash.exec') return { type: 'send', message: 'ping', notice: 'Goal set: ping' }
+      return nativeResponse(method, params)
+    })
+    await open('#/sessions/designer/new?profile=designer')
+    send('/goal ping')
+    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledExactlyOnceWith('designer', 'runtime-created', 'ping'))
+    expect(backend.api.createSession).toHaveBeenCalledTimes(1)
+    expect(backend.gateway.request.mock.calls.filter(([method]) => method === 'slash.exec')).toEqual([['slash.exec', { profile: 'designer', session_id: 'runtime-created', command: 'goal ping' }]])
+    const log = within(screen.getByRole('region', { name: '对话记录' }))
+    expect(log.getByText('Goal set: ping')).toBeTruthy()
+    expect(log.getByText('goal').getAttribute('data-ref')).toBe('command')
+    expect(log.getByText('ping')).toBeTruthy()
+    await act(async () => kickoff.resolve(undefined))
+    await waitFor(() => expect(input().value).toBe(''))
+  })
+  it('shows a first command result without submitting a prompt, then reuses its runtime', async () => {
+    backend.gateway.request.mockImplementation(async (method: string, params: Record<string, unknown>) => {
+      if (method === 'slash.exec') return { type: 'exec', output: 'No active goal' }
+      return nativeResponse(method, params)
+    })
+    await open('#/sessions/designer/new?profile=designer')
+    send('/goal status')
+    await screen.findByText('No active goal')
+    await waitFor(() => expect(input().value).toBe(''))
+    expect(backend.api.submit).not.toHaveBeenCalled()
+    send('继续测试')
+    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledWith('designer', 'runtime-created', '继续测试'))
+    expect(backend.api.createSession).toHaveBeenCalledTimes(1)
+  })
+  it.each(['/session_id', '/session-id'])('rejects the removed spelling %s without executing or submitting', async text => {
+    await open()
+    send(text)
+    await screen.findByText(/不会作为普通消息发送/)
+    expect(input().value).toBe(text)
+    expect(backend.api.submit).not.toHaveBeenCalled()
+    expect(backend.gateway.request.mock.calls.some(([method]) => ['session.status', 'slash.exec', 'command.dispatch'].includes(method))).toBe(false)
+  })
+  it('shows the official status from the active runtime even if the catalog omits the action', async () => {
+    backend.gateway.request.mockImplementation(async (method: string, params: Record<string, unknown>) =>
+      method === 'session.status' ? { output: 'Current session · native-key-19' } : nativeResponse(method, params))
+    await open()
+    send('/status')
+    await screen.findByText(/Current session · native-key-19/)
+    expect(backend.gateway.request).toHaveBeenCalledWith('session.status', { profile: 'designer', session_id: 'runtime-shared' })
+    expect(backend.api.submit).not.toHaveBeenCalled()
+  })
+  it('queues the argument only on an idle session, preserving the slash draft until submit', async () => {
+    await open()
+    send('/q 核对历史')
+    await waitFor(() => expect(backend.api.submit).toHaveBeenCalledWith('designer', 'runtime-shared', '核对历史'))
+    expect(backend.api.submit).toHaveBeenCalledTimes(1)
   })
   it('expands a skill against the actual runtime owner and shows the original invocation while sending native content', async () => {
     const submission = deferred<undefined>(); backend.api.submit.mockReturnValue(submission.promise)
@@ -147,7 +227,7 @@ describe('App native composer integration', () => {
     await waitFor(() => expect(backend.gateway.request.mock.calls.some(call => call[0] === 'command.dispatch')).toBe(true))
     act(() => { for (const fn of backend.states) fn('closed') })
     fireEvent.click(await screen.findByRole('button', { name: '重新连接', exact: true }))
-    await screen.findByRole('button', { name: '已连接 Hermes' })
+    await screen.findByRole('button', { name: '工作台已连接' })
     await act(async () => expansion.resolve(nativeResponse('command.dispatch')))
     await screen.findByText('登录或连接已变化，本次发送已取消。')
     expect(backend.api.submit).not.toHaveBeenCalled(); expect(input().value).toBe('/design-review 审阅首页')

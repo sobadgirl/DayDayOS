@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useTabRetention } from '../file-tabs/tab-retention'
 import { sessionDraftStore, type LiveFileDraftStore } from './draft-store'
 import { LiveFileSync, type LiveFileIo, type LiveFileState } from './sync-engine'
 
@@ -43,7 +44,7 @@ export function useLiveFile(
     const next = new LiveFileSync(initial.current, io, { structured, draftKey, draftStore, localScope })
     setEngine(next)
     return () => {
-      setEngine(current => current === next ? null : current)
+      // 换源时下一轮 effect 会设置新引擎或 null。卸载时排入更新会额外保留整批正文。
       void next.dispose().then(() => {
         // 写过盘或载入过外部修改时，让只读预览重读一次。
         const last = next.getState()
@@ -112,5 +113,7 @@ export function useLiveFile(
   }, [engine, active, signal])
 
   const state: LiveFileState | null = useSyncExternalStore(engine?.subscribe ?? noSubscription, engine?.getState ?? noState)
+  // 包括恢复中的草稿、保存防抖期、写后核对和冲突。嵌入编辑器也保护所属文件标签。
+  useTabRetention(Boolean(engine?.needsRetention()))
   return { engine, state }
 }

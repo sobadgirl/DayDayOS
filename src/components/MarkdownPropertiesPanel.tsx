@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { useContext, useEffect, useState, type KeyboardEvent } from 'react'
+import { useTabRetention } from '../features/file-tabs/tab-retention'
 import { parseRef, refName, type Ref } from '../features/bases/model/refs'
 import { WikiScope } from '../features/wiki-links/wiki-links'
 import {
@@ -119,6 +120,7 @@ function PropertyKeyInput({
   onError: (message: string) => void
 }) {
   const [draft, setDraft] = useState(name)
+  useTabRetention(draft !== name)
   useEffect(() => { setDraft(name) }, [name])
 
   if (!editable) return <span className="md-prop-key-text" title={displayName}>{displayName}</span>
@@ -226,6 +228,7 @@ function PropertyValueInput({
   const [editingTags, setEditingTags] = useState(false)
   const [addingPlainTag, setAddingPlainTag] = useState(false)
   const [plainTagDraft, setPlainTagDraft] = useState('')
+  useTabRetention(draft !== textValue || (addingPlainTag && plainTagDraft.length > 0))
 
   useEffect(() => { setDraft(textValue) }, [textValue])
 
@@ -505,6 +508,7 @@ export function MarkdownPropertiesPanel({
   const [adding, setAdding] = useState(false)
   const [newKey, setNewKey] = useState('')
   const [newValue, setNewValue] = useState('')
+  useTabRetention(adding && Boolean(newKey || newValue))
   const [error, setError] = useState('')
 
   if (!entries.length && !editable) return null

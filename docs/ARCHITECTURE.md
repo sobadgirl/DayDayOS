@@ -3,9 +3,57 @@ _id: 01MA13XN7ZBNBZCS
 ---
 # DayDayOS 架构
 
+## 2026-12-31 · 单个助手的服务与 Windows 数据库路径
+
+`BotSettingsPanel` 使用与安装引导共用的 `ProviderSetup`。安装固定指向默认助手，资料页将目录、授权、密钥、模型提交和回读绑定到目标助手。`BotProviderImport` 只传助手 ID 和所选项的短期标识。DayDayOS 插件的 `dashboard/provider_import.py` 注册 `POST /api/plugins/daydayos/providers/import-options` 和 `POST /api/plugins/daydayos/providers/import`。由本机私有工作台校验当前登录、直连、两个助手的归属、文件版本和目标冲突。授权信息留在 Hermes，通过原生接口保存。导入不改默认模型，需要另外提交并回读 `profiles.configure` 的结果。旧版插件没有这两个入口。
+
+Hermes 1.1.2 的网关会先按请求里的 `profile` 选择助手并验证归属，`setup.runtime_check` 的响应不一定重复返回助手名。[模型检查](../src/features/setup/provider.ts)始终发送目标助手名。若响应带名字，必须一致。若命名助手的响应省略名字，还要在同一助手的 `model.options` 中确认该服务为当前服务。两种情况都核对运行模型、服务、授权及读回的保存值，拒绝备用服务和跨助手结果。
+
+本机服务导入还要核对 Hermes 安装向导可能写出的 `custom_providers` 列表。仅接受能定位到唯一原始条目的服务，逐项核对地址、凭据和当前模型配置，继续限制为不带密钥和自定义请求头的本机地址。只借助原生接口给接收方增加连接，保留来源的原配置格式。
+
+`src/features/bases/data/paths.ts` 在客户端按工作区根路径计算相对路径，Windows 扫描清单保留真实大小写，供查询、记录、模板与新建文件定位。库外绝对路径不回退到同名文件。路径处理不放宽 Electron 的文件访问权限。[契约及边界](qa/windows-desktop-base-bots.md)
+
+Windows 的系统窗口按钮覆盖在网页区域上方。应用外框、沉浸工作区与固定定位的全屏阅读器共用 `--desktop-titlebar-height`，取窗口覆盖区高度，无系统值时使用 32 像素。其他平台不增加这个偏移。
+
+聊天输入以当前 BOT 和运行时隔离目录、动作和回执。选择器和显示操作由客户端处理，原生表声明专用调用时按该方法执行。后台结果按任务所属会话回流，普通命令遵循原生执行和派发协议。命令表、各方法与限制见 [逐项对照与验证](qa/desktop-slash-results.md)。
+
+
+## Bot 模式常驻主线与 `~/.daydayos/config.yaml`（2026-12-30）
+
+- 全局客户端偏好文件 `<DAYDAYOS_HOME>/config.yaml`（默认 `~/.daydayos/config.yaml`，Windows `%LOCALAPPDATA%\DayDayOS\config.yaml`）保存 `chat_mode: bot | session`（默认 `bot`）。插件路由 `GET /api/plugins/daydayos/app-config` 与 `PUT /api/plugins/daydayos/app-config`（[plugin_api.py](../plugin/dashboard/plugin_api.py)）复用 `doc_store.settings` 读写并原子写盘，保留其余未知键（供未来桌面宠物等共享配置）。
+- [primary-bot-chat.ts](../src/features/bot-mode/primary-bot-chat.ts) 统一封装 Hermes 规范 `"Bot Chat"` 会话（`profile = 'default'`，`title = 'Bot Chat'`）的定位与挂载（优先复用已有未归档行，否则走 `session.create { title: "Bot Chat" }` 由 Hermes 服务端原子去重并挂载 `conversations.ensure` → `session.resume`）。
+- 首页与未来独立桌面宠物通过挂载同一 `LiveSession` 复用 Hermes 原生 `SessionEvents.fanout`（`FanoutTransport`）实现毫秒级双向推送同步（断线重连依赖 256 KB replay ring 及 `/messages?order=latest` 补齐；收起首页不发送销毁性 `detach`）。
+- `bot` 模式下前端通过 `visibleBots` 与 `isHiddenInChatMode` 全局隐藏 `default` profile 及其全部普通会话，同时保留内部 `primaryBot` 供首页 `BotModeHomeView` 静默使用；`session` 模式完整保留原 `HomeView` 与全部现有行为，切换入口位于侧栏底部独立「设置」弹窗 `SystemSettingsDialog`（`HermesStatusPopover` 仅保留连接状态、诊断与二次确认启动/重启本机 Gateway）。
+
+## 聊天输入框与原生会话
+
+`HermesComposerApi` 从当前连接的 `profiles.list` 结果生成 BOT 候选，与 `complete.path` 或草稿的插件文件候选合并。补全与解析共用 [bot-mentions.ts](../src/features/chat-composer/bot-mentions.ts)。普通发送和排队走原来的 `prompt.submit`，`text` 保留可见正文，`api_text` 在展开后的模型输入中附上用户明确提及的账号。只有旧服务明确拒收这个字段才沿用原提交 ID 改用内联说明。超时和未知回执不重发。实时引导和群聊沿用各自的原生协议。
+
+`AddMenu` 优先调用桌面目录选择器，后备走当前 profile 的目录浏览。新会话首条后端命令经 HomeView 或 ChatView 进入 App 创建流程，用创建结果中的运行时 ID 调用 `runCommand`。结果、提示和后续消息按 profile 与存储 ID 归属，只有后端要求发送时才提交返回的正文。
+
+## 消息编辑与复制
+
+[MessageList](../src/features/chat-messages/MessageList.tsx) 从公开消息提取提问，有结构化材料时按问题区间截取，旧记录沿用已有的附加上下文识别。复制回复只合并同气泡的正文，排除推理与工具步骤，流式生成期间隐藏复制入口。剪贴板写入成功后显示反馈，失败时提示手动选择。
+
+[ChatView](../src/components/ChatView.tsx) 将提问写入当前会话草稿并聚焦，发送沿用原提交路径。草稿、附件、提交中或命令待确认等状态阻止回填。群聊只接入复制。历史记录由 Hermes 保管。
+
+## 在新对话中分支
+
+[MessageList](../src/features/chat-messages/MessageList.tsx) 用所选助手气泡最后一条有正文的已保存消息定位分支。分页和工具步骤合并会改变显示位置，因此只使用 Hermes 持久行号。缺少行号时停止，防止误复制整段会话。
+
+聚合会话列表从各 profile 的原生库只读投影。在有 `model_config` 的版本，[列表查询](../plugin/dashboard/sessions_api.py)同时列出根会话和 `_branched_from` 指向本行父 ID 的分支，之后再统计、排序和分页。缺少该列时沿用根会话规则。隐藏行、普通子代理、压缩续段和损坏的子会话标记不会因这次放宽而出现。
+
+[branchSession](../src/services/gateway/domain-api.ts) 核对原会话的 profile、revision 和 generation，调用 `session.mutate`，传入 `operation: branch` 和 `payload.through_message_id`。并发点击共用一次请求。同一连接中，回执不明时在同一位置重试会复用原请求 ID 和版本。核对原会话、操作和新会话 ID（`branched_session_id`）后，由 [App](../src/app/App.tsx) 更新列表，历史由 Hermes 提供。
+
+普通对话沿原 BOT 打开子会话。项目与目录工作区保留当前路径并切换聊天栏。只有原页面仍在前台且允许离开时才自动切换；离开受阻时，原回复下方按钮改为打开已有分支，避免重复创建。
+
+## Windows 图标与文件请求
+
+[构建配置](../desktop/package.json)把同一份 ICO 用于 Windows 可执行文件和资源目录，开发模式从 build 读取。[窗口认证](../desktop/webapp-auth.mjs)仅对已认证本机窗口的 GET /api/fs/stat 在 401 时复核本机免登录条件和身份。并发请求共用一次认证，换到新会话后各自重新申请单次凭据。403、连接切换及保存请求均停止重放。[读取提示](../desktop/file-read-error.mjs)随桌面和插件一起分发，Web 也复用。
+
 ## 安装前的独立助手
 
-[Doctor](../skills/daydayos-doctor/SKILL.md) 在能操作目标电脑的 AI 助手中运行。启动只需系统的 [sh](../skills/daydayos-doctor/scripts/preflight.sh) 或 [PowerShell](../skills/daydayos-doctor/scripts/preflight.ps1)。预检不执行发现的程序。助手按[安装要求](../skills/daydayos-doctor/references/hermes.md)补齐环境，实际运行 `hermes doctor` 及命令检查。
+[Doctor](../skills/daydayos-doctor/SKILL.md) 在能操作目标电脑的 AI 助手中运行。启动只需系统的 [sh](../skills/daydayos-doctor/scripts/preflight.sh) 或 [PowerShell](../skills/daydayos-doctor/scripts/preflight.ps1)。预检不执行发现的程序。助手按[安装要求](../skills/daydayos-doctor/references/hermes.md)补齐环境，实际运行 `hermes doctor` 及命令检查。原生 Windows 另在用户常用的 PowerShell 中运行[命令检查](../skills/daydayos-doctor/scripts/check-hermes.ps1)，核对首个解析结果与目标安装目录，区分进程、用户、系统 PATH。脚本只读，实际命令和诊断由助手在新窗口验证。
 
 Hermes 通过后，[Node 检查脚本](../skills/daydayos-doctor/scripts/check.mjs)仅在 `--local` 时统计本地覆盖范围。`--origin` 单独匿名检查指定服务。助手按[安装顺序](../skills/daydayos-doctor/references/daydayos.md)调用[插件入口](../scripts/plugin.mjs)，验证服务器已经加载后再使用[桌面脚本](../scripts/desktop.mjs)或[插件命令](../plugin/__init__.py)。这是 Doctor 执行任务时的顺序，应用自身的构建脚本保持原样。
 
@@ -20,10 +68,11 @@ Hermes 通过后，[Node 检查脚本](../skills/daydayos-doctor/scripts/check.m
 
 2026-12-25 本机派生索引库、`index.sqlite` FTS5 全文检索、全局文件锁与网页端接入（Step 1 收尾 + Step 2）：
 - **本机目录与防膨胀日志**：`doc_store/local_store.py` 维护 `~/.daydayos/db/<项目编号>/`（Windows `%LOCALAPPDATA%\DayDayOS\db\<项目编号>\`，`DAYDAYOS_HOME` 可覆盖），内含 `index.sqlite`、`vectors.sqlite`（规划中）、`logs.sqlite`（取代 `.daydayos/journal.jsonl`，无绝对路径）与 `location.json`；系统运行日志写 `~/.daydayos/logs/doc_store.log`（轮转约 25 MB）。`projects.lock` 串行化首次注册项目编号，`logs.lock` 串行化首次建库（超时显式报 503），`files.lock` / `tree.lock` 由 `tasks.py` 与 `Scope.reconcile_dbase()` 共用，实现网页与 CLI 跨进程互斥。
-- **分片 v4 与 `index.sqlite`（并入原 `refs.sqlite`）**：`doc_store/index.py` 升至 `VERSION = 4`，流式计算文件与补 `_id` 后文档的 SHA-256 `"指纹"`，`.files.index.jsonl` 统一 POSIX `/` 相对路径；`doc_store/file_index.py` 维护本机 `index.sqlite`（`files`/`refs`/`fts`/`shards`/`meta`，FTS5 `content=''` + `contentless_delete=1` 仅存分词不存原文，自动检测 `jieba` 否则回退纯 Python `cjk-bi`；后台支持 `.md`/`.markdown`/`.txt`/`.docx`/`.pptx` 及可选 `pypdf`/`fitz` `.pdf` 正文建索引并读前复核 SHA-256）；`refs_index.py` 保留为兼容包装；`dbase.sqlite` 保持原样不动。
+- **分片 v4 与 `index.sqlite`（并入原 `refs.sqlite`）**：`doc_store/index.py` 升至 `VERSION = 4`，流式计算文件与补 `_id` 后文档的 SHA-256 `"指纹"`，`.files.index.jsonl` 统一 POSIX `/` 相对路径；`doc_store/file_index.py` 维护本机 `index.sqlite`（`files`/`refs`/`fts`/`shards`/`meta`，FTS5 `content=''` + `contentless_delete=1` 仅存分词不存原文，优先使用仓库内置的精简纯 Python `jieba==0.42.1`（`doc_store/_vendor/jieba/`，6.1 MB，无 C 扩展/pickle，仅保留 `dict.txt` 与 `finalseg` 并修复 Python 3.12+ 正则转义；加载失败时回退 `cjk-bi`）；后台支持 `.md`/`.markdown`/`.txt`/`.docx`/`.pptx` 及可选 `pypdf`/`fitz` `.pdf` 正文建索引并读前复核 SHA-256）；`refs_index.py` 保留为兼容包装；`dbase.sqlite` 保持原样不动。
 - **移除 10 万硬上限与接口/对账解耦**：`scope.py` `MAX_FILES` 默认改为 `None`（无硬上限；显式传参仍可用于截断测试）；`links.find_links(..., include_front_media=True)` 只读索引属性中的本地媒体标准链接；`rules.default_deny()` 统一 Hermes `_is_sensitive_path` 与独立运行时的扩展名单；`moves.check_moves`/`plan_moves`、`POST /docs/status`、`docs/resolve`、`docs/copy` 及 CLI 读命令均改为只读现有缓存与 `index.sqlite`，不再同步扫盘；写入接口统一经 `_notify_changed()` 异步记事件并触发独立后台进程（不阻塞或拖垮写入）。
 - **检索与网页控制**：`doc_store/search.py` 与 `references_api.py` 优先查 `index.sqlite`（无库时回退 `.files.index.jsonl`），文件名优先、满 2 字同时追加 FTS5 正文摘录匹配。新增插件路由 `POST /docs/reconcile/stop`、`/reconcile/resume`、`/reconcile/history`、`/docs/search`；前端 `DocSync.tsx` 展示静默单行索引状态栏（悬停明细浮窗）、进度、停止/继续/重试与 `logs.sqlite` 历史，`DocSearch.tsx` 提供 Notion 风格双栏全文搜索弹窗（支持 `typeCounts`、`category` 平铺筛选、`recentFiles.ts` 分组最近打开与右侧预览）。
 - **多模态语义向量检索（2026-12-25，Step 4）**：新增 `doc_store/vector_runtime.py`（固定在 `~/.daydayos/models/embeddinggemma-2-lite/model.litertlm` 与 `~/.daydayos/venv/bin/python` 查找，可用 `DAYDAYOS_VECTOR_*` / `~/.daydayos/config.yaml` 覆盖，不再依赖 `~/daydayos-vector-test`；子进程经 `clean_env()` 剥离 Hermes Python 3.11 的 `PYTHONPATH`/`VIRTUAL_ENV` 等变量避免 `numpy` ABI 冲突）、`doc_store/settings.py`（分层配置：内置默认 ← `.daydayos/config.yaml` 项目默认 ← `~/.daydayos/db/<id>/settings.json` 本机覆盖，新增 `POST /docs/settings/{get,save,reset}` 与 `DocSettingsDialog.tsx`）、`doc_store/vector_chunks.py`（简介卡 + 300 字正文、图片、PDF 逐页 `pdftoppm`、音视频 30 秒 `ffmpeg` 帧与音轨切片）、`doc_store/vector_store.py`（本机 `vectors.sqlite`，`int8[768]` `vec0` 余弦分区，按 `index.sqlite` `(db_id, change_seq)` 水位线增量同步、指纹去重、7 天未使用回收、`failures` 3 次上限；内置资源点预取流水线 `RESOURCE_BUDGET=400`〔文档 1 / 图片 10 / PDF 20 / 音频 30 / 视频 100〕、GPU 默认双 `EmbeddingEngine` 并发池与每 32 片/每文件批量提交；`stats()` 仅用标准库 SQLite，Hermes 3.11 可直读）、`doc_store/vector_daemon.py`（常驻本地 Unix Socket `<DAYDAYOS_HOME>/vector.sock` `0600`，空闲 10 分钟自退）。`logs.sqlite` 增量升级 `vector_log`；`tasks.py` 增加整机互斥 `vectors.lock` 与 `VECTORS` 独立进程任务（项目已启用向量库后随 `files` 变动自动跟进）；新增插件路由 `POST /docs/vector/{status,start,stop,resume,retry-failed}` 与 CLI `doc_store vector`；`/docs/search` 支持 `semantic: true` 返回独立的 `semantic` 分栏结果（不与精准结果混排）。
+- **索引稳健性、失败重试与低优先级节流（2026-12-31）**：`doc_store/index.py` 新增 `split_jsonl()` 仅按 LF 切分 JSONL（`scope.py`/`file_index.py`/`search.py`/`tasks.py`/`ops.py`/`journal.py`/`dbase_config.py` 同步替换 `.splitlines()`），避免正文中合法的 `U+2028`/`U+2029` 把分片行切碎导致重复「新增」全量重扫。`logs.sqlite`（`task_store.py` 升至 v3）新增 `index_failures` 表（按 `(scope, path)` 记录失败次数、原因与时间；累计失败 3 次自动忽略，仅在用户显式点击「重试失败」调用 `POST /docs/reconcile/retry-failed` 后重置并续跑），`file_index.index_content()` 与 `DocSync.tsx` 已接入。`query_index.py` 对带字面量前缀的 glob 数据源改为仅枚举前缀目录并按 `scoped_only` 增量同步（避免为 `图文配图/*` 等通配符冷加载全项目分片）。新增跨平台纯标准库 `doc_store/cpu_throttle.py`（macOS Mach `host_statistics` / Linux `/proc/stat` / Windows `GetSystemTimes` / `loadavg` 回退，按核心数自适应停启阈值与迟滞区间，并下调子进程调度优先级 `os.nice(10)` / `BELOW_NORMAL_PRIORITY_CLASS`），向量构建在高负载时自动暂停并显示 `高负载暂停（CPU XX%）`。
 
 2026-12-23 第三批引用索引与 `.dbase` 改名同步改造（`refs.sqlite` / `dbase.sqlite` 分离）：
 - 新增 `doc_store/dbase_refs.py`：统一解析、提取与保留格式局部改写 `.dbase` 的 `filters`、`views[].filters`（含 `file.inFolder`/`notInFolder`/`file.folder` 复合表达式）、`schema.sources`（目录、glob、`re:`、`.dbase` 活引用）与 `schema.properties[].folder`；动态表达式（`this.file.folder`、默认同名 `DBASE_FOLDER_FILTER`）永不改写。
@@ -40,7 +89,7 @@ Hermes 通过后，[Node 检查脚本](../skills/daydayos-doctor/scripts/check.m
   - `doc_store/config.py::read()` 新增线程安全 `(path, mtime_ns, size)` 缓存并返回深拷贝，写入/认领/迁移时失效。
   - 插件测试：强转修复、函数别名、作用域刷新及第三批引用索引重构合入后，`npm run test:plugin` 139/139 通过。
 - **前端（`daydayos/src/`）**：
-  - `ResidentTabEditors.tsx` 改为按激活懒挂载（已访问标签保活、未点开的历史标签不挂载也不发请求），并向 `FileEditor` → `LiveFileSession` → `BaseView` 透传 `active`。
+  - `ResidentTabEditors.tsx` 改为按激活懒挂载（保留最近 4 个文件及仍有未完成编辑的文件、未点开的历史标签不挂载也不发请求），并向 `FileEditor` → `LiveFileSession` → `BaseView` 透传 `active`。
   - `useVault.ts` 新增模块级共享缓存与单飞去重（兼容 StrictMode 双挂载不误取消），`!active` 时冻结初始扫描与焦点刷新，修复 `lastLoadedAt === 0` 时 `window.focus` 掐断在途请求重发的缺陷（节流 30s），接入 `knownSignature` 未变短路并移除 2 MB `JSON.stringify` 比较，并新增 `syncSeq` 驱动外部 frontmatter 同步后重新查询后端；`BaseView.tsx` 在 `!active` 时冻结 `ensureDbConfig`、`listDbTemplates`、`readViewOrder`、`docChildren` 及引用 `.dbase` 读取，且同一路径不重复触发 `ensure`/`templates`。
   - **2026-12-23 ANTLR4 公式引擎与 `.dbase` → `.dbase`/`view` 关联升级**：统一语法真源 `scripts/formula/DbaseFormula.g4`（飞书/Excel `[字段名]` 与 `[关联].[目标字段]`，兼容旧 `prop("...")`、可选前导 `=`、`=`/`==`、`!=`/`<>`、`AND`/`&&`、`OR`/`||`、`NOT`/`!`、`&` 拼接、`+` 严格纯数字相加）经 `scripts/gen-formula-parser.mjs` 生成 Python/TS 双端解析器（ANTLR 4.13.2）；纯 Python `antlr4-python3-runtime==4.13.2` 随插件打包至 `doc_store/_vendor/antlr4/`（零 C 扩展、不依赖宿主 `pm`）。`doc_store/formula_engine.py` 取代旧 Python AST，新增 50 个大小写不敏感函数（惰性 `IF`/`IFS`/`SWITCH`/`COALESCE`/`AND`/`OR`）、严格数值守卫与中文标点/括号/`**` 友好报错。`dbase_refs.py` 新增 `property_database` 引用追踪与 `resolve_relation_targets()`，支持 `relation` 字段绑定 `database` 与可选 `view`（重命名/移动目标 `.dbase` 自动改写），`query_index.py` 按目标 `.dbase` schema 强转 `[关联].[字段]` 并新增 `POST /projects/{id}/dbase/formula/preview`。前端 `formula-antlr/index.ts` + `FormulaField.tsx` 接入实时 ANTLR4 校验、`[` / `[关联].` 自动补全、分类函数面板与防抖后端预览；`FieldEditor.tsx` / `relations.ts` / `PropertyCell.tsx` 支持选择目标 `.dbase`/视图并过滤关联候选项。
   - **2026-12-23 单列增量公式计算与编辑器补全修复**：`query_index.py` 新增 `eval_formula_column`（`query_dbase` 返回 `formulaExprs`），`plugin_api.py` 挂载 `POST /projects/{id}/dbase/formula/eval-column`，供前端对内存中新增/修改的公式列按单列增量求值而不触发整表 `/dbase/query` 或 `/scan` 竞态。`BaseView.tsx` 将 `schemaQuerySig` 改为 `nonFormulaSchemaSig` 并从 `baseDataVersion` 移除 `vault?.paths.length`（消除初始 `/scan` 完成时的重复 `/dbase/query`），叠加 `baseDataVersionRef` 防过期响应覆盖；`FormulaField.tsx` 补齐函数名自动补全与光标内 `FUNC(...)` 参数签名提示栏，`notion.css` 将 `.base-formula-ac` 改为文档流展开避免被 `.base-popover` 裁切。
@@ -111,7 +160,7 @@ flowchart TD
 | 位置 | 责任 | 不承担的责任 |
 | --- | --- | --- |
 | `src/main.tsx` | 挂载 React 应用 | 业务初始化与后端协议 |
-| `src/app/App.tsx` | 启动直接渲染首页与工作区外壳、Hermes 六态连接状态与重启自动重连、数据装载、路由与跨模块错误反馈 | 自建 Hermes 业务数据库或开机登录墙 |
+| `src/app/App.tsx` | 桌面首次设置与首页交接、Hermes 六态连接状态与重启自动重连、数据装载、路由与跨模块错误反馈 | 自建 Hermes 业务数据库或开机登录墙 |
 | `src/app/routing/routes.ts` | Hash 路由编解码，选中实体与筛选条件 | 根据迟到数据改变页面 |
 | `src/app/routing/useHashRoute.ts` | 前进、后退、直接 Hash 变化、导航保护 | 持久化原生会话内容 |
 | `src/app/hooks/useConversations.ts` | profile/session 隔离、恢复历史、流式合并、提交/停止、并发隔离 | 渲染聊天气泡或另建历史存储 |
@@ -214,7 +263,11 @@ Hermes 原生项目（`hermes_cli/projects_db.py` 的 `Project`，经 `projects.
 
 ### 认证与连接
 
-默认路径先请求 `GET /api/auth/me`。未登录时读取 `GET /api/auth/providers`，密码登录提交 `POST /auth/password-login`；外部身份提供商通过 Hermes 登录跳转。认证完成后 `POST /api/webapp/socket-ticket?socket=gateway` 获取一次性 ticket，连接 `/api/ws`。退出使用 `POST /auth/logout`，非成功响应不当作已退出。
+[启动与重连](../src/app/App.tsx)读取 `/api/health` 和实际目标，通过 `GET /api/auth/me` 验证身份。Desktop 向主进程查询当前目标，插件网页采用页面来源，开发预览优先查 `/__hermes/target`。符合条件的本机服务走 [Desktop 本机静默认证](#desktop-本机静默认证)。私有服务的未授权本机网页只给固定的 `daydayos://open` 唤起入口。应用只激活窗口，不从链接导入地址、路径或凭据。
+
+需要登录时读取 `GET /api/auth/providers`。优先使用已声明密码支持的内置账号，其次为唯一密码来源或唯一外部方式。无法唯一确定时不猜测。密码通过 `POST /auth/password-login` 提交，成功或回执不明时重新检查会话，不自动重放密码。外部方式只在用户点击后走指定的 `/auth/login`。读取失败、权限拒绝和插件缺失由[统一提示组件](../src/components/HermesConnectionNotice.tsx)分别处理，不再回退至 `/login`。退出用 `POST /auth/logout`，非成功响应不当作已退出。
+
+认证后检查 DayDayOS 插件，通过 `POST /api/webapp/socket-ticket?socket=gateway` 获取单次票据连接 `/api/ws`，复核插件并读取 BOT。只有工作台数据初始化成功才显示已连接。首次打开时主区只给当前一步，保留目标路由。使用中断线时保留原视图及草稿。见[完整决策](proposals/daydayos-connection.md)。
 
 开发与本地预览通过 Vite 将 `/api`、`/auth`、`/login` 代理至 Hermes WebApp listener。默认上游是 `http://127.0.0.1:9120`。`vite.config.ts` 用 `loadEnv` 读取环境文件，shell 中的 `VITE_HERMES_API_ORIGIN` 优先。当前代理删除浏览器 Origin 和 Fetch Metadata 头，以适配本机 listener；这是只监听 loopback 的开发配置，不是经过认证的公网部署方案。正式宿主需自行实现可信的同源 HTTPS、WebSocket 和认证转发边界。
 
@@ -335,7 +388,15 @@ Web 和 Desktop 复用 [PptViewer](../src/features/viewers/PptViewer.tsx)。宿�
 
 #### 沉浸工作区文件标签栏（2026-12-22）
 
-`src/features/file-tabs/file-tabs.ts` 提供纯状态函数与本机偏好存储（`daydayos.immersiveFileTabs.v1`，按 `project:<owner>:<projectId>` 或 `files:<profile>:<root>` 隔离；不改变 `AppRoute.file` 单文件 URL 权威，也不构成业务记录库）。`src/components/FileTabBar.tsx` 与 `src/components/ResidentTabEditors.tsx` 经 `FileWorkspacePanel` 的可选 `editorTop` / `editorContent` 插槽挂载在编辑区顶部；沉浸模式下 `useFileWorkspace` 通过 `skipFile: true` 不再随 `route.file` 重置单文件预览，改为由 `ResidentTabEditors` 按唯一文件路径常驻挂载多个 `FileEditor` 实例（`hidden` 切换、独立 `ProjectFileEditorState`、可见时记录并在切回时恢复 `scrollTop`、`useLiveFile` 的 `active: false` 在后台标签暂停定时轮询并在激活时立即检查一次，同路径多标签共享实例避免自冲突），且 `App.tsx` 的路由离开保护对同一沉浸工作区内切换标签放行、对关闭脏标签/退出沉浸/跨项目/关网页汇总全部常驻标签的 `dirty` 状态。`ImmersiveWorkspaceView` 将目录树、AI 对话（`onOpenDelivery`）和正文链接（`onOpenLink`）分别标为 `tree`、`chat`、`link` 三类入口，并在 `App.tsx` 的 `finishMove` 中经 `updateStoredFileTabsForMove`、`movedFileEvent` 同步重命名/移动后的标签与常驻实例路径及读写目标。非沉浸页面不启用 `editorTop` / `editorContent` / `canOpenInNewTab`，保持既有简洁行为。
+`src/features/file-tabs/file-tabs.ts` 提供纯状态函数与本机偏好存储（`daydayos.immersiveFileTabs.v1`，按 `project:<owner>:<projectId>` 或 `files:<profile>:<root>` 隔离；不改变 `AppRoute.file` 单文件 URL 权威，也不构成业务记录库）。`src/components/FileTabBar.tsx` 与 `src/components/ResidentTabEditors.tsx` 经 `FileWorkspacePanel` 的可选 `editorTop` / `editorContent` 插槽挂载在编辑区顶部；沉浸模式下 `useFileWorkspace` 通过 `skipFile: true` 不再随 `route.file` 重置单文件预览，改为由 `ResidentTabEditors` 按唯一文件路径管理最近访问的编辑器，且 `App.tsx` 的路由离开保护对同一沉浸工作区内切换标签放行、对关闭脏标签/退出沉浸/跨项目/关网页汇总全部常驻标签的 `dirty` 状态。`ImmersiveWorkspaceView` 将目录树、AI 对话（`onOpenDelivery`）和正文链接（`onOpenLink`）分别标为 `tree`、`chat`、`link` 三类入口，并在 `App.tsx` 的 `finishMove` 中经 `updateStoredFileTabsForMove`、`movedFileEvent` 同步重命名/移动后的标签与常驻实例路径及读写目标。非沉浸页面不启用 `editorTop` / `editorContent` / `canOpenInNewTab`，保持既有简洁行为。
+
+#### 文件标签的内存与恢复
+
+`ResidentTabEditors` 按工作区、文件所属身份和登录代次隔离。只有访问文件才更新使用顺序。最近 4 个路径保留 `FileEditor`，后台通过 `active: false` 暂停实时文件的轮询和监听，重新激活时核对外部改动。较早的普通路径卸载编辑器，同时清理正文、回退缓存、回调和读取标识。每次装载拥有独立的 I/O 对象，旧读写结束时只更新原实例。移动文件时迁移位置快照，未完成的读取在新路径重新发起。
+
+`tab-view-state.ts` 只保留显示模式、主选区和滚动坐标。快照不含文档、编辑器、DOM 或撤销栈，关闭文件的最后一个标签或离开工作区即清除。再次选中时沿用原文件读取入口。内容缩短时收窄选区，Markdown 正文与源码偏移分开处理，异步加载后恢复可用的滚动容器。预览窗口内部的缩放、页码和 iframe 页面状态不保证恢复。
+
+`tab-retention.ts` 在每个文件内分别计数待处理操作。`LiveFileSync.needsRetention()` 覆盖输入防抖、临时草稿恢复、写入与回执核对、冲突及失败后仍有的本地修改。附件上传、标题和属性草稿、批注输入、数据库编辑及独立写入也会保留宿主标签。最后一个操作完成后重新检查，普通保存不额外触发离开确认。标签栏新增时的 30 项上限独立计算，固定和受保护的标签不参与自动淘汰。若全部受保护可暂时超额，下一次新增时再检查。见[验证与边界](qa/file-tabs-memory-20261230.md)。
 
 #### 沉浸工作区实时编辑（2026-11-27）
 
@@ -441,9 +502,41 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 
 参数通过 URL 编码处理。搜索替换当前历史记录；选实体正常进入历史，刷新和前进后退按 URL 恢复。非法路由显示返回入口，不靠数据装载顺序猜测选中页面。
 
-## 桌面应用连接（2026-11-28；2026-12-25 移除 `connect.html`）
+## 桌面应用连接
 
-只在 Electron 壳内，网页客户端不变。2026-12-25 起彻底删除独立的 `desktop/connect.html` 与 `desktop/connect.js`：`main.mjs` 启动时直接加载主界面（优先用 `HERMES_API_ORIGIN` 或 `config.json` 中已保存的 `lastApi`；首次启动无 `lastApi` 时查 `localStatus()`，本机已安装且运行则自动保存 `{ mode: 'local', lastApi: local.origin }`）。切换后台统一走应用内 `BackendSwitchDialog`（左下角 `HermesStatusPopover` 或菜单 `⌘⇧K` 通过 `desktop:open-backend-switch` IPC 触发）。`main.mjs` 持有当前后端地址，`server.mjs` 的本地代理按该地址转发，页面 origin 固定不变，换后端时清 Cookie。选择记录在应用数据目录 `config.json`（`mode`、`remoteUrl`、`lastApi`，不含凭据）。应用不停止任何 Hermes 进程。
+### 桌面首次设置
+
+Windows 的[本机连接](../desktop/hermes.mjs)按每次 CLI 调用设等待上限。检查版本、读取配置、检查工作台和申请登录链接各最多 120 秒，已有安装和内置运行包采用相同规则。启动沿用内置版的 `gateway ensure --no-replace --timeout 360` 和就绪检查。收到 503 时等待本机服务就绪，仍需核对服务归属。用户可中途停止，超时不会自动重做写入或申请第二张登录票据。见[Windows 冷启动记录](qa/windows-desktop-base-bots.md#parallels-复测2026-12-31)。
+
+[桌面主进程](../desktop/main.mjs)始终加载同一个本地应用。旧的独立 `connect.html` 已移除，原版 DayDayOS Setup 的双栏步骤、进度与日志移入 [SetupFrame](../src/features/setup/SetupFrame.tsx)。仅受信任的桌面桥才进入[首次设置](../src/features/setup/useDesktopSetup.ts)。浏览器、明确的 WebSocket 或 `HERMES_API_ORIGIN` 和已有远程选择沿用原路径。
+
+1. [setup.mjs](../desktop/setup.mjs) 将检查、安装、进度和完成 IPC 绑定到主框架和当前目标。已有 `onboardingCompletedVersion >= 1` 时不枚举 AI 服务或运行安装器，仍执行工作台正常身份、插件与连接检查。`desktop:setup-required` 仅读取进入条件。需要设置时先显示欢迎页，点击「立即安装」后才查本机状态。检查失败、同名冲突、已停用或用户移除的组件均不自动覆盖。
+2. [hermes.mjs](../desktop/hermes.mjs) 在检查 CLI 时关闭惰性安装。完整桌面包在新机使用[固定版本运行包](desktop-runtime.md)，从安装目录读取启动程序、解释器与预编译 Webapp。仅在点击后且数据目录空白时才写入 `.daydayos-managed.json`，记录随机安装标识和回环端口，供中断后继续。该文件不标记向导成功。新安装先调用随包官方安装脚本的 `config` 阶段写入版本化原版模板，之后仅通过 Hermes CLI 配置本机访问、启用随包插件和启动服务。已配置用户沿用自己的 CLI，无法确认的目录不初始化。仅旧版主插件存在启动时批量改技能的逻辑且服务已停止时，在第 3 步显示「备份并更新」。用户确认后再次核实后台未运行，再备份并更新主插件。停止安装不会终止独立后台。
+3. [DesktopSetup](../src/features/setup/DesktopSetup.tsx) 复用本机启动和会话核对。已配置公网回调的服务仅在真实监听与已保存的回环端口匹配、服务要求登录、插件已启用时复用。允许官方状态行尾随的纯 HTTP 提醒，不以公网地址为目标，不为这种配置启用或启动服务。用户名和密码直接在第 4 步提交。App 验证身份、插件、Gateway 和 `default` 后挂载 [ProviderSetup](../src/features/setup/ProviderSetup.tsx)。第 5 步先读取 `profiles.list` 中唯一的 `default` 和该助手的 `model.options(explicit_only=true, include_unconfigured=false)`，不带会话。已有服务按原生标识去重，依据明确保存的默认项预选，支持原生别名，忽略匿名试用。底部同步所选服务和模型。点「下一步」沿用只核对，不写模型。切换已有服务前复核默认值，用户确认模型后才提交。远程入口复用地址对话框，切换成功后重载并按远端要求登录，不为远端配置助手。
+4. 首次接入、添加或重连时，[服务目录](../src/features/setup/provider-catalog.ts)合并原生 `model.options(include_unconfigured=true)`、`/api/providers/oauth` 与 `/api/env` 的服务元数据。首三项按 ChatGPT、MiniMax、Gemini 排序，缺项说明限制，其余全量展示。[服务流程](../src/features/setup/provider.ts)按 `default` 发起、轮询及取消授权，或验证并保存内置密钥。原生探针未验证密钥时提示限制。用户可换掉推荐模型。通过 `profiles.configure` 写入，原生要求确认时等用户确认。自定义地址仅支持 HTTPS 或本机 HTTP，通过 `/api/providers/validate` 发现模型，用 `/api/model/set` 的 `main` 范围保存并核对地址。
+5. 回读 `profiles.list`，按已保存服务发起 `setup.runtime_check`，核对服务身份和模型，再次核对默认配置。拒绝匿名路由、替代服务和不同模型。目标、身份变化后丢弃迟到回执，写入状态不明时只核对。此检查通过仅进入[示例对话](../src/features/setup/SetupConversation.tsx)。
+6. 用户点击「发送」后，[对话请求](../src/features/setup/provider-chat.ts)在同一连接核对默认项和原生能力，通过 `session.create` 创建独立隐藏的 `oneshot` 会话，指定服务和模型、空工具集、单轮和运行时限。仅提交一次固定问候。按会话、所属身份和本次受理编号读取 `prompt.receipt(include_result=true)`。只有请求完成、实际调用模型、成功返回非空正文且服务及模型匹配才继续。仅显示纯文本。等待超时或停止时尽力取消本次请求并解除订阅。该会话由 Hermes 保存，向导不复制聊天记录。
+7. 回复后重新核对默认项。第 7 步在应用数据目录的 `config.json` 中合并保存 `mode`、`lastApi`、`onboardingCompletedVersion: 1`。保存失败只能重试保存，不重新发送。成功后第 8 步显示回复，自动进入工作台，复用原连接。凭据不写入桌面偏好、前端存储或安装日志。
+
+本机完成时，桌面仅为受管地址同时保存 `localRuntimeId`。重开只在完成标记、本机地址、端口与安装标识均相符时尝试恢复原后台。使用官方 `gateway ensure --no-replace`，核实实际监听和用户身份。显式目标、远程连接及独立安装不享有自动启动资格。
+
+自定义模型使用默认助手保存的端点和原生目录中唯一、已认证的服务匹配，支持带括号的自动名称。裸 `custom` 占位条目本身不提供成功证据。对话回执明确指向别的服务、模型、地址或备用路由时不写完成标记。受管后台不获取 Nous 注册的 Google 登录凭据，首次向导保留 Gemini API 密钥和已连接服务。
+
+后续切换通过左下角连接设置或菜单打开 `BackendSwitchDialog`。主进程持有后端地址，[本地代理](../desktop/server.mjs)转发并拒绝目标不匹配的请求。切换时清理 Cookie。远程地址作为 `remoteUrl` 和 `lastApi` 保存。详见[验收结果](qa/desktop-setup-20261230.md)。
+
+### Desktop 本机静默认证
+
+设置中只在当前进程中记住核实的本机端口，完成后才保存首次选择。已有任务不会因首次设置而被中断。
+
+[本机检查与启动](../desktop/hermes.mjs)只对当前窗口和已核实的本机目标开放。先确认默认根配置启用了 Webapp，回环地址及端口匹配，未设公网地址或独立监听。仅在健康探测明确拒绝连接、官方状态为停机、控制面也确认无进程所有者时提供「启动并连接」。点击后重新校验并执行 `gateway ensure --no-replace --json`，合并并发启动。即使回执丢失也按真实状态复核。后台切换使旧检查失效。此操作不调用安装器或旧的自动配置流程。
+
+[认证服务](../src/services/auth.ts)先确认当前窗口在 Hermes 的身份。只有 Desktop 连接当前本机后端、`GET /api/auth/me` 返回 401，且 `GET /api/health` 明确返回 `ok: true` 和 `auth_required: false` 时，才允许尝试本机静默认证。已有会话直接复用。Web、远程地址、强制登录、健康状态不明或身份检查出现其他错误时均不调用本机 CLI。
+
+[Desktop 主进程](../desktop/webapp-auth.mjs)对现有服务使用 Hermes 官方 `hermes webapp --no-open --skip-build` 获取私有一次性启动链接，只向当前同源后端 `POST /webapp/window-session` 兑换窗口会话。会话凭据只保留在主进程内存，不交给渲染进程，不写入配置、日志或前端存储。此流程不需要密码，也不修改 Hermes 的登录或外网访问设置。
+
+主进程先复核健康状态、身份和 CLI 报告的服务地址。兑换后，主进程和当前窗口分别检查 `/api/auth/me` 的 `loopback` 身份。[本机代理](../desktop/server.mjs)仅给当前窗口及其文件 IPC 的匹配请求附加会话凭据。一次性标记绑定请求方法、路径和查询，30 秒后失效。其他进程直接访问代理不会继承此权限。WebSocket 仍使用原生短期票据。切换目标、重新加载或销毁窗口会清理会话、待处理的标记和旧连接。
+
+本机授权失败时可重连，切换地址收在连接设置中。在 Desktop 连接本机 Hermes（含账号登录模式）时，`HermesStatusPopover` 会在进入 `restarting`/`error`、每次重连尝试及打开弹窗时主动调用只读 `desktop:local-diagnostics`（`gateway_state.json`、`gateway.pid` 存活检测 `pidAlive`、非 Windows 平台端口 `lsof` 检测与 `portChecked`、macOS `launchctl` 与日志尾部），直接把「正在重启 / 进程在线无响应 / 已停止或未监听」展示在 `Hermes` 状态行与顶部摘要；确认本机已停止时解除 `restarting` 下行内「启动」按钮的禁用态。此只读检查不放宽 `privateWebapp()` 的自动拉起边界。静默认证见 [A05](qa/customer-acceptance/test-matrix.md#a05) 和[原轮次记录](qa/local-webapp-auth-20261229.md)。本次打开、启动和恢复见 [A06](qa/customer-acceptance/test-matrix.md#a06) 和[执行边界](proposals/daydayos-connection.md#证据与限制)。
 
 ## 选择项目目录（2026-11-28）
 
@@ -451,7 +544,7 @@ profile home来自`GET /api/profiles`按name精确选path，不能使用会返�
 
 ## Hermes 插件（2026-11-28）
 
-`plugin/` 为插件源，`scripts/plugin.mjs` 组装 `plugin-dist/daydayos`：`plugin.yaml`、`__init__.py`（`register_cli_command('desktop-lite')`）、`dashboard/manifest.json`（隐藏页签，仅为让 Hermes 提供静态文件）、`dashboard/app`（以 `--base=./` 构建的网页）、`desktop/`（壳源码）。2026-12-22 起组装 `skills/` 与 `dashboard/doc_store/` 时跳过 `__pycache__`、`*.pyc` 与 doc_store 缓存文件（`.files.jsonl`、`.files.index.jsonl`、`.index.jsonl`、`.trash.jsonl`、`.trash.index.jsonl`、`.DS_Store`），并自动剥离 `skills/` 下 `.md`/`.markdown` 开头 frontmatter 中的 `_id`（仅剩 `_id` 时连同空 frontmatter 块一并移除，不动正文里的 `_id:`），避免把本地工作区编号打进发布产物；`doc_store/rules.py` 的 `SKIP_DIRS` 同时跳过 `plugin-dist` 目录，防止构建产物被再次扫描补号或报重复编号。`npm run plugin -- --install` 除安装到 `<HERMES_HOME>/plugins/daydayos` 与同步已有 profile 副本外，还会把构建好的 skill 同步到 `~/.agents/skills/<skill>`（清空目标目录内原有内容但**保留该 skill 文件夹本身**，不扫描 profile 的 `skills/`；使用递归复制而非软链以兼容 Windows；跳过已有软链/junction，且不影响同目录下其他 skill）。网页版不经本项目任何代理或进程：gateway 的 `/dashboard-plugins/<name>/` 路由与 `/api` 同源。这与官方 webapp 不同，官方由 gateway 核心代码按 `webapp.enabled` 挂载单一网页目录。该路由与 `webapp_settings` 属 Hermes 内部接口，升级 Hermes 后需复核。
+`plugin/` 为插件源，`scripts/plugin.mjs` 组装 `plugin-dist/daydayos`：`plugin.yaml`、`__init__.py`（`register_cli_command('desktop-lite')`）、`dashboard/manifest.json`（隐藏页签，仅为让 Hermes 提供静态文件）、`dashboard/app`（以 `--base=./` 构建的网页）、`desktop/`（壳源码）。2026-12-22 起组装 `skills/` 与 `dashboard/doc_store/` 时跳过 `__pycache__`、`*.pyc` 与 doc_store 缓存文件（`.files.jsonl`、`.files.index.jsonl`、`.index.jsonl`、`.trash.jsonl`、`.trash.index.jsonl`、`.DS_Store`），并自动剥离 `skills/` 下 `.md`/`.markdown` 开头 frontmatter 中的 `_id`（仅剩 `_id` 时连同空 frontmatter 块一并移除，不动正文里的 `_id:`），避免把本地工作区编号打进发布产物；`doc_store/rules.py` 的 `SKIP_DIRS` 同时跳过 `plugin-dist` 目录，防止构建产物被再次扫描补号或报重复编号。`npm run plugin -- --install` 使用[主插件更新器](../desktop/plugin-install.mjs)先在本机准备新版本，保留已有技能和其他顶层资料，原主插件移至 `backups/daydayos-plugin-*/original`。发布失败尝试恢复。仅补充 `~/.agents/skills` 下缺少的技能，不批量更新其他 profile。加载插件不遍历和改写其他助手，仅显式新建助手才请求首次添加插件。网页版不经本项目任何代理或进程：gateway 的 `/dashboard-plugins/<name>/` 路由与 `/api` 同源。这与官方 webapp 不同，官方由 gateway 核心代码按 `webapp.enabled` 挂载单一网页目录。该路由与 `webapp_settings` 属 Hermes 内部接口，升级 Hermes 后需复核。
 
 ## 扩展与验证原则
 

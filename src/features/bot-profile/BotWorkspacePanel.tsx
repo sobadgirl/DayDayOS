@@ -43,7 +43,7 @@ export function BotWorkspacePanel({ api, profile, onDirtyChange, onOpenWorkspace
     {error && <div role="alert" className="hl-chat-error"><span>{error}</span>{!baseline && <button type="button" onClick={() => setRevision(value => value + 1)}>重试</button>}</div>}
     {loading ? <p role="status">正在读取工作目录…</p> : <form onSubmit={event => { event.preventDefault(); void save() }}>
       <label htmlFor="bot-workspace-path">工作目录路径</label>
-      <input id="bot-workspace-path" value={draft} disabled={saving || !baseline} onChange={event => { setDraft(event.target.value); setSaved(false) }} placeholder="选择 Hermes 所在环境中已存在的目录" spellCheck={false} />
+      <input id="bot-workspace-path" value={draft} disabled={saving || !baseline} onChange={event => { setDraft(event.target.value); setSaved(false) }} placeholder="填写工作台上已存在的文件夹路径" spellCheck={false} />
       <div className="hl-bot-workspace-actions"><button type="submit" className="hl-profile-chat-button" disabled={!dirty || saving || !draft.trim()}><Save size={15} />{saving ? '保存中…' : '保存工作目录'}</button><button type="button" className="ghost-action" disabled={!dirty || saving} onClick={() => { setDraft(baseline); setError('') }}>取消修改</button>{onOpenWorkspace && <button type="button" className="ghost-action" disabled={!baseline || saving} onClick={() => onOpenWorkspace(baseline)}><FolderOpen size={15} />查看工作空间文件</button>}</div>
       <p className="hl-bot-note" role="status">{saved ? '工作目录已保存。' : dirty ? '工作目录有未保存的修改。' : '保存前会检查目录是否存在且可访问。'}</p>
     </form>}

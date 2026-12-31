@@ -4,6 +4,8 @@ import { contentHash, type EchoGuard, type ShadowBaselineStore } from './shadow-
 import { mergeStructuredMarkdown } from './structured-merge'
 import { previewTooLarge, textExceedsWriteLimit, textWriteTooLarge } from '../../domain/file-limits'
 import { hasDecodeLoss } from './text-format'
+import { FileReadError } from '../../services/file-read'
+import { FileWriteError } from '../../services/write-text'
 
 /**
  * 实时编辑的同步引擎（与界面无关）。
@@ -75,11 +77,12 @@ export const httpStatusOf = (error: unknown) => {
 }
 
 function describeFailure(error: unknown, status: number | undefined) {
-  if (status === undefined) return '网络中断或 Hermes 没有响应，稍后自动重试。'
-  if (status === 401) return 'Hermes 登录已失效，请重新登录后再保存。'
-  if (status === 403) return '没有写入权限：文件可能是只读的，或正被其他程序占用。'
+  if (error instanceof FileReadError || error instanceof FileWriteError) return error.message
+  if (status === undefined) return '暂时无法确认保存结果，请保留当前编辑内容。'
+  if (status === 401) return '身份验证失败，请重新连接 Hermes 后再保存。（HTTP 401）'
+  if (status === 403) return 'Hermes 拒绝了本次操作，请核对当前账号的访问权限。（HTTP 403）'
   if (status === 413) return textWriteTooLarge
-  if (status >= 500) return 'Hermes 暂时无法写入，稍后自动重试。'
+  if (status >= 500) return `Hermes 暂时无法完成保存。（HTTP ${status}）`
   return error instanceof Error && error.message ? error.message : '保存失败。'
 }
 
@@ -201,6 +204,13 @@ export class LiveFileSync {
   }
   /** 有内容还没写进磁盘（含尚未完成恢复的临时草稿）。 */
   hasUnsavedText() { return this.local !== this.base || Boolean(this.pendingDraft) }
+
+  /** 写入期间用户可能撤销到原文。仍须等写入或回执核对结束，才能释放同步引擎。 */
+  needsRetention() {
+    const { status } = this.state
+    return this.hasUnsavedText() || status === 'pending' || status === 'saving' || status === 'conflict'
+      || (status === 'error' && this.unconfirmed !== undefined)
+  }
 
   /** 编辑器内容变化（磁盘格式）。 */
   edit(text: string) {
@@ -428,7 +438,7 @@ export class LiveFileSync {
     if (disk === null) {
       clearTimeout(this.saveTimer)
       this.clearDraft()
-      this.set(this.localScope ? { status: 'readonly', readonlyReason: '本机文件已被移动或删除。' } : { status: 'missing' })
+      this.set(this.localScope ? { status: 'readonly', readonlyReason: '原位置找不到文件，请刷新目录后重新打开。' } : { status: 'missing' })
       return false
     }
     const readonlyReason = this.readOnlyReason(disk)

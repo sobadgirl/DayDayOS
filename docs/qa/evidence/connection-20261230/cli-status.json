@@ -1,0 +1,130 @@
+[
+  {
+    "type": "version",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "config",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "config",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "version",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "config",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "status",
+    "code": 1,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "tickets",
+    "code": 5,
+    "state": null,
+    "reason": "absent",
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "version",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "config",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "status",
+    "code": 1,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "tickets",
+    "code": 5,
+    "state": null,
+    "reason": "absent",
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "ensure",
+    "code": 0,
+    "state": "ready",
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "status",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "version",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "status",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  },
+  {
+    "type": "launch",
+    "code": 0,
+    "state": null,
+    "reason": null,
+    "timedOut": false,
+    "denied": false
+  }
+]

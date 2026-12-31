@@ -39,9 +39,14 @@ class FolderScan:
     wrote: bool = False
 
 
+def split_jsonl(text: str) -> list[str]:
+    """Split JSONL text strictly on LF (never U+2028/U+2029/VT/FF/NEL inside JSON strings)."""
+    return [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
+
+
 def read_index(folder: Path) -> dict[str, dict]:
     try:
-        lines = (folder / INDEX_NAME).read_text(encoding="utf-8").splitlines()
+        lines = split_jsonl((folder / INDEX_NAME).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return {}
     entries: dict[str, dict] = {}
@@ -131,7 +136,7 @@ def write_files_index(root: Path, folders: dict[Path, dict[str, dict]]) -> bool:
     old_by_dir: dict[str, tuple] = {}
     old_header: dict | None = None
     if current is not None:
-        for pos, line in enumerate(current.splitlines()):
+        for pos, line in enumerate(split_jsonl(current)):
             try:
                 parsed = json.loads(line)
             except ValueError:
@@ -223,7 +228,7 @@ def read_all_files(root: Path) -> list[dict]:
         return []
     merged: list[dict] = []
     try:
-        lines = index_path.read_text(encoding="utf-8").splitlines()
+        lines = split_jsonl(index_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return []
     for pos, line in enumerate(lines):

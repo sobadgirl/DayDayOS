@@ -4,20 +4,54 @@
  * Nothing here stops Hermes: the gateway it starts is detached and keeps running after the app quits.
  */
 import { execFile, spawn } from 'node:child_process'
-import { createReadStream, createWriteStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:net'
+import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { basename, delimiter, dirname, isAbsolute, join, win32 } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { createBundledRuntime } from './bundled-runtime.mjs'
+import { installMainPlugin, legacySkillSync } from './plugin-install.mjs'
 
 const windows = process.platform === 'win32'
-const INSTALL_SCRIPT_SH = 'https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh'
-const INSTALL_SCRIPT_PS1 = 'https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1'
 const DEFAULT_PORT = 9120
+let bundledRuntime, localSetup
 
-export const hermesHome = () => process.env.HERMES_HOME
-  || (windows ? join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData/Local'), 'hermes') : join(homedir(), '.hermes'))
+// Even a pre-existing Hermes starts a fresh interpreter on each Windows
+// invocation. The first config read on Windows ARM with x64 Python took 86s.
+// Bound each call without retrying writes or delaying a user's cancellation.
+function localCliTimeout(command, fallback) {
+  if (windows) return 120_000
+  return bundledRuntime?.uses(command) ? 60_000 : fallback
+}
+
+export function hermesHome() {
+  if (bundledRuntime) return bundledRuntime.home
+  if (process.env.HERMES_HOME) return process.env.HERMES_HOME
+  const suffix = process.env.HERMES_DATA_DIR_SUFFIX ?? ''
+  const legacy = join(homedir(), '.hermes' + suffix)
+  if (!windows) return legacy
+  const native = join(process.env.LOCALAPPDATA || join(homedir(), 'AppData/Local'), 'hermes' + suffix)
+  // Older Windows installers used the profile root. Never move files or
+  // merge two installations. Keep a configured native home authoritative.
+  if (!suffix && !existsSync(native) && existsSync(join(legacy, 'config.yaml'))) return legacy
+  return native
+}
 const installRoot = () => join(hermesHome(), 'hermes-agent')
+
+// The main process selects the runtime once. In particular, a broken release
+// must not silently turn into a network installation or search PATH for a CLI.
+export function configureBundledHermes(resources, lockFile = join(import.meta.dirname, 'hermes-runtime.lock.json'), appImageCache) {
+  if (bundledRuntime || localSetup) throw new Error('Hermes runtime already selected')
+  bundledRuntime = createBundledRuntime(resources, hermesHome(), lockFile, appImageCache)
+}
+
+export function managedRuntimeId(origin) {
+  try {
+    const owner = bundledRuntime?.owner()
+    if (owner && origin === `http://127.0.0.1:${owner.port}`) return owner.id
+  } catch { /* Unrecognized data must not qualify for automatic startup. */ }
+}
 
 /** A double-clicked app gets a bare PATH; Hermes and the gateway it starts need the user's own. */
 let pathPromise
@@ -73,96 +107,317 @@ async function environment() {
 }
 
 /** Runs one bounded CLI call. The result keeps the tail of both streams. */
-async function run(command, args, { timeout = 30000, onLine } = {}) {
-  const env = await environment()
+async function run(command, args, { timeout = 30000, killOnlyCaller = false, installer = false, configStage = false, signal } = {}) {
+  signal?.throwIfAborted()
+  const bundled = configStage || bundledRuntime?.uses(command)
+  const env = bundled ? bundledRuntime.environment() : await environment()
+  signal?.throwIfAborted()
+  // A normal CLI query can otherwise complete a pending dependency update
+  // before the user has agreed to install anything.
+  if (!installer) env.HERMES_DISABLE_LAZY_INSTALLS = '1'
   return new Promise(resolve => {
-    const child = spawn(command, args, {
+    const batch = windows && /\.(cmd|bat)$/i.test(command)
+    const child = spawn(batch ? `"${command}"` : command, args, {
       env,
-      cwd: homedir(),
+      cwd: bundled ? hermesHome() : homedir(),
       detached: !windows,
       windowsHide: true,
-      shell: windows && /\.(cmd|bat)$/i.test(command),
+      shell: batch,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
-    let stdout = '', stderr = '', outBuf = '', errBuf = ''
-    let timedOut = false
-    const emitLine = raw => {
-      const line = clean(raw).trim()
-      if (line) onLine?.(line)
-    }
-    const collect = (chunk, error) => {
-      const text = chunk.toString()
-      if (error) {
-        stderr = (stderr + text).slice(-8000)
-        errBuf += text
-        const parts = errBuf.split(/[\r\n]+/)
-        errBuf = parts.pop() ?? ''
-        for (const p of parts) emitLine(p)
-      } else {
-        stdout = (stdout + text).slice(-65536)
-        outBuf += text
-        const parts = outBuf.split(/[\r\n]+/)
-        outBuf = parts.pop() ?? ''
-        for (const p of parts) emitLine(p)
-      }
-    }
-    child.stdout.on('data', chunk => collect(chunk, false))
-    child.stderr.on('data', chunk => collect(chunk, true))
+    let stdout = '', stderr = '', terminating = false
+    child.stdout.on('data', chunk => { stdout = (stdout + chunk.toString()).slice(-65536) })
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-8000) })
     const killTree = () => {
-      timedOut = true
-      if (!child.pid) return
+      if (!child.pid || child.exitCode !== null || child.signalCode !== null) return
+      // An ensure timeout must never take a detached gateway down with the CLI.
+      if (killOnlyCaller) { child.kill(); return }
       if (windows) {
-        spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+        const taskkill = win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32/taskkill.exe')
+        // Wait for Windows to finish stopping this installation tree before
+        // accepting a retry. Never leave a taskkill racing a new CLI process.
+        return new Promise(done => {
+          execFile(taskkill, ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: 5000 }, error => {
+            if (error) child.kill()
+            done()
+          })
+        })
       } else {
         try { process.kill(-child.pid, 'SIGKILL') } catch { try { child.kill('SIGKILL') } catch { /* exited */ } }
       }
     }
-    const timer = setTimeout(killTree, timeout)
-    child.on('error', error => { clearTimeout(timer); resolve({ code: 1, stdout, stderr: String(error.message) }) })
-    child.on('close', code => {
+    const cleanup = () => {
       clearTimeout(timer)
-      if (outBuf) emitLine(outBuf)
-      if (errBuf) emitLine(errBuf)
-      const timeoutNote = timedOut ? `\n执行超时（超过 ${Math.round(timeout / 1000)} 秒未完成）。` : ''
-      resolve({ code: timedOut ? 1 : (code ?? 1), stdout, stderr: stderr + timeoutNote })
+      signal?.removeEventListener('abort', cancel)
+    }
+    const terminate = async timedOut => {
+      terminating = true
+      cleanup()
+      const stopped = killTree()
+      // A detached descendant can keep inherited pipes open long after its
+      // parent has exited. The user still needs a bounded, retryable result.
+      child.stdout.destroy()
+      child.stderr.destroy()
+      await stopped
+      resolve({ code: 1, timedOut, stdout: '', stderr: timedOut ? '执行超时' : '已停止' })
+    }
+    const cancel = () => terminate(false)
+    const timer = setTimeout(() => terminate(true), timeout)
+    signal?.addEventListener('abort', cancel, { once: true })
+    child.on('error', error => {
+      if (terminating) return
+      cleanup()
+      resolve({ code: 1, stdout, stderr: String(error.message) })
+    })
+    child.on('close', code => {
+      if (terminating) return
+      cleanup()
+      resolve({ code: code ?? 1, stdout, stderr })
     })
   })
 }
 
-/** Strips terminal colours and anything that signs a browser in (one-use launch links). */
-const clean = text => String(text).replace(/\u001b\[[0-9;]*m/g, '').replace(/https?:\/\/\S*(ticket|token)=\S*/gi, '<登录链接已隐藏>')
+/** A just-installed Agent may not yet be on this process's PATH. Avoid launching Hermes.exe (the GUI). */
+export function windowsHermesCandidates(home, override, pathValue) {
+  const directories = [win32.join(home, 'bin'), ...pathValue.split(';').map(part => part.trim().replace(/^"|"$/g, ''))]
+  const commands = directories.flatMap(directory => ['hermes.exe', 'hermes.cmd'].map(name => win32.join(directory, name)))
+  return [override, ...commands].filter(command => command && /^[a-z]:[\\/]/i.test(command)
+    && !/["%\r\n]/.test(command) && /[\\/](bin|Scripts)[\\/]hermes\.(exe|cmd)$/i.test(command))
+}
 
-/** The first candidate that answers `--version`, or null when Hermes is not installed. */
-export async function findHermes() {
-  const names = windows ? ['hermes.exe', 'hermes.cmd'] : ['hermes']
-  const directories = [join(installRoot(), '.hermes/bin'), join(homedir(), '.local/bin'), ...(await userPath()).split(delimiter)]
-  const candidates = [process.env.HERMES_DESKTOP_HERMES, ...directories.flatMap(directory => names.map(name => join(directory, name)))]
-  for (const command of new Set(candidates.filter(Boolean))) {
+async function hermesCandidates() {
+  // A pre-existing source installation keeps its own CLI. Do not execute
+  // unrelated launchers discovered on PATH in a packaged desktop build.
+  const pathValue = bundledRuntime ? '' : await userPath()
+  const override = process.env.HERMES_DESKTOP_HERMES
+  const environments = [join(installRoot(), '.venv'), join(installRoot(), 'venv'), join(hermesHome(), 'venv')]
+  const candidates = windows
+    ? windowsHermesCandidates(hermesHome(), override, [join(installRoot(), '.hermes/bin'),
+      ...environments.map(dir => join(dir, 'Scripts')), pathValue].join(';'))
+    : [override, join(installRoot(), '.hermes/bin/hermes'), join(hermesHome(), 'bin/hermes'),
+      ...environments.map(dir => join(dir, 'bin/hermes')), join(homedir(), '.local/bin/hermes'),
+      ...pathValue.split(delimiter).filter(Boolean).map(directory => join(directory, 'hermes'))]
+  return new Set(candidates.filter(command => command && isAbsolute(command)))
+}
+
+/** The first Agent that answers `--version`, or null when Hermes is not installed. */
+export async function findHermes(signal) {
+  if (bundledRuntime) {
+    signal?.throwIfAborted()
+    // A fresh home is only claimed by explicit setup, never by a connection
+    // probe or a request to authenticate a different loopback listener.
+    if (!(await statIfPresent(hermesHome()))?.isDirectory() ||
+        !(await statIfPresent(join(hermesHome(), 'config.yaml')))?.isFile()) return null
+    if (bundledRuntime.owner()) return (await bundledRuntime.ready(signal)).command
+  }
+  for (const command of await hermesCandidates()) {
+    signal?.throwIfAborted()
     if (!existsSync(command)) continue
-    if ((await run(command, ['--version'], { timeout: 30000 })).code === 0) return command
+    const version = await run(command, ['--version'], { timeout: localCliTimeout(command, 30000), signal })
+    if (version.code === 0 && /^Hermes Agent v\d/m.test(version.stdout)) return command
   }
   return null
 }
 
-async function config(command, key) {
-  const result = await run(command, ['config', 'get', key])
-  return result.code === 0 ? result.stdout.trim().split(/\r?\n/).pop() : ''
-}
-
 /** Whether a Hermes answers at this address; any non-5xx answer to the sign-in listing counts. */
-export async function reachable(origin) {
+export async function reachable(origin, request = fetch) {
   try {
-    const response = await fetch(`${origin.replace(/\/$/, '')}/api/auth/providers`, { signal: AbortSignal.timeout(4000) })
+    const response = await request(`${origin.replace(/\/$/, '')}/api/auth/providers`, { signal: AbortSignal.timeout(4000) })
     return response.status < 500
   } catch { return false }
 }
 
-export async function localStatus() {
-  const command = await findHermes()
-  if (!command) return { installed: false, running: false, webapp: false, origin: `http://127.0.0.1:${DEFAULT_PORT}`, home: installRoot(), canInstall: true }
-  const [enabled, port] = await Promise.all([config(command, 'webapp.enabled'), config(command, 'webapp.port')])
-  const origin = `http://127.0.0.1:${Number(port) || DEFAULT_PORT}`
-  return { installed: true, running: await reachable(origin), webapp: enabled.toLowerCase() === 'true', origin, home: installRoot(), canInstall: true, command }
+async function localHealth(origin, request, requireAuth = false, timeout = 4000) {
+  try {
+    const response = await request(`${origin}/api/health`, {
+      redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(timeout),
+    })
+    if (response.status === 503) return 'starting'
+    const health = response.ok && await response.json()
+    if (health?.ok === true && (!requireAuth || health.auth_required === true)) return 'running'
+  } catch (error) {
+    // Timeouts, redirects and an occupied port are not evidence of a stopped service.
+    if (error?.cause?.code === 'ECONNREFUSED') return 'refused'
+  }
+  return 'unavailable'
+}
+
+function loopbackWebapp(settings) {
+  if (settings.code !== 0) return
+  const { enabled, host, port: configured, public_url: publicUrl, isolate_listener: isolated } = JSON.parse(settings.stdout)
+  const port = typeof configured === 'string' && /^\d+$/.test(configured) ? Number(configured) : configured
+  if (typeof enabled !== 'boolean' || !['127.0.0.1', 'localhost'].includes(host) ||
+      ![false, undefined].includes(isolated) ||
+      !Number.isInteger(port) || port < 1 || port > 65535) return
+  const requireAuth = publicUrl !== undefined && publicUrl !== ''
+  if (requireAuth) {
+    if (typeof publicUrl !== 'string' || !URL.canParse(publicUrl)) return
+    const url = new URL(publicUrl)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return
+  }
+  return { enabled, origin: `http://127.0.0.1:${port}`, requireAuth }
+}
+
+function privateWebapp(settings) {
+  const web = loopbackWebapp(settings)
+  return web?.requireAuth ? undefined : web
+}
+
+function serving(result, origin) {
+  if (result.code !== 0) return false
+  // Hermes may append its plain-HTTP browser warning. Never ignore a binding
+  // change, a pending disable or a different serving address.
+  const [line, note, ...extra] = result.stdout.trim().split(/\r?\n/)
+  return line === `Serving at ${origin}` && !extra.length &&
+    (!note || note.startsWith('This address is plain HTTP, so the browser turns off '))
+}
+const gatewayOff = 'The gateway is not running. Run hermes webapp to start it.'
+
+async function ownerAbsent(cli) {
+  // --status also reports a failed control socket as stopped. With stdin closed,
+  // --serve only reports the owner state and never receives a ticket request.
+  const owner = await cli(['gateway', 'tickets', '--serve', '--json'])
+  return owner.code === 5 && JSON.parse(owner.stdout)?.error?.code === 'absent'
+}
+
+/** Check and, only on request, start the selected local installation. No renderer-supplied addresses or commands. */
+export function registerLocalConnection({ ipcMain, assertAppSender, getTarget, isLocalBackend,
+  canRediscover = () => false, onDiscovered, canResume = () => false, execute = run, find = findHermes, request = fetch }) {
+  let generation = 0, pending, discovery, resumeFrame
+  const supported = origin => /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin) &&
+    basename(dirname(hermesHome())).toLowerCase() !== 'profiles'
+
+  function selection(event) {
+    const frame = event.senderFrame, epoch = generation, selected = getTarget()
+    return () => epoch === generation && getTarget() === selected &&
+      !frame.isDestroyed() && frame === event.sender.mainFrame
+  }
+
+  async function inspect(origin, current, start, signal) {
+    const command = await find(signal)
+    if (!command || !current()) return 'unavailable'
+    // Pin the root used by the Webapp. A sticky CLI profile must not redirect the start.
+    const coldStart = windows || bundledRuntime?.uses(command)
+    const cli = (args, timeout = localCliTimeout(command, 12000)) => execute(command, ['-p', 'default', ...args],
+      { timeout, killOnlyCaller: true, ...(signal && { signal }) })
+    const settings = await cli(['config', 'get', 'webapp', '--json'])
+    const web = privateWebapp(settings)
+    if (!current() || !web?.enabled || web.origin !== origin) return 'unavailable'
+
+    const [status, health] = await Promise.all([cli(['webapp', '--status']), localHealth(origin, request)])
+    if (!current()) return 'unavailable'
+    if (serving(status, origin) && health === 'running') return 'running'
+    async function waitForListener() {
+      // On a cold machine the control socket may be up while HTTP still
+      // answers 503. Poll health, then re-check ownership before connecting.
+      const deadline = Date.now() + 120000
+      while (current() && Date.now() < deadline) {
+        const state = await localHealth(origin, request, false, 20000)
+        if (!current() || state === 'unavailable') break
+        if (state === 'running') {
+          const verified = await cli(['webapp', '--status'])
+          return current() && serving(verified, origin) ? 'running' : 'unavailable'
+        }
+        await delay(1000, undefined, { signal })
+      }
+      return 'unavailable'
+    }
+    if (coldStart && serving(status, origin) && health === 'starting') return waitForListener()
+    if (health !== 'refused' || status.code !== 1 || status.stdout.trim() !== gatewayOff ||
+        !await ownerAbsent(cli) || !current()) return 'unavailable'
+    if (!start) return 'stopped'
+    if (bundledRuntime && await legacySkillSync(join(hermesHome(), 'plugins', 'daydayos'))) return 'unavailable'
+
+    // Unlike "webapp --no-open", ensure never enables Web access. --no-replace
+    // protects an owner that appeared between the checks and this invocation.
+    const result = await cli(['gateway', 'ensure', '--no-replace', '--json', ...(coldStart ? ['--timeout', '360'] : [])],
+      coldStart ? 390000 : 75000)
+    if (!current() || result.code !== 0 || JSON.parse(result.stdout)?.state !== 'ready') return 'unavailable'
+    if (coldStart) return waitForListener()
+    const verified = await cli(['webapp', '--status'])
+    return current() && serving(verified, origin) && await localHealth(origin, request) === 'running' &&
+      current() ? 'running' : 'unavailable'
+  }
+
+  function check(event, start) {
+    assertAppSender(event)
+    const origin = getTarget()
+    const frame = event.senderFrame
+    const epoch = generation
+    if (!isLocalBackend() || !supported(origin)) return 'unavailable'
+    const selected = selection(event)
+    const current = () => selected() && isLocalBackend()
+    if (pending) return pending.frame === frame && pending.generation === epoch && pending.origin === origin ? pending.task : 'unavailable'
+    // Only a previously completed, app-owned workspace can resume on launch.
+    // A switch, a manual stop or an ambiguous start must not trigger a loop.
+    if (!start && epoch === 0 && resumeFrame !== frame && canResume(origin)) {
+      resumeFrame = frame
+      start = true
+    }
+    const controller = start ? new AbortController() : undefined
+    const task = inspect(origin, current, start, controller?.signal).catch(() => 'unavailable')
+    if (start) {
+      pending = { generation: epoch, frame, origin, task, controller }
+      void task.finally(() => { if (pending?.task === task) pending = undefined })
+    }
+    return task
+  }
+
+  // A newly installed Agent can appear after the first window opened. Verify the
+  // unchanged default target only on an explicit origin check, never in the proxy.
+  ipcMain.handle('desktop:api-origin', async event => {
+    assertAppSender(event)
+    const origin = getTarget()
+    if (origin === `http://127.0.0.1:${DEFAULT_PORT}` && supported(origin) &&
+        !isLocalBackend() && canRediscover()) {
+      const frame = event.senderFrame
+      if (discovery?.frame !== frame || discovery.epoch !== generation) {
+        const current = selection(event)
+        const task = inspect(origin, current, false).then(state => {
+          if (state !== 'unavailable' && current() && canRediscover()) onDiscovered(origin)
+        }).catch(() => {}).finally(() => {
+          if (discovery?.task === task) discovery = undefined
+        })
+        discovery = { frame, epoch: generation, task }
+      }
+      await discovery.task
+    }
+    return getTarget()
+  })
+
+  // Only an explicit switch may select a different address. The one exception
+  // to the reachability check is a confirmed, stopped installation on this PC.
+  async function canSelect(event, origin) {
+    assertAppSender(event)
+    const current = selection(event)
+    if (await reachable(origin, request)) return current()
+    if (!current() || !supported(origin) || pending) return false
+    const state = await inspect(origin, current, false).catch(() => 'unavailable')
+    return state === 'stopped' && current()
+  }
+
+  ipcMain.handle('desktop:local-connection', event => check(event, false))
+  ipcMain.handle('desktop:start-local-connection', async event => ({ ok: await check(event, true) === 'running' }))
+  return { canSelect, invalidate: () => { generation++; pending?.controller.abort(); pending = undefined } }
+}
+
+/**
+ * Only request a link from the already-serving Webapp selected by Desktop.
+ * The CLI may also print a public sign-in page. Never log either output stream
+ * or send the launch URL to a window, even on failure.
+ */
+export async function privateWebappLink(origin, current, execute = run, find = findHermes) {
+  const command = await find()
+  if (!command || !current()) return
+  // Both commands have to start the interpreter. Use the same cold
+  // start allowance as inspect(), without replaying a window-ticket request.
+  const status = await execute(command, ['-p', 'default', 'webapp', '--status'], { timeout: localCliTimeout(command, 12000) })
+  if (!current() || status.code !== 0 ||
+      !status.stdout.split(/\r?\n/).some(line => line.trim() === `Serving at ${origin}`) ||
+      status.stdout.includes('no longer turns the Webapp on')) return
+  const launch = await execute(command, ['-p', 'default', 'webapp', '--no-open', '--skip-build'], { timeout: localCliTimeout(command, 20000) })
+  if (launch.code !== 0 || !current()) return
+  return launch.stdout.split(/\r?\n/).map(line => line.trim()).find(line => line.startsWith(`${origin}/webapp/launch#`))
 }
 
 function bundledPluginSource() {
@@ -173,359 +428,403 @@ function bundledPluginSource() {
   return candidates.find(dir => existsSync(join(dir, 'plugin.yaml'))) ?? null
 }
 
-function readPluginVersion(dir) {
-  try {
-    const match = readFileSync(join(dir, 'plugin.yaml'), 'utf8').match(/^version:\s*(.+)$/m)
-    return match ? match[1].trim().replace(/^["']|["']$/g, '') : ''
-  } catch { return '' }
+// Official v1.1.2 installer blobs and checkout. Pin BOTH: a release installer
+// otherwise resolves a moving branch, and its repository stage can update an
+// existing checkout. It must never be used for repair or for an unknown home.
+const release = 'd8778557d325ba4ad5c7da02ec9717c7e7b72e66'
+const setupFailed = '暂时无法读取这台电脑上的 Hermes 设置。请点「重新检查」。'
+const existingHome = '发现已有的 Hermes 文件，无法安全安装。请联系安装人员检查，原文件已保留。'
+const restartRequired = '本机服务尚未加载新设置。请先保存工作，等任务结束后重新启动 Hermes，再点「重新检查」。'
+const pluginConflict = '已有的 DayDayOS 插件不完整或已被停用。请联系安装人员检查插件，原文件已保留。'
+const bundleMissing = '安装包缺少 DayDayOS 插件，请重新下载完整的桌面安装包。'
+const runtimeMissing = '安装文件不完整，请重新下载并安装 DayDayOS。已有文件会保留。'
+const connectionFailed = '暂时连不上这台电脑上的工作台。请稍后点「重新检查」。'
+const blocked = (error = setupFailed, step = 'inspect') => ({ state: 'blocked', step, error })
+const installSteps = {
+  prerequisites: '正在检查安装条件…',
+  repository: '正在下载 Hermes…',
+  venv: '正在安装 Hermes…',
+  'python-deps': '正在下载并安装所需文件，请保持网络连接…',
+  config: '正在保存初始设置…',
+  products: '正在安装工作台，可能需要几分钟…',
+  complete: '正在检查安装结果…',
 }
 
-async function isDayDayOSPluginEnabled(command, profileName) {
-  const prefix = profileName ? ['-p', profileName] : []
-  const [enabledRes, disabledRes] = await Promise.all([
-    run(command, [...prefix, 'config', 'get', 'plugins.enabled', '--json'], { timeout: 180000 }),
-    run(command, [...prefix, 'config', 'get', 'plugins.disabled', '--json'], { timeout: 180000 }),
-  ])
-  const parseList = res => {
-    if (res.code !== 0) return []
-    try {
-      const value = JSON.parse(res.stdout)
-      return Array.isArray(value) ? value : []
-    } catch { return [] }
-  }
-  const enabled = parseList(enabledRes)
-  const disabled = parseList(disabledRes)
-  return enabled.includes('daydayos') && !disabled.includes('daydayos')
-}
-
-const SEEDED_CONFIG_KEY = 'plugins.entries.daydayos.settings.seeded'
-
-async function isDayDayOSPluginSeeded(command, profileName) {
-  const prefix = profileName ? ['-p', profileName] : []
-  const res = await run(command, [...prefix, 'config', 'get', SEEDED_CONFIG_KEY, '--json'], { timeout: 180000 })
-  if (res.code !== 0) return false
-  try {
-    return JSON.parse(res.stdout) === true
-  } catch { return false }
-}
-
-async function ensurePluginForHome(command, profileName, homeDir, source, sourceVersion, report) {
-  let changed = false
-  const pluginsDir = join(homeDir, 'plugins')
-  const target = join(pluginsDir, 'daydayos')
-  const alreadySeeded = await isDayDayOSPluginSeeded(command, profileName)
-
-  if (source) {
-    const targetExists = existsSync(join(target, 'plugin.yaml'))
-    const targetVersion = readPluginVersion(target)
-    const hasWeb = existsSync(join(target, 'dashboard/app/index.html'))
-    // Only install fresh if never seeded before; if already seeded, only upgrade an existing install.
-    const shouldCopy = (!alreadySeeded && (!hasWeb || !targetVersion))
-      || (targetExists && (!hasWeb || (sourceVersion && sourceVersion !== targetVersion)))
-    if (shouldCopy) {
-      report(profileName ? `为 ${profileName} 同步 DayDayOS 插件` : '安装 DayDayOS 插件')
-      await mkdir(pluginsDir, { recursive: true })
-      await rm(target, { recursive: true, force: true })
-      await cp(source, target, { recursive: true })
-      changed = true
-    }
-  }
-
-  if (!alreadySeeded) {
-    const prefix = profileName ? ['-p', profileName] : []
-    if (existsSync(join(target, 'plugin.yaml')) && !(await isDayDayOSPluginEnabled(command, profileName))) {
-      report(profileName ? `为 ${profileName} 启用 DayDayOS 插件` : '启用 DayDayOS 插件')
-      const result = await run(command, [...prefix, 'plugins', 'enable', 'daydayos'], { timeout: 600000, onLine: report })
-      if (result.code !== 0) {
-        throw new Error(clean(result.stderr || result.stdout).trim() || '启用 DayDayOS 插件失败。')
-      }
-      changed = true
-    }
-    await run(command, [...prefix, 'config', 'set', SEEDED_CONFIG_KEY, 'true'], { timeout: 180000 })
-  }
-  return changed
-}
-
-/**
- * Ensures the DayDayOS Hermes plugin is installed and enabled once per profile
- * (persisted in `<profile>/config.yaml` under `plugins.entries.daydayos.settings.seeded`
- * so profile export/backup/cloning preserve it and manual removal/disabling is respected).
- * Returns true when the default profile's plugin was newly installed or updated so a running gateway can restart.
- */
-export async function ensureDayDayOSPlugin(command, report) {
-  const source = bundledPluginSource()
-  const sourceVersion = source ? readPluginVersion(source) : ''
-  const defaultChanged = await ensurePluginForHome(command, null, hermesHome(), source, sourceVersion, report)
-
-  const profilesDir = join(hermesHome(), 'profiles')
-  if (existsSync(profilesDir)) {
-    for (const entry of readdirSync(profilesDir, { withFileTypes: true })) {
-      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
-      await ensurePluginForHome(command, entry.name, join(profilesDir, entry.name), source, sourceVersion, report)
-    }
-  }
-  return defaultChanged
-}
-
-/**
- * Starts the installed Hermes if it is not already serving. `hermes webapp` builds the page bundle when
- * stale and ensures the gateway as a detached process, so it outlives this app.
- */
-function findFreePort() {
-  return new Promise((resolve, reject) => {
-    const srv = createServer()
-    srv.unref()
-    srv.once('error', reject)
-    srv.listen(0, '127.0.0.1', () => {
-      const addr = srv.address()
-      const port = typeof addr === 'object' && addr ? addr.port : 0
-      srv.close(() => resolve(port))
-    })
-  })
-}
-
-export async function startLocal(report) {
-  let status = await localStatus()
-  if (!status.installed) throw new Error('本机没有安装 Hermes。')
-  const pluginChanged = await ensureDayDayOSPlugin(status.command, report)
-  if (status.running) {
-    if (pluginChanged) {
-      report('重启 Hermes Gateway 以加载 DayDayOS 插件')
-      await run(status.command, ['gateway', 'restart'], { timeout: 60000, onLine: report })
-    }
-    return status.origin
-  }
-  if (!status.webapp) {
-    report('开启 Hermes 的 Web 访问（webapp.enabled）')
-    const result = await run(status.command, ['config', 'set', 'webapp.enabled', 'true'])
-    if (result.code !== 0) throw new Error(clean(result.stderr || result.stdout).trim() || '无法开启 webapp.enabled。')
-  }
-  report('在后台启动 Hermes（首次可能需要构建，要几分钟）')
-  let result = await run(status.command, ['webapp', '--no-open'], { timeout: 600000, onLine: report })
-  if (result.code !== 0 && /EADDRINUSE|address already in use|端口.*占用|already in use/i.test(`${result.stdout}\n${result.stderr}`)) {
-    const nextPort = await findFreePort()
-    if (nextPort > 0) {
-      report(`端口被占用，改用新端口 ${nextPort} 并重试`)
-      await run(status.command, ['config', 'set', 'webapp.port', String(nextPort)])
-      status = { ...status, origin: `http://127.0.0.1:${nextPort}` }
-      result = await run(status.command, ['webapp', '--no-open'], { timeout: 600000, onLine: report })
-    }
-  }
-  report('等待 Hermes 就绪')
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    status = { ...status, running: await reachable(status.origin) }
-    if (status.running) return status.origin
-    if (result.code !== 0) break
-    await new Promise(resolve => setTimeout(resolve, 1000))
-  }
-  const detail = clean(`${result.stdout}\n${result.stderr}`).trim().split(/\r?\n/).slice(-6).join('\n')
-  throw new Error(`Hermes 没有启动成功。可以在终端运行 hermes gateway restart 后重试。\n${detail}`)
-}
-
-async function getFetch() {
-  try {
-    const { net } = await import('electron')
-    if (net?.fetch) return net.fetch.bind(net)
-  } catch { /* non-electron test context */ }
-  return fetch
-}
-
-/**
- * Downloads the latest Hermes release tarball instead of cloning 659k git objects.
- * Returns true if `installRoot()` was populated and `install.sh --stage repository` can be skipped.
- */
-async function fastDownloadRepository(emit, log) {
-  if (existsSync(join(installRoot(), 'pyproject.toml'))) {
-    log('检测到已有 Hermes 代码目录，跳过重复下载。')
-    return true
-  }
-  const fetchImpl = await getFetch()
-  log('正在查询 Hermes 最新稳定版本…')
-  const latestRes = await fetchImpl('https://github.com/NousResearch/hermes-agent/releases/latest', {
-    redirect: 'follow',
-    signal: AbortSignal.timeout(30000),
-  })
-  const tagMatch = String(latestRes.url || '').match(/\/releases\/tag\/([^/?#]+)$/)
-  const tag = tagMatch?.[1]
-  if (!tag) return false
-
-  const tarballUrl = `https://github.com/NousResearch/hermes-agent/archive/refs/tags/${encodeURIComponent(tag)}.tar.gz`
-  log(`正在下载 Hermes ${tag} 源码包（跳过完整 Git 历史以加速安装）…`)
-  const res = await fetchImpl(tarballUrl, { signal: AbortSignal.timeout(600000) })
-  if (!res.ok || !res.body) return false
-
-  const total = Number(res.headers.get('content-length') || 0)
-  const tmpDir = await mkdtemp(join(tmpdir(), 'hermes-tar-'))
-  const archive = join(tmpDir, `${tag}.tar.gz`)
-  try {
-    const writer = createWriteStream(archive)
-    const reader = res.body.getReader()
-    let received = 0
-    let lastEmit = 0
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      if (value) {
-        received += value.byteLength
-        if (!writer.write(value)) await new Promise(r => writer.once('drain', r))
-        const now = Date.now()
-        if (now - lastEmit >= 350) {
-          lastEmit = now
-          const mb = (received / 1048576).toFixed(1)
-          if (total > 0) {
-            const pct = Math.min(100, Math.round((received / total) * 100))
-            const totalMb = (total / 1048576).toFixed(1)
-            emit({ type: 'live', line: `正在下载 Hermes ${tag}：${pct}%（${mb} / ${totalMb} MB）` })
-          } else {
-            emit({ type: 'live', line: `正在下载 Hermes ${tag}：已下载 ${mb} MB` })
-          }
-        }
-      }
-    }
-    await new Promise((resolve, reject) => {
-      writer.on('finish', resolve)
-      writer.on('error', reject)
-      writer.end()
-    })
-    emit({ type: 'live', line: `正在解压 Hermes ${tag}…` })
-    log(`下载完成（${(received / 1048576).toFixed(1)} MB），正在解压到 ${installRoot()}…`)
-    await mkdir(installRoot(), { recursive: true })
-    const extract = await run('tar', ['-xzf', archive, '--strip-components=1', '-C', installRoot()], { timeout: 180000 })
-    if (extract.code !== 0 || !existsSync(join(installRoot(), 'pyproject.toml'))) {
-      await rm(installRoot(), { recursive: true, force: true })
-      return false
-    }
-    log(`✓ Hermes ${tag} 已就绪`)
-    return true
-  } catch (error) {
-    log(`源码包快速下载未成功，将回退到官方 git 方式：${clean(error?.message ?? error)}`)
-    await rm(installRoot(), { recursive: true, force: true })
-    return false
-  } finally {
-    await rm(tmpDir, { recursive: true, force: true })
-  }
-}
-
-/** Official Desktop's first-launch bootstrap: download the installer and drive it stage by stage. */
-export async function installHermes(report) {
-  const emit = payload => report?.(payload)
-  const log = line => { if (line) emit({ type: 'log', line: clean(line) }) }
-  emit({
-    type: 'stages',
-    stages: [
-      { id: 'fetch-manifest', title: '获取官方安装清单', status: 'running' },
-      { id: 'hermes-runtime', title: '安装 Hermes 运行环境', status: 'pending' },
-      { id: 'daydayos-plugin', title: '安装并启用 DayDayOS 插件', status: 'pending' },
-    ],
-  })
-  log('正在下载官方安装脚本…')
-  const scriptUrl = windows ? INSTALL_SCRIPT_PS1 : INSTALL_SCRIPT_SH
-  const fetchImpl = await getFetch()
-  const response = await fetchImpl(scriptUrl, { signal: AbortSignal.timeout(60000) })
-  if (!response.ok) {
-    const msg = `下载安装脚本失败（HTTP ${response.status}）。`
-    emit({ type: 'stage', id: 'fetch-manifest', status: 'error', error: msg })
-    throw new Error(msg)
-  }
-  const directory = await mkdtemp(join(tmpdir(), 'hermes-install-'))
-  const script = join(directory, windows ? 'install.ps1' : 'install.sh')
-  try {
-    await writeFile(script, await response.text(), windows ? undefined : { mode: 0o700 })
-    const pinArgs = windows
-      ? ['-InstallDir', installRoot(), '-HermesHome', hermesHome()]
-      : ['--dir', installRoot(), '--hermes-home', hermesHome()]
-    const runScript = (args, options) => windows
-      ? run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], options)
-      : run('/bin/bash', [script, ...args], options)
-    const lastJson = (text, accept) => {
-      for (const line of text.split(/\r?\n/).reverse()) {
-        try { const value = JSON.parse(line); if (value && accept(value)) return value } catch { /* not the frame */ }
-      }
-      return null
-    }
-    const listing = await runScript([windows ? '-Manifest' : '--manifest', ...pinArgs], {
-      timeout: 60000,
-      onLine: line => { if (!line.startsWith('{')) log(line) },
-    })
-    const manifest = lastJson(listing.stdout, value => Array.isArray(value.stages))
-    if (listing.code !== 0 || !manifest) {
-      const msg = `读取安装步骤失败。\n${clean(listing.stderr).trim()}`.trim()
-      emit({ type: 'stage', id: 'fetch-manifest', status: 'error', error: msg })
-      throw new Error(msg)
-    }
-
-    const stages = [
-      { id: 'fetch-manifest', title: '获取官方安装清单', status: 'done' },
-      ...manifest.stages.map(s => ({ id: s.name, title: s.title ?? s.name, status: 'pending' })),
-      { id: 'daydayos-plugin', title: '安装并启用 DayDayOS 插件', status: 'pending' },
-    ]
-    emit({ type: 'stages', stages })
-
-    for (const stage of manifest.stages) {
-      emit({ type: 'stage', id: stage.name, status: 'running' })
-      if (stage.name === 'repository') {
-        const fastOk = await fastDownloadRepository(emit, log)
-        if (fastOk) {
-          emit({ type: 'stage', id: stage.name, status: 'done' })
-          continue
-        }
-      }
-      const stageArgs = windows
-        ? ['-Stage', stage.name, '-NonInteractive', '-Json', ...pinArgs]
-        : ['--stage', stage.name, '--non-interactive', '--json', ...pinArgs]
-      // install.sh writes detailed git/pip progress to $HERMES_HOME/logs/install.log rather than stdout.
-      const installLog = join(hermesHome(), 'logs', 'install.log')
-      let logOffset = existsSync(installLog) ? statSync(installLog).size : 0
-      let lastTail = ''
-      const tailTimer = setInterval(() => {
-        try {
-          if (!existsSync(installLog)) return
-          const size = statSync(installLog).size
-          if (size <= logOffset) return
-          const start = Math.max(logOffset, size - 4096)
-          logOffset = size
-          const stream = createReadStream(installLog, { start, end: size - 1, encoding: 'utf8' })
-          let chunk = ''
-          stream.on('data', d => { chunk += d })
-          stream.on('end', () => {
-            const lines = chunk.split(/[\r\n]+/).map(s => clean(s).trim()).filter(Boolean)
-            const latest = lines[lines.length - 1]
-            if (latest && latest !== lastTail) {
-              lastTail = latest
-              emit({ type: 'live', line: latest })
-            }
-          })
-        } catch { /* ignore transient log read errors */ }
-      }, 600)
-      let result
-      try {
-        result = await runScript(stageArgs, {
-          timeout: 3600000,
-          onLine: line => { if (!line.startsWith('{')) log(line) },
-        })
-      } finally {
-        clearInterval(tailTimer)
-      }
-      const frame = lastJson(result.stdout, value => typeof value.ok === 'boolean' && typeof value.stage === 'string')
-      if (!frame?.ok) {
-        const msg = `${stage.title ?? stage.name} 失败。\n${clean(frame?.reason ?? frame?.error ?? result.stderr).trim().slice(-600)}`.trim()
-        emit({ type: 'stage', id: stage.name, status: 'error', error: msg })
-        throw new Error(msg)
-      }
-      emit({ type: 'stage', id: stage.name, status: 'done' })
-    }
-  } finally { await rm(directory, { recursive: true, force: true }) }
-
-  emit({ type: 'stage', id: 'daydayos-plugin', status: 'running' })
-  try {
-    const command = await findHermes()
-    if (!command) throw new Error('Hermes 安装完成但未找到可执行文件，请检查安装目录。')
-    await ensureDayDayOSPlugin(command, msg => log(msg))
-    emit({ type: 'stage', id: 'daydayos-plugin', status: 'done' })
-  } catch (error) {
-    const msg = String(error?.message ?? error)
-    emit({ type: 'stage', id: 'daydayos-plugin', status: 'error', error: msg })
+async function statIfPresent(path) {
+  try { return await lstat(path) }
+  catch (error) {
+    if (error.code === 'ENOENT') return null
     throw error
   }
-  emit({ type: 'done' })
+}
+
+async function cleanMachine(home) {
+  // An unrecognised CLI (including a broken symlink) is not a clean install.
+  // A custom root could be an existing installation outside this directory.
+  if (['HERMES_DESKTOP_HERMES', 'HERMES_DATA_DIR_SUFFIX', 'HERMES_INSTALL_DIR', 'HERMES_INSTALL_CHANNEL',
+    'HERMES_REPO_URL', 'HERMES_HOME', 'GIT_DIR', 'GIT_WORK_TREE'].some(key => process.env[key])) return false
+  if (windows && await statIfPresent(join(homedir(), '.hermes'))) return false
+  if (!windows) {
+    for (const name of ['hermes-agent', 'hermes-acp']) if (await statIfPresent(join(homedir(), '.local/bin', name))) return false
+  }
+  for (const command of await hermesCandidates()) if (await statIfPresent(command)) return false
+  return home === hermesHome()
+}
+
+export async function downloadInstaller(win, request, signal) {
+  const filename = win ? 'install.ps1' : 'install.sh'
+  const digest = win ? '7fb084a41f4cae4cbe215204815178b5ebac12482643c7105d1bc43c1439bcec'
+    : '3ed57075cda8a8301b3f39347852db0dbaad6fdd9c2f3c92c8719fd7b93cb084'
+  if (!request) {
+    const { net } = await import('electron')
+    request = net.fetch.bind(net)
+  }
+  const url = `https://raw.githubusercontent.com/NousResearch/hermes-agent/${release}/scripts/${filename}`
+  const deadline = AbortSignal.timeout(60000)
+  const response = await request(url, { credentials: 'omit', redirect: 'error', signal: signal ? AbortSignal.any([deadline, signal]) : deadline })
+  if (!response.ok) throw new Error()
+  const bytes = Buffer.from(await response.arrayBuffer())
+  if (createHash('sha256').update(bytes).digest('hex') !== digest) throw new Error()
+  return bytes
+}
+
+async function installFresh({ home, win, execute, download, fresh, log, signal }) {
+  signal?.throwIfAborted()
+  log('正在下载并验证官方安装程序…')
+  const bytes = await download(win, undefined, signal)
+  signal?.throwIfAborted()
+  const scratch = await mkdtemp(join(tmpdir(), 'daydayos-setup-'))
+  const script = join(scratch, win ? 'install.ps1' : 'install.sh')
+  const root = join(home, 'hermes-agent')
+  const interpreter = win
+    ? win32.join(process.env.SystemRoot || process.env.windir || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe')
+    : '/bin/bash'
+  try {
+    await writeFile(script, bytes, { mode: 0o600, flag: 'wx' })
+    if (!await fresh()) return blocked(existingHome)
+    // Run the fixed, non-interactive stages of the audited release only.
+    // No API key setup, optional browsers, desktop product or login service.
+    let checkout
+    for (const [stage, line] of Object.entries(installSteps)) {
+      signal?.throwIfAborted()
+      log(!win && stage === 'prerequisites' ? '正在检查安装条件。如系统提示安装开发者工具，请点「安装」。' : line)
+      const dir = await statIfPresent(home)
+      const tree = await statIfPresent(root)
+      if ((dir && !dir.isDirectory()) || (checkout
+        ? !tree?.isDirectory() || tree.dev !== checkout.dev || tree.ino !== checkout.ino
+        : tree)) return blocked(existingHome)
+      const args = win
+        ? ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', script,
+          '-Stage', stage, '-NonInteractive', '-Json', '-SkipBrowser', '-SkipComputerUse',
+          '-Commit', release, '-InstallDir', root, '-HermesHome', home]
+        : [script, '--stage', stage, '--non-interactive', '--json', '--skip-browser', '--skip-computer-use',
+          '--commit', release, '--dir', root, '--hermes-home', home]
+      const result = await execute(interpreter, args, { timeout: 1200000, installer: true, signal })
+      if (result.code !== 0) throw new Error()
+      const lineWithResult = result.stdout.split(/\r?\n/).reverse().find(line => {
+        try { return typeof JSON.parse(line)?.ok === 'boolean' } catch { return false }
+      })
+      const frame = JSON.parse(lineWithResult)
+      if (!frame.ok || frame.stage !== stage || frame.skipped !== false) throw new Error()
+      if (stage === 'repository') {
+        checkout = await statIfPresent(root)
+        if (!checkout?.isDirectory()) return blocked(existingHome)
+      }
+    }
+  } finally {
+    // Only the unique temporary script directory is disposable.
+    await rm(scratch, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
+async function validPlugin(dir) {
+  if (!dir || !(await statIfPresent(dir))?.isDirectory()) return false
+  for (const folder of ['dashboard', 'dashboard/app']) {
+    if (!(await statIfPresent(join(dir, folder)))?.isDirectory()) return false
+  }
+  for (const file of ['plugin.yaml', '__init__.py', 'dashboard/manifest.json', 'dashboard/plugin_api.py', 'dashboard/app/index.html']) {
+    if (!(await statIfPresent(join(dir, file)))?.isFile()) return false
+  }
+  return /^name:[ \t]*daydayos[ \t]*\r?$/m.test(await readFile(join(dir, 'plugin.yaml'), 'utf8'))
+}
+
+async function installPlugin(source, plugins, target, signal) {
+  signal?.throwIfAborted()
+  if (!await statIfPresent(plugins)) await mkdir(plugins, { mode: 0o700 })
+  if (!(await lstat(plugins)).isDirectory() || await statIfPresent(target)) throw new Error()
+  // Stage under a unique hidden name so discovery cannot load a partial copy.
+  const scratch = await mkdtemp(join(plugins, '.daydayos-'))
+  const staged = join(scratch, 'daydayos')
+  try {
+    await cp(source, staged, { recursive: true, force: false, errorOnExist: true, filter: async path => {
+      signal?.throwIfAborted()
+      const stat = await lstat(path)
+      if (!stat.isFile() && !stat.isDirectory()) throw new Error()
+      return true
+    } })
+    if (!await validPlugin(staged) || await statIfPresent(target)) throw new Error()
+    signal?.throwIfAborted()
+    await rename(staged, target)
+  } finally {
+    await rm(scratch, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
+async function pluginSetting(cli, key, fallback) {
+  const result = await cli(['config', 'get', key, '--json'])
+  // The default config doesn't define either allow-list. Never turn a timeout,
+  // invalid config, or an arbitrary CLI failure into permission to enable.
+  if (result.code === 1 && result.stderr?.trim() === `Config key not set: ${key}`) return fallback
+  if (result.code !== 0) throw new Error()
+  const value = JSON.parse(result.stdout)
+  if (Array.isArray(fallback) ? !Array.isArray(value) || value.some(entry => typeof entry !== 'string')
+    : typeof value !== 'boolean') throw new Error()
+  return value
+}
+
+async function pluginLoaded(origin, request) {
+  const response = await request(`${origin}/api/plugins/daydayos/health`, {
+    credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(4000),
+  })
+  // Private Webapps gate even unknown routes. The signed-in renderer checks
+  // again after authentication, before allowing setup to complete.
+  if (response.status === 401 || response.status === 403) return true
+  if (response.status === 404) return false
+  if (!response.ok) throw new Error()
+  const data = await response.json()
+  return data?.ok === true && data.plugin === 'daydayos'
+}
+
+/** Main-process dependencies are fixed for the lifetime of a setup. No IPC
+ * payload can select an install path, script, command, profile or server. */
+export function createLocalSetup({ home = hermesHome(), platform = process.platform, source = bundledPluginSource,
+  find = findHermes, execute = run, request = fetch, canInstall = cleanMachine, download = downloadInstaller } = {}) {
+  const plugins = join(home, 'plugins'), target = join(plugins, 'daydayos')
+  const defaultOrigin = `http://127.0.0.1:${DEFAULT_PORT}`
+  const fresh = async () => {
+    const dir = await statIfPresent(home)
+    return (!dir || (dir.isDirectory() && !(await readdir(home)).length)) && await canInstall(home)
+  }
+  let checked, pending
+
+  async function check(signal) {
+    signal?.throwIfAborted()
+    // Python expands environment variables in HERMES_HOME. A differently
+    // resolved path must never separate the CLI from the checked plugin home.
+    if (bundledRuntime && (home !== bundledRuntime.home || /\$(?:\w+|\{[^}]+\})/.test(home) ||
+        (windows && /%[^%]+%/.test(home)))) return blocked(existingHome)
+    if (!isAbsolute(home) || basename(dirname(home)).toLowerCase() === 'profiles' ||
+        /(^|[\\/])hermes-agent([\\/]|$)/i.test(home)) return blocked(existingHome)
+    const dir = await statIfPresent(home)
+    if (dir && !dir.isDirectory()) return blocked(existingHome)
+    const config = await statIfPresent(join(home, 'config.yaml'))
+    const pluginDir = await statIfPresent(plugins)
+    if ((config && !config.isFile()) || (pluginDir && !pluginDir.isDirectory())) return blocked(existingHome)
+    let owner
+    if (bundledRuntime) {
+      try { owner = bundledRuntime.owner() } catch { return blocked(existingHome) }
+      if (!config) {
+        if (owner ? !await bundledRuntime.canResumeInitialization() : (dir && (await readdir(home)).length) ||
+            (windows && !process.env.HERMES_HOME && await statIfPresent(join(homedir(), '.hermes')))) return blocked(existingHome)
+      }
+      if (owner || !config) {
+        try { bundledRuntime.payload() } catch { return blocked(runtimeMissing, 'runtime') }
+      }
+      if (!config) {
+        const port = owner?.port ?? Number(process.env.DAYDAYOS_WEBAPP_PORT ?? DEFAULT_PORT)
+        if (!Number.isInteger(port) || port < 1 || port > 65535) return blocked(connectionFailed)
+        const origin = `http://127.0.0.1:${port}`
+        if (await localHealth(origin, request) !== 'refused') return blocked('本机连接正被占用。请关闭占用连接的程序后重新检查。')
+        if (!await validPlugin(source()) || await legacySkillSync(source())) return blocked(bundleMissing, 'plugin')
+        return { state: 'missing', origin, port, ownerId: owner?.id }
+      }
+    }
+    const command = await find(signal)
+    signal?.throwIfAborted()
+    if (!command) {
+      if (bundledRuntime || !['darwin', 'win32'].includes(platform) || !await fresh()) return blocked(existingHome)
+      if (await localHealth(defaultOrigin, request) !== 'refused') return blocked('其他程序正在使用 Hermes 的本机连接。请关闭占用连接的程序后重新检查。')
+      if (!await validPlugin(source())) return blocked(bundleMissing)
+      return { state: 'missing', origin: defaultOrigin }
+    }
+    // These are setup-owned CLI trees (including the package installer).
+    // The detached gateway is started separately by registerLocalConnection.
+    const cli = (args, timeout = localCliTimeout(command, 15000)) => {
+      signal?.throwIfAborted()
+      return execute(command, ['-p', 'default', ...args], { timeout, signal })
+    }
+    const settings = await cli(['config', 'get', 'webapp', '--json'])
+    if (settings.timedOut) return blocked('这台电脑上的 Hermes 响应较慢。请点「重新检查」继续。')
+    if (settings.code !== 0) return blocked()
+    const web = loopbackWebapp(settings)
+    if (!web) return blocked('没有找到可用的本机地址。若 Hermes 在另一台电脑上，请返回首页选择「连接远程工作台」。')
+    const { enabled, origin, requireAuth } = web
+    const [status, health] = await Promise.all([cli(['webapp', '--status']), localHealth(origin, request, requireAuth)])
+    signal?.throwIfAborted()
+    const message = status.stdout.trim()
+    const running = enabled && serving(status, origin) && health === 'running'
+    // A public callback is never a Desktop target. Reuse only an already
+    // authenticated-mode listener on the exact loopback port. Never enable,
+    // install into, or start a publicly exposed configuration.
+    if (requireAuth && !running) {
+      return blocked(health === 'refused' || !enabled
+        ? '这台电脑上的 Hermes 尚未提供登录服务。请启动 Hermes 后重新检查。'
+        : '无法确认本机 Hermes 的登录地址，请重新检查。')
+    }
+    if (!running) {
+      if (health !== 'refused') return blocked(connectionFailed)
+      if (status.code === 0 && message.startsWith('The gateway started before the Webapp was turned on.')) return blocked(restartRequired, 'connect')
+      const webOff = !enabled && message.startsWith('The Webapp is off. Set webapp.enabled: true in ')
+      const gatewayRunning = webOff && status.code === 0 && message.endsWith(', then run hermes gateway restart.')
+      if (!gatewayRunning && (status.code !== 1 || !(enabled ? message === gatewayOff
+        : webOff && message.endsWith(', then run hermes webapp.')) || !await ownerAbsent(cli))) return blocked(connectionFailed)
+    }
+    const installed = Boolean(await statIfPresent(target))
+    if (installed && !await validPlugin(target)) return blocked(pluginConflict, 'plugin')
+    const [allowed, denied] = await Promise.all([
+      pluginSetting(cli, 'plugins.enabled', []), pluginSetting(cli, 'plugins.disabled', []),
+    ]).catch(() => [])
+    if (!allowed || !denied) return blocked('无法读取 Hermes 已启用的插件列表，请重新检查。', 'plugin')
+    const active = allowed.includes('daydayos')
+    if (denied.includes('daydayos')) return blocked(pluginConflict, 'plugin')
+    if (!installed || !active) {
+      if (requireAuth) return blocked('这台电脑的 Hermes 允许外部访问。请让管理员启用 DayDayOS 插件后重新检查。', 'plugin')
+      if (await pluginSetting(cli, 'plugins.entries.daydayos.settings.seeded', false)) return blocked(pluginConflict, 'plugin')
+      if (!await validPlugin(source())) return blocked(bundleMissing, 'plugin')
+      // Don't implicitly activate an unfamiliar local plugin with the same name.
+      if (installed) {
+        for (const file of ['plugin.yaml', '__init__.py', 'dashboard/plugin_api.py']) {
+          if (!(await readFile(join(target, file))).equals(await readFile(join(source(), file)))) return blocked(pluginConflict, 'plugin')
+        }
+      }
+    }
+    // Old DayDayOS plugins started a cross-profile sync on import. Reuse a
+    // running gateway as-is. Cold start must wait for an approved, backed-up
+    // update of the default plugin, never edit another assistant's copy.
+    const upgrade = Boolean(bundledRuntime && installed && active && !running && await legacySkillSync(target))
+    if (upgrade && (!await validPlugin(source()) || !await ownerAbsent(cli))) return blocked(restartRequired, 'plugin')
+    if (enabled && installed && active && !upgrade) {
+      if (running && !await pluginLoaded(origin, request).catch(() => false)) return blocked(restartRequired, 'plugin')
+      return { state: running ? 'running' : 'stopped', origin }
+    }
+    return { state: 'needsSetup', origin, command, cli, installed, active, enabled, upgrade, ownerId: owner?.id }
+  }
+
+  async function inspect(signal) {
+    if (pending) return blocked()
+    checked = undefined
+    const result = await check(signal).catch(() => blocked())
+    if (signal?.aborted) return blocked()
+    const { state, origin, error } = result
+    if (state === 'missing' || state === 'needsSetup') checked = result
+    return error ? blocked(error, result.step) : { state, origin, ...(result.upgrade ? { upgrade: true } : {}) }
+  }
+
+  async function prepare(report, signal) {
+    if (pending) return pending
+    const previous = checked
+    checked = undefined
+    if (!previous) return blocked()
+    const log = line => report?.({ type: 'log', line })
+    let step = 'inspect'
+    const stage = (id, status) => {
+      signal?.throwIfAborted()
+      step = id
+      report?.({ type: 'stage', id, status })
+    }
+    pending = (async () => {
+      let plan = await check(signal)
+      if (plan.state === 'blocked') return plan
+      if (['state', 'origin', 'command', 'installed', 'active', 'enabled', 'ownerId', 'upgrade'].some(key => previous[key] !== plan[key])) return blocked()
+      stage('inspect', 'done')
+      if (plan.state === 'missing') {
+        stage('runtime', 'running')
+        try {
+          if (bundledRuntime) {
+            log('正在准备这台电脑上的工作台…')
+            await bundledRuntime.initialize(plan.port, plan.ownerId, execute, signal)
+          } else {
+            const failure = await installFresh({ home, win: platform === 'win32', execute, download, fresh, log, signal })
+            if (failure) return blocked(failure.error, 'runtime')
+          }
+        } catch (error) {
+          if (error?.code === 'ENOSPC') return blocked('这台电脑的可用空间不足。请腾出空间后点「重新检查」。', 'runtime')
+          if (bundledRuntime) return blocked('未能完成本机设置。请点「重新检查」继续，已有文件会保留。', 'runtime')
+          return blocked('未能完成 Hermes 安装。请检查网络连接后重新检查，已有文件会保留。', 'runtime')
+        }
+        plan = await check(signal)
+        if (plan.state === 'blocked') return plan
+        if (plan.origin !== previous.origin || plan.state === 'missing') return blocked('安装后没有找到 Hermes，请重新检查。', 'runtime')
+      }
+      stage('runtime', 'done')
+      stage('plugin', 'running')
+      if (plan.state === 'needsSetup') {
+        const { cli, installed, active, enabled, origin } = plan
+        if (plan.upgrade) {
+          if (!previous.upgrade) return blocked(pluginConflict, 'plugin')
+          log('正在备份并更新工作台插件…')
+          await installMainPlugin(home, source(), { signal, legacyOnly: true,
+            canSwitch: async () => await ownerAbsent(cli) && await localHealth(origin, request) === 'refused' })
+        }
+        if (!installed) {
+          log('正在安装 DayDayOS 插件…')
+          await installPlugin(source(), plugins, target, signal)
+        }
+        if (!active) {
+          log('正在启用 DayDayOS 插件，首次启用可能需要几分钟…')
+          const result = await cli(['plugins', 'enable', 'daydayos'], 600000)
+          if (result.timedOut) return blocked('启用 DayDayOS 插件超时。请点「重新检查」。', 'plugin')
+          if (result.code !== 0) return blocked('未能启用 DayDayOS 插件，请重新检查。', 'plugin')
+        }
+        stage('plugin', 'done')
+        stage('connect', 'running')
+        if (!enabled) {
+          log('正在开启仅限这台电脑的连接…')
+          const web = privateWebapp(await cli(['config', 'get', 'webapp', '--json']))
+          if (!web || web.origin !== origin || web.enabled) return blocked(connectionFailed, 'connect')
+          if ((await cli(['config', 'set', 'webapp.enabled', 'true'], 60000)).code !== 0) return blocked('未能开启 Hermes 的本机连接，请重新检查。', 'connect')
+        }
+      }
+      const ready = await check(signal)
+      if (ready.state === 'blocked') return ready
+      return ready.origin === plan.origin && ['running', 'stopped'].includes(ready.state) ? ready : blocked(connectionFailed, 'connect')
+    })().catch(() => blocked(step === 'plugin' ? '未能安装 DayDayOS 插件，请重新检查。' : step === 'connect' ? connectionFailed : setupFailed, step))
+      .finally(() => { pending = undefined })
+    return pending
+  }
+
+  return { inspect, prepare }
+}
+
+// Resolve the home only after the desktop or isolated harness selects its
+// runtime, and use the very same instance for inspection and preparation.
+export const inspectLocalSetup = signal => (localSetup ??= createLocalSetup()).inspect(signal)
+export const prepareLocalSetup = (report, signal) => (localSetup ??= createLocalSetup()).prepare(report, signal)
+
+/** Starts or restarts the local detached Hermes gateway via the official CLI. */
+export async function runLocalGatewayAction(action, { find = findHermes, execute = run } = {}) {
+  if (action !== 'start' && action !== 'restart') {
+    return { ok: false, native: true, error: '无效的 Gateway 操作。' }
+  }
+  if (bundledRuntime && await legacySkillSync(join(hermesHome(), 'plugins', 'daydayos'))) {
+    return { ok: false, native: true, error: '为了保留已有助手的技能，请先更新 DayDayOS 插件。' }
+  }
+  const command = await find()
+  if (!command) {
+    return { ok: false, native: true, error: '没有找到本机 Hermes 命令，请先确认安装完成。' }
+  }
+  const args = [...(bundledRuntime?.uses(command) ? ['-p', 'default'] : []), 'gateway', action]
+  const result = await execute(command, args, { timeout: 45000, killOnlyCaller: true })
+  if (result.timedOut) {
+    return { ok: false, native: true, error: action === 'restart' ? '重启 Gateway 超时，请稍候点击「立即重连」或查看日志。' : '启动 Gateway 超时，请稍候查看日志。' }
+  }
+  if (result.code !== 0) {
+    const detail = (result.stderr || result.stdout || '').trim().split(/\r?\n/).filter(Boolean).pop()
+    return {
+      ok: false,
+      native: true,
+      error: detail || (action === 'restart' ? '重启 Gateway 失败。' : '启动 Gateway 失败。'),
+    }
+  }
+  return { ok: true, native: true }
 }

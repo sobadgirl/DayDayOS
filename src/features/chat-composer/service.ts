@@ -1,5 +1,11 @@
+import { textWithAttachments } from './attachments'
+import { runProfileArchive } from './profile-archive'
+import { isDesktopSessionAction, runDesktopSessionAction } from './desktop-actions'
+import { isDesktopExtra, runDesktopExtra } from './desktop-extras'
+import type { Bot } from '../../domain/types'
+import { botCompletions } from './bot-mentions'
 import { loadModelCatalog } from './model-service'
-import { looksLikeSlashCommand, parseCommandDispatch, parseSlashCommand } from '@hermes/shared'
+import { gatewayFailureKind, looksLikeSlashCommand, parseCommandDispatch, parseSlashCommand } from '@hermes/shared'
 import {
   type CommandsCatalogLike,
   desktopRetiredSlashNotice,
@@ -28,8 +34,7 @@ const REFERENCE_STARTERS: NativeCompletion[] = [
 ]
 
 function filterReferences(items: NativeCompletion[]): NativeCompletion[] {
-  // Bare @profile requires Bot Mode's separate roster middleware. It is not a file
-  // reference or an instruction to route this message to another BOT.
+  // The roster supplies canonical handles and display names, including in new drafts.
   return items.filter(row => /^@[\w-]+:/.test(row.text) || /^@(diff|staged)$/.test(row.text))
 }
 
@@ -61,7 +66,11 @@ async function fetchPluginReferences(context: ComposerContext, word: string): Pr
 
 /** The same discovery/dispatch protocols as Desktop; no static skill or command inventory. */
 export class HermesComposerApi implements ComposerApi {
-  constructor(private readonly request: ComposerRequest) {}
+  constructor(
+    readonly request: ComposerRequest,
+    private readonly bots: readonly Pick<Bot, 'id' | 'name'>[] = [],
+    readonly browseDirectory?: ComposerApi['browseDirectory']
+  ) {}
 
   async models(context: ComposerContext) {
     ownerParams(context)
@@ -70,7 +79,7 @@ export class HermesComposerApi implements ComposerApi {
 
   async catalog(context: ComposerContext): Promise<ComposerCatalog> {
     const result = await this.request<Partial<ComposerCatalog>>('commands.catalog', ownerParams(context))
-    if (!Array.isArray(result.pairs)) throw new Error('Hermes 没有返回有效的命令目录。')
+    if (!Array.isArray(result.pairs)) throw new Error('暂时无法读取命令列表，请重试。')
     const retired = result.retired && typeof result.retired === 'object' && !Array.isArray(result.retired)
       ? Object.fromEntries(Object.entries(result.retired).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
       : undefined
@@ -79,7 +88,7 @@ export class HermesComposerApi implements ComposerApi {
       canon: result.canon ?? {}, commands: result.commands ?? {}, sub: result.sub ?? {}, skills: result.skills ?? {},
       ...(retired && Object.keys(retired).length ? { retired } : {}),
       // Discovery errors can contain local configuration values. Expose the limitation, not raw payloads.
-      ...(result.warning ? { warning: 'Hermes 的部分命令或技能暂时无法读取，请重试。' } : {})
+      ...(result.warning ? { warning: '暂时无法读取部分命令或技能，请重试。' } : {})
     }
     rememberDesktopCommandsCatalog(mapped as CommandsCatalogLike, context.sessionId)
     return mapped
@@ -92,6 +101,16 @@ export class HermesComposerApi implements ComposerApi {
 
   async completeReferences(context: ComposerContext, word: string): Promise<NativeCompletion[]> {
     ownerParams(context, true)
+    const bots = botCompletions(this.bots, context.profile, word)
+    try {
+      return [...bots, ...await this.pathReferences(context, word)]
+    } catch (error) {
+      if (bots.length) return bots
+      throw error
+    }
+  }
+
+  private async pathReferences(context: ComposerContext, word: string): Promise<NativeCompletion[]> {
     // Hermes' shared gateway returns [] for `complete.path` without a session_id.
     // For new drafts with a fixed cwd, use DayDayOS' own plugin completion API first.
     if (!context.sessionId && context.cwd) {
@@ -105,7 +124,7 @@ export class HermesComposerApi implements ComposerApi {
 
   /** Follows Desktop's runExec / runRpc: RPC surface or slash.exec, then command.dispatch. */
   async runCommand(context: ComposerContext, text: string, aliasDepth = 0): Promise<CommandOutcome> {
-    if (!context.sessionId) throw new Error('请先发送一条消息创建会话，再执行这个命令。')
+    if (!context.sessionId) throw new Error('请等待会话恢复完成后再执行这个命令。')
     const command = text.trim()
     const retired = desktopRetiredSlashNotice(command, context.sessionId)
     if (retired) return { kind: 'output', text: retired }
@@ -126,7 +145,7 @@ export class HermesComposerApi implements ComposerApi {
       if (!message) return { kind: 'output', text: `/${name}: empty message` }
       // A skill's message is model-facing scaffolding; the bubble shows the invocation.
       const display = 'display' in dispatch ? dispatch.display?.trim() : undefined
-      return { kind: 'send', notice, prepared: { text: message, displayText: display || command } }
+      return { kind: 'send', notice, prepared: { text: message, displayText: display || command, ...(dispatch.type === 'send' && dispatch.goalResume && { goalResume: dispatch.goalResume }) } }
     }
     const show = (result: unknown): CommandOutcome => {
       const output = result && typeof result === 'object' ? result as { output?: string; warning?: string; message?: string } : {}
@@ -134,7 +153,38 @@ export class HermesComposerApi implements ComposerApi {
       return { kind: 'output', text: output.warning ? `warning: ${output.warning}\n${body}` : body }
     }
 
-    const surface = resolveDesktopCommand(name)?.surface
+    const spec = resolveDesktopCommand(name)
+    const canonical = spec?.name ?? `/${name}`
+    const request: ComposerRequest = (method, params) => {
+      if (context.isCurrent && !context.isCurrent()) throw new Error('会话已切换，后续操作已取消。')
+      return this.request(method, params)
+    }
+    if (canonical === '/backup') return runProfileArchive(context, arg)
+    if (isDesktopSessionAction(canonical)) return runDesktopSessionAction(request, context, canonical, arg, this.request)
+    if (isDesktopExtra(canonical, arg)) return runDesktopExtra(request, context, canonical, arg)
+    if (canonical === '/title') {
+      if (!arg) {
+        const value = await request<{ title?: string; session_key?: string }>('session.title', ownerParams(context))
+        return { kind: 'output', text: [value.title?.trim() || '当前会话尚未命名。', value.session_key].filter(Boolean).join('\n') }
+      }
+      const result = await request<{ title?: string; pending?: boolean }>('session.title', { ...ownerParams(context), title: arg })
+      const title = result.title?.trim()
+      if (!title) throw new Error('Hermes 未返回更新后的会话标题，请核对会话。')
+      return { kind: 'output', text: result.pending ? `标题将在保存后更新为「${title}」。` : `已将会话改名为「${title}」。`, title }
+    }
+    if (canonical === '/btw' || canonical === '/bg') {
+      if (!arg) throw new Error(`请在 ${canonical} 后输入${canonical === '/btw' ? '问题' : '后台任务'}。`)
+      const method = canonical === '/btw' ? 'prompt.btw' : 'prompt.background'
+      const receipt = await request<{ task_id?: string }>(method, {
+        ...ownerParams(context),
+        text: context.staged ? textWithAttachments(arg, context.staged) : arg,
+        ...(context.staged?.images.length && { attachments: context.staged.images }),
+      })
+      if (!receipt.task_id) throw new Error('任务回执缺少编号，请核对会话后再操作。')
+      return { kind: 'output', text: `${canonical === '/btw' ? '正在回答旁支问题' : '后台任务已启动'} · ${receipt.task_id}
+${arg}` }
+    }
+    const surface = spec?.surface
     if (surface?.kind === 'rpc' && surface.rpc && surface.buildParams) {
       try {
         return show(await this.request<unknown>(surface.rpc, { ...ownerParams(context), ...surface.buildParams({ arg, command, name, sessionId: context.sessionId }) }))
@@ -143,21 +193,23 @@ export class HermesComposerApi implements ComposerApi {
         if (!/method not found|unknown method/i.test(error instanceof Error ? error.message : String(error))) throw error
       }
     }
-    let execError: unknown
+    let result: unknown
     try {
-      const result = await this.request<unknown>('slash.exec', { ...ownerParams(context), command: command.replace(/^\/+/, '') })
-      const dispatch = parseCommandDispatch(result)
-      return dispatch ? await handle(dispatch) : show(result)
-    } catch (error) { execError = error }
-    try {
-      const dispatch = parseCommandDispatch(await this.request<unknown>('command.dispatch', { ...ownerParams(context), name, arg }))
-      if (!dispatch) throw new Error('invalid response: command.dispatch')
-      return await handle(dispatch)
-    } catch (error) {
-      // "not a quick/plugin/skill command" adds nothing; the slash.exec failure is the real one.
-      if (/not a quick\/plugin\/(?:bundle\/)?skill command/i.test(error instanceof Error ? error.message : '')) throw execError
-      throw error
+      result = await this.request<unknown>('slash.exec', { ...ownerParams(context), command: command.replace(/^\/+/, '') })
+    } catch (execError) {
+      // A lost reply can follow a successful goal mutation. Never replay it.
+      if (gatewayFailureKind(execError)) throw new Error('命令执行结果尚未确认，请先核对会话状态。')
+      try {
+        result = await this.request<unknown>('command.dispatch', { ...ownerParams(context), name, arg })
+        if (!parseCommandDispatch(result)) throw new Error('invalid response: command.dispatch')
+      } catch (error) {
+        // The fallback knows no such command. Preserve the original worker error.
+        if (/not a quick\/plugin\/(?:bundle\/)?skill command/i.test(error instanceof Error ? error.message : '')) throw execError
+        throw error
+      }
     }
+    const dispatch = parseCommandDispatch(result)
+    return dispatch ? handle(dispatch) : show(result)
   }
 
   async prepareSkillSubmission(context: ComposerContext, text: string): Promise<PreparedSkillSubmission> {
@@ -169,13 +221,13 @@ export class HermesComposerApi implements ComposerApi {
     // Quick/plugin commands can shadow a skill. Never assume dispatching one of those
     // is a side-effect-free skill expansion, or execute a command the menu never supported.
     if (!Object.hasOwn(catalog.skills, name) || Object.hasOwn(catalog.canon, name)) {
-      throw new Error('这个技能不在当前会话的原生技能目录中，请重新选择。')
+      throw new Error('当前对话无法使用这个技能，请重新选择。')
     }
     const dispatch = parseCommandDispatch(await this.request<unknown>('command.dispatch', {
       ...ownerParams(context), name: parsed.name, arg: parsed.arg
     }))
     if (!dispatch || (dispatch.type !== 'skill' && dispatch.type !== 'send') || !dispatch.message?.trim()) {
-      throw new Error('Hermes 没有返回可发送的技能内容，未发送普通消息。')
+      throw new Error('暂时无法使用这个技能，消息未发送。')
     }
     return { text: dispatch.message, displayText: dispatch.display?.trim() || text.trim() }
   }

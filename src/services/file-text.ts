@@ -1,19 +1,20 @@
 /* 按 profile 读写一个文本文件（Hermes 原生接口）。 */
 import type { FileContent } from '../domain/types'
 import { isHtmlFile } from '../domain/html-file'
-import { previewTooLarge, textWriteTooLarge } from '../domain/file-limits'
+import { previewTooLarge } from '../domain/file-limits'
 import { readDesktopText } from './local-file'
-import { postWriteText } from './write-text'
+import { fetchFile, FileReadError, readFailure } from './file-read'
+import { postWriteText, writeTextError } from './write-text'
 
 export type FileStat = { path?: string; size?: number; mtimeMs?: number; stamp?: string }
 
 /** 轻量检查文件是否变化（不读取正文）；404 返回 null，不支持该接口时返回 undefined 以便回退。 */
 export async function statTextFile(path: string, profile?: string): Promise<FileStat | null | undefined> {
   const query = `?path=${encodeURIComponent(path)}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}`
-  const response = await fetch(`/api/fs/stat${query}`, { credentials: 'include' })
+  const response = await fetchFile(`/api/fs/stat${query}`)
   if (response.status === 404) return null
   if (response.status === 405 || response.status === 501) return undefined
-  if (!response.ok) throw Object.assign(new Error('无法检查文件状态'), { status: response.status })
+  if (!response.ok) throw readFailure(response.status, '检查文件状态')
   const result = await response.json() as Partial<FileStat>
   const stamp = typeof result.stamp === 'string' && result.stamp
     ? result.stamp
@@ -33,13 +34,17 @@ export function readTextUrl(path: string, profile?: string) {
 export async function readTextContent(path: string, profile?: string, signal?: AbortSignal): Promise<FileContent> {
   const local = await readDesktopText(path, profile, signal)
   if (local) return local
-  const response = await fetch(readTextUrl(path, profile), { credentials: 'include', ...(signal ? { signal } : {}) })
+  const response = await fetchFile(readTextUrl(path, profile), signal)
   // 带上 HTTP 状态：实时编辑据此区分“文件被删除”(404) 与临时故障。
   if (response.status === 413) {
-    throw Object.assign(new Error(previewTooLarge), { status: 413 })
+    throw new FileReadError(previewTooLarge, 413)
   }
-  if (!response.ok) throw Object.assign(new Error(response.status === 404 ? '文件不存在或已被移动' : '无法读取这个文件'), { status: response.status })
-  const result = await response.json() as Partial<FileContent>
+  if (!response.ok) throw readFailure(response.status)
+  const result = await response.json().catch(() => undefined) as Partial<FileContent> | undefined
+  signal?.throwIfAborted()
+  if (typeof result?.text !== 'string' && result?.binary !== true) {
+    throw new FileReadError('Hermes 未返回完整的文件内容，请重新打开。')
+  }
   return {
     path: result.path ?? path,
     text: result.text ?? '',
@@ -52,12 +57,17 @@ export async function readTextContent(path: string, profile?: string, signal?: A
 }
 
 export async function writeTextContent(path: string, content: string, profile?: string, sessionId?: string): Promise<{ path: string; byteSize?: number }> {
-  const response = await postWriteText(path, content, profile, sessionId)
-  if (!response.ok) {
-    const detail = response.status === 413 ? textWriteTooLarge : await response.text().catch(() => '')
-    // 带 HTTP 状态表示服务端明确拒绝；网络中断时 fetch 本身抛错、没有状态，写入结果未知。
-    throw Object.assign(new Error(detail || '无法写入这个文件'), { status: response.status })
+  const response = await postWriteText(path, content, profile, sessionId).catch(error => {
+    if (error?.status === 413) throw error
+    throw new Error('保存时连接中断，结果未知。请恢复连接后先核对文件内容。')
+  })
+  if (!response.ok) throw await writeTextError(response)
+  // 回执无法解析时，保持无 status，让实时编辑先重读原件再决定是否重试。
+  const result = await response.json().catch(() => null) as { path?: string; byteSize?: number; ok?: boolean } | null
+  if (!result || typeof result !== 'object' || Array.isArray(result) || result.ok === false ||
+      (result.path !== undefined && typeof result.path !== 'string') ||
+      (result.byteSize !== undefined && !Number.isFinite(result.byteSize))) {
+    throw new Error('未收到有效的保存结果。请先核对文件内容，再决定是否重试。')
   }
-  const result = await response.json() as { path?: string; byteSize?: number }
   return { path: result.path ?? path, byteSize: result.byteSize }
 }

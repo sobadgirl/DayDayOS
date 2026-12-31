@@ -121,7 +121,7 @@ class Scope:
 
     def load_from_cache(self) -> bool:
         """Populate in-memory lookup tables purely from existing ``.files.index.jsonl`` / ``.files.jsonl`` caches."""
-        from .index import VERSION
+        from .index import VERSION, split_jsonl
 
         folders: dict[Path, dict[str, dict]] = {}
         for root in self.roots:
@@ -131,7 +131,7 @@ class Scope:
             if not index_path.is_file():
                 return False
             try:
-                lines = index_path.read_text(encoding="utf-8").splitlines()
+                lines = split_jsonl(index_path.read_text(encoding="utf-8"))
             except (OSError, UnicodeDecodeError):
                 return False
             if not lines:

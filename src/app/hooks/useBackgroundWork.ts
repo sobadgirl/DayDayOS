@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'r
 import type { GatewayEvent } from '@hermes/shared'
 import type { BackgroundProcess, LiveWorkRosterEntry } from '../../domain/types'
 import type { HermesDomainApi } from '../../services/gateway/domain-api'
+import { isSessionGoneError } from '../../services/gateway/session-errors'
 import type { HermesLiteGateway } from '../../services/gateway/client'
+import { SessionGoal, type GoalView, type SendGoal } from '../../features/chat-composer/session-goal'
 import { conversationKey, type ConversationThread } from './useConversations'
 
 const BACKGROUND_POLL_MS = 5_000
@@ -11,6 +13,7 @@ const OUTPUT_PROBE_COOLDOWN_MS = 5_000
 const OUTPUT_TAIL_MAX_CHARS = 4_000
 
 export type BackgroundSessionState = {
+  goalControl?: GoalView
   processes: BackgroundProcess[]
   killingIds: string[]
   error: string
@@ -22,6 +25,7 @@ export type BackgroundWorkSnapshot = {
 }
 
 export type ChatBackgroundWork = {
+  goalControl?: GoalView
   processes: BackgroundProcess[]
   /** Display-only count from `subagent.roster` while live `process.list` rows have not arrived yet. */
   placeholderBackgroundCount?: number
@@ -33,7 +37,7 @@ export type ChatBackgroundWork = {
 }
 
 type BackgroundApi = Pick<HermesDomainApi, 'listProcesses' | 'killProcess' | 'liveWorkRoster'>
-type BackgroundGateway = Pick<HermesLiteGateway, 'onEvent' | 'onState'>
+type BackgroundGateway = Pick<HermesLiteGateway, 'onEvent' | 'onState'> & Partial<Pick<HermesLiteGateway, 'request'>>
 type Binding = { profile: string; storedId: string; runtimeId: string }
 
 const EMPTY_STATE: BackgroundSessionState = { processes: [], killingIds: [], error: '' }
@@ -49,14 +53,6 @@ function isMissingMethodError(cause: unknown): boolean {
   if (record.code === -32601) return true
   const msg = typeof record.message === 'string' ? record.message.toLowerCase() : ''
   return msg.includes('method not found') || msg.includes('unknown method')
-}
-
-function isSessionGoneError(cause: unknown): boolean {
-  if (!cause || typeof cause !== 'object') return false
-  const record = cause as { code?: unknown; message?: unknown }
-  if (record.code === 4001 || record.code === 4040) return true
-  const msg = typeof record.message === 'string' ? record.message.toLowerCase() : ''
-  return msg.includes('session not found') || msg.includes('no live session')
 }
 
 function looksLikeBackgroundTerminalResult(payload: Record<string, unknown>): boolean {
@@ -154,7 +150,9 @@ export class BackgroundWorkController {
   private epoch = 0
   private cleanup?: () => void
 
-  constructor(private readonly api: BackgroundApi, private readonly gateway: BackgroundGateway) {}
+  private readonly goals = new Map<string, SessionGoal>()
+
+  constructor(private readonly api: BackgroundApi, private readonly gateway: BackgroundGateway, private readonly send?: SendGoal) {}
 
   getSnapshot = () => this.snapshot
   subscribe = (listener: () => void) => {
@@ -169,7 +167,7 @@ export class BackgroundWorkController {
   private updateSession(key: string, patch: Partial<BackgroundSessionState>) {
     const prev = this.snapshot.sessions[key] ?? EMPTY_STATE
     const next: BackgroundSessionState = { ...prev, ...patch }
-    if (next.processes.length === 0 && next.killingIds.length === 0 && !next.error) {
+    if (next.processes.length === 0 && next.killingIds.length === 0 && !next.error && !next.goalControl) {
       if (!(key in this.snapshot.sessions)) return
       const sessions = { ...this.snapshot.sessions }
       delete sessions[key]
@@ -192,6 +190,8 @@ export class BackgroundWorkController {
 
   reset = () => {
     ++this.epoch
+    for (const control of this.goals.values()) control.unbind()
+    this.goals.clear()
     this.bindings.clear()
     this.runtimeRoutes.clear()
     this.dismissedByKey.clear()
@@ -247,13 +247,31 @@ export class BackgroundWorkController {
       if (!prev || prev.runtimeId !== binding.runtimeId) {
         if (prev?.runtimeId && prev.runtimeId !== binding.runtimeId) this.goneByRuntime.delete(prev.runtimeId)
         newlyBound.push(binding)
+        if (this.gateway.request && this.send) {
+          this.goals.get(key)?.unbind()
+          const control = new SessionGoal(binding, this.gateway.request.bind(this.gateway), this.send,
+            goalControl => this.updateSession(key, { goalControl }))
+          this.goals.set(key, control)
+          void control.refresh()
+        }
       }
+      this.goals.get(key)?.setRunning(thread.running)
     }
     for (const key of [...this.bindings.keys()]) {
-      if (!activeKeys.has(key)) this.bindings.delete(key)
+      if (!activeKeys.has(key)) {
+        this.goals.get(key)?.unbind()
+        this.goals.delete(key)
+        this.bindings.delete(key)
+      }
     }
     for (const binding of newlyBound) {
       void this.refreshProcesses(binding.profile, binding.storedId, binding.runtimeId)
+    }
+  }
+
+  refreshGoal = async (profile: string, runtimeId: string) => {
+    for (const control of this.goals.values()) {
+      if (control.owner.profile === profile && control.owner.runtimeId === runtimeId) await control.refresh()
     }
   }
 
@@ -418,6 +436,17 @@ export class BackgroundWorkController {
     if (!key) return
     const binding = this.bindings.get(key)
     if (!binding) return
+    if (event.type === 'session.control.update') {
+      // Replay and legacy stored-id events are hints. Read the bound runtime
+      // instead of publishing a snapshot from a possibly older connection.
+      if (event.replayed || event.session_id !== binding.runtimeId) void this.goals.get(key)?.refresh()
+      else this.goals.get(key)?.update(payload)
+      return
+    }
+    if (event.type === 'status.update' && payload.kind === 'goal') {
+      void this.goals.get(key)?.refresh()
+      return
+    }
     if (event.type === 'agent.terminal.output') {
       const processId = typeof payload.process_id === 'string' ? payload.process_id : ''
       const chunk = typeof payload.chunk === 'string' ? payload.chunk : ''
@@ -464,8 +493,8 @@ export class BackgroundWorkController {
   }
 }
 
-export function useBackgroundWork(api: BackgroundApi, gateway: BackgroundGateway) {
-  const controller = useMemo(() => new BackgroundWorkController(api, gateway), [api, gateway])
+export function useBackgroundWork(api: BackgroundApi, gateway: BackgroundGateway, send?: SendGoal) {
+  const controller = useMemo(() => new BackgroundWorkController(api, gateway, send), [api, gateway, send])
   useEffect(() => controller.start(), [controller])
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
 
@@ -491,10 +520,14 @@ export function useBackgroundWork(api: BackgroundApi, gateway: BackgroundGateway
       const placeholderBackgroundCount = !hasRunningRow && (rosterEntry?.background ?? 0) > 0 ? rosterEntry!.background : 0
       const subagents = rosterEntry?.tasks ?? []
       const error = session?.error ?? ''
-      if (!processes.length && !placeholderBackgroundCount && !subagents.length && !error) return undefined
+      const control = session?.goalControl
+      const goalControl = control && control.owner.profile === profile && control.owner.storedId === storedId
+        && control.owner.runtimeId === runtimeId ? control : undefined
+      if (!processes.length && !placeholderBackgroundCount && !subagents.length && !error && !goalControl) return undefined
       return {
         processes,
         placeholderBackgroundCount,
+        goalControl,
         subagents,
         killingIds: session?.killingIds ?? [],
         error,
@@ -525,6 +558,7 @@ export function useBackgroundWork(api: BackgroundApi, gateway: BackgroundGateway
     runningKeys,
     syncThreads: controller.syncThreads,
     reset: controller.reset,
+    refreshGoal: controller.refreshGoal,
     refreshProcesses: controller.refreshProcesses,
     refreshRoster: controller.refreshRoster,
     getForSession,

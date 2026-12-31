@@ -25,7 +25,7 @@ export type BotProfileViewProps = {
   onOpenWorkspace?: (path: string) => void
   activeTab?: string
   onTabChange?: (tab: string) => void
-  extraTabs?: Array<{ id: string; label: string; content: ReactNode }>
+  extraTabs?: Array<{ id: string; label: string; content: ReactNode | ((onDirtyChange: (dirty: boolean) => void) => ReactNode) }>
 }
 
 function ProjectCollection({ title, description, projects, onOpenProject }: {
@@ -60,11 +60,15 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
   const pageViewport = useRef<HTMLDivElement>(null)
   const panelViewport = useRef<HTMLDivElement>(null)
   const dirty = useRef(false)
+  const settingsDirty = useRef(false)
   const dirtyCallback = useRef(onDirtyChange)
   dirtyCallback.current = onDirtyChange
-  const reportDirty = useCallback((value: boolean) => { dirty.current = value; dirtyCallback.current?.(value) }, [])
+  const reportDirty = useCallback((value: boolean) => { dirty.current = value; dirtyCallback.current?.(value || settingsDirty.current) }, [])
+  const reportSettingsDirty = useCallback((value: boolean) => { settingsDirty.current = value; dirtyCallback.current?.(value || dirty.current) }, [])
   const canDiscard = useCallback(() => !dirty.current || window.confirm('有未保存的修改。确定放弃修改并切换吗？'), [])
-  const extraById = new Map(extraTabs.map(item => [item.id, item]))
+  const extraById = new Map(extraTabs.map(item => [item.id, {
+    ...item, content: typeof item.content === 'function' ? item.content(item.id === 'settings' ? reportSettingsDirty : reportDirty) : item.content,
+  }]))
   const settingsTab = extraById.get('settings')
   useEffect(() => {
     setSettingsOpen(activeTab === 'settings')
@@ -113,9 +117,12 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
     else if (canDiscard()) setLocalTab(id)
   }
   const closeSettings = () => {
-    if (!canDiscard()) return
+    if (activeTab === 'settings' && onTabChange && allLeafIds[0]) {
+      onTabChange(allLeafIds[0])
+      return
+    }
+    if (settingsDirty.current && !window.confirm('基本设置有未保存的修改。确定放弃修改并关闭吗？')) return
     setSettingsOpen(false)
-    if (activeTab === 'settings' && onTabChange && allLeafIds[0]) onTabChange(allLeafIds[0])
   }
   const tags = bot.tags ?? []
   const hasVerticalNav = Boolean(activeGroup && activeGroup.subTabs.length > 1)
@@ -225,7 +232,7 @@ function BotProfileSession({ bot, onChat, onAllBots, onClose, ownedProjects = []
               <ProjectCollection title="拥有的项目" description="这个 BOT 是以下项目的所有者。" projects={ownedProjects} onOpenProject={onOpenProject} />
               <ProjectCollection title="参与的项目" description="这个 BOT 作为成员参与的其他项目。" projects={memberProjects} onOpenProject={onOpenProject} />
             </>}
-            {extraTabs.find(item => item.id === tab)?.content}
+            {extraById.get(tab)?.content}
           </div>
         </div>
       </div>

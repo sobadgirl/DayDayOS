@@ -18,6 +18,7 @@ function setup() {
     createSession: vi.fn(async () => ({ sessionId: 'runtime-created', storedSessionId: 'created' })),
     submit: vi.fn(async (): Promise<SessionSubmitResult | void> => {}),
     history: vi.fn(async (): Promise<ChatMessage[]> => []),
+    stopProcesses: vi.fn(async (): Promise<{ killed: number; delegations?: number }> => ({ killed: 2, delegations: 1 })),
     interrupt: vi.fn(async () => ({ status: 'accepted', interrupted: true })),
   }
   const gateway = { onEvent: vi.fn(handler => { onEvent = handler; return () => {} }), onState: vi.fn(handler => { onState = handler; return () => {} }) }
@@ -29,6 +30,15 @@ function setup() {
 }
 
 describe('native conversation state', () => {
+  it('keeps side task answers in the originating runtime without ending its foreground reply', async () => {
+    const { controller, event, get } = setup()
+    await controller.ensure('design', 'a')
+    await controller.ensure('other', 'a')
+    event('background.complete' as GatewayEvent['type'], 'design', 'a', { task_id: 'bg1', text: 'finished job' })
+    event('btw.complete' as GatewayEvent['type'], 'design', 'a', { task_id: 'b2', text: 'side answer' })
+    expect(get('design', 'a').messages.map(row => row.text)).toEqual([expect.stringContaining('finished job'), expect.stringContaining('side answer')])
+    expect(get('other', 'a').messages).toEqual([])
+  })
   it('forgets only the deleted owner and every known stored/runtime alias, preserving another profile with identical IDs', async () => {
     const { controller, api, event, get, state } = setup()
     api.resumeSession.mockImplementation(async () => ({ ...snapshot('same', [historyMessage('user', 'cached')]), sessionId: 'runtime-shared', storedSessionId: 'canonical-stored' }))
@@ -263,9 +273,54 @@ describe('native conversation state', () => {
     await controller.ensure('dev', 'one')
     await controller.stop('dev', 'one')
     expect(api.interrupt).toHaveBeenCalledWith('dev', 'runtime-one', 7)
+    expect(api.stopProcesses).not.toHaveBeenCalled()
     expect(get('dev', 'one').running).toBe(true)
     event('message.complete', 'dev', 'one', { text: '', status: 'interrupted' }, { execution_generation: 7 })
     expect(get('dev', 'one').running).toBe(false)
+  })
+
+  it('reports slash Stop receipts for one runtime only and waits for the turn event', async () => {
+    const { controller, api, get } = setup()
+    api.resumeSession.mockResolvedValue({ ...snapshot('one'), running: true, executionGeneration: 7 })
+    await controller.ensure('dev', 'one')
+    const { stop } = controller
+    const report = await stop('dev', 'one', 'slash')
+    expect(api.interrupt).toHaveBeenCalledExactlyOnceWith('dev', 'runtime-one', 7, 'slash')
+    expect(api.stopProcesses).toHaveBeenCalledExactlyOnceWith('dev', 'runtime-one')
+    expect(report).toMatch(/已请求.*回复。\n已停止 2 个后台进程.*1 个后台委派/)
+    expect(get('dev', 'one').running).toBe(true)
+  })
+
+  it('reports partial failures separately and reaches background work even on an idle turn', async () => {
+    const { controller, api } = setup()
+    await controller.ensure('dev', 'one')
+    api.interrupt.mockRejectedValueOnce(new Error('timeout'))
+    expect(await controller.stop('dev', 'one', 'slash')).toMatch(/timeout.*\n已停止 2/)
+    expect(api.interrupt).toHaveBeenCalledTimes(1)
+    api.interrupt.mockResolvedValueOnce({ status: 'idle', interrupted: false })
+    api.stopProcesses.mockRejectedValueOnce(new Error('denied'))
+    expect(await controller.stop('dev', 'one', 'slash')).toMatch(/没有正在生成.*\n.*denied/)
+    expect(api.stopProcesses).toHaveBeenCalledTimes(2)
+  })
+
+  it('recovers an explicitly missing runtime once, and scopes both writes to the recovered session', async () => {
+    const { controller, api } = setup()
+    await controller.ensure('dev', 'one')
+    api.interrupt.mockRejectedValueOnce(new Error('session not found'))
+    api.resumeSession.mockResolvedValueOnce({ ...snapshot('one'), sessionId: 'recovered', executionGeneration: 3 })
+    await controller.stop('dev', 'one', 'slash')
+    expect(api.interrupt).toHaveBeenCalledTimes(2)
+    expect(api.interrupt).toHaveBeenLastCalledWith('dev', 'recovered', 3, 'slash')
+    expect(api.stopProcesses).toHaveBeenCalledExactlyOnceWith('dev', 'recovered')
+  })
+
+  it('never follows a late slash response onto a replacement connection', async () => {
+    const { controller, api, state } = setup()
+    await controller.ensure('dev', 'one')
+    const request = controller.stop('dev', 'one', 'slash')
+    state('closed')
+    expect(await request).toContain('连接已变化')
+    expect(api.stopProcesses).not.toHaveBeenCalled()
   })
 
   it('rejects a failed submit while preserving an error on the affected session only', async () => {

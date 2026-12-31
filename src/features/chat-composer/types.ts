@@ -1,14 +1,16 @@
+import type { QueuedPrompt } from '../../domain/types'
 import type { ReactNode } from 'react'
 import type { ModelCatalog } from './model-service'
-import type { DraftAttachment } from './attachments'
+import type { DraftAttachment, StagedAttachments } from './attachments'
 import type { BusyMode } from './session-controls'
 import type { Transcribe } from './useDictation'
 export type ComposerRequest = <T>(method: string, params?: Record<string, unknown>) => Promise<T>
 
 /** The actual owner/runtime, never the ambient profile selected elsewhere in the app. */
-export type ComposerContext = { profile: string; sessionId?: string; cwd?: string }
+export type ComposerContext = { staged?: StagedAttachments; profile: string; sessionId?: string; newSession?: boolean; cwd?: string; isCurrent?: () => boolean }
 export type ComposerIntent =
-  | { kind: 'message'; text: string }
+  | { kind: 'message'; text: string; body?: string }
+  | { kind: 'command'; text: string }
   | { kind: 'skill'; text: string; command: string; arg: string }
   /** A command the backend already turned into a message; `text` stays the typed command. */
   | { kind: 'prepared'; text: string; prepared: PreparedSkillSubmission }
@@ -29,13 +31,16 @@ export type ComposerCatalog = {
 }
 export type NativeCompletion = { text: string; display?: string; meta?: string; kind?: string | null; current?: boolean; unavailable?: boolean }
 export type SlashCompletion = { items: NativeCompletion[]; replace_from?: number }
-export type PreparedSkillSubmission = { text: string; displayText: string }
-export type CommandOutcome =
+export type PreparedSkillSubmission = { text: string; displayText: string; goalResume?: string }
+export type CommandOutcome = { refreshHistory?: boolean; title?: string } & (
   | { kind: 'output'; text: string }
   | { kind: 'prefill'; message: string; notice?: string }
   | { kind: 'send'; prepared: PreparedSkillSubmission; notice?: string }
+)
 
 export interface ComposerApi {
+  readonly request?: ComposerRequest
+  browseDirectory?: (profile: string, path?: string) => Promise<import('../../components/DirectoryPicker').DirectoryListing>
   models(context: ComposerContext): Promise<ModelCatalog>
   catalog(context: ComposerContext): Promise<ComposerCatalog>
   completeSlash(context: ComposerContext, text: string): Promise<SlashCompletion>
@@ -50,7 +55,10 @@ export type ChatComposerProps = {
   onChange: (value: string) => void
   onSubmit: (intent: ComposerIntent) => void | Promise<void>
   onStop: () => void
-  onNewSession: () => void | Promise<void>
+  onViewCommand?: (command: string, argument: string) => void | string | Promise<void | string>
+  onCommandEffect?: (outcome: CommandOutcome, command: string) => void | Promise<void>
+  queued?: readonly Pick<QueuedPrompt, 'text' | 'steering'>[]
+  onNewSession: (title?: string) => void | Promise<void>
   onModelCommand: (query: string) => void | Promise<void>
   onReasoningCommand?: (effort: string) => void | Promise<void>
   context: ComposerContext

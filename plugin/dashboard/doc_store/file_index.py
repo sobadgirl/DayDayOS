@@ -16,6 +16,7 @@ import logging
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -44,6 +45,7 @@ _CJK_RUN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+")
 
 _JIEBA: Any = None
 _JIEBA_CHECKED = False
+_VENDOR_DIR = str(Path(__file__).resolve().parent / "_vendor")
 
 _SCHEMA_TABLES = """
 CREATE TABLE IF NOT EXISTS shards (
@@ -243,12 +245,26 @@ def _load_jieba() -> Any:
     if not _JIEBA_CHECKED:
         _JIEBA_CHECKED = True
         try:
+            if _VENDOR_DIR not in sys.path:
+                sys.path.insert(0, _VENDOR_DIR)
             import jieba  # type: ignore[import-not-found]
             jieba.setLogLevel(logging.ERROR)
+            # Scope marshal cache per Python minor version so 3.11 / 3.14 don't thrash the same file.
+            dt = getattr(jieba, "dt", None)
+            if dt is not None and getattr(dt, "cache_file", None) is None:
+                dt.cache_file = f"jieba.py{sys.version_info[0]}{sys.version_info[1]}.cache"
             _JIEBA = jieba
         except Exception:  # noqa: BLE001 - optional dependency
             _JIEBA = None
     return _JIEBA
+
+
+def title_match_tokens(plan: dict[str, Any]) -> list[str]:
+    """Tokens usable for multi-term title/path matching (keeps single-char CJK tokens like ``远``)."""
+    return [
+        t for t in (plan.get("matchTokens") or ())
+        if len(t) >= 2 or bool(_CJK_RUN.search(t))
+    ]
 
 
 def tokenizer_name() -> str:
@@ -606,7 +622,7 @@ def _read_manifest(root: Path) -> tuple[Optional[dict[str, Any]], list[dict[str,
     if not manifest_path.is_file():
         return None, []
     try:
-        lines = manifest_path.read_text(encoding="utf-8").splitlines()
+        lines = index.split_jsonl(manifest_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return None, []
     header: Optional[dict[str, Any]] = None
@@ -1026,12 +1042,15 @@ def index_content(
     fts_types: Optional[set[str]] = None,
     max_doc_bytes: Optional[int] = None,
     exclude_dirs: Optional[list[str]] = None,
+    ignored_paths: Optional[set[str]] = None,
+    on_file_failure: Optional[Callable[[str, str, Optional[str]], Any]] = None,
+    on_file_success: Optional[Callable[[str], Any]] = None,
 ) -> dict[str, Any]:
     """Incrementally tokenize eligible file contents into FTS5 (background task only)."""
     root_real = Path(os.path.realpath(root))
     db_path = existing_db_path(root_real)
     if db_path is None or not db_path.is_file():
-        return {"indexed": 0, "skipped": 0, "total": 0, "stopped": False}
+        return {"indexed": 0, "skipped": 0, "failed": 0, "total": 0, "stopped": False}
 
     tok_name = tokenizer_name()
     lock = _acquire_lock(db_path)
@@ -1056,9 +1075,12 @@ def index_content(
 
     size_limit = int(max_doc_bytes) if max_doc_bytes is not None else rules.MAX_FTS_TEXT_BYTES
     excl_dirs = exclude_dirs or []
+    skipped_ignored = ignored_paths or set()
     pending = []
     for r in rows:
         rel_p = str(r["path"])
+        if rel_p in skipped_ignored:
+            continue
         if Path(rel_p).suffix.lower() not in CONTENT_SUFFIXES:
             continue
         if excl_dirs and doc_settings.is_excluded_rel(rel_p, excl_dirs):
@@ -1071,6 +1093,7 @@ def index_content(
     total = len(pending)
     indexed = 0
     skipped = 0
+    failed = 0
     stopped = False
     batch: list[tuple[str, str, int, Optional[str]]] = []
 
@@ -1094,38 +1117,58 @@ def index_content(
         suffix = full_path.suffix.lower()
         text: Optional[str] = None
         ok = False
-        if suffix in (".md", ".markdown", ".txt"):
-            if size > size_limit:
-                skipped += 1
-                continue
-            try:
-                raw = full_path.read_bytes()
-            except OSError:
-                skipped += 1
-                continue
-            import hashlib
-            if hashlib.sha256(raw).hexdigest() != expected_sha:
-                skipped += 1
-                continue
-            try:
-                text = raw.decode("utf-8")
-                ok = True
-            except UnicodeDecodeError:
-                ok = False
-        else:
-            actual_sha = index.sha256_file(full_path)
-            if actual_sha != expected_sha:
-                skipped += 1
-                continue
-            text, ok = extract_text(full_path, size)
+        fail_reason: Optional[str] = None
+        try:
+            if suffix in (".md", ".markdown", ".txt"):
+                if size > size_limit:
+                    skipped += 1
+                    continue
+                try:
+                    raw = full_path.read_bytes()
+                except OSError as exc:
+                    failed += 1
+                    fail_reason = f"读取失败: {exc.strerror or type(exc).__name__}"
+                    if on_file_failure is not None:
+                        on_file_failure(rel_path, fail_reason, expected_sha)
+                    else:
+                        skipped += 1
+                    continue
+                import hashlib
+                if hashlib.sha256(raw).hexdigest() != expected_sha:
+                    skipped += 1
+                    continue
+                try:
+                    text = raw.decode("utf-8")
+                    ok = True
+                except UnicodeDecodeError:
+                    ok = False
+                    fail_reason = "不是有效的 UTF-8 文本"
+            else:
+                actual_sha = index.sha256_file(full_path)
+                if actual_sha != expected_sha:
+                    skipped += 1
+                    continue
+                text, ok = extract_text(full_path, size)
+                if not ok:
+                    fail_reason = f"无法提取 {suffix or '文档'} 文本"
 
-        if ok and text is not None:
-            tokens_str = tokenize(text)
-            batch.append((rel_path, expected_sha, 1 if tokens_str else 0, tokens_str or None))
-            indexed += 1
-        else:
-            batch.append((rel_path, expected_sha, 0, None))
-            skipped += 1
+            if ok and text is not None:
+                tokens_str = tokenize(text)
+                batch.append((rel_path, expected_sha, 1 if tokens_str else 0, tokens_str or None))
+                indexed += 1
+                if on_file_success is not None:
+                    on_file_success(rel_path)
+            else:
+                if on_file_failure is not None:
+                    failed += 1
+                    on_file_failure(rel_path, fail_reason or "全文索引失败", expected_sha)
+                else:
+                    batch.append((rel_path, expected_sha, 0, None))
+                    skipped += 1
+        except Exception as exc:  # noqa: BLE001 - single file failure must not stop batch
+            failed += 1
+            if on_file_failure is not None:
+                on_file_failure(rel_path, f"{type(exc).__name__}: {str(exc)[:180]}", expected_sha)
 
         if on_progress is not None:
             on_progress(done, total, rel_path)
@@ -1135,7 +1178,7 @@ def index_content(
 
     if batch:
         _flush_fts_batch(db_path, batch)
-    return {"indexed": indexed, "skipped": skipped, "total": total, "stopped": stopped}
+    return {"indexed": indexed, "skipped": skipped, "failed": failed, "total": total, "stopped": stopped}
 
 
 # ------------------------------------------------------------------ read-only queries
@@ -1444,7 +1487,7 @@ def search_title_candidates(
     cat = category if category in VALID_CATEGORIES else None
     cap = max(1, min(int(limit or 120), 400))
     scan_cap = cap * 6 if cat else cap * 2
-    tokens = [t for t in plan["matchTokens"] if len(t) >= 2]
+    tokens = title_match_tokens(plan)
     kind_clauses: list[str] = []
     kind_params: list[Any] = []
     if kind == "doc":
@@ -1506,6 +1549,10 @@ def search_title_candidates(
             tok_params = [f"%{_escape_like(t)}%" for t in tokens]
             run_query(tok_where, tok_params, "length(name), name COLLATE NOCASE")
         run_query(["folder LIKE ? ESCAPE '\\' COLLATE NOCASE"], [escaped], "length(folder), mtime DESC")
+        if len(tokens) >= 2:
+            path_where = ["(folder || '/' || name) LIKE ? ESCAPE '\\' COLLATE NOCASE" for _ in tokens]
+            path_params = [f"%{_escape_like(t)}%" for t in tokens]
+            run_query(path_where, path_params, "length(name), length(folder), mtime DESC")
     return out
 
 
@@ -1575,7 +1622,7 @@ def match_type_counts(
     if conn is None:
         return {}
     plan = query_plan(trimmed)
-    tokens = [t for t in plan["matchTokens"] if len(t) >= 2]
+    tokens = title_match_tokens(plan)
     root_real = Path(os.path.realpath(root))
     seen: set[str] = set()
     counts: dict[str, int] = {}
@@ -1642,6 +1689,12 @@ def match_type_counts(
             f"SELECT path, name, kind FROM files WHERE {folder_cond}",
             [escaped, *kind_params],
         )
+        if len(tokens) >= 2:
+            path_conds = ["(folder || '/' || name) LIKE ? ESCAPE '\\' COLLATE NOCASE" for _ in tokens]
+            collect_sql(
+                f"SELECT path, name, kind FROM files WHERE {' AND '.join([*path_conds, *kind_where])}",
+                [*(f"%{_escape_like(t)}%" for t in tokens), *kind_params],
+            )
         if include_content and kind != "folder":
             collect_fts(plan["exactExpr"])
             if plan["wordExpr"]:

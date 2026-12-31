@@ -225,6 +225,39 @@ def _resolve_dbase_ref(raw: str, root: Path, current_db: Path, scope: Any = None
     return None
 
 
+def _glob_prefix_folders(root: Path, raw: str, deny: Callable[[Path], bool]) -> Optional[list[str]]:
+    """List relative folders strictly under the literal prefix of a glob pattern.
+
+    Returns ``None`` when the pattern has no literal directory prefix (e.g. ``*`` or ``**/foo``),
+    so callers can fall back to full candidate enumeration.
+    """
+    cleaned = raw.strip().replace("\\", "/").strip("/")
+    if not cleaned:
+        return None
+    parts = cleaned.split("/")
+    prefix_parts: list[str] = []
+    for part in parts:
+        if any(ch in part for ch in "*?"):
+            break
+        prefix_parts.append(part)
+    if not prefix_parts:
+        return None
+    prefix_rel = "/".join(prefix_parts)
+    prefix_dir = root / prefix_rel
+    if not prefix_dir.is_dir() or prefix_dir.is_symlink() or not _is_inside(prefix_dir, root) or deny(prefix_dir):
+        return []
+    found: list[str] = [prefix_rel]
+    for current, dirs, _files in os.walk(prefix_dir, followlinks=False):
+        dirs[:] = sorted(name for name in dirs if not rules.skipped_dir(name))
+        parent = Path(current)
+        for name in dirs:
+            child = parent / name
+            if child.is_symlink() or deny(child):
+                continue
+            found.append(child.relative_to(root).as_posix())
+    return found
+
+
 def resolve_dbase_folders(
     root: Path,
     db_path: Path,
@@ -359,7 +392,9 @@ def resolve_dbase_folders(
                     continue
                 if any(ch in raw for ch in "*?"):
                     pattern = compile_glob(raw)
-                    for folder_rel in get_candidates():
+                    scoped_cands = _glob_prefix_folders(root, raw, deny)
+                    folder_pool = get_candidates() if scoped_cands is None else scoped_cands
+                    for folder_rel in folder_pool:
                         if pattern.match(folder_rel):
                             add_folder(folder_rel)
                     continue
@@ -446,19 +481,20 @@ def sync_from_scope(
     scope: Any,
     *,
     refresh_folders: Optional[list[str]] = None,
+    scoped_only: bool = False,
     deny: Callable[[Path], bool] = lambda _p: False,
 ) -> dict[str, Any]:
-    """Incrementally sync ``docs`` and ``refs`` strictly from ``scope.folders`` (``.files.jsonl`` cache).
+    """Incrementally sync ``docs`` and ``refs`` from ``scope.folders`` (or only ``refresh_folders`` when ``scoped_only``).
 
     When ``refresh_folders`` is provided, only those relative folders are re-read from disk (read-only,
     ``stamp=False, write=False``) so recent edits reflect immediately without a full-project scan.
+    When ``scoped_only=True``, avoids loading the full project's ``.files.jsonl`` shards and leaves
+    unrelated folders untouched in SQLite.
     """
     root_real = Path(os.path.realpath(root))
-    if scope is not None:
-        scope.ensure_loaded()
-    folders_map: dict[Path, dict[str, dict]] = dict(getattr(scope, "folders", None) or {})
+    folders_map: dict[Path, dict[str, dict]] = {}
     force_rels: set[str] = set()
-    if refresh_folders:
+    if scoped_only and refresh_folders is not None:
         from . import index as doc_index
 
         for rel in refresh_folders:
@@ -466,16 +502,41 @@ def sync_from_scope(
             if not folder_path.is_dir() or folder_path.is_symlink() or not _is_inside(folder_path, root_real) or deny(folder_path):
                 continue
             scanned = doc_index.scan_folder(folder_path, deny=deny, stamp=False, write=False, read_owners=False)
-            # Drop stale cache key if symlink/realpath differs, then overlay fresh entries.
             folders_map[folder_path] = scanned.entries
             force_rels.add(rel)
+    else:
+        if scope is not None:
+            scope.ensure_loaded()
+        folders_map = dict(getattr(scope, "folders", None) or {})
+        if refresh_folders:
+            from . import index as doc_index
+
+            for rel in refresh_folders:
+                folder_path = root_real / rel if rel else root_real
+                if not folder_path.is_dir() or folder_path.is_symlink() or not _is_inside(folder_path, root_real) or deny(folder_path):
+                    continue
+                scanned = doc_index.scan_folder(folder_path, deny=deny, stamp=False, write=False, read_owners=False)
+                # Drop stale cache key if symlink/realpath differs, then overlay fresh entries.
+                folders_map[folder_path] = scanned.entries
+                force_rels.add(rel)
     db_path = query_db_path(root_real)
     lock = _db_lock(db_path)
 
     with lock:
         with closing(_open_rw(db_path)) as conn:
             existing: dict[str, tuple[int, int, Optional[str], int]] = {}
-            for row in conn.execute("SELECT path, mtime, size, id, shard_mtime_ns FROM docs").fetchall():
+            if scoped_only and refresh_folders is not None:
+                if refresh_folders:
+                    placeholders = ",".join("?" for _ in refresh_folders)
+                    existing_rows = conn.execute(
+                        f"SELECT path, mtime, size, id, shard_mtime_ns FROM docs WHERE folder IN ({placeholders})",
+                        list(refresh_folders),
+                    ).fetchall()
+                else:
+                    existing_rows = []
+            else:
+                existing_rows = conn.execute("SELECT path, mtime, size, id, shard_mtime_ns FROM docs").fetchall()
+            for row in existing_rows:
                 existing[str(row["path"])] = (
                     int(row["mtime"] or 0),
                     int(row["size"] or 0),
@@ -561,7 +622,8 @@ def sync_from_scope(
                             "INSERT INTO refs (src_path, src_id, field, target_id, raw_path) VALUES (?, ?, ?, ?, ?)",
                             all_refs,
                         )
-                conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('signature', ?)", (signature,))
+                if not scoped_only:
+                    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('signature', ?)", (signature,))
                 conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('synced_at', ?)", (str(int(time.time() * 1000)),))
 
             return {
@@ -1010,10 +1072,13 @@ def query_dbase(
     root_real = Path(os.path.realpath(root))
     db_real = Path(os.path.realpath(db_path))
     db_info = resolve_dbase_folders(root_real, db_real, scope=scope, deny=deny)
+    scoped_folders = list(db_info["folders"])
+    use_scoped_sync = not refresh and bool(scoped_folders)
     sync_info = sync_from_scope(
         root_real,
         scope,
-        refresh_folders=db_info["folders"] if refresh else None,
+        refresh_folders=scoped_folders if (refresh or use_scoped_sync) else None,
+        scoped_only=bool(scoped_folders),
         deny=deny,
     )
     parsed_db = db_info["parsed"]

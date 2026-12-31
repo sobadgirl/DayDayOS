@@ -1,0 +1,28 @@
+.composer-pet {
+  margin: auto;
+  width: min(400px, 94vw);
+  max-height: 88dvh;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--sheet-shadow, var(--shadow));
+  color: var(--ink);
+  padding: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.composer-pet::backdrop { background: var(--scrim); }
+.composer-pet fieldset { display: grid; margin: 0; padding: 0; border: 0; gap: 10px; min-width: 0; }
+.composer-pet header, .pet-current, .pet-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.composer-pet header { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.composer-pet button { border-radius: 8px; padding: 8px 10px; background: var(--hover); }
+.composer-pet button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.composer-pet button:disabled { cursor: default; opacity: .65; }
+.composer-pet small, .composer-pet p { margin-block: 6px; color: var(--mute); font-size: 13px; line-height: 1.6; }
+.composer-pet [role=alert] { color: var(--bad); }
+.composer-pet label { display: grid; gap: 6px; }
+.composer-pet input { width: 100%; accent-color: var(--accent); }
+.composer-pet .primary-action { color: var(--accent-ink); background: var(--accent); }
+.pet-viewport { display: grid; place-items: center; max-height: 35dvh; overflow: auto; background: var(--accent-soft); border-radius: 12px; }
+.pet-viewport > div { overflow: hidden; }
+.pet-viewport img { display: block; max-width: none; transform-origin: top left; }

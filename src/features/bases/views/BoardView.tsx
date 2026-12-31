@@ -2,6 +2,7 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { QueryGroup, RowScope } from '@type32/obsidian-bases-parser'
+import { useTabRetention } from '../../file-tabs/tab-retention'
 import { DragGhost } from '../components/DragGhost'
 import { RecordCard } from '../components/RecordCard'
 import { useDrag } from '../components/useDrag'
@@ -21,6 +22,7 @@ type Column = { name: string; value: unknown; rows: RowScope[]; summaries: Query
 export function BoardView() {
   const { base, view, result, vault, catalog, editable, locked, update, create, reorder, configure, recordName } = useBase()
   const [draft, setDraft] = useState('')
+  useTabRetention(Boolean(draft))
   const { take, more } = useRowLimit(Math.max(0, ...result.groups.map(group => group.rows.length)))
   const property = view.groupBy!.property
   const key = bare(property)

@@ -1,29 +1,63 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
 import { execFile } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, isAbsolute } from 'node:path'
-import { hermesHome, localStatus, reachable } from './hermes.mjs'
+import {
+  configureBundledHermes, hermesHome, inspectLocalSetup, managedRuntimeId, prepareLocalSetup,
+  registerLocalConnection, runLocalGatewayAction,
+} from './hermes.mjs'
+import { registerSetup } from './setup.mjs'
 import { startServer } from './server.mjs'
 import { registerPptIpc } from './ppt-ipc.mjs'
 import { registerLocalFileIpc } from './local-file-ipc.mjs'
+import { registerWebappAuth } from './webapp-auth.mjs'
 
 const webRoot = app.isPackaged ? join(process.resourcesPath, 'web') : join(import.meta.dirname, '../dist')
 
-const iconPath = join(import.meta.dirname, 'icon.png')
+// The standalone shell built by an existing plugin already has a host Hermes.
+// Only development runs may override the location of the release resources.
+if (app.isPackaged) {
+  const pkg = JSON.parse(readFileSync(join(import.meta.dirname, 'package.json'), 'utf8'))
+  if (pkg.daydayosStandaloneClient !== true) {
+    const cache = process.platform === 'linux' && process.env.APPIMAGE
+      ? join(app.getPath('userData'), 'runtimes') : undefined
+    configureBundledHermes(process.resourcesPath, join(import.meta.dirname, 'hermes-runtime.lock.json'), cache)
+  }
+} else if (process.env.DAYDAYOS_BUNDLE_RESOURCES) {
+  configureBundledHermes(process.env.DAYDAYOS_BUNDLE_RESOURCES)
+}
+
+const iconPath = process.platform === 'win32'
+  ? join(app.isPackaged ? process.resourcesPath : join(import.meta.dirname, 'build'), 'icon.ico')
+  : join(import.meta.dirname, 'icon.png')
 const configFile = () => join(app.getPath('userData'), 'config.json')
 
-/** config.json in the app's data folder: the port, and the last connection chosen. */
+/** Local UI preferences only. Never store authentication material here. */
 function saved() {
-  try { return JSON.parse(readFileSync(configFile(), 'utf8')) } catch { return {} }
+  try {
+    const state = JSON.parse(readFileSync(configFile(), 'utf8'))
+    if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('Invalid desktop settings')
+    return state
+  } catch (error) {
+    if (error.code === 'ENOENT') return {}
+    throw error
+  }
 }
 function save(values) {
   mkdirSync(app.getPath('userData'), { recursive: true })
-  writeFileSync(configFile(), `${JSON.stringify({ ...saved(), ...values }, null, 2)}\n`)
+  const file = configFile()
+  const temp = `${file}.${process.pid}.tmp`
+  writeFileSync(temp, `${JSON.stringify({ ...saved(), ...values }, null, 2)}\n`, { mode: 0o600 })
+  renameSync(temp, file)
 }
 
 let target = 'http://127.0.0.1:9120'
+let discoveredLocalOrigin
 let origin = ''
-let closeOpenFiles = () => {}
+let closeConnection = () => {}
+let webappAuth
+let setup
+let appContents
 let localFiles = { serveMedia: (_id, _req, res) => { res.writeHead(404); res.end() } }
 
 /** `https://host[:port][/prefix]` without credentials, query or fragment. */
@@ -38,11 +72,15 @@ function remoteAddress(input) {
 /** The system folder dialog and local file actions see this computer, so they only serve a Hermes running here. */
 const assertAppSender = event => {
   const frame = event.senderFrame
-  if (!frame || frame.parent || originOf(frame.url) !== origin) throw new Error('forbidden')
+  if (!frame || event.sender !== appContents || frame !== event.sender.mainFrame || frame.parent ||
+      originOf(frame.url) !== origin || !['/', '/index.html'].includes(new URL(frame.url).pathname)) throw new Error('forbidden')
 }
-const isLocalBackend = () => (process.env.HERMES_API_ORIGIN
-  ? /\/\/(127\.0\.0\.1|localhost|\[::1\])([:/]|$)/.test(target)
-  : saved().mode === 'local')
+const loopback = value => {
+  try { return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(value).hostname) }
+  catch { return false }
+}
+const isLocalBackend = () => loopback(target) &&
+  (Boolean(process.env.HERMES_API_ORIGIN) || target === discoveredLocalOrigin || saved().mode === 'local')
 const validateLocalPath = filePath => {
   if (typeof filePath !== 'string' || !filePath || !isAbsolute(filePath)) return '文件路径无效。'
   if (!existsSync(filePath)) return '本机找不到该文件，可能已被移动或删除。'
@@ -109,19 +147,31 @@ function targetPortOf(url) {
   } catch { return 9120 }
 }
 
+function isPidAlive(pid) {
+  if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return null
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code === 'EPERM'
+  }
+}
+
 async function readLocalDiagnostics() {
   const home = hermesHome()
   const port = targetPortOf(target)
   const state = readJsonSafe(join(home, 'gateway_state.json'))
   const pidInfo = readJsonSafe(join(home, 'gateway.pid'))
   const pid = typeof state?.pid === 'number' ? state.pid : (typeof pidInfo?.pid === 'number' ? pidInfo.pid : null)
+  const pidAlive = isPidAlive(pid)
   const rawStartTime = typeof state?.start_time === 'number' ? state.start_time : (typeof pidInfo?.start_time === 'number' ? pidInfo.start_time : null)
   const startTime = rawStartTime !== null && rawStartTime > 0
     ? (rawStartTime > 1e12 ? rawStartTime : rawStartTime > 1e10 ? Math.round(rawStartTime * 10) : rawStartTime * 1000)
     : null
 
+  const portChecked = process.platform !== 'win32'
   let listenerPid = null
-  if (process.platform !== 'win32') {
+  if (portChecked) {
     const out = await execText('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'])
     const first = out.split(/\s+/).find(token => /^\d+$/.test(token))
     if (first) listenerPid = Number(first)
@@ -152,7 +202,9 @@ async function readLocalDiagnostics() {
     checkedAt: Date.now(),
     home,
     port,
+    portChecked,
     pid,
+    pidAlive,
     listenerPid,
     gatewayState: typeof state?.gateway_state === 'string' ? state.gateway_state : null,
     startTime,
@@ -166,6 +218,39 @@ async function readLocalDiagnostics() {
 }
 
 function registerFolderPicker() {
+  let selecting = false
+  const localConnection = registerLocalConnection({
+    ipcMain, assertAppSender, getTarget: () => target, isLocalBackend,
+    canResume: origin => {
+      if (selecting || process.env.HERMES_API_ORIGIN || setup.active()) return false
+      const state = saved()
+      return state.mode === 'local' && state.lastApi === origin && Boolean(state.localRuntimeId) &&
+        state.localRuntimeId === managedRuntimeId(origin)
+    },
+    canRediscover: () => {
+      if (selecting || setup.active() || process.env.HERMES_API_ORIGIN || discoveredLocalOrigin) return false
+      const state = saved()
+      return !state.lastApi && !state.mode
+    },
+    onDiscovered: origin => { discoveredLocalOrigin = origin },
+  })
+  setup = registerSetup({
+    ipcMain, assertAppSender, saved, override: process.env.HERMES_API_ORIGIN,
+    save: values => save({ ...values, localRuntimeId: managedRuntimeId(values.lastApi) }),
+    inspect: inspectLocalSetup, prepare: prepareLocalSetup, getTarget: () => target,
+    cancelConnection: () => { localConnection.invalidate(); closeConnection() },
+    selectTarget: value => {
+      if (target !== value) {
+        localConnection.invalidate()
+        closeConnection()
+      }
+      target = discoveredLocalOrigin = value
+    },
+  })
+  ipcMain.handle('desktop:setup-managed-runtime', event => {
+    assertAppSender(event)
+    return !process.env.HERMES_API_ORIGIN && isLocalBackend() && Boolean(managedRuntimeId(target))
+  })
   ipcMain.handle('desktop:pick-folder', async (event, initial) => {
     assertAppSender(event)
     if (!isLocalBackend()) return { native: false }
@@ -213,10 +298,6 @@ function registerFolderPicker() {
       return { ok: false, native: true, error: error instanceof Error ? error.message : '无法用所选应用打开该文件。' }
     }
   })
-  ipcMain.handle('desktop:api-origin', event => {
-    assertAppSender(event)
-    return target
-  })
   ipcMain.handle('desktop:local-diagnostics', async event => {
     assertAppSender(event)
     if (!isLocalBackend()) {
@@ -234,29 +315,45 @@ function registerFolderPicker() {
     const message = await shell.openPath(logsDir)
     return message ? { ok: false, native: true, error: message } : { ok: true, native: true }
   })
+  ipcMain.handle('desktop:gateway-action', async (event, action) => {
+    assertAppSender(event)
+    if (!isLocalBackend()) {
+      return { ok: false, native: false, error: '当前连接的是远程 Hermes，无法控制本机 Gateway。' }
+    }
+    return runLocalGatewayAction(action)
+  })
   ipcMain.handle('desktop:connect-api', async (event, input) => {
     assertAppSender(event)
+    if (setup.busy()) return { error: '请先停止安装，再切换工作台。' }
+    if (selecting) return { error: '正在切换连接，请稍后重试。' }
+    selecting = true
     try {
       const url = remoteAddress(input)
-      if (!await reachable(url)) {
-        return { error: '连接不上这个地址。请确认远程 Hermes 已启动、开启了 Web 访问，并且网络可达。' }
+      if (setup.active() && loopback(url)) return { error: '请输入远程服务地址，或返回本机安装。' }
+      if (target !== url) localConnection.invalidate()
+      if (!await localConnection.canSelect(event, url)) {
+        return { error: '连接失败，请核对工作台地址后重试。' }
       }
       if (target !== url) {
-        closeOpenFiles()
+        closeConnection()
         await session.defaultSession.clearStorageData({ storages: ['cookies'] })
+        assertAppSender(event)
       }
       target = url
-      const isLocal = /\/\/(127\.0\.0\.1|localhost|\[::1\])([:/]|$)/.test(url)
+      const isLocal = loopback(url)
       save({ mode: isLocal ? 'local' : 'remote', ...(isLocal ? {} : { remoteUrl: url }), lastApi: url })
       return { ok: true, url }
-    } catch (error) {
-      return { error: error.message }
+    } catch {
+      return { error: '未能切换工作台，请稍后重试。' }
+    } finally {
+      selecting = false
     }
   })
 }
 
 function applicationMenu() {
   const switchConnection = () => {
+    if (setup.active()) return
     const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     if (win && !win.isDestroyed()) win.webContents.send('desktop:open-backend-switch')
   }
@@ -284,8 +381,9 @@ function createWindow() {
     ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: join(import.meta.dirname, 'preload.cjs') },
   })
-  window.webContents.on('did-navigate', closeOpenFiles)
-  window.webContents.on('destroyed', closeOpenFiles)
+  appContents = window.webContents
+  window.webContents.on('did-navigate', closeConnection)
+  window.webContents.on('destroyed', closeConnection)
   window.webContents.setWindowOpenHandler(({ url }) => { openInBrowser(url); return { action: 'deny' } })
   // A link that leaves the app opens in the system browser. Sign-in redirects, and pages already
   // on an identity provider, are left alone.
@@ -294,26 +392,16 @@ function createWindow() {
     event.preventDefault()
     openInBrowser(url)
   })
-  // Always open straight into the main UI (no separate connect.html page).
-  // Users switch backends via the bottom-left Hermes status popover or CmdOrCtrl+Shift+K.
+  // Setup and the workspace share this window and the same authenticated proxy.
+  // The renderer checks the local completion marker before mounting the workspace.
   const state = saved()
-  if (process.env.HERMES_API_ORIGIN) {
-    void window.loadURL(origin)
-  } else if (state.lastApi) {
-    target = state.lastApi
-    void window.loadURL(origin)
-  } else {
-    void localStatus().then(local => {
-      if (window.isDestroyed()) return
-      if (local.installed && local.running) {
-        target = local.origin
-        save({ mode: 'local', lastApi: local.origin })
-      }
-      void window.loadURL(origin)
-    }).catch(() => {
-      if (!window.isDestroyed()) void window.loadURL(origin)
-    })
-  }
+  if (!process.env.HERMES_API_ORIGIN && state.lastApi) target = state.lastApi
+  window.on('close', event => {
+    if (!setup.installing()) return
+    event.preventDefault()
+    dialog.showMessageBox(window, { type: 'info', message: '请先点「停止安装」，再关闭窗口。' })
+  })
+  void window.loadURL(origin)
 }
 
 async function listenWithFallback(preferredPort, allowFallback) {
@@ -322,7 +410,13 @@ async function listenWithFallback(preferredPort, allowFallback) {
     : [preferredPort]
   let lastError
   for (const candidate of candidates) {
-    try { return await startServer({ root: webRoot, port: candidate, api: () => target, media: (...args) => localFiles.serveMedia(...args) }) }
+    try {
+      return await startServer({
+        root: webRoot, port: candidate, api: () => target,
+        authorize: (req, url) => webappAuth.authorize(req, url),
+        media: (...args) => localFiles.serveMedia(...args),
+      })
+    }
     catch (error) {
       if (error.code !== 'EADDRINUSE' || !allowFallback) throw error
       lastError = error
@@ -333,29 +427,46 @@ async function listenWithFallback(preferredPort, allowFallback) {
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', () => {
+  // Opening daydayos://open only activates the app. Never import paths, targets or credentials from a URI.
+  const activate = () => {
     const [window] = BrowserWindow.getAllWindows()
+    if (!window && origin && webappAuth) return createWindow()
     if (window?.isMinimized()) window.restore()
     window?.focus()
+  }
+  app.on('second-instance', activate)
+  app.on('open-url', (event, url) => {
+    event.preventDefault()
+    if (url === 'daydayos://open' || url === 'daydayos://open/') activate()
   })
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
   void app.whenReady().then(async () => {
+    if (app.isPackaged && process.platform === 'win32') {
+      const executable = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
+      if (!app.isDefaultProtocolClient('daydayos', executable)) app.setAsDefaultProtocolClient('daydayos', executable)
+    }
     if (process.platform === 'darwin' && existsSync(iconPath)) app.dock?.setIcon(iconPath)
-    const explicitPort = process.env.HERMES_LITE_PORT
-    const preferredPort = Number(explicitPort ?? saved().port ?? 5181)
     // A fixed port keeps the page's origin, and with it everything the app stores in localStorage.
     const fail = message => { dialog.showErrorBox('DayDayOS 无法启动', message); app.quit() }
-    if (!existsSync(join(webRoot, 'index.html'))) return fail('缺少网页构建产物，请重新运行 npm run desktop。')
-    target = process.env.HERMES_API_ORIGIN ?? target
-    let actualPort
-    try { ({ origin, port: actualPort } = await listenWithFallback(preferredPort, !explicitPort)) }
-    catch (error) { return fail(error.code === 'EADDRINUSE' ? `端口 ${preferredPort} 已被其它程序占用。` : String(error)) }
+    let previous
+    try { previous = saved() } catch {
+      return fail('暂时无法读取上次的工作台设置。请检查文件访问权限后重新打开 DayDayOS。原设置已保留。')
+    }
+    const explicitPort = process.env.HERMES_LITE_PORT
+    const preferredPort = Number(explicitPort ?? previous.port ?? 5181)
+    if (!existsSync(join(webRoot, 'index.html'))) return fail('DayDayOS 安装文件不完整，请联系安装人员重新安装。')
+    target = process.env.HERMES_API_ORIGIN?.replace(/\/$/, '') ?? target
+    let actualPort, closeSockets
+    try { ({ origin, port: actualPort, closeSockets } = await listenWithFallback(preferredPort, !explicitPort)) }
+    catch (error) { return fail(error.code === 'EADDRINUSE' ? '请关闭其他 DayDayOS 窗口，再重新打开。' : '请重新打开 DayDayOS。') }
     if (!explicitPort && saved().port !== actualPort) save({ port: actualPort })
     registerFolderPicker()
-    const fileContext = { ipcMain, assertAppSender, origin, getTarget: () => target, isLocalBackend }
+    const context = { ipcMain, assertAppSender, origin, getTarget: () => target, isLocalBackend }
+    webappAuth = registerWebappAuth({ ...context, webRequest: session.defaultSession.webRequest })
+    const fileContext = { ...context, fetchForWindow: webappAuth.fetchForWindow }
     const closePptFiles = registerPptIpc(fileContext)
     localFiles = registerLocalFileIpc(fileContext)
-    closeOpenFiles = () => { closePptFiles(); localFiles.close() }
+    closeConnection = () => { webappAuth.close(); closeSockets(); closePptFiles(); localFiles.close() }
     applicationMenu()
     createWindow()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })

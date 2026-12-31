@@ -26,7 +26,7 @@
 
 ## DayDayOS 是什么？
 
-**DayDayOS** 是为 **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**（Nous Research 开源的 AI Agent）打造的日常工作客户端（以 Hermes 插件形式安装，打开浏览器即可使用），直连本机或远程 Hermes 后端。它的核心不是堆叠功能，而是**大幅降低 Hermes 的上手门槛，并专门针对每天高频使用场景做了大量体验优化**——不用反复折腾终端命令或手改配置文件，打开就能顺手用起来：
+**DayDayOS** 是为 **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**（Nous Research 开源的 AI Agent）打造的日常工作客户端，通过 DayDayOS 插件连接本机或远程 Hermes。装好后双击桌面图标即可打开。管理员已提供网页访问时，也可以用浏览器进入工作台。
 
 - **更低门槛，开箱即用**：挑选 BOT、调整人设与记忆、启停技能、设置定时任务与外部连接全部可视化点选完成；首页选好目录即可一句话开始工作。
 - **为每天的连续工作而打磨**：把项目文件、团队成员与上下文对话放在一起，常用项目固定在左侧「快速访问」，随时回到昨天的讨论接着干，不再跨窗口来回翻找和复制粘贴。
@@ -129,26 +129,34 @@
 
 ## 安装与启动
 
+拿到完整桌面安装包后，直接安装并打开 **DayDayOS**，点 **立即安装**。新电脑会使用随包提供的 Hermes，无需先安装命令行工具。已有工作台会保留原设置。连接在线 AI 服务时仍需要网络和相应账号或密钥。
+
 ### 用 DayDayOS Doctor 从零安装
 
 只有 `daydayos-doctor.zip` 也可以开始。解压后，把完整的 [daydayos-doctor](skills/daydayos-doctor/SKILL.md) 文件夹交给能操作这台电脑的 AI 助手。如果已有源码，直接让它读取 `skills/daydayos-doctor/SKILL.md`。
 
 > 我什么都没装。请帮我装好 DayDayOS 桌面版，带我开始第一段对话。
 
-Doctor 会按操作系统补齐依赖，安装并验收 Hermes Agent。通过后才安装 DayDayOS 插件，验证插件已加载后再按需编译。登录和授权由你在本机完成。见[新手指南](docs/USER-GUIDE.md#先让-doctor-帮你)。
+Doctor 会按操作系统补齐依赖，安装并验收 Hermes Agent。原生 Windows 还要确认在重新打开的 PowerShell 里直接运行 `hermes` 能调用 Agent。通过后才安装 DayDayOS 插件，验证插件已加载后再按需编译。登录和授权由你在本机完成。见[新手指南](docs/USER-GUIDE.md#先让-doctor-帮你)。
+
+### 装好后怎样打开
+
+双击 **DayDayOS**。首次打开先点 **立即安装**，再按八步提示操作。安装期间可点 **停止安装**。应用会检查并连接本机 Hermes。已有 AI 服务时，会选中默认助手当前使用的服务。在底部确认服务和模型，点 **下一步** 沿用，也可以切换或添加服务。首次接入时，按提示选择服务、登录或填写密钥并确认模型。在示例对话中点 **发送**。收到助手回复后自动保存设置并进入工作台。以后双击直接进入工作台。已有工作台地址可点 **连接远程工作台**。见[首次使用说明](docs/USER-GUIDE.md#第一次在这台电脑上使用)。
+
+管理员已提供网页时可以直接打开。若本机工作台要求用桌面版，按页面提示打开 DayDayOS。无需另找 Hermes 登录页。
 
 ### 手动安装
 
-已有管理员提供的 DayDayOS 网页，可以直接打开。已有可用插件的本机 Hermes，直接运行 `hermes daydayos webapp` 打开网页版，或运行 `hermes daydayos` 按需编译并打开桌面端。
+以下供安装人员使用。先核对[装机标准与连接决策](docs/proposals/daydayos-connection.md)。已有可用插件时，`hermes daydayos` 可按需编译并打开桌面版。`hermes daydayos webapp` 只打开网页，无法给私有服务的普通浏览器发放桌面窗口授权。
 
 1. **准备环境。** 在后端机器上准备 [Hermes Agent](https://hermesagent.com/docs/getting-started/installation)，按需用 `hermes model` 配置模型。先运行 `hermes doctor`，解决运行时、必需包和配置错误并复验。组装插件或编译桌面需要 Node.js ≥ 22.12 和 npm。只用浏览器访问现有服务的电脑无需构建工具。
 2. **取得源码。** 没有源码时运行 `git clone https://github.com/sobadgirl/DayDayOS.git`，然后进入含 `package.json` 的 DayDayOS 目录。全新目录用 `npm ci` 安装依赖。
-3. **安装后端插件。** 核对 Gateway 使用的 `HERMES_HOME`，尤其注意原生 Windows。先备份已有副本。`npm run plugin -- --install` 会替换主插件、符合条件的已有 profile 副本和 `~/.agents/skills` 里的同名普通目录。加载时还可能给其他 BOT 初始化插件。确认影响后再安装，在未启用时执行 `hermes plugins enable daydayos`。[插件与桌面](skills/daydayos-doctor/references/daydayos.md)。
-4. **连接并检查。** 用 `hermes webapp --status` 查看运行地址。尚未开启时可用 `hermes config set webapp.enabled true`。服务未运行时在本机用 `hermes webapp` 启动，已有服务需加载改动时，在允许中断的时间执行 `hermes gateway restart`。服务就绪后运行 `hermes daydayos webapp`，或在默认地址打开 [DayDayOS](http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html)。按实际 Hermes 提示登录，左下角显示「已连接 Hermes」后确认能看到自己的 BOT。
+3. **安装后端插件。** 核对正在使用的 `HERMES_HOME`。在确定可以更新时运行 `npm run plugin -- --install`。已有主插件会移到本机 `backups/daydayos-plugin-*/original`，更新保留自定义技能。其他助手的插件不改动，`~/.agents/skills` 里只添加缺少的技能。首次启用时执行 `hermes plugins enable daydayos`。详见[插件与桌面](skills/daydayos-doctor/references/daydayos.md)。
+4. **连接并检查。** 用 `hermes webapp --status` 查看运行地址。尚未开启时可用 `hermes config set webapp.enabled true`。服务未运行时在本机用 `hermes webapp` 启动，已有服务需加载改动时，在允许中断的时间执行 `hermes gateway restart`。从桌面图标打开，确认左下角显示「工作台已连接」且能看到自己的 BOT。另需验收网页时，访问管理员提供的地址或[本机默认页面](http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html)。
 
 ### 从源码编译桌面端
 
-确认目标 Hermes 正常且插件已加载后，在有图形界面的目标电脑上进入可信源码根目录，执行 `npm run desktop` 自动准备依赖、打包并打开。只编译用 `npm run desktop -- --build-only`，应用保存在 `desktop/release/`。已安装插件的 `hermes daydayos --build-only` 则使用 Hermes 缓存目录。两者都需要另有可用的 Hermes 服务与插件。使用远程后台时在左下角「切换后台」填写服务地址。详见[使用指南](docs/USER-GUIDE.md)。
+在目标系统准备 Git、Node.js 和 npm、Python 3.12 以上版本。根目录执行 `npm run desktop -- --build-only` 可生成本机目录包，去掉 `--build-only` 会同时打开应用。首次构建需联网，后续自动检查并复用固定版本的 Hermes。制作安装包用根目录的 `npm run dist:mac`、`npm run dist:win` 或 `npm run dist:linux`。输出在 `desktop/release/`。已有插件的 `hermes daydayos --build-only` 只构建配合原有后台使用的桌面客户端。详见[本地构建与 CI](docs/desktop-runtime.md)和[当前验证结果](docs/qa/desktop-runtime-20261230.md)。
 
 ---
 

@@ -32,6 +32,35 @@ it('selects inline, executes only on send, and shows compact confirmation instea
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
+it('keeps model search outside the clipped chat column and inside the expanded composer when enlarged', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  try {
+    const request = vi.fn(async (method: string) => method === 'model.options'
+      ? { providers: [{ slug: 'configured', name: 'Configured', models: ['chosen', 'other'] }] }
+      : {})
+    const { container } = render(<div style={{ overflow: 'hidden', width: 240 }}><ChatView {...props(request as ComposerRequest)} workspace /></div>)
+    const trigger = screen.getByRole('button', { name: '选择模型' })
+    fireEvent.click(trigger)
+    const search = await screen.findByRole('textbox', { name: '搜索模型' })
+    expect(container.contains(search)).toBe(false)
+    fireEvent.mouseDown(search)
+    fireEvent.change(search, { target: { value: 'chosen' } })
+    expect(screen.getByRole('button', { name: 'chosen' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'other' })).toBeNull()
+    fireEvent.keyDown(search, { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+
+    fireEvent.click(screen.getByRole('button', { name: '放大输入框' }))
+    // jsdom hides native popovers even after the composer enters expanded mode.
+    const expanded = screen.getByRole('dialog', { hidden: true })
+    fireEvent.click(trigger)
+    expect(expanded.contains(await screen.findByLabelText('搜索模型'))).toBe(true)
+    expect(screen.getByText('other')).toBeTruthy()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it('preserves an existing session command if the runtime is missing after disconnect', async () => {
   const request = vi.fn(async (_method: string) => ({})), p = props(request as ComposerRequest)
   render(<ChatView {...p} runtimeSessionId={undefined} error="连接已断开" />)
@@ -42,4 +71,40 @@ it('preserves an existing session command if the runtime is missing after discon
   await screen.findByText(/这个会话尚未恢复/)
   expect(input.value).toBe('/reasoning ultra'); expect(request.mock.calls.filter(([method]) => !['config.get', 'model.options', 'session.stats', 'session.context_breakdown'].includes(method))).toEqual([]); expect(p.onSend).not.toHaveBeenCalled()
   expect(screen.queryByText(/新会话推理强度/)).toBeNull()
+})
+
+it('reads the native reasoning setting and toggles the existing transcript without deleting answers or commentary', async () => {
+  let display = 'hide'
+  const request = vi.fn(async (method: string, params: Record<string, string>) => {
+    if (method === 'model.options') return { providers: [{ slug: 'configured', models: ['chosen'] }] }
+    if (params.key === 'reasoning' && method === 'config.get') return { value: 'low', display }
+    if (params.key === 'reasoning' && method === 'config.set') {
+      display = params.value
+      return { key: 'reasoning', value: display }
+    }
+    return {}
+  })
+  const p = props(request as ComposerRequest)
+  const original = { id: 'a', role: 'assistant' as const, text: '已核对', reasoning: '推理片段内容', commentary: ['独立的进度记录'], createdAt: '' }
+  render(<ChatView {...p} messages={[original]} />)
+  const input = screen.getByRole('textbox', { name: '发送消息给 设计师' }) as HTMLTextAreaElement
+  const run = async (text: string) => {
+    fireEvent.change(input, { target: { value: text } })
+    fireEvent.click(screen.getByRole('button', { name: '发送', exact: true }))
+    await waitFor(() => expect(input.value).toBe(''))
+  }
+  await waitFor(() => expect(request).toHaveBeenCalledWith('config.get', { key: 'reasoning', profile: 'designer', session_id: 'runtime' }))
+  await run('/reasoning')
+  expect((await screen.findByText(/当前会话思考强度：low/)).textContent).toContain('隐藏')
+  fireEvent.click(document.querySelector('.process-header')!)
+  expect(await screen.findByText('独立的进度记录')).toBeTruthy()
+  expect(screen.queryByText('推理片段内容')).toBeNull()
+  await run('/reasoning show')
+  expect(await screen.findByText('推理片段内容')).toBeTruthy()
+  await run('/reasoning hide')
+  expect(screen.queryByText('推理片段内容')).toBeNull()
+  expect(screen.getByText('已核对')).toBeTruthy()
+  expect(screen.getByText('独立的进度记录')).toBeTruthy()
+  expect(original.reasoning).toBe('推理片段内容')
+  expect(p.onSend).not.toHaveBeenCalled()
 })

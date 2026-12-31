@@ -4,8 +4,24 @@ const { contextBridge, ipcRenderer } = require('electron')
 if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
   contextBridge.exposeInMainWorld('hermesLiteDesktop', {
     platform: process.platform,
+    setup: {
+      required: () => ipcRenderer.invoke('desktop:setup-required'),
+      managedRuntime: () => ipcRenderer.invoke('desktop:setup-managed-runtime'),
+      inspect: () => ipcRenderer.invoke('desktop:setup-state'),
+      install: approveUpgrade => ipcRenderer.invoke('desktop:setup-install', approveUpgrade === true),
+      stop: () => ipcRenderer.invoke('desktop:setup-stop'),
+      complete: origin => ipcRenderer.invoke('desktop:setup-complete', origin),
+      onProgress: listener => {
+        const handler = (_event, update) => listener(update)
+        ipcRenderer.on('desktop:setup-progress', handler)
+        return () => ipcRenderer.removeListener('desktop:setup-progress', handler)
+      },
+    },
     pickFolder: initial => ipcRenderer.invoke('desktop:pick-folder', initial),
     getApiOrigin: () => ipcRenderer.invoke('desktop:api-origin'),
+    authenticateLocal: () => ipcRenderer.invoke('desktop:authenticate-local'),
+    localConnection: () => ipcRenderer.invoke('desktop:local-connection'),
+    startLocalConnection: () => ipcRenderer.invoke('desktop:start-local-connection'),
     connectApi: url => ipcRenderer.invoke('desktop:connect-api', url),
     onOpenBackendSwitch: listener => {
       const handler = () => listener()
@@ -40,5 +56,6 @@ if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
     closePpt: token => ipcRenderer.invoke('desktop:ppt-close', token),
     getLocalDiagnostics: () => ipcRenderer.invoke('desktop:local-diagnostics'),
     openLogsFolder: () => ipcRenderer.invoke('desktop:open-logs-folder'),
+    gatewayAction: action => ipcRenderer.invoke('desktop:gateway-action', action),
   })
 }

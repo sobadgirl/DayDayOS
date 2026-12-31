@@ -114,7 +114,7 @@ describe('PowerPoint 宿主', () => {
     owner = false
     rerender(<BinaryViewer path={report} profile="产品" kind="pptx" />)
     expect(first.isConnected).toBe(false)
-    expect((await screen.findByRole('alert')).textContent).toContain('Hermes 无法读取')
+    expect((await screen.findByRole('alert')).textContent).toContain('HTTP 403')
     expect(screen.queryByTitle('PowerPoint')).toBeNull()
     expect(methods()).toEqual(['HEAD', 'GET', 'HEAD', 'GET'])
   })
@@ -279,7 +279,7 @@ describe('Desktop 演示文稿编辑授权', () => {
 
 describe('PPT 预览边界', () => {
   it.each([
-    [403, 0, 'Hermes 无法读取'],
+    [403, 0, 'HTTP 403'],
     [200, 500 * MiB + 1, '500 MiB。文件过大，无法预览，请在文件所在电脑上打开。'],
     [413, 0, '文件过大，无法预览，请在文件所在电脑上打开。'],
   ] as const)('HEAD 已拒绝读取时不下载正文（HTTP %s，字节 %s）', async (status, size, message) => {

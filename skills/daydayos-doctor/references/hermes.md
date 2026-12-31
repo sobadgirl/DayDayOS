@@ -10,7 +10,7 @@
 
 ## 执行安装
 
-1. 确认安装用户、目标目录、网络、可写空间和权限。先核实可信的 `git --version`。已装 Hermes 直接进入验收。残留或多份安装先定位，不覆盖、不擅自升级。
+1. 确认安装用户、目标目录、网络、可写空间和权限。先核实可信的 `git --version`。已有安装先验收，原生 Windows 先检查下方 PowerShell 命令。残留或多份安装先定位，不覆盖、不擅自升级。
 2. 新机按 [Hermes 官方安装说明](https://hermesagent.com/docs/getting-started/installation)用稳定版。在新建的私有临时目录下载，核实官方来源、下载成功、脚本内容和参数后，**再单独执行**。需要系统授权时让用户在本机完成。
 
 | 系统 | 下载 | 核实后执行 |
@@ -19,6 +19,25 @@
 | Windows | `Invoke-WebRequest -UseBasicParsing -Uri https://hermesagent.com/install.ps1 -OutFile .\install.ps1` | `& .\install.ps1 -NonInteractive` |
 
 官方安装器会准备 uv 和托管的 Python、Node 等依赖。优先使用它管理的版本，保留系统 Python。安装失败就定位失败阶段，按该版官方指引补齐依赖并复查，别把运行时安装推给用户。
+
+## Windows PowerShell 验收
+
+**必须在用户重新打开的日常 PowerShell 中直接用 `hermes` 调到正确的 Agent。** 适用于原生 Windows 上的新装、复用和修复。WSL、完整路径、临时 PATH 或 `-NoProfile` 下能运行，都不能单独作为交付依据。
+
+1. **核对目标。** 默认入口在 `%LOCALAPPDATA%\hermes\bin`。自定义安装按安装记录核对 `HERMES_HOME` 与实际根目录。接受官方 `bin\hermes.exe` 或 `bin\hermes.cmd`。不要按名称或大小写判断，避免误开桌面程序 `Hermes.exe`。
+2. **查清输入命令会启动谁。** 在当前用户的 PowerShell 从技能目录运行 [`& .\scripts\check-hermes.ps1`](../scripts/check-hermes.ps1)。可用 `-BinDirectory '已核实的完整 bin 路径'` 指定目标。脚本只检查命令解析与 PATH。若执行策略限制脚本，用 `Get-Command hermes -All -ErrorAction SilentlyContinue | Select-Object CommandType,Name,Path` 在本机核对首项，不降低执行策略。
+3. **修复后复验。** 按下表处理，再从开始菜单打开独立的新窗口。使用 Windows Terminal 或 IDE 时，提醒用户先保存工作，必要时重开宿主，避免继承旧环境。重新核对首项为目标 Application（`matched_exe` 或 `matched_cmd`），再直接运行 `hermes --version` 和 `hermes doctor`，逐项核对退出状态、版本归属及下节的核心检查。无法确认时只报告待验证，不装插件、不编译。
+
+| 观察到的情况 | Doctor 的处理 |
+| --- | --- |
+| 目标目录中两个入口都没有 | 核对路径及安装用户，确实缺失时修复官方 Agent 安装。不要把桌面程序目录加到 PATH。 |
+| `shadowed` 或 `other_target` | 先查别名、函数、脚本、旧安装或其他同名程序。不要运行未知目标。保护原配置，获准后只处理冲突项。 |
+| `unresolved`，但用户或系统 PATH 已含该目录 | 刷新终端，核实启动配置和 `$env:PATHEXT`。需要临时接通时，先将 `$bin` 设为已核实的目录，再用 `$env:Path = "$bin;$env:Path"`。 |
+| 只有当前进程有效，或持久 PATH 缺项 | 核实长期使用的安装目录，排除临时环境和多份安装冲突。获准后代用户只在「用户变量」的 Path 中补入目标 `bin`，读回确认。不要重复添加、使用 `setx PATH` 或改动系统 PATH。 |
+
+用 PowerShell 持久修复时，先留存用户 Path 原值和类型。若该值缺失或为纯文本（`REG_SZ`），只在原用户条目后追加已核实的目录，复查原值未变化后，用 `[Environment]::SetEnvironmentVariable` 写入 `User` 范围。不要把合并了系统路径的 `$env:Path` 写回。遇到 `REG_EXPAND_SZ` 或变量引用时，通过 Windows「编辑帐户的环境变量」逐项新增，保留原引用。
+
+只要求修复命令时，确认新窗口的 Agent 检查通过就结束。下游插件或桌面操作沿用同一环境。
 
 ## 验收通过才继续
 

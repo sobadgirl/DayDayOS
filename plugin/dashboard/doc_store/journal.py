@@ -112,7 +112,7 @@ def read(root: Path, limit: int = 50) -> list[dict]:
     legacy = _legacy_file(root)
     if legacy.is_file():
         try:
-            lines = legacy.read_text(encoding="utf-8").splitlines()
+            lines = legacy.read_text(encoding="utf-8").split("\n")
             for line in lines[-cap:]:
                 try:
                     entry = json.loads(line)

@@ -4,7 +4,7 @@ import { isAbsolute, normalize } from 'node:path'
 import { TextDecoder } from 'node:util'
 
 const chunkSize = 1024 ** 2
-const denied = '无法直接访问此文件，请检查文件位置和权限。'
+const denied = '桌面端已限制对这个位置的直接访问，请选择项目中的普通文件。'
 class LocalFileError extends Error {}
 function fail(status, message, details) {
   throw Object.assign(new LocalFileError(message), { status }, details)
@@ -14,10 +14,12 @@ function verify(condition) {
 }
 function report(error) {
   if (error instanceof LocalFileError) throw error
-  if (['ENOENT', 'ENOTDIR'].includes(error?.code)) fail(404, '文件已被移动或删除，请重新打开。')
-  if (['EPERM', 'EACCES', 'ELOOP'].includes(error?.code)) fail(403, denied)
+  if (['ENOENT', 'ENOTDIR'].includes(error?.code)) fail(404, '在原位置找不到文件，请刷新目录后重新打开。')
+  if (['EPERM', 'EACCES'].includes(error?.code)) fail(403, '系统拒绝了读取请求，请检查文件和所在目录的读取权限。')
+  if (error?.code === 'ELOOP') fail(403, '文件链接无法解析，请打开原文件。')
+  if (error?.code === 'EBUSY') fail(423, '文件正忙，请稍后重试。')
   if (error instanceof RangeError) fail(507, '当前设备没有足够的资源读取此文件。')
-  fail(500, '本机文件读取失败，请检查文件权限和占用情况。')
+  fail(500, '本机读取失败，请在系统中打开文件，确认可以正常读取。')
 }
 
 const mediaName = /\.(?:mp3|wav|m4a|ogg|opus|flac|mp4|webm|mov|mkv)$/i
@@ -62,7 +64,7 @@ async function openChecked(path, remote, mediaOnly = false) {
   checkPath(remote.path)
   const info = await lstat(path, { bigint: true })
   if (!info.isFile() || info.nlink !== 1n) fail(403, '不能直接访问目录、设备、符号链接或硬链接。')
-  if (!(info.mode & 0o444n)) fail(403, denied)
+  if (!(info.mode & 0o444n)) fail(403, '文件没有开启读取权限，请检查文件属性。')
   const target = await realpath(path)
   checkPath(target)
   if (target !== await realpath(remote.path) || (await lstat(remote.path)).isSymbolicLink()) fail(403, '本机文件与当前连接指定的文件不一致。')

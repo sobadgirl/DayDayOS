@@ -1,12 +1,31 @@
 # 项目文档索引
 
-**新电脑从这里开始。** 只有 [DayDayOS Doctor](../skills/daydayos-doctor/SKILL.md) 也能请本机助手准备环境，先装好 Hermes Agent，再安装 DayDayOS。见[使用指南](USER-GUIDE.md#先让-doctor-帮你)和[验证范围](qa/daydayos-doctor-bootstrap-20261228.md)。
+[Windows Desktop 打开数据库与助手 AI 服务](qa/windows-desktop-base-bots.md)覆盖同名数据库、为单个助手接入服务和从另一个助手导入。Windows 可执行程序、安装包和隔离协议验证分别记录。
+
+[官方命令表与当时缺口](qa/desktop-slash-inventory.md) → [本轮接入结果、命令用法与边界](qa/desktop-slash-results.md)。
+
+
+**Desktop 内置 Hermes**　[本地构建、CI 和复测](desktop-runtime.md) · [运行包与真实启动结果](qa/desktop-runtime-20261230.md) · [原 Windows 安装问题](qa/windows-desktop-utm-20261230.md)
+
+2026-12-30 · [聊天输入框对齐 Desktop](qa/composer-native-20261230.md)　提及其他 BOT、选择文件夹、常用提示排版和新对话首条 `/goal`。
+
+**2026-12-30 · 桌面首次设置、已有模型与示例对话**　[使用步骤](USER-GUIDE.md#第一次在这台电脑上使用) · [设计](DESIGN.md#桌面首次设置) · [本机安装与模型配置](ARCHITECTURE.md#桌面首次设置) · [SETUP-01 证据和限制](qa/desktop-setup-20261230.md) · [Windows 11 安装验收](qa/windows-desktop-utm-20261230.md) · [早期调研](proposals/first-run-and-provider.md)
+
+**2026-12-30 · 同时打开多份文件**　[使用说明](USER-GUIDE.md#浏览与编辑文件) · [保留规则与恢复](ARCHITECTURE.md#文件标签的内存与恢复) · [30 个文件的对照和验收结果](qa/file-tabs-memory-20261230.md)
+
+**2026-12-30 · 打开并连接 DayDayOS**　[用户操作](USER-GUIDE.md#打开-daydayos) · [装机标准、连接决策与验证边界](proposals/daydayos-connection.md) · [验收场景 A06](qa/customer-acceptance/test-matrix.md#a06)。
+
+**2026-12-30 · Windows 图标与文件打开**　[文件报错处理](USER-GUIDE.md#打开或保存文件时遇到提示)与[验证记录](qa/win-icon-file-errors-20261230.md)。Windows 实机验收待做。
+
+**新电脑从这里开始。** 只有 [DayDayOS Doctor](../skills/daydayos-doctor/SKILL.md) 也能请本机助手准备环境，先装好 Hermes Agent，再安装 DayDayOS。见[使用指南](USER-GUIDE.md#先让-doctor-帮你)和[装机验证](qa/daydayos-doctor-bootstrap-20261228.md)及 [Windows 命令检查](qa/daydayos-doctor-powershell-20261230.md)。
+
+**2026-12-29 · Desktop 本机认证**　连接允许免登录的本机 Hermes 时，Desktop 可在需要时自动建立窗口会话。见[连接与重试](USER-GUIDE.md#desktop-本机认证)、[认证流程](ARCHITECTURE.md#desktop-本机静默认证)及[验证范围](qa/local-webapp-auth-20261229.md)。
 
 **2026-12-29 · 本机读取与 Hermes 保存**　Desktop 直接读取经 Hermes 授权核对的本机文件，所有端都通过 Hermes 保存。参见[本机和远程文件](USER-GUIDE.md#本机和远程文件)、[完整 HTML 预览](USER-GUIDE.md#查看完整-html-网页)及[本轮验证与限制](qa/html-full-20261229.md)。
 
 **2026-12-29 · PowerPoint 预览、动画放映与本机编辑**　Desktop 本机预览不设文件总大小上限。符合条件的本机 PPTX 可手动保存，原件和导出结果均不得超过 100 MiB。见[使用说明](USER-GUIDE.md#查看-powerpoint-幻灯片)和[验收场景](qa/customer-acceptance/test-matrix.md#f13)。
 
-**版本说明**　以上为当前源码方案。已安装的录屏版是中间版本，只有本机 HTML 可不限大小直接读写，PPTX 当时由 Desktop 直接写回。实际部署与验证以[本轮记录](qa/html-full-20261229.md)为准。
+**文件功能的版本说明**　上述文件读写与 PowerPoint 行为以当前源码为准。已安装的录屏版是中间版本，只有本机 HTML 可不限大小直接读写，PPTX 当时由 Desktop 直接写回。实际部署与验证以[本轮记录](qa/html-full-20261229.md)为准。
 
 历史资料保留[早期选型](proposals/ppt-desktop.md)、[首轮预览](qa/ppt-preview-20261229.md)和[旧引擎大文件测试](qa/ppt-large-20261229.md)。
 

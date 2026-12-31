@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createModelSwitch, createReasoningSwitch, loadModelCatalog, ModelSwitchError, parseReasoningCommand, resolveModelCommand, type ModelSelection, type ModelSwitchOutcome, type NativeModelRequest, type ReasoningSwitchOutcome } from './model-service'
+import { createModelSwitch, createReasoningSwitch, loadModelCatalog, ModelSwitchError, parseReasoningSlash, runReasoningConfig, resolveModelCommand, type ModelSelection, type ModelSwitchOutcome, type NativeModelRequest, type ReasoningSwitchOutcome } from './model-service'
 import { formatModelCommand } from './completion'
 import { setSessionSpeed, type SpeedTier } from './session-controls'
 
@@ -26,6 +26,7 @@ export function useSessionCommand({ profile, sessionId, scopeKey, draft, onChang
   const [state, setState] = useState<CommandState>(empty)
   const [notice, setNotice] = useState('')
   const [draftModel, setDraftModel] = useState<ModelSelection>()
+  const [visibility, setVisibility] = useState<{ owner: string; visible: boolean }>()
   const [draftReasoning, setDraftReasoning] = useState<string>()
   const [draftSpeed, setDraftSpeed] = useState<SpeedTier>()
   /** Bumped after every applied setting, so the controls re-read Hermes. */
@@ -57,7 +58,19 @@ export function useSessionCommand({ profile, sessionId, scopeKey, draft, onChang
     try {
       if (!request) throw new ModelSwitchError('当前连接无法执行会话设置命令，请重新连接。')
       if (existingSession && !sessionId) throw new ModelSwitchError('这个会话尚未恢复，设置未修改。请重新连接并恢复会话后重试。')
-      if (running) throw new ModelSwitchError('请等待回复完成或停止后再修改会话设置。')
+      const reasoning = attempt.kind === 'reasoning' ? parseReasoningSlash(attempt.query) : undefined
+      if (running && (!reasoning || reasoning.kind === 'effort')) throw new ModelSwitchError('请等待回复完成或停止后再修改会话设置。')
+      if (reasoning && (reasoning.kind !== 'effort' || reasoning.scope === 'global')) {
+        const confirmed = await runReasoningConfig(request, profile, sessionId, reasoning, draftReasoning)
+        if (!valid(attempt)) return
+        if (confirmed.visible !== undefined) setVisibility({ owner: identity, visible: confirmed.visible })
+        if (reasoning.kind === 'effort') setDraftReasoning(undefined)
+        setNotice(confirmed.notice)
+        if (current.current.revision === attempt.revision && current.current.draft === attempt.text) current.current.onChange('')
+        setApplied(value => value + 1)
+        pending.current = undefined; setState(empty())
+        return
+      }
       if (attempt.kind === 'speed') {
         const tier = attempt.query as SpeedTier
         const confirmed = sessionId ? await setSessionSpeed(request, profile, sessionId, tier) : tier
@@ -74,11 +87,12 @@ export function useSessionCommand({ profile, sessionId, scopeKey, draft, onChang
           if (!valid(attempt)) return
           const selection = resolveModelCommand(attempt.query, catalog)
           attempt.apply = sessionId ? createModelSwitch(request, profile, sessionId, selection).apply : async () => ({ type: 'applied', selection, result: { deferred: false } })
-        } else {
-          const effort = parseReasoningCommand(attempt.query)
+        } else if (reasoning?.kind === 'effort') {
+          const effort = reasoning.value
           attempt.apply = sessionId ? createReasoningSwitch(request, profile, sessionId, effort).apply : async () => ({ type: 'applied', effort, result: { deferred: false } })
         }
       }
+      if (!attempt.apply) throw new ModelSwitchError('请选择可用的会话设置。')
       const outcome = await attempt.apply(confirm, attempt.abort.signal)
       if (!valid(attempt)) return
       if (outcome.type === 'confirmation') { setState({ ...empty(), confirmation: outcome.message }); return }
@@ -111,6 +125,10 @@ export function useSessionCommand({ profile, sessionId, scopeKey, draft, onChang
     await execute(attempt)
   }
   return {
+    showReasoning: visibility?.owner === identity ? visibility.visible : undefined,
+    setReasoningVisibility: (visible: boolean) => {
+      if (current.current.identity === identity) setVisibility({ owner: identity, visible })
+    },
     ...state, notice, draftModel, draftReasoning, draftSpeed, applied,
     runModel: (query: string) => submit('model', query), runReasoning: (effort: string) => submit('reasoning', effort),
     /** The same settings applied from a composer control: the typed draft stays. */

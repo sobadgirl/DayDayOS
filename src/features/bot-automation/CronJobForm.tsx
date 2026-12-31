@@ -53,7 +53,7 @@ export function CronJobForm({ title, creating, busy, draft, targets, targetError
         {form.frequency === 'once' && <label>执行日期与时间<input type="datetime-local" required value={form.date} onChange={event => update({ date: event.target.value })} /></label>}
         {form.frequency === 'custom' && <label className="cron-custom">执行时间<input required value={form.custom} onChange={event => update({ custom: event.target.value })} placeholder="例如 0 9 * * * 或 every 2h" /></label>}
       </div>
-      <small>{form.frequency === 'custom' ? '支持 Hermes 的 Cron、间隔和单次时间格式。' : '时间按 Hermes 服务端时区计算，可在高级设置中指定时区。'}</small>
+      <small>{form.frequency === 'custom' ? '可以填写执行间隔、单次执行时间或 Cron 表达式。' : '默认使用工作台所在时区，可在高级设置中更改。'}</small>
     </fieldset>
 
     <label>结果发送到<Select aria-label="结果发送到" value={draft.deliver} onChange={deliver => onChange({ deliver })} disabled={busy} options={deliverOptions} /></label>

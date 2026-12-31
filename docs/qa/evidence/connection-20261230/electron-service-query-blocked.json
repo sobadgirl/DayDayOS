@@ -1,0 +1,100 @@
+[
+  {
+    "s": {
+      "start": false,
+      "starting": false,
+      "connected": false,
+      "bots": 0,
+      "botNav": true,
+      "reconnect": false,
+      "help": false,
+      "password": false,
+      "pluginIssue": false,
+      "launchFailed": false,
+      "authFail": false,
+      "app": true
+    },
+    "requests": {
+      "/api/health": [
+        502
+      ]
+    },
+    "hidden": true,
+    "focused": false
+  },
+  {
+    "s": {
+      "start": true,
+      "starting": false,
+      "connected": false,
+      "bots": 0,
+      "botNav": true,
+      "reconnect": false,
+      "help": false,
+      "password": false,
+      "pluginIssue": false,
+      "launchFailed": false,
+      "authFail": false,
+      "app": true
+    },
+    "requests": {
+      "/api/health": [
+        502
+      ]
+    },
+    "hidden": true,
+    "focused": false
+  },
+  {
+    "clicked": true
+  },
+  {
+    "s": {
+      "start": false,
+      "starting": true,
+      "connected": false,
+      "bots": 0,
+      "botNav": true,
+      "reconnect": false,
+      "help": false,
+      "password": false,
+      "pluginIssue": false,
+      "launchFailed": false,
+      "authFail": false,
+      "app": true
+    },
+    "requests": {
+      "/api/health": [
+        502
+      ]
+    },
+    "hidden": true,
+    "focused": false
+  },
+  {
+    "s": {
+      "start": false,
+      "starting": false,
+      "connected": false,
+      "bots": 0,
+      "botNav": true,
+      "reconnect": false,
+      "help": true,
+      "password": false,
+      "pluginIssue": false,
+      "launchFailed": true,
+      "authFail": false,
+      "app": true
+    },
+    "requests": {
+      "/api/health": [
+        502
+      ]
+    },
+    "hidden": true,
+    "focused": false
+  },
+  {
+    "exit": 86
+  }
+]

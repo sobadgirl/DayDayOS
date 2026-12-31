@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from . import file_index, index, runlog, settings as doc_settings, vector_runtime, vector_store
+from . import cpu_throttle, file_index, index, runlog, settings as doc_settings, vector_runtime, vector_store
 from .errors import DocStoreError
 from .local_store import Project, overlapping, project_for
 from .rules import FILES_INDEX_NAME, MAX_FTS_TEXT_BYTES, default_deny
@@ -57,7 +57,10 @@ def status(root: Path, task: str = FILES) -> dict:
     _check(task)
     project = project_for(root)
     store = TaskStore(project.folder)
-    return _status(project, task, store.task(task), runs=store.runs_count(task))
+    snap = _status(project, task, store.task(task), runs=store.runs_count(task))
+    if task == FILES:
+        snap["failures"] = store.index_failure_counts()
+    return snap
 
 
 def _status(project: Project, task: str, row: dict, *, runs: int = 0) -> dict:
@@ -128,6 +131,13 @@ def retry_failed_vectors(root: Path, *, source: str = "manual") -> dict:
     """Clear permanent failure rows in ``vectors.sqlite`` and resume vector indexing."""
     vector_store.retry_failed(root)
     return resume(root, VECTORS, source=source)
+
+
+def retry_failed_files(root: Path, *, source: str = "manual") -> dict:
+    """Clear file/FTS failure counts in ``logs.sqlite`` and resume file indexing."""
+    project = project_for(root)
+    TaskStore(project.folder).reset_index_failures()
+    return resume(root, FILES, source=source)
 
 
 def emit(root: Path, action: str, path: Path, old: Optional[Path] = None, *, source: str, actor: Optional[str] = None) -> int:
@@ -245,7 +255,9 @@ def _maybe_trigger_vectors(project: Project, store: TaskStore) -> None:
 
 def _run_vectors(project: Project, store: TaskStore, source: str, *, include_video: Optional[bool] = None) -> None:
     started = now_ms()
-    runlog.write(f"{VECTORS} {project.id} 开始 来源={source}")
+    cpu_throttle.lower_process_priority()
+    monitor = cpu_throttle.SystemCpuMonitor()
+    runlog.write(f"{VECTORS} {project.id} 开始 来源={source} (cpu_pause={monitor.thresholds.pause_percent:.0f}% cpu_resume={monitor.thresholds.resume_percent:.0f}%)")
     store.update(VECTORS, started_at=started, heartbeat_at=started, stage="等待其他项目", done=0, total=None, current=None, error=None)
     global_lock = RunLock(vector_runtime.global_lock_path())
     try:
@@ -259,11 +271,21 @@ def _run_vectors(project: Project, store: TaskStore, source: str, *, include_vid
                 told[0] = time.monotonic()
                 store.update(VECTORS, heartbeat_at=now_ms(), done=done, total=total, current=rel_path)
 
+        def on_cpu_state(paused: bool, label: str) -> None:
+            stage = f"高负载暂停（{label}）" if paused else "建向量索引"
+            store.update(VECTORS, heartbeat_at=now_ms(), stage=stage)
+            if paused:
+                runlog.write(f"{VECTORS} {project.id} 低优先级暂停 {label}")
+            else:
+                runlog.write(f"{VECTORS} {project.id} 负载恢复，继续建向量索引")
+
         res = vector_store.sync_project(
             project.root,
             should_stop=lambda: bool(store.task(VECTORS)["stopped"]),
             on_progress=on_progress,
             include_video=include_video,
+            cpu_monitor=monitor,
+            on_cpu_state=on_cpu_state,
         )
         if res.get("skipped"):
             store.finish_run(VECTORS, source=source, outcome="done", started_at=started, counts={}, details=[], error=res.get("reason"))
@@ -395,6 +417,16 @@ class _FilesPass:
                 self.store.update(FILES, heartbeat_at=now_ms(), done=done, total=total, current=rel_path)
 
         fts_types = set(self.idx_cfg.get("ftsTypes") or doc_settings.SUPPORTED_FTS_TYPES)
+        ignored_fts = self.store.ignored_index_paths("fts")
+
+        def on_file_failure(rel_path: str, reason: str, sha256: Optional[str]) -> None:
+            self.store.record_index_failure("fts", rel_path, reason, sha256=sha256)
+
+        def on_file_success(rel_path: str) -> None:
+            if rel_path in ignored_fts:
+                return
+            self.store.clear_index_failure("fts", rel_path)
+
         result = file_index.index_content(
             self.project.root,
             deny=self.deny,
@@ -403,6 +435,9 @@ class _FilesPass:
             fts_types=fts_types,
             max_doc_bytes=MAX_FTS_TEXT_BYTES,
             exclude_dirs=list(self.idx_cfg.get("excludeDirs") or []),
+            ignored_paths=ignored_fts,
+            on_file_failure=on_file_failure,
+            on_file_success=on_file_success,
         )
         self.report["全文索引"] = result
         if result.get("stopped"):
@@ -457,8 +492,8 @@ class _FilesPass:
 def _manifest(root: Path) -> dict[str, int]:
     """``{folder: number of files directly in it}`` as of the last complete pass; the project itself is ``.``."""
     try:
-        lines = (root / FILES_INDEX_NAME).read_text(encoding="utf-8").splitlines()[1:]
-        rows = {row["dir"] or ".": row["count"] for row in map(json.loads, lines)}
+        lines = index.split_jsonl((root / FILES_INDEX_NAME).read_text(encoding="utf-8"))[1:]
+        rows = {row["dir"] or ".": row["count"] for row in map(json.loads, (line for line in lines if line))}
     except (OSError, ValueError, KeyError, TypeError):
         return {}
     files = dict(rows)

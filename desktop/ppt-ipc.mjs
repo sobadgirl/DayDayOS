@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { inspectPptFile, savePptFile } from './ppt-file.mjs'
+import { fileReadMessage } from './file-read-error.mjs'
 
 // 仅宿主在确认当前 Hermes 身份能读取同一份本地原件后签发编辑凭据。
 // 沙箱看不到路径和凭据，保存调用也不接受渲染进程指定的新路径。
-export function registerPptIpc({ ipcMain, assertAppSender, origin, getTarget, isLocalBackend }) {
+export function registerPptIpc({ ipcMain, assertAppSender, origin, getTarget, isLocalBackend,
+  fetchForWindow = (sender, url, options) => sender.session.fetch(url, options) }) {
   const opened = new Map()
   let generation = 0
   const isLocal = () => isLocalBackend() && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(getTarget()).hostname)
@@ -13,11 +15,11 @@ export function registerPptIpc({ ipcMain, assertAppSender, origin, getTarget, is
     if (!current(entry)) throw new Error('文件或连接已改变，请重新打开文件。')
     const url = new URL('/api/fs/stat', origin)
     url.search = new URLSearchParams({ path: entry.path, profile: entry.profile }).toString()
-    const response = await entry.sender.session.fetch(url.href, {
+    const response = await fetchForWindow(entry.sender, url.href, {
       method: 'GET', credentials: 'include', redirect: 'error', cache: 'no-store',
       signal: AbortSignal.timeout(15000),
     })
-    if (!response.ok) throw new Error('无法复核此文件的读取权限。')
+    if (!response.ok) throw new Error(fileReadMessage(response.status, '检查文件状态'))
     const info = await response.json()
     if (!current(entry) || !Number.isFinite(info?.mtimeMs)) throw new Error('无法确认这是当前连接的本机文件。')
     return info
@@ -51,7 +53,7 @@ export function registerPptIpc({ ipcMain, assertAppSender, origin, getTarget, is
       entry.revision = await savePptFile(entry.path, entry.revision, bytes, {
         stat: () => stat(entry),
         stillCurrent: valid,
-        upload: body => entry.sender.session.fetch(new URL('/api/files/upload-stream', origin).href, {
+        upload: body => fetchForWindow(entry.sender, new URL('/api/files/upload-stream', origin).href, {
           method: 'POST', credentials: 'include', redirect: 'error', cache: 'no-store',
           headers: { 'X-DayDayOS-Target': new URL(entry.target).origin },
           body, signal: AbortSignal.timeout(120000),

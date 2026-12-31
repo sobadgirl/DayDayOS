@@ -3,6 +3,62 @@ _id: 01MA13XNWD8HARYP
 ---
 # 本轮交付与验收结果
 
+[2026-12-31 Windows Desktop 验收](../windows-desktop-base-bots.md)已在 Parallels 中文 Windows 11 ARM 桌面上验证两个同名数据库的打开、切换、编辑、取消、退出后文件核对、重启恢复及鼠标和 Esc 退出全屏。已验证测试助手导入本机服务、取消、复用连接和保存默认模型。保存后曾误报验证失败，修订后的界面待复测。自动启用插件曾受阻，后续在已启用的环境里完成。完整首次安装仍未通过。
+
+## 内置 Hermes 与旧资料
+
+本轮交付新增本地与 CI 共用的桌面打包流程，修订旧版插件更新行为。详见[实际构建、界面操作和限制](../desktop-runtime-20261230.md)。历史 Windows 结果基于旧安装包。
+
+Desktop 斜杠命令 · [逐项对照与验证](../desktop-slash-results.md)　类型检查和前端生产构建通过。定向回归 23 个文件 321 项通过，随后 5 文件 105 项复测通过。开发中的全量回归 2038 项通过、66 项失败、14 项跳过。浏览器与真实写入待验。
+
+
+## 聊天输入框与首条命令
+
+2026-12-30 · [CHAT-11、CHAT-14 本轮结果](../composer-native-20261230.md)。已接入 BOT 提及、目录选择和新会话首条命令，调整常用提示行高。浏览器布局、真实协作工具和真实目标执行待验。
+
+## 桌面首次设置
+
+2026-12-30 · FEATURE:SETUP-01 / R-SETUP-01 / SETUP-01.1～.13。macOS 独立窗口核对欢迎页、点击后八步、停止安装、第 4 步密码框和第 5 步已有服务预选、切换与添加。新版实点「下一步」保留原模型，进入第 6 步后点「发送」。本机离线模型实际回复，向导显示回答、写入完成版本并自动进入工作台。重开直接进入已连接的首页，最近对话不出现该问候。未重跑自动化，云端账号完整授权及回复待验。见[本轮验证与限制](../desktop-setup-20261230.md)。[Windows 11 ARM64 实测](../windows-desktop-utm-20261230.md)中，x64 客户端安装并启动，首次安装 Hermes 时第 2 步失败，点击「重新检查」退回第 1 步并受阻。手动补齐依赖、Webapp 并调整测试模型配置后，原应用完成真实问候与保存，退出再开能自动回到首页。重启 Windows 后仍需点一次「启动并连接」。全新安装未通过。
+
+## 多文件标签的内存与恢复
+
+2026-12-30 · FILE-30 / R-FILE-14 / F17。近期 4 个文件保留编辑器，另行保护未完成的修改。16 个相关测试文件共 242 项、类型检查和生产构建通过。隔离浏览器验证了保存、回收、外部追加和切回恢复，两轮 macOS Electron 离屏测试中 30 份 Markdown 只保留 4 个编辑器。全量回归和未测范围见[分层记录](../file-tabs-memory-20261230.md)。
+
+## 打开并连接 DayDayOS
+
+2026-12-30 · AUTH-01～03、DESKTOP-01～03 / R-AUTH-01 / A06。首次连接只显示当前一步。定向前端 204 项、插件入口 5 项通过。已验证隔离 macOS Electron 从停机到可见 BOT、浏览器分流与原地重试，已生成 macOS 测试包。全量 22 项失败，其中 21 项与历史复现记录一致，另 1 项单跑通过。Windows 实机与系统唤起待验。[本轮结果与限制](../../proposals/daydayos-connection.md#证据与限制)。
+
+## 在新对话中分支
+
+2026-12-30 · CHAT-26 / R-SES-11 / S17。范围为本地 Web 生产构建和隔离的 DayDayOS 会话列表插件。
+
+- STATIC / CONTRACT：类型检查及本次差异空白检查通过。只读核对 Hermes v1.1.2 的 [消息边界](../../../src/features/chat-messages/MessageList.tsx)、`session.mutate` 和原生回执。按 profile、持久化会话 ID 和选定回复的行 ID 创建子会话。请求超时且结果未知时，同一身份在同一回复重试核对原请求。
+- AUTO：[分支接口](../../../tests/branch-api.test.ts)、[消息操作](../../../tests/message-actions.test.tsx)、[会话导航](../../../tests/App.session-management.test.tsx)和聊天、分页、草稿、工作区等共 23 组 309 项通过。初跑侧栏改名用例在弹窗恢复可访问性前查找区域，改为等待该区域和按钮出现后通过。Python [聚合会话](../../../tests/plugin/test_sessions_api.py) 7 项通过，覆盖多级分支、旧库、子代理、损坏标记、隐藏行和分页。
+- BUILD / WEB：`npm run build -- --outDir <临时目录>/web` 完成。ego-browser 访问 Vite preview `http://127.0.0.1:49067/#/sessions/default/branch-test-20261230`，使用独立 HOME 和 Hermes 运行目录。上游仅限回环网关 48677，本机模型 48678 回显测试输入。新建对话、持久化、原生历史、会话列表和恢复使用真实 Hermes。
+- BROWSER / LIVE：初验从第 2 轮开分支、续聊成功，但刷新只列 1 个会话。定位到聚合接口只选根记录，修正后仅在隔离服务加载新版插件。刷新后从列表重开原对话和分支，验证父草稿留在原处、子输入框为空，双方追加相互独立。390 × 820 触屏模拟下，从 #2 第 2 轮再次开分支，页面无横向溢出。
+- 原生回读：父会话保留全部 6 条并追加 2 条；#2 继承前 4 条并独立追加 2 条；#3 仅继承前 2 条；#4 从 #2 继承前 4 条。分支点后的消息互不串入。全局和 default 列表均返回 4 条。
+- AT 边界：项目、目录、跨 BOT、未保存文件保护、超时断线与并发交互仅有部分自动或静态覆盖。真实用户数据、外部模型和桌面端未参与。此轮未发布到常用服务，现有旧插件更新前可能无法在列表重开分支。沿用[开发与契约](../../../../tools/guides/development-and-contracts.md)、[浏览器验收](../../../../tools/guides/browser-verification.md)和[维护与证据](../../../../tools/guides/maintenance-and-evidence.md)。
+
+## 消息编辑与复制
+
+2026-12-30 · CHAT-25 / R-SES-10 / S16，含 CHAT-12 模型菜单修复的 macOS 交付。
+
+- STATIC：类型检查和本次代码差异空白检查通过。CONTRACT：只读核对本机 Hermes Desktop v1.1.2 的 user-message、assistant-message、rewind 与 methods_prompt。DayDayOS 编辑后通过原输入框追加，保留后续消息，未调用历史截断。
+- AUTO：[消息操作](../../../tests/message-actions.test.tsx)、ChatView、chat-message-renderer、user-message-reading、GroupChatView、ChatView.commands、context-usage、ChatComposer、App.composer、message-reading-scroll、chat-message-projection 共 11 组 122 项通过。覆盖回填聚焦、修改后主动发送、草稿附件保护、提问与材料分离、合并回复、流式隐藏、复制失败重试。
+- BROWSER：ego-browser 在临时回环页面 127.0.0.1:48736 使用 esbuild 打包的 ChatView，440px 宽，隔离示例消息。按钮位于气泡下方 3px，复制回复出现成功提示，编辑回填获得焦点，已有草稿时编辑禁用。后续微调按钮显隐和窄栏换行后已重跑自动测试。未在用户会话内发送消息。
+- BUILD / DESKTOP：npm run desktop -- --build-only 完成网页、插件组装、macOS arm64 打包和本机签名。确认活动任务及子代理结束后，备份旧包并正常退出，安装到 /Applications/DayDayOS.app 并启动。codesign --verify --deep --strict 通过。新进程在 127.0.0.1:5181 提供的脚本与样式同本轮构建逐字节一致，SHA-256 前 16 位为 b6c4240f1c700557 和 d7962180eeab0f7b。
+- LIVE / AT：原工作区内的真实模型切换、历史提问重发、系统剪贴板内容读回、群聊实机及触屏待验。工具沿用[维护与证据](../../../../tools/guides/maintenance-and-evidence.md)和[浏览器验收](../../../../tools/guides/browser-verification.md)。
+
+## 模型菜单裁剪
+
+2026-12-30 · CHAT-12 / C02。STATIC 通过类型检查。AUTO 通过 ChatView.commands、context-usage、ChatComposer、App.composer 四组共 55 项。BROWSER 使用 ego-browser 及本机临时页面（127.0.0.1:48735），esbuild 打包当前 ComposerSettings，模拟模型目录。245px 裁剪栏中，310px 菜单两侧均可命中，30 项列表可滚动，搜索可筛至单项，放大层中菜单可见。浏览器自动按键首次未关闭菜单，聚焦搜索框派发 Escape 键盘事件后关闭并回焦。CONTRACT、LIVE、AT、完整应用构建和用户原工作区复测未执行。
+
+**2026-12-30 · Windows 图标与文件错误**　源码、Web 和插件构建已验证，Windows 桌面安装与现场复测待做。见[本轮结果](../win-icon-file-errors-20261230.md)。
+
+**2026-12-30 · DayDayOS Doctor**　已补充原生 Windows 的 [PowerShell 命令验收](../daydayos-doctor-powershell-20261230.md)。脚本和指引已交付，新窗口、用户 PATH 修复与真实 Agent 调用尚待 Windows 实测。
+
+**2026-12-29 · Desktop 本机认证**　AUTH-01 补充本机免登录时的窗口会话认证，Web 和远程连接沿用 Hermes 原有认证方式。实际验证与部署范围见[本轮记录](../local-webapp-auth-20261229.md)。
+
 **2026-12-29 · 本机读取与 Hermes 保存**　当前源码中，FILE-38 要求 HTML 完整预览，FILE-39 由 Desktop 直接读取经授权核对的本机文件。所有端的普通文本由 Hermes 保存，上限 8 MiB。FILE-36、FILE-37 区分本机与远程预览，符合条件的本机 PPTX 手动上传至 Hermes 更新原件，原件和导出结果各限 100 MiB。实际部署和核对结果见[本轮记录](../html-full-20261229.md)。
 
 **已安装录屏版**　这个中间版本仅对本机 HTML 提供不限大小的直接读写，PPTX 由 Desktop 直接写回。保留[此前 PowerPoint 验证](../ppt-react-20261229.md)、[大文件预览](../ppt-large-20261229.md)和[首轮结果](../ppt-preview-20261229.md)作为历史证据。

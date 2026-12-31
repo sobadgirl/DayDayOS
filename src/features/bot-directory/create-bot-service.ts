@@ -45,7 +45,7 @@ export function createBotAttempt(request: NativeModelRequest, input: CreateBotDr
   const displayName = input.displayName.trim() || name
   const description = input.description.trim()
   const selected = { model: input.model.model.trim(), provider: input.model.provider.trim() }
-  if (!selected.model || !selected.provider) throw new CreateBotError('请选择一个可用的原生模型。')
+  if (!selected.model || !selected.provider) throw new CreateBotError('请选择一个可用的模型。')
   let submitted = false, running = false, created: CreatedBot | undefined
 
   async function setDisplayName(signal?: AbortSignal): Promise<string | undefined> {
@@ -67,7 +67,7 @@ export function createBotAttempt(request: NativeModelRequest, input: CreateBotDr
       aborted(signal)
       let reply: unknown
       try { reply = await request('profiles.configure', { profile: name, name, ui_meta: { [NS]: { ...meta, title: displayName } }, ui_meta_expected_revisions: { [NS]: revision } }) }
-      catch { aborted(signal); return 'BOT 已创建，显示名保存回执未确认；请进入个人资料核对。' }
+      catch { aborted(signal); return '助手已创建。请在个人资料中核对显示名称。' }
       aborted(signal)
       const applied = record(record(reply)?.applied)
       if (applied?.ui_meta === true && !applied.ui_meta_conflicts) return
@@ -105,7 +105,7 @@ export function createBotAttempt(request: NativeModelRequest, input: CreateBotDr
           // 4061/4062 are native validation/existence rejection BEFORE creation.
           const code = record(cause)?.code
           if (code === 4061 || code === 4062) { submitted = false; throw new CreateBotError('Hermes 拒绝了这个 BOT 标识或创建参数。请核对名称是否已存在，再修改后重试。') }
-          throw new CreateBotError('创建回执尚未确认。请核对创建结果，不要再次提交。', true)
+          throw new CreateBotError('暂时无法确认是否已创建。请先查看助手列表，避免重复创建。', true)
         }
         aborted(signal)
         const receipt = record(reply)

@@ -29,13 +29,6 @@
   text-overflow: ellipsis;
   font-weight: 500;
 }
-.hs-trigger-meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  color: var(--mute);
-}
 .hs-trigger-chevron {
   flex: 0 0 auto;
   width: 14px;
@@ -79,6 +72,10 @@
 
 .hs-popover {
   z-index: 1280;
+  max-height: var(--radix-popover-content-available-height, 90dvh);
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
   width: min(320px, calc(100vw - 24px));
   padding: 14px;
   border: 1px solid var(--line-2);
@@ -124,6 +121,74 @@
   background: var(--raise);
   font-size: 12px;
 }
+
+.hs-gw-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.hs-gw-inline-btn:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--accent-line);
+  color: var(--ink);
+}
+.hs-gw-inline-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hs-gw-confirm {
+  display: grid;
+  gap: 7px;
+  padding: 8px 9px;
+  border: 1px solid var(--accent-line);
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hs-gw-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.hs-gw-confirm-ok,
+.hs-gw-confirm-cancel {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.hs-gw-confirm-ok {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.hs-gw-confirm-ok:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+.hs-gw-confirm-cancel {
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink-2);
+}
+.hs-gw-confirm-cancel:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
 .hs-layer-row {
   display: flex;
   align-items: center;
@@ -132,18 +197,23 @@
 }
 .hs-layer-name {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 7px;
   color: var(--ink-2);
   font-weight: 500;
+  white-space: nowrap;
 }
 .hs-layer-name .hs-dot {
   width: 7px;
   height: 7px;
 }
 .hs-layer-value {
+  min-width: 0;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 .hs-pop-grid {
   display: grid;
@@ -325,7 +395,41 @@
   .ps-collapsed .hs-trigger-copy, .ps-collapsed .hs-trigger-chevron { display: none; }
 }
 
-/* 主区顶部紧凑状态提醒条（仅在未就绪/重启/需认证/插件异常时显示） */
+.hs-welcome {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  padding: 24px;
+  color: var(--ink);
+}
+.hs-welcome section {
+  margin: auto;
+  width: min(100%, 400px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.hs-welcome h1 { margin: 12px 0 0; font-size: clamp(22px, 3vw, 28px); }
+.hs-welcome p, .hs-welcome label, .hs-welcome [role="status"] > span {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.hs-welcome .primary-action {
+  margin-top: 12px;
+  min-height: 44px;
+  min-width: 148px;
+  padding: 10px 22px;
+  justify-content: center;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: normal;
+}
+/* 已经开始工作后保留当前视图，只在顶部显示连接提示。 */
 .hermes-status-banner {
   display: flex;
   align-items: center;
@@ -359,18 +463,31 @@
   min-width: 0;
   flex: 1 1 220px;
 }
-.hermes-status-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-.hermes-status-banner .ghost-action,
+.hs-settings { border-top: 1px solid var(--line); padding-top: 10px; }
+.hs-settings summary { cursor: pointer; color: var(--mute); font-size: 13px; }
+.hs-settings[open] summary { margin-bottom: 10px; }
+.hs-popover .primary-action,
 .hermes-status-banner .primary-action {
+  text-decoration: none;
+  justify-content: center;
   padding: 6px 11px;
   min-height: 30px;
   font-size: 12px;
 }
+.hs-welcome label input,
+.hs-popover > label input,
+.hermes-status-banner > label input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.hermes-status-banner-main span { overflow-wrap: anywhere; }
+.hermes-status-banner-main .hs-dot { flex: none; }
 
 /* 切换后台弹窗 */
 .hs-dialog {
@@ -466,7 +583,8 @@
   border-radius: 20px;
   background: transparent;
   box-shadow: none;
-  overflow: visible;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
 }
 .hs-auth-dialog::backdrop { background: var(--scrim); }
 .hs-auth-dialog .login-card {

@@ -3,6 +3,7 @@ import { useMediaSource } from './useMediaSource'
 import type { BinaryKind } from './kinds'
 import { MAX_COLUMNS, MAX_ROWS, type Grid } from './xlsx'
 import { readDesktopBytes } from '../../services/local-file'
+import { fetchFile, readFailure } from '../../services/file-read'
 import PptViewer from './PptViewer'
 import './viewers.css'
 
@@ -15,7 +16,7 @@ function Media({ path, profile, kind }: { path: string; profile: string; kind: '
   const result = useMediaSource(path, profile)
   const source = result?.url
   if (!source) return <Status error={result?.error} />
-  if (failed) return <div className="file-editor-empty" role="alert">浏览器无法播放这个文件（格式不支持或没有读取权限）。</div>
+  if (failed) return <div className="file-editor-empty" role="alert">播放失败，请重新打开文件，或用系统播放器播放。</div>
   return <div className="media-viewer">{kind === 'video'
     ? <video controls preload="metadata" src={source} onError={() => setFailed(true)} />
     : <audio controls preload="metadata" src={source} onError={() => setFailed(true)} />}</div>
@@ -23,9 +24,9 @@ function Media({ path, profile, kind }: { path: string; profile: string; kind: '
 
 async function download(path: string, profile: string, signal: AbortSignal, limit = MAX_BYTES) {
   const tooLarge = () => new Error(`预览上限为 ${limit / 1024 ** 2} MiB。文件过大，无法预览，请在文件所在电脑上打开。`)
-  const response = await fetch(`/api/fs/download${query(path, profile)}`, { credentials: 'include', signal })
+  const response = await fetchFile(`/api/fs/download${query(path, profile)}`, signal)
   if (response.status === 413) { void response.body?.cancel(); throw tooLarge() }
-  if (!response.ok) throw new Error('Hermes 无法读取这个文件。')
+  if (!response.ok) throw readFailure(response.status)
   if (Number(response.headers.get('content-length')) > limit) { void response.body?.cancel(); throw tooLarge() }
   const buffer = await response.arrayBuffer()
   if (buffer.byteLength > limit) throw tooLarge()

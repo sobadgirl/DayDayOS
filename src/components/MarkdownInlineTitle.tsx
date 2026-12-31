@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useTabRetention } from '../features/file-tabs/tab-retention'
 
 export function splitFileTitle(path: string) {
   const fileName = path.split('/').at(-1) ?? path
@@ -51,6 +52,7 @@ export function MarkdownInlineTitle({ path, text, savedAt, editable, titleRef, o
   const [draft, setDraft] = useState(stem)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  useTabRetention(saving || draft !== stem)
   const localRef = useRef<HTMLTextAreaElement | null>(null)
   const inputRef = titleRef ?? localRef
   const committing = useRef(false)

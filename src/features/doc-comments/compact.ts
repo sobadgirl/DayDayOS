@@ -4,6 +4,7 @@
  */
 import type { EditorState, StateEffect } from '@codemirror/state'
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
+import type { TabHold } from '../file-tabs/tab-retention'
 import { AUTHOR } from './author'
 import { host } from './obsidian/host'
 import {
@@ -17,6 +18,7 @@ export const COMPACT_BELOW = 1000
 const ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>'
 
 type Options = {
+  hold?: TabHold
   /** 这个编辑器当前是否收起卡片。 */
   compact: (view: EditorView) => boolean
   visible: () => { comments: boolean; resolved: boolean }
@@ -27,6 +29,34 @@ type Options = {
 const shown = (state: EditorState, resolved: boolean): ParsedComment[] =>
   (state.field(commentField, false)?.comments ?? []).filter(comment => hasMarginAnchor(comment) && (resolved || comment.status !== 'resolved'))
 
+// 上游只在提交后才把批注写入文档。输入期间保留宿主标签，卡片提交或关闭即解除。
+function watchDrafts(root: HTMLElement, hold?: TabHold) {
+  if (!hold) return
+  let release: (() => void) | undefined
+  const check = () => {
+    const editing = Array.from(root.querySelectorAll<HTMLTextAreaElement>('.dc-field__input'))
+      .some(node => node.value !== '' || node.closest('.dc-field--edit'))
+    if (editing) {
+      release ??= hold()
+      observer.observe(root, { childList: true, subtree: true })
+    } else {
+      observer.disconnect()
+      release?.()
+      release = undefined
+    }
+  }
+  const observer = new MutationObserver(check)
+  const input = (event: Event) => {
+    if (event.target instanceof HTMLTextAreaElement && event.target.matches('.dc-field__input')) check()
+  }
+  root.addEventListener('input', input, true)
+  return () => {
+    root.removeEventListener('input', input, true)
+    observer.disconnect()
+    release?.()
+  }
+}
+
 export function compactComments(options: Options) {
   return ViewPlugin.fromClass(class {
     private layer = document.createElement('div')
@@ -35,8 +65,10 @@ export function compactComments(options: Options) {
     private cards = new Map<string, Card>()
     private dispose: (() => void) | null = null
     private observer: ResizeObserver | null = null
+    private stopDrafts?: () => void
 
     constructor(readonly view: EditorView) {
+      this.stopDrafts = watchDrafts(view.dom.querySelector<HTMLElement>('.doc-comment-margin') ?? view.dom, options.hold)
       this.layer.className = 'dc-badges'
       view.dom.append(this.layer)
       const fit = () => setTimeout(() => {
@@ -154,7 +186,9 @@ export function compactComments(options: Options) {
       const keys = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) this.close() }
       document.addEventListener('mousedown', outside, true)
       document.addEventListener('keydown', keys)
+      const stopDrafts = watchDrafts(popover, options.hold)
       this.dispose = () => {
+        stopDrafts?.()
         document.removeEventListener('mousedown', outside, true)
         document.removeEventListener('keydown', keys)
       }
@@ -196,6 +230,7 @@ export function compactComments(options: Options) {
     }
 
     destroy() {
+      this.stopDrafts?.()
       this.observer?.disconnect()
       this.view.contentDOM.removeEventListener('click', this.onClick)
       this.view.scrollDOM.removeEventListener('scroll', this.onScroll)

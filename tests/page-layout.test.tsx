@@ -27,7 +27,7 @@ describe('secondary-page layout behavior', () => {
     fireEvent.click(screen.getByRole('button', { name: 'BOT', exact: true }))
     expect(navigate).toHaveBeenLastCalledWith('bots')
     fireEvent.click(screen.getByRole('button', { name: '已连接 Hermes' }))
-    fireEvent.click(screen.getByRole('button', { name: '退出后端认证' }))
+    fireEvent.click(screen.getByRole('button', { name: '退出登录' }))
     expect(logout).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: '展开主导航' }))
     expect(screen.getByRole('button', { name: '收起主导航' }).getAttribute('aria-expanded')).toBe('true')

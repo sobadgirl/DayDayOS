@@ -1,6 +1,7 @@
 import type { CorrectionResult, CorrectionVerb } from '../../features/chat-composer/session-controls'
 import type { QueuedPrompt } from '../../domain/types'
 import { randomUuid } from '@hermes/shared'
+import { readSessionManagementState } from '../../features/session-management/service'
 import type {
   BackgroundProcess,
   BoardItem,
@@ -38,6 +39,7 @@ import { projectTranscript, type NativeTranscriptRow } from '../../features/chat
 import { readTags, TAG_NAMESPACE } from '../../features/bot-directory/bot-tags'
 import { botAvatarColor } from '../../components/BotAvatar'
 import { readTextContent, writeTextContent } from '../file-text'
+import { fetchFile, readFailure } from '../file-read'
 
 type ProfileRow = {
   name?: string
@@ -218,7 +220,16 @@ function pinnedProjectKeys(snapshot: unknown): Set<string> {
   return pinnedProjectState(snapshot).pins
 }
 
+export class BranchSessionError extends Error {
+  constructor(message: string, readonly uncertain = false) { super(message); this.name = 'BranchSessionError' }
+}
+
+type BranchAttempt = { frame?: Record<string, unknown>; pending?: Promise<string> }
+
 export class HermesDomainApi {
+  // The API lives across logins. An unanswered write belongs only to its original auth scope.
+  private readonly branchAttempts = new WeakMap<AbortSignal, Map<string, BranchAttempt>>()
+
   constructor(
     private readonly gateway: HermesLiteGateway,
     private readonly memberStore = new ProjectMemberStore((method, params) => gateway.request(method, params))
@@ -480,6 +491,65 @@ export class HermesDomainApi {
     return { sessionId: result.session_id ?? storedSessionId, storedSessionId }
   }
 
+  /** Native message-level branch. Never omit the boundary: Hermes would copy the entire conversation. */
+  async branchSession(profile: string, sessionId: string, throughMessageId: number, signal: AbortSignal): Promise<string> {
+    signal.throwIfAborted()
+    if (!Number.isSafeInteger(throughMessageId) || throughMessageId <= 0) throw new BranchSessionError('这条回复还没有保存，请刷新对话后再试。')
+    const key = JSON.stringify([profile, sessionId, throughMessageId])
+    const attempts = this.branchAttempts.get(signal) ?? new Map<string, BranchAttempt>()
+    this.branchAttempts.set(signal, attempts)
+    const attempt = attempts.get(key) ?? {}
+    if (attempt.pending) return attempt.pending
+    attempts.set(key, attempt)
+    try {
+      attempt.pending = this.commitBranch(profile, sessionId, throughMessageId, signal, attempt)
+      const child = await attempt.pending
+      attempts.delete(key)
+      return child
+    } catch (cause) {
+      // Retry only the unanswered frame. A definite refusal needs a fresh version check.
+      if (cause instanceof BranchSessionError && cause.uncertain) attempt.pending = undefined
+      else attempts.delete(key)
+      throw cause
+    }
+  }
+
+  private async commitBranch(profile: string, sessionId: string, throughMessageId: number, signal: AbortSignal, attempt: BranchAttempt) {
+    if (!attempt.frame) {
+      const state = await readSessionManagementState(profile, sessionId, signal)
+      if (state.generation === null) throw new BranchSessionError('当前会话缺少创建分支所需的运行版本，请重新打开对话。')
+      attempt.frame = {
+        profile, session_id: sessionId, request_id: randomUuid(),
+        expected_revision: state.revision, expected_generation: state.generation,
+        operation: 'branch', payload: { through_message_id: throughMessageId }
+      }
+    }
+    signal.throwIfAborted()
+    const uncertain = () => new BranchSessionError('尚未确认分支是否创建。请在这条回复上重试以核对同一次请求。', true)
+    let result: { session_id?: string; operation?: string; revision?: number; branched_session_id?: string; copied_messages?: number } | null
+    try {
+      result = await this.gateway.request('session.mutate', attempt.frame)
+    } catch (cause) {
+      signal.throwIfAborted()
+      const reason = (cause as { data?: { reason?: unknown } } | null)?.data?.reason
+      if (reason === 'revision_conflict' || reason === 'stale_generation' || reason === 'invalid_params') {
+        throw new BranchSessionError('会话或分支位置已变化，请刷新对话后再选择这条回复。')
+      }
+      if (reason === 'session_busy' || reason === 'unknown_execution') throw new BranchSessionError('会话正在处理任务，请等本轮结束后再创建分支。')
+      if (typeof reason === 'string' && ['permission_denied', 'profile_mismatch', 'not_found', 'session_read_only', 'session_history_only', 'runtime_draining', 'runtime_coordination_required'].includes(reason)) {
+        throw new BranchSessionError('Hermes 拒绝创建分支，请检查会话权限和连接状态。')
+      }
+      throw uncertain()
+    }
+    signal.throwIfAborted()
+    const child = result?.branched_session_id
+    if (result?.session_id !== sessionId || result.operation !== 'branch' ||
+        typeof result.revision !== 'number' || !Number.isSafeInteger(result.revision) || result.revision < 0 ||
+        typeof child !== 'string' || !child.trim() || child !== child.trim() || child === sessionId ||
+        (result.copied_messages !== undefined && (!Number.isSafeInteger(result.copied_messages) || result.copied_messages <= 0))) throw uncertain()
+    return child
+  }
+
   /** Read the selected stored row even when it is outside the paginated list. */
   async getSessionSummary(profile: string, sessionId: string, signal?: AbortSignal): Promise<SessionSummary> {
     const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}?${new URLSearchParams({ profile })}`, { credentials: 'include', signal })
@@ -520,7 +590,7 @@ export class HermesDomainApi {
   }
 
   /** Cancels the native turn. A canonical generation fences Stop to that turn. */
-  async interrupt(profile: string, sessionId: string, executionGeneration?: number): Promise<SessionInterruptResult> {
+  async interrupt(profile: string, sessionId: string, executionGeneration?: number, intent?: 'slash'): Promise<SessionInterruptResult & { runtimeId?: string }> {
     const current = executionGeneration === undefined ? await this.getSessionStatus(profile, sessionId) : undefined
     const generation = executionGeneration ?? current?.executionGeneration
     const result = await this.gateway.request<{
@@ -530,8 +600,10 @@ export class HermesDomainApi {
       session_id: current?.sessionId ?? sessionId,
       ...(generation === undefined ? {} : { execution_generation: generation })
     })
-    // Do not translate an accepted Stop into running=false: settlement follows.
+    // The slash command must use the same owner runtime if a status read resolved a new ID.
+    // An accepted Stop can still be settling. The terminal event owns running=false.
     return {
+      ...(intent === 'slash' && { runtimeId: current?.sessionId ?? sessionId }),
       status: result.status,
       interrupted: result.interrupted,
       executionState: result.execution_state,
@@ -563,12 +635,24 @@ export class HermesDomainApi {
     return (await this.historyPage(profile, sessionId)).messages
   }
 
-  async submit(profile: string, sessionId: string, text: string, options: { attachments?: { path: string; mime: string }[]; queued?: boolean } = {}): Promise<SessionSubmitResult> {
-    const result = await this.gateway.request<{
+  async submit(profile: string, sessionId: string, text: string, options: { goalResume?: string; apiText?: string; attachments?: { path: string; mime: string }[]; queued?: boolean } = {}): Promise<SessionSubmitResult> {
+    const params = {
+      profile, session_id: sessionId, text, submission_id: randomUuid(),
+      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+      ...(options.goalResume && { goal_resume: options.goalResume }),
+      ...(options.queued ? { queued: true } : {})
+    }
+    const submit = (payload: Record<string, unknown>) => this.gateway.request<{
       status?: SessionSubmitResult['status']; admission_id?: string; outcome?: string | null
       execution_generation?: number | null; voice_stopped?: boolean; user_row_id?: number | null
-    }>('prompt.submit', { profile, session_id: sessionId, text, submission_id: randomUuid(),
-      ...(options.attachments?.length ? { attachments: options.attachments } : {}), ...(options.queued ? { queued: true } : {}) })
+    }>('prompt.submit', payload)
+    const result = options.apiText
+      ? await submit({ ...params, api_text: options.apiText }).catch(error => {
+        // Only a pre-admission schema rejection is safe to retry on an older gateway.
+        if (error?.code !== 4000 || !String(error.message).startsWith('invalid params for prompt.submit: api_text:')) throw error
+        return submit({ ...params, text: options.apiText })
+      })
+      : await submit(params)
     return {
       status: result.status,
       admissionId: result.admission_id,
@@ -636,6 +720,16 @@ export class HermesDomainApi {
     })
   }
 
+  /** /stop reaches only processes and background delegations this runtime owns. */
+  async stopProcesses(profile: string, sessionId: string) {
+    const result = await this.gateway.request<{ killed: number; delegations?: number }>('process.stop', { profile, session_id: sessionId })
+    const { killed, delegations } = result ?? {}
+    if (!Number.isSafeInteger(killed) || killed < 0 || (delegations !== undefined && (!Number.isSafeInteger(delegations) || delegations < 0))) {
+      throw new Error('Hermes 没有返回有效的后台任务停止数量。')
+    }
+    return { killed, delegations }
+  }
+
   /** Kill one background process scoped to the caller's session. */
   async killProcess(profile: string, sessionId: string, processId: string): Promise<{ status: 'killed' | 'already_exited' | 'not_found' | 'error'; error?: string }> {
     const result = await this.gateway.request<{ status?: string; error?: string | null }>('process.kill', {
@@ -686,10 +780,12 @@ export class HermesDomainApi {
     const cwd = path ?? workspace?.cwd ?? '.'
     const profileQuery = profile ? `&profile=${encodeURIComponent(profile)}` : ''
     const query = `?path=${encodeURIComponent(cwd)}${profileQuery}`
-    const response = await fetch(`/api/fs/list${query}`, { credentials: 'include' })
-    if (!response.ok) throw new Error('无法读取文件列表')
-    const result = await response.json() as { entries?: Array<{ name: string; path?: string; is_dir?: boolean; isDirectory?: boolean; size?: number }> }
-    return (result.entries ?? []).map(entry => ({
+    const response = await fetchFile(`/api/fs/list${query}`)
+    if (!response.ok) throw readFailure(response.status, '读取目录')
+    const result = await response.json().catch(() => null) as { error?: string; entries?: Array<{ name: string; path?: string; is_dir?: boolean; isDirectory?: boolean; size?: number }> } | null
+    if (result?.error) throw new Error('Hermes 未能列出目录内容，请刷新目录后重试。')
+    if (!Array.isArray(result?.entries)) throw new Error('未收到完整的文件列表，请刷新目录后重试。')
+    return result.entries.map(entry => ({
       name: entry.name,
       path: entry.path,
       kind: entry.is_dir || entry.isDirectory ? 'folder' : 'file',

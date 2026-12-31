@@ -152,7 +152,7 @@
 .hl-immersive-chat .chat-intro p { font-size: 12px; }
 .hl-immersive-chat .chat-composer-wrap { padding: 0 13px 16px; }
 .hl-immersive-chat .message-list { margin-top: 20px; }
-.hl-immersive-chat .message-bubble { max-width: 88%; }
+.hl-immersive-chat .message-turn { max-width: 88%; }
 .hl-immersive-chat .message-text { font-size: var(--chat-font-size); }
 
 @media (max-width: 640px) {

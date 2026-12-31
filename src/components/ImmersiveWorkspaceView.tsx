@@ -71,10 +71,10 @@ export type ImmersiveWorkspaceViewProps = {
   /** 变化时静默重读已展开的子目录。 */
   treeRefreshSignal?: unknown
   onSend: ChatViewProps['onSend']
-  chatOptions?: Pick<ChatViewProps, 'composerApi' | 'request' | 'runtimeSessionId' | 'cwd' | 'hasOlder' | 'loadingOlder' | 'olderError' | 'onLoadOlder' | 'onTitleChanged' | 'projectName' | 'projectLoading' | 'contextError' | 'onRetryContext' | 'onOpenProject' | 'onOpenBot' | 'sessionActions' | 'sessionMenu' | 'onEditTitle' | 'draftScope' | 'focusRequest' | 'workspaceOwner' | 'contextPresentation' | 'draftBotSelection' | 'navigationFocus' | 'onNavigationFocusHandled' | 'busyInput' | 'pendingRequests' | 'backgroundWork'>
+  chatOptions?: Pick<ChatViewProps, 'onSlashStop' | 'draftTitle' | 'profileOptions' | 'onCommandEffect' | 'onBranch' | 'composerApi' | 'request' | 'runtimeSessionId' | 'cwd' | 'hasOlder' | 'loadingOlder' | 'olderError' | 'onLoadOlder' | 'onTitleChanged' | 'projectName' | 'projectLoading' | 'contextError' | 'onRetryContext' | 'onOpenProject' | 'onOpenBot' | 'sessionActions' | 'sessionMenu' | 'onEditTitle' | 'draftScope' | 'focusRequest' | 'workspaceOwner' | 'contextPresentation' | 'draftBotSelection' | 'navigationFocus' | 'onNavigationFocusHandled' | 'busyInput' | 'pendingRequests' | 'backgroundWork'>
   onStop: () => void
   onSessionChange: (sessionId: string) => void | boolean
-  onNewSession: () => void | boolean
+  onNewSession: (title?: string) => void | boolean
   onExit: () => void
   loading?: boolean
   error?: string
@@ -281,7 +281,7 @@ function DirectoryHistory({ session, sessions, onSessionChange, onNewSession, in
   if (session && !choices.some(row => row.value === session.id)) choices.push({ value: session.id, label: session.title })
   return <div className="workspace-history" {...interactionProps}>
     <Select aria-label="切换工作区会话" value={session?.id ?? ''} options={choices} onChange={id => id ? onSessionChange(id) : onNewSession()} />
-    <button type="button" className="ghost-action" onClick={onNewSession} aria-label="新建会话" title="新建会话"><Plus size={15} /></button>
+    <button type="button" className="ghost-action" onClick={() => onNewSession()} aria-label="新建会话" title="新建会话"><Plus size={15} /></button>
   </div>
 }
 
@@ -300,6 +300,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
   tabsStateRef.current = tabsState
   const [tabNotice, setTabNotice] = useState('')
   const dirtyPathsRef = useRef<string[]>([])
+  const protectedPathsRef = useRef<(() => ReadonlySet<string>) | null>(null)
   const lastSyncedRouteFile = useRef<string | null>(routeFile ?? null)
   const lastMoveVersion = useRef(movedFileEvent?.version ?? 0)
   const lastExternalOpenNonce = useRef(0)
@@ -337,9 +338,10 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     const normalized = routeFile ?? null
     if (normalized === lastSyncedRouteFile.current) return
     lastSyncedRouteFile.current = normalized
+    const protectedPaths = protectedPathsRef.current?.()
     setTabStore(current => {
       const base = current.key === tabsStorageKey ? current.state : readFileTabs(tabsStorageKey)
-      return { key: tabsStorageKey, state: syncExternalFile(base, normalized) }
+      return { key: tabsStorageKey, state: syncExternalFile(base, normalized, protectedPaths) }
     })
   }, [routeFile, tabsStorageKey])
   useEffect(() => {
@@ -394,6 +396,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
       origin,
       newTab: options?.newTab,
       protectActive: activeIsDirty,
+      protectedPaths: protectedPathsRef.current?.(),
     })
     const nextActive = getActiveFileTab(result.state)
     const targetPath = nextActive?.path ?? file.path
@@ -480,7 +483,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
   }
   const handleNewBlankTab = () => {
     if (!commitNavigation(null)) return
-    setTabStore({ key: tabsStorageKey, state: openBlankFileTab(tabsStateRef.current) })
+    setTabStore({ key: tabsStorageKey, state: openBlankFileTab(tabsStateRef.current, protectedPathsRef.current?.()) })
     panels.show('files')
   }
   const handleTabHistory = (direction: 'back' | 'forward') => {
@@ -519,7 +522,11 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
     return accepted
   }
   const changeSession = (id: string) => { if (onSessionChange(id) === true) panels.show('chat') }
-  const newSession = () => { if (onNewSession() === true) panels.show('chat') }
+  const newSession = (title?: string) => {
+    const accepted = onNewSession(title)
+    if (accepted === true) panels.show('chat')
+    return accepted
+  }
   const visibleHistory = projectHistory ? { ...projectHistory, onSelect: (nextBot: Bot, nextSession: SessionSummary) => {
     const accepted = projectHistory.onSelect(nextBot, nextSession)
     if (accepted === true) panels.show('chat')
@@ -563,6 +570,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
           }
           editorContent={
             <ResidentTabEditors
+              key={tabsStorageKey}
               paths={openPaths}
               activePath={activeTab?.path ?? null}
               fileContextKey={fileContextKey ?? bot?.id ?? ''}
@@ -574,6 +582,7 @@ export function ImmersiveWorkspaceView({ title, files, loadFolder, connectionNot
               agentSignal={agentSignal}
               onOpenLink={stableOpenDocLink}
               onDirtyPathsChange={handleDirtyPathsChange}
+              protectedPathsRef={protectedPathsRef}
               tabIo={fileTabsIo}
               renderFileActions={renderTabActions}
               movedFileEvent={movedFileEvent}

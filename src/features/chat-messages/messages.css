@@ -23,7 +23,7 @@
 /* A turn with a process block takes a fixed width: sized by its content, the bubble would follow the
    one-line ticker and shift on every reasoning delta. min-width keeps nowrap text from widening it. */
 .message-list { grid-template-columns: minmax(0, 1fr); }
-.message-row.assistant .message-bubble:has(.process-block) { flex: 1; min-width: 0; }
+.message-row.assistant .message-turn:has(.process-block) { flex: 1; min-width: 0; }
 .process-header { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 24px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .process-header:hover { color: var(--ink-2); }
 .process-header:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -121,7 +121,7 @@
 .chat-media img, .chat-media video { display: block; max-width: 100%; max-height: 420px; border-radius: 8px; }
 .chat-media audio { width: 100%; }
 .chat-preview iframe { display: block; width: 100%; border: 0; background: transparent; }
-.message-row.assistant .message-bubble:has(.chat-preview) { flex: 1; max-width: 860px; min-width: 0; }
+.message-row.assistant .message-turn:has(.chat-preview) { flex: 1; max-width: 860px; min-width: 0; }
 
 /* Streamdown renders one wrapper element; keep the outer margins collapsed as before. */
 .message-markdown > * > :first-child { margin-top: 0; }
@@ -145,3 +145,15 @@
 .chat-system-notice li p { margin: 3px 0 0; }
 .chat-system-notice li button { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
 
+
+.message-turn { min-width: 0; }
+.message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 26px; margin: 3px 2px -8px; color: var(--muted); font-size: 12px; }
+.message-row.user .message-actions { justify-content: flex-end; }
+.message-actions button { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 7px; color: inherit; background: transparent; }
+.message-actions button:hover:enabled { color: var(--ink); background: var(--hover); }
+.message-actions button:focus-visible { outline: 2px solid var(--accent); }
+.message-actions button:disabled { opacity: .45; cursor: default; }
+.message-actions [role="alert"] { color: var(--bad); }
+@media (hover: hover) and (pointer: fine) {
+  .message-row:not(:hover):not(:focus-within):not(:last-of-type) .message-actions:not(:has([role])) { opacity: 0; }
+}

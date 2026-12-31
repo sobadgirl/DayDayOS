@@ -96,7 +96,7 @@ export function ProjectHubBadge({ project, onOpenHubs }: { project?: ProjectItem
   }
 
   const handleUnbind = async () => {
-    if (!window.confirm('确定解绑 .daydayos-hub.yaml 吗？本地项目文件不会被删除。')) return
+    if (!window.confirm('确定解除与 Hub 的关联吗？这台电脑上的项目文件会保留。')) return
     setBusy(true)
     try {
       await unbindProjectFromHub(project.ownerProfile!, project.id)
@@ -121,7 +121,7 @@ export function ProjectHubBadge({ project, onOpenHubs }: { project?: ProjectItem
     <div className="prj-hub-badge" role="status" aria-label="项目 Hub 同步状态">
       {offlineOrUnauth ? <CloudOff size={13} aria-hidden="true" /> : <Cloud size={13} aria-hidden="true" />}
       <span>Hub：{state.binding.project_name || state.binding.project_id}</span>
-      <span className={`hub-pill ${pillClass}`}>{syncInfo || (offlineOrUnauth ? '未登录（离线可用）' : '已绑定 .daydayos-hub.yaml')}</span>
+      <span className={`hub-pill ${pillClass}`}>{syncInfo || (offlineOrUnauth ? '未登录（离线可用）' : '已关联 Hub')}</span>
       <button type="button" onClick={() => void handleSync()} disabled={busy} title="执行双向文件同步">
         <ArrowLeftRight size={12} aria-hidden="true" />同步
       </button>
@@ -132,7 +132,7 @@ export function ProjectHubBadge({ project, onOpenHubs }: { project?: ProjectItem
         <RefreshCw size={12} aria-hidden="true" />检测
       </button>
       {onOpenHubs && <button type="button" onClick={onOpenHubs}>管理 Hub</button>}
-      <button type="button" onClick={() => void handleUnbind()} disabled={busy} title="仅移除 .daydayos-hub.yaml">
+      <button type="button" onClick={() => void handleUnbind()} disabled={busy} title="解除与 Hub 的关联，保留本地文件">
         <Unlink size={12} aria-hidden="true" />解绑
       </button>
     </div>

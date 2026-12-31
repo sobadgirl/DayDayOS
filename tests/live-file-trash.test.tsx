@@ -78,7 +78,7 @@ describe('LiveFileSession 回收站提示、恢复与永久删除二次确认', 
     })
     mountMissingEditor()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(route('trash/find'), expect.anything()))
-    expect(await screen.findByText('文件已在外部被删除或移动')).toBeTruthy()
+    expect(await screen.findByText('原位置找不到文件')).toBeTruthy()
     expect(screen.getByRole('button', { name: '按原路径重新创建' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '恢复' })).toBeNull()
     expect(screen.queryByRole('button', { name: '永久删除' })).toBeNull()

@@ -42,6 +42,7 @@ type SidebarProps = {
   actionHost?: ReactNode
   /** Quiet status row rendered directly above the Hermes status button (e.g. background file index). */
   footerTop?: ReactNode
+  onOpenSettings?: () => void
 }
 
 const navigation: Array<{ view: AppView; label: string; icon: typeof House }> = [
@@ -189,7 +190,7 @@ function RecentGroup({ group, label, activeConversation, onOpenRecent, onProject
   </div>
 }
 
-export function Sidebar({ activeView, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onNewSession, onLogout, onReconnect, onOpenAuth, onSwitchBackend, hermesStatus, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost, footerTop }: SidebarProps) {
+export function Sidebar({ activeView, recentGroups, recentsLoading, recentsError, onRetryRecents, activeConversation, onOpenRecent, onViewChange, onNewSession, onLogout, onReconnect, onOpenAuth, onSwitchBackend, hermesStatus, connected, onProjectAction, onSessionAction, onOpenInNewTab, onReorderQuickAccess, onLoadMoreGroup, expandedGroups, onToggleGroup, actionError, onDismissActionError, actionHost, footerTop, onOpenSettings }: SidebarProps) {
   const hubEnabled = isHubEnabled()
   const visibleNavigation = hubEnabled ? navigation : navigation.filter(item => item.view !== 'hubs')
   const [copyError, setCopyError] = useState('')
@@ -319,13 +320,26 @@ export function Sidebar({ activeView, recentGroups, recentsLoading, recentsError
       </div>
       <footer className="ps-footer">
         {footerTop}
-        <HermesStatusPopover
-          status={hermesStatus ?? { phase: connected ? 'connected' : 'error' }}
-          onReconnect={onReconnect}
-          onOpenAuth={onOpenAuth}
-          onSwitchBackend={onSwitchBackend}
-          onLogout={onLogout}
-        />
+        <div className="ps-footer-row">
+          <HermesStatusPopover
+            status={hermesStatus ?? { phase: connected ? 'connected' : 'error' }}
+            onReconnect={onReconnect}
+            onOpenAuth={onOpenAuth}
+            onSwitchBackend={onSwitchBackend}
+            onLogout={onLogout}
+          />
+          {onOpenSettings && (
+            <button
+              type="button"
+              className="fw-tree-settings-btn ps-settings-btn"
+              aria-label="设置"
+              title="设置"
+              onClick={() => choose(onOpenSettings())}
+            >
+              <Settings aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </footer>
     </div>
   </aside>

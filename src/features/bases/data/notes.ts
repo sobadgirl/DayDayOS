@@ -2,9 +2,9 @@
  * 笔记的写操作。按环境读原件，保存、改名和移入回收站用 Hermes 上的 DayDayOS 插件。
  * 写入没有条件写，读和写之间仍有极短窗口，不能当作原子事务。
  */
-import { previewTooLarge, textWriteTooLarge } from '../../../domain/file-limits'
+import { previewTooLarge } from '../../../domain/file-limits'
 import { readTextContent, statTextFile } from '../../../services/file-text'
-import { postWriteText } from '../../../services/write-text'
+import { postWriteText, writeTextError } from '../../../services/write-text'
 import { applyMove, createProjectFolder, previewMove } from '../../file-move/service'
 import { bodyOf, frontmatterOf, setFrontmatter, splitNote } from './frontmatter'
 
@@ -51,13 +51,8 @@ async function writeNote(owner: string, path: string, content: string) {
     if (error?.status === 413) throw error
     throw new Error(UNKNOWN)
   })
-  if (response.status === 413) throw Object.assign(new Error(textWriteTooLarge), { status: 413 })
-  if (!response.ok) {
-    if (response.status >= 500) throw new Error(UNKNOWN)
-    const data = await response.json().catch(() => null) as { detail?: unknown } | null
-    const detail = typeof data?.detail === 'string' ? data.detail.trim() : ''
-    throw new Error(detail ? `写入失败（HTTP ${response.status}）：${detail}` : `写入失败（HTTP ${response.status}）。`)
-  }
+  if (response.status >= 500) throw new Error(UNKNOWN)
+  if (!response.ok) throw await writeTextError(response)
 }
 
 // 同一篇笔记的读改写排队，避免连续两次编辑互相覆盖。

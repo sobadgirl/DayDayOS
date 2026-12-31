@@ -9,7 +9,6 @@ leaves out, so a backup carries the plugin but not hundreds of megabytes of buil
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import platform
 import shutil
@@ -177,13 +176,6 @@ def _webapp(args) -> None:
         raise LiteError(f"连接不上 {origin}。用 hermes webapp --status 查看原因。")
     if status != 200:
         raise LiteError(f"gateway 还没有提供 Lite 页面（HTTP {status}）。请确认已执行 hermes plugins enable daydayos，然后执行 hermes gateway restart。")
-    try:
-        with urllib.request.urlopen(origin + "/api/auth/providers", timeout=5) as response:
-            signs_in = any(item.get("supports_password") for item in json.load(response).get("providers", []))
-    except (OSError, ValueError, AttributeError):
-        signs_in = False
-    if not signs_in:
-        print("提示：这个 Hermes 没有配置账号密码登录，Lite 目前只支持账号密码登录。")
     print(f"DayDayOS 网页版：{url}")
     if settings.public_url:
         print(f"其他设备：{settings.public_url.rstrip('/')}{WEB_PATH}")

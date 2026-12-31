@@ -8,6 +8,7 @@ export type CorrectionVerb = 'steer' | 'redirect'
 export type CorrectionResult = { status: 'queued' | 'redirected' | 'rejected' | 'voice_stopped'; delivered?: boolean }
 
 export type SessionSettings = {
+  showReasoning?: boolean
   catalog: ModelCatalog
   /** Empty when Hermes did not report one. */
   effort: string
@@ -39,6 +40,7 @@ export async function readSessionSettings(request: NativeModelRequest, profile: 
   const tiers = (['normal', 'fast', 'ultrafast'] as const).filter(tier => offered.includes(tier))
   return {
     catalog,
+    ...(reasoning.display === 'hide' || reasoning.display === 'show' ? { showReasoning: reasoning.display === 'show' } : {}),
     effort: typeof reasoning.value === 'string' ? reasoning.value : '',
     tier: speed(service.value),
     tiers: tiers.length > 1 ? [...tiers] : [],
@@ -90,23 +92,29 @@ export async function readContextBreakdown(request: NativeModelRequest, profile:
   }
 }
 
-export type CompressOutcome = { lines: string[] }
+export type CompressOutcome = { lines: string[]; changed: boolean }
 
 /** The owner's fenced compress mutation. A lost reply is reported, never replayed under a new identity. */
-export async function compressSession(request: NativeModelRequest, profile: string, sessionId: string): Promise<CompressOutcome> {
+export async function compressSession(request: NativeModelRequest, profile: string, sessionId: string, focus = ''): Promise<CompressOutcome> {
   const snapshot = record(await request('session.resume', { profile, session_id: sessionId, source: 'desktop', omit_messages: true }))
   if (snapshot.session_id !== sessionId || typeof snapshot.revision !== 'number' || typeof snapshot.execution_generation !== 'number') {
     throw new Error('当前会话缺少压缩所需的版本信息，请重新连接后再试。')
   }
   const result = record(await request('session.mutate', {
     profile, session_id: sessionId, request_id: randomUuid(), expected_revision: snapshot.revision,
-    expected_generation: snapshot.execution_generation, operation: 'compress', payload: {}
+    expected_generation: snapshot.execution_generation, operation: 'compress', payload: focus.trim() ? { focus: focus.trim() } : {}
   }))
+  const preview = result.status === 'preview' || result.status === 'noop'
+  if (result.session_id !== sessionId || result.operation !== 'compress' ||
+    (!preview && (!Number.isSafeInteger(result.revision) || (result.status && !['applied', 'compressed'].includes(String(result.status)))))) {
+    throw new Error('没有收到当前会话的压缩回执，请先核对会话状态。')
+  }
   const summary = record(result.summary)
   const lines = Array.isArray(result.lines) ? result.lines
     : [summary.headline, summary.token_line, summary.note]
   const text = lines.filter((line): line is string => typeof line === 'string' && Boolean(line))
-  return { lines: text.length ? text : ['压缩请求已完成。'] }
+  const report = result.status === 'noop' ? '当前没有需要压缩的内容。' : result.status === 'preview' ? '压缩预览没有提供明细。' : '压缩请求已完成。'
+  return { lines: text.length ? text : [report], changed: !preview }
 }
 
 export type EditPolicy = 'ask' | 'workspace_session' | 'session'

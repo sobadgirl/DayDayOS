@@ -1,16 +1,17 @@
 import { HermesAuthError } from './auth'
+import { connectionTimeout } from './hermes-health'
 
 export type PluginHealth = { ok: boolean; plugin: string; version?: string }
 
 export class PluginMissingError extends Error {
-  constructor(message = 'DayDayOS 后端插件未加载或版本不匹配。请确认插件已正确安装并启用后重试。') {
+  constructor(message = '暂时无法打开工作台，请重新连接。') {
     super(message)
     this.name = 'PluginMissingError'
   }
 }
 
 export class PluginTransientError extends Error {
-  constructor(message = '无法访问 DayDayOS 插件健康接口，Hermes 可能正在重启。', readonly status?: number) {
+  constructor(message = '暂时连不上工作台，请稍后重试。', readonly status?: number) {
     super(message)
     this.name = 'PluginTransientError'
   }
@@ -19,16 +20,16 @@ export class PluginTransientError extends Error {
 export async function checkPluginHealth(signal?: AbortSignal): Promise<PluginHealth> {
   let response: Response
   try {
-    response = await fetch('/api/plugins/daydayos/health', { method: 'GET', credentials: 'include', signal, cache: 'no-store' })
+    response = await fetch('/api/plugins/daydayos/health', { method: 'GET', credentials: 'include', signal: connectionTimeout(signal), cache: 'no-store' })
   } catch (cause) {
     if (cause instanceof Error && cause.name === 'AbortError') throw cause
     throw new PluginTransientError()
   }
   if (response.status === 401 || response.status === 403) {
-    throw new HermesAuthError('当前 Hermes 后端需要 Webapp 认证，请先完成认证。', response.status)
+    throw new HermesAuthError('请先登录工作台。', response.status)
   }
   if (response.status === 502 || response.status === 503 || response.status === 504) {
-    throw new PluginTransientError(`Hermes 后端暂时不可用（HTTP ${response.status}），可能正在重启。`, response.status)
+    throw new PluginTransientError('工作台暂时不可用，请稍后重试。', response.status)
   }
   if (!response.ok) throw new PluginMissingError()
   let payload: unknown

@@ -10,6 +10,7 @@ import { drawSelection, EditorView, keymap, tooltips } from '@codemirror/view'
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { BaseScope } from '../features/bases/context'
+import { useTabRetention } from '../features/file-tabs/tab-retention'
 import { EditorAssetContext } from '../features/editor-assets/service'
 import { insideRoot, readLocalImage } from '../features/file-links/file-links'
 import { WikiScope } from '../features/wiki-links/wiki-links'
@@ -434,6 +435,7 @@ export function MarkdownTextField({
 }) {
   const triggerRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
+  useTabRetention(editing)
   const [overlayAnchor, setOverlayAnchor] = useState<HTMLElement | null>(null)
   const text = value === undefined || value === null ? '' : String(value)
 

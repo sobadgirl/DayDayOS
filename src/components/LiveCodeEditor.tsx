@@ -8,6 +8,9 @@ import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutt
 import { memo, useContext, useEffect, useRef } from 'react'
 import { BaseScope } from '../features/bases/context'
 import { FileDisplayRootsContext } from './FileEditor'
+import { ProjectFileEditorState } from './file-editor-state'
+import { tabSelection } from '../features/file-tabs/tab-view-state'
+import { useTabHold } from '../features/file-tabs/tab-retention'
 import { commentCommands, docComments, type CommentCommand } from '../features/doc-comments/editor'
 import type { DocTarget } from '../features/doc-store/service'
 import { EditorAssetContext } from '../features/editor-assets/service'
@@ -141,11 +144,14 @@ type Props = {
 /** CodeMirror 6 编辑器：每次输入交给同步引擎，引擎替换的内容在这里局部更新。 */
 function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflict, label, preview = false, onOpenLink, relinkRef, commentRef, commentCards = true, focusBodyRef, scrollToPosRef, posTopRef, onReady, onFocusTitle, onUploadFiles, onRequestUpload, onRequestSubPage, insertRef, collab }: Props) {
   const host = useRef<HTMLDivElement>(null)
+  const tab = useContext(ProjectFileEditorState)?.tab
+  const hold = useTabHold()
   const view = useRef<EditorView | null>(null)
   const readOnlySlot = useRef(new Compartment())
   const mergeSlot = useRef(new Compartment())
   const languageSlot = useRef(new Compartment())
   const previewSlot = useRef(new Compartment())
+  const previewActive = useRef(preview)
   const labelSlot = useRef(new Compartment())
   const collabSlot = useRef(new Compartment())
   const openLinkRef = useRef(onOpenLink)
@@ -209,10 +215,13 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
   useEffect(() => {
     const parent = host.current
     if (!parent) return
+    const snapshot = tab?.path === path && !parent.closest('.is-embedded') ? tab.snapshot : undefined
+    const doc = toEditorText(engine.getState().text, format)
     const editor = new EditorView({
       parent,
       state: EditorState.create({
-        doc: toEditorText(engine.getState().text, format),
+        doc,
+        selection: tabSelection(snapshot, preview, doc.length),
         extensions: [
           // 混合换行时按 \n 分行，\r 作为字符保留，写回逐字节一致。
           format.lineEnding === 'mixed' ? EditorState.lineSeparator.of('\n') : [],
@@ -276,7 +285,7 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
             }
           }),
           // Markdown 文档带文内批注（上游插件的代码，经 doc-comments 适配）。
-          markdownFile(path) ? docComments(commentCards) : [],
+          markdownFile(path) ? docComments(commentCards, hold) : [],
           // 列表缩进与自动编号。
           markdownFile(path) ? markdownLists : [],
           // 选中文字后的菜单。
@@ -341,6 +350,10 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
     return () => {
       canceled = true
       offRemote()
+      if (snapshot && !conflictActive.current) {
+        const { anchor, head } = editor.state.selection.main
+        snapshot.selection = { anchor, head, preview: previewActive.current }
+      }
       editor.destroy()
       if (relinkRef) relinkRef.current = null
       if (commentRef) commentRef.current = null
@@ -358,6 +371,7 @@ function LiveCodeEditor({ engine, path, format, readOnly, canToggleTask, conflic
   useEffect(() => {
     const editor = view.current
     if (!editor) return
+    previewActive.current = preview
     editor.dispatch({ effects: previewSlot.current.reconfigure(preview ? livePreview() : []) })
     if (preview && editor.hasFocus) editor.dispatch({ effects: previewFocus(true) })
     // livePreview 只依赖 ref，切换显示方式时不重建编辑器。

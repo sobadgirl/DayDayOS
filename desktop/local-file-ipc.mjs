@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { extname, isAbsolute } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { openLocalMedia, readLocalBytes, readLocalFile } from './local-file.mjs'
+import { fileReadMessage } from './file-read-error.mjs'
 
 const chunkLength = 4 * 1024 ** 2
 const changed = () => Object.assign(new Error('文件或连接已变化，请重新打开。'), { status: 409 })
 const failure = error => ({
   native: true, ok: false, status: error?.status ?? 500,
-  error: error?.status ? error.message : '无法核对本机文件，请检查连接和权限。',
+  error: error?.status ? error.message : '桌面端未能完成文件读取，请重新打开文件。',
 })
 const mediaTypes = {
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg',
@@ -16,7 +17,8 @@ const mediaTypes = {
 }
 
 // 主进程以当前窗口的会话向 Hermes 核对身份及元数据。本机文件接口只读。
-export function registerLocalFileIpc({ ipcMain, assertAppSender, origin, getTarget, isLocalBackend }) {
+export function registerLocalFileIpc({ ipcMain, assertAppSender, origin, getTarget, isLocalBackend,
+  fetchForWindow = (sender, url, options) => sender.session.fetch(url, options) }) {
   let connection = randomUUID()
   const chunks = new Map(), media = new Map()
   const local = () => isLocalBackend() && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(getTarget()).hostname)
@@ -27,13 +29,28 @@ export function registerLocalFileIpc({ ipcMain, assertAppSender, origin, getTarg
     if (!current(entry)) throw changed()
     const url = new URL('/api/fs/stat', origin)
     url.search = new URLSearchParams({ path: entry.path, profile: entry.profile }).toString()
-    const response = await entry.sender.session.fetch(url.href, {
-      credentials: 'include', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000),
-    })
+    const signal = AbortSignal.timeout(15000)
+    let response
+    try {
+      response = await fetchForWindow(entry.sender, url.href, {
+        credentials: 'include', redirect: 'error', cache: 'no-store', signal,
+      })
+    } catch (error) {
+      if (!current(entry)) throw changed()
+      if (signal.aborted || error?.name === 'TimeoutError') {
+        throw Object.assign(new Error('查询文件状态超时，请检查 Hermes 连接后重试。'), { status: 504 })
+      }
+      throw Object.assign(new Error('无法连接 Hermes 文件服务，请检查连接后重试。'), { status: 503 })
+    }
     if (!current(entry)) throw changed()
     if ([405, 501].includes(response.status)) return null
-    if (!response.ok) throw Object.assign(new Error(response.status === 404 ? '文件已移动或删除。' : 'Hermes 未允许读取此文件。'), { status: response.status })
-    const info = await response.json()
+    if (!response.ok) {
+      const { status } = response
+      throw Object.assign(new Error(fileReadMessage(status, '检查文件状态')), { status })
+    }
+    const info = await response.json().catch(() => {
+      throw Object.assign(new Error('Hermes 返回的文件状态格式异常，请检查服务连接。'), { status: 502 })
+    })
     if (!current(entry)) throw changed()
     return Number.isFinite(info?.mtimeMs) ? info : null // SSH 文件不带本机时间戳。
   }

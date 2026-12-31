@@ -3,7 +3,37 @@ _id: 01MA13XN8TM57K8A
 ---
 # 功能、需求与验收追踪
 
+SETUP-01 · Windows 上检查已有安装、启动工作台和本机登录的[实测与限制](qa/windows-desktop-base-bots.md#parallels-复测2026-12-31)对应[首次设置场景](qa/customer-acceptance/test-matrix.md#setup-01)。
+
+[2026-12-31 桌面验收](qa/windows-desktop-base-bots.md)追踪 `R-BOT-AI-01` → `BOT-AI-01` 和 `R-DBASE-WIN-01` → `DBASE-WIN-01`。参见[需求](qa/customer-acceptance/requirements.md)与[场景](qa/customer-acceptance/test-matrix.md)。
+
+CHAT-11 / CHAT-17 · R-CMD-DESKTOP-01 → [验收条件](qa/customer-acceptance/requirements.md#r-cmd-desktop-01) → [场景](qa/customer-acceptance/test-matrix.md#cmd-desktop-01) → [逐项对照与验证](qa/desktop-slash-results.md)。
+
+
+**CHAT-11、CHAT-14 · R-CMD-01、R-CMD-02 · C04、C05**　[输入菜单与首条命令验证](qa/composer-native-20261230.md) · [会话集成](../tests/App.composer.test.tsx) · [提及解析](../tests/bot-mentions.test.ts) · [添加菜单](../tests/composer-add-menu.test.tsx)。
+
+**2026-12-30 · [FEATURE:SETUP-01](FEATURES.md#桌面首次设置)**　[首次设置需求](qa/customer-acceptance/requirements.md#r-setup-01) → [桌面向导设计](DESIGN.md#桌面首次设置)与[用户步骤](USER-GUIDE.md#第一次在这台电脑上使用) → [SETUP-01.1～.13](qa/customer-acceptance/test-matrix.md#setup-01)。[执行结果与限制](qa/desktop-setup-20261230.md)。原有 [A05](qa/customer-acceptance/test-matrix.md#a05)、[A06](qa/customer-acceptance/test-matrix.md#a06) 只覆盖连接与恢复。
+
+八步、停止安装、密码框和面向普通用户的文案见[macOS 操作记录](qa/desktop-setup-20261230.md)与 [Windows 全新安装和重试](qa/windows-desktop-utm-20261230.md)。下表的自动化文件对应先前实现，尚未按最新交互更新。
+
+| SETUP-01 场景 | [测试目录](../tests/)与验收边界 |
+| --- | --- |
+| .1～.3、.5、.6、.8 本机安装与复用、远程连接、重开与网页版 | [向导界面](../tests/DesktopSetup.test.tsx)、[本机完成标记](../tests/desktop-setup.test.ts)、[本机安装检查](../tests/desktop-setup-local.test.ts)、[工作台连接](../tests/App.lifecycle.test.tsx) |
+| .4、.9～.11 常用服务置顶、完整目录与搜索、授权取消、敏感输入和默认模型 | [向导界面](../tests/DesktopSetup.test.tsx)、[服务协议](../tests/setup-provider.test.ts) |
+| .7、.12、.13 预选、沿用、用户手动发送及实际回复 | 见[桌面实机记录](qa/desktop-setup-20261230.md)。区分配置核对、模型实际回答与完成标记写入。云端账号待验收。Windows 按[独立记录](qa/windows-desktop-utm-20261230.md)逐项判定 |
+| .14～.18 运行包、受管重开、本地模型与旧资料保护 | [本机与 CI](desktop-runtime.md) · [主进程](../desktop/bundled-runtime.mjs) · [识别与核对](../src/features/setup/provider-catalog.ts) · [实测与尚未验证项](qa/desktop-runtime-20261230.md) |
+
+**2026-12-30 · FILE-30**　[R-FILE-14](qa/customer-acceptance/requirements.md#r-file-14) → [F17](qa/customer-acceptance/test-matrix.md#f17) → [回收与重读](../tests/file-tab-residency.test.tsx)、[位置恢复](../tests/tab-view-state.test.tsx)、[数据库编辑保护](../tests/bases-tab-retention.test.tsx)、[标签导航](../tests/file-tabs.test.tsx) → [实测和限制](qa/file-tabs-memory-20261230.md)。
+
+**2026-12-30 · AUTH-01～03、DESKTOP-01～03**　[R-AUTH-01](qa/customer-acceptance/requirements.md#r-auth-01) → [A06](qa/customer-acceptance/test-matrix.md#a06) → [本机启动](../tests/desktop-local-connect.test.ts)、[登录与求助](../tests/HermesAuthDialog.test.tsx)、[连接生命周期](../tests/App.lifecycle.test.tsx) → [结果与边界](proposals/daydayos-connection.md#证据与限制)。
+
+**2026-12-30 · CHAT-12 / R-CMD-01 / C02**　[模型菜单窄栏回归](../tests/ChatView.commands.test.tsx)与[浏览器结果](qa/customer-acceptance/completion.md#模型菜单裁剪)。
+
+**2026-12-30 · WIN-ICON-01 / FILE-13**　[Windows 图标与文件错误](qa/customer-acceptance/requirements.md#r-file-13) → [F16](qa/customer-acceptance/test-matrix.md#f16) → [结果](qa/win-icon-file-errors-20261230.md)。
+
 **FEATURE:DOCTOR-01 / [R-DOCTOR-01](qa/customer-acceptance/requirements.md#r-doctor-01) / [DOCTOR-08～12](qa/customer-acceptance/test-matrix.md#doctor-08至12)**　[技能定位](../skills/daydayos-doctor/SKILL.md) → [前置环境与 Hermes](../skills/daydayos-doctor/references/hermes.md) → [插件与桌面](../skills/daydayos-doctor/references/daydayos.md) → [预检测试](../tests/daydayos-doctor/preflight.cases.mjs)、[范围和连接测试](../tests/daydayos-doctor/check.cases.mjs)及[本轮结果](qa/daydayos-doctor-bootstrap-20261228.md)。保留[早期场景](qa/customer-acceptance/test-matrix.md#doctor-01至07)。
+
+**2026-12-30 · [DOCTOR-13～16](qa/customer-acceptance/test-matrix.md#doctor-13至16)**　[PowerShell 验收](../skills/daydayos-doctor/references/hermes.md#windows-powershell-验收) → [命令解析](../skills/daydayos-doctor/scripts/check-hermes.ps1) → [Windows 用例](../tests/daydayos-doctor/windows-command.cases.ps1)与[结果](qa/daydayos-doctor-powershell-20261230.md)。
 
 **2026-12-27 · FEATURE:AVATAR-01 / R-AVATAR-01 / AVATAR-01**　优化渲染时保留各 BOT 的个性化动作。核对同一身份的造型与节奏、空闲和工作状态切换、离屏暂停与恢复、减少动态效果，并在相同条件下比较渲染开销。见[组件测试](../tests/BotAvatar.test.tsx)和[本轮证据与限制](qa/avatar-motion-20261227.md)。
 
@@ -25,7 +55,7 @@ _id: 01MA13XN8TM57K8A
 
 | 功能 ID / 范围 | 需求 ID | 客户场景 ID | 自动化入口 |
 | --- | --- | --- | --- |
-| FEATURE:AUTH-01、FEATURE:AUTH-02、FEATURE:AUTH-03：首页直达、左下角状态与后台切换、Webapp 认证与退出 | R-AUTH-01、R-NAV-02、R-FILE-02 | A01、A02、A03、A04 | [认证](../tests/auth.test.ts)、[连接状态与切换](../tests/hermes-connection.test.tsx)、[Gateway](../tests/gateway-client.test.ts)、[认证弹窗](../tests/HermesAuthDialog.test.tsx)、[身份与未保存内容](../tests/App.lifecycle.test.tsx)、[布局与导航](../tests/page-layout.test.tsx) |
+| FEATURE:AUTH-01、FEATURE:AUTH-02、FEATURE:AUTH-03：进入工作台后恢复连接、左下角状态与后台切换、Desktop 本机静默认证、Webapp 登录与退出 | [R-AUTH-01](qa/customer-acceptance/requirements.md#r-auth-01)、R-NAV-02、R-FILE-02 | A01、A02、A03、A04、[A05](qa/customer-acceptance/test-matrix.md#a05) | [Desktop 本机认证](../tests/desktop-webapp-auth.test.ts)与[本轮记录](qa/local-webapp-auth-20261229.md) · [认证](../tests/auth.test.ts)、[连接状态与切换](../tests/hermes-connection.test.tsx)、[Gateway](../tests/gateway-client.test.ts)、[认证弹窗](../tests/HermesAuthDialog.test.tsx)、[身份与未保存内容](../tests/App.lifecycle.test.tsx)、[布局与导航](../tests/page-layout.test.tsx) |
 | FEATURE:NAV-01、FEATURE:NAV-02：路由、历史与搜索 | R-NAV-01 | N01、N03 | [路由解析](../tests/routes.test.ts)、[Hash 历史](../tests/useHashRoute.test.tsx)、[App 导航](../tests/App.navigation.test.tsx) |
 | FEATURE:NAV-03：折叠与窄屏主导航 | R-UX-01、R-UX-02 | X01、X02 | [Sidebar](../tests/Sidebar.test.tsx)、[页面布局](../tests/page-layout.test.tsx) |
 | FEATURE:NAV-04：恢复各模块位置 | R-NAV-02、R-NAV-01 | N02、N03、A04 | [App 导航恢复](../tests/App.navigation.test.tsx)、[身份清理](../tests/App.lifecycle.test.tsx) |
@@ -43,7 +73,7 @@ _id: 01MA13XN8TM57K8A
 | FEATURE:BOT-14：BOT文档默认SOUL、记忆/日记分栏、严格范围与排序 | R-BOT-10、R-FILE-02 | B11、B05、F03、F04 | [文档接口](../src/services/bot-profile-api.ts)、[文档工作区](../src/features/bot-profile/BotFilesPanel.tsx)、[工作台](../src/components/BotProfileView.tsx)、[API测试](../tests/bot-profile-api.test.ts)、[资料管理测试](../tests/BotProfileManagement.test.tsx)、[App导航](../tests/App.navigation.test.tsx)；测试源码已同步但未运行，见[BOT文档栏目](qa/customer-acceptance/bot-document-tabs-20261121.md) |
 | FEATURE:BOT-08：详情 Tab、深链与离开保护 | R-NAV-01、R-NAV-02、R-FILE-02 | N01、N02、N03、B05、B06、B07 | [App 导航](../tests/App.navigation.test.tsx)、[资料管理](../tests/BotProfileManagement.test.tsx) |
 | FEATURE:BOT-09：新建真实 BOT | R-BOT-02 | B03 | [创建协议](../tests/create-bot-service.test.ts)、[创建表单](../tests/CreateBotDialog.test.tsx)、[App 创建入口](../tests/App.session-management.test.tsx) |
-| FEATURE:BOT-10：就地创建、改名、解散分组及换组 | R-DEPT-01、R-DEPT-02、R-DEPT-03、R-DEPT-04、R-DEPT-05 | D01–D10 | [原生分组协议](../tests/bot-departments.test.ts)、[目录连续操作](../tests/DepartmentManager.test.tsx)、[卡片入口](../tests/BotCard.test.tsx)、[App 跨页验证](../tests/App.bot-management.test.tsx)。逐项结果见[本轮验收](qa/customer-acceptance/inline-groups.md)。 |
+| FEATURE:BOT-10 / UI-10：官方分组区块与标签并存（吸顶分组、紧凑卡片、拖拽/菜单移组、名片快捷标签） | R-DEPT-01～05、R-BOT-01 | D01–D10、B01、B10 | [原生分组协议](../tests/bot-departments.test.ts)、[卡片](../tests/BotCard.test.tsx)、[目录分组/拖拽/名片标签](../tests/BotsView.test.tsx)（2026-12-30 AUTO/BUILD 通过，37/37；真实浏览器待验） |
 | FEATURE:BOT-11：显示名、简介、默认模型 | R-BOT-07 | B08 | [设置协议](../tests/bot-settings-service.test.ts)、[设置界面](../tests/BotSettingsPanel.test.tsx)、[App 设置入口](../tests/App.session-management.test.tsx) |
 | FEATURE:CHAT-01、FEATURE:CHAT-02、FEATURE:CHAT-05：会话聚合、分页、筛选与状态 | R-SES-01、R-SES-02、R-CRON-02 | S01、S02、S03、S05、T04 | [会话索引](../tests/useSessionIndex.test.tsx)、[分页](../tests/session-pagination.test.ts)、[会话清单](../tests/SessionsView.test.tsx)、[会话状态](../tests/conversations.test.ts) |
 | FEATURE:CHAT-03：会话清单与聊天分栏 | R-SES-01、R-UX-01 | S01、X01 | [会话清单](../tests/SessionsView.test.tsx)、[页面布局](../tests/page-layout.test.tsx)、[App 导航](../tests/App.navigation.test.tsx) |
@@ -109,6 +139,8 @@ _id: 01MA13XN8TM57K8A
 | FEATURE:CHAT-21：长用户消息可逆阅读与完整公开原文复制 | R-SES-07、R-SES-03、R-UX-02/03 | S13、S06/S07、X06 | [长用户消息](../tests/user-message-reading.test.tsx)、[阅读滚动与身份](../tests/message-reading-scroll.test.tsx)、[旧页锚点](../tests/chat-history-scroll.test.tsx)、[消息渲染](../tests/chat-message-renderer.test.tsx)、[公开投影](../tests/chat-message-projection.test.ts)；执行层级见[本轮记录](qa/customer-acceptance/message-reading-20261118.md) |
 | FEATURE:CHAT-22：可信发送时材料、问题与回复分层 | R-SES-08、R-SES-07、R-UX-02/03 | S14、S13、X06 | [原生投影](../tests/chat-message-projection.test.ts)、[REST恢复](../tests/chat-history-pages.test.ts)、[错误终态](../tests/conversations.test.ts)、[结构化阅读](../tests/user-message-reading.test.tsx)；历史补丁版限定证据见[本轮报告](qa/customer-acceptance/material-provenance-20261118.md)；2026-12-09 恢复纯正 `v1.0.0` 上游并禁止改核后自动退回 CHAT-21，见[v1.0.0 适配说明](qa/hermes-v1-0-adaptation-20261209.md) |
 | FEATURE:CHAT-23：上下文用量与分类明细 | R-SES-09、R-DATA-01 | S15 | [上下文用量](../tests/context-usage.test.tsx)（AUTO）；浏览器与真实后端未执行 |
+| FEATURE:CHAT-25：消息编辑与复制 | R-SES-10 | S16 | [消息操作回归](../tests/message-actions.test.tsx)、[本轮记录](qa/customer-acceptance/completion.md#消息编辑与复制) |
+| FEATURE:CHAT-26：在新对话中分支 | R-SES-11 | S17 | [消息操作](../tests/message-actions.test.tsx)、[分支协议](../tests/branch-api.test.ts)、[会话导航](../tests/App.session-management.test.tsx)、[分支列表](../tests/plugin/test_sessions_api.py)、[本轮记录](qa/customer-acceptance/completion.md#在新对话中分支) |
 | FEATURE:UX-06：跨尺寸任务面板与位置 | R-UX-04、R-UX-03、R-NAV-01 | X07、X06、F05 | [任务面板连续性](../tests/workspace-continuity.test.tsx)、[面板状态](../tests/WorkspacePanels.test.tsx)、[会话工作区](../tests/ConversationWorkspace.test.tsx)、[位置连续性](../tests/task-continuity-scroll.test.tsx)、[布局](../tests/page-layout.test.tsx)、[App导航](../tests/App.navigation.test.tsx)；最终AUTO/构建及顺序旅程限定通过，见[本轮记录](qa/customer-acceptance/task-continuity-20261118.md)；本轮[尾帧过渡回归](../tests/workspace-wheel-transition.test.tsx)与原重叠BROWSER另限定关闭MR-02已知窗口 |
 | FEATURE:UX-08：可信对象与地点状态 | R-UX-06、R-UX-02、R-SES-06 | X09、X02、S10 | [上下文读取](../tests/session-context.test.tsx)、[纯展示推导](../tests/session-context-presentation.test.ts)、[头部状态](../tests/session-context-header.test.tsx)、[会话管理](../tests/SessionActions.test.tsx)、[App导航](../tests/App.navigation.test.tsx)；最终AUTO/构建与代表真实任务、局部AT限定通过，见[本轮报告](qa/customer-acceptance/session-context-confidence-20261118.md)；受控GET失败不是后端故障，DF-04/05保留 |
 | FEATURE:UX-07：短窗口讨论层级 | R-UX-05、R-SES-06、R-NAV-03 | X08、S13、N04 | [讨论层级](../tests/discussion-header.test.tsx)、[标题反馈](../tests/session-title-ui.test.tsx)、[单聊](../tests/ChatView.test.tsx)、[群聊](../tests/GroupChatView.test.tsx)、[App导航](../tests/App.navigation.test.tsx)；定向通过，最终范围与执行见[本轮记录](qa/customer-acceptance/discussion-focus-20261118.md)；已加载后代表旅程与局部键盘限定通过，当轮DF-01/02由后续X09限定处理，完整AT边界保留 |
@@ -156,7 +188,7 @@ _id: 01MA13XN8TM57K8A
 
 | FEATURE | 需求 | 覆盖 | 状态 |
 | --- | --- | --- | --- |
-| DESKTOP-01～03 | 用户 2026-11-28 追加：参考官方 Desktop 选择连接、检测安装、后台启动且不随应用退出停止 | 无测试 | 用户要求本轮不写测试、不验收；仅语法检查与 desktop 构建 |
+| DESKTOP-01～03 | 2026-11-28 追加连接选择、检测与后台启动。2026-12-30 收敛为优先连接已配置的本机服务 | [A05](qa/customer-acceptance/test-matrix.md#a05)、[A06](qa/customer-acceptance/test-matrix.md#a06) | 早期轮次仅检查语法和构建。工作台恢复见[连接决策](proposals/daydayos-connection.md)，首次安装和远程入口另见 [SETUP-01](qa/customer-acceptance/test-matrix.md#setup-01) |
 
 ## 2026-11-28 项目成员改存 Hermes
 
@@ -259,7 +291,7 @@ _id: 01MA13XN8TM57K8A
 
 | 功能 | 覆盖测试 | 状态 |
 | --- | --- | --- |
-| FEATURE:FILE-30：沉浸工作区文件切换标签栏（多实例常驻保活、同源替换、异源新开、`Alt/Option` 强制新开、`‹ ›` 历史、`+` 空白标签、中键关闭、右键关闭其他/左侧/右侧、拖动排序、去重、后台暂停轮询、冲突态保护、本机持久化、重命名同步） | [file-tabs.test.tsx](../tests/file-tabs.test.tsx)（14 项）、[file-workspace.test.tsx](../tests/file-workspace.test.tsx)、[live-file-sync.test.ts](../tests/live-file-sync.test.ts)、[App.file-reference.test.tsx](../tests/App.file-reference.test.tsx)、[App.navigation.test.tsx](../tests/App.navigation.test.tsx)、[file-reading.test.tsx](../tests/file-reading.test.tsx)、[immersive-exit.test.tsx](../tests/immersive-exit.test.tsx)、[workspace-continuity.test.tsx](../tests/workspace-continuity.test.tsx) | AUTO / TYPECHECK / BUILD PASS（2026-12-23 定向 4 文件 70/70、`typecheck`、`build` 通过）；BROWSER / LIVE 未执行 |
+| FEATURE:FILE-30：沉浸工作区文件切换标签栏（最近 4 个文件与待处理编辑、同源替换、异源新开、`Alt/Option` 强制新开、`‹ ›` 历史、`+` 空白标签、中键关闭、右键关闭其他/左侧/右侧、拖动排序、去重、后台暂停轮询、冲突态保护、本机持久化、重命名同步） | [file-tabs.test.tsx](../tests/file-tabs.test.tsx)、[file-workspace.test.tsx](../tests/file-workspace.test.tsx)、[live-file-sync.test.ts](../tests/live-file-sync.test.ts)、[App.file-reference.test.tsx](../tests/App.file-reference.test.tsx)、[App.navigation.test.tsx](../tests/App.navigation.test.tsx)、[file-reading.test.tsx](../tests/file-reading.test.tsx)、[immersive-exit.test.tsx](../tests/immersive-exit.test.tsx)、[workspace-continuity.test.tsx](../tests/workspace-continuity.test.tsx) | [F17 结果](qa/file-tabs-memory-20261230.md)。历史记录为 2026-12-23 定向 4 文件 70/70，当时未执行 BROWSER 和 LIVE |
 
 ## 本地优先协同与多方编辑基础层（2026-12-22）
 

@@ -1,5 +1,6 @@
 import { ChevronDown, FileText, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
+import { useTabRetention } from '../../file-tabs/tab-retention'
 import { Popover } from '../components/Popover'
 import { REPEATS, type Repeat } from '../model/templates'
 import { useBase } from '../session'
@@ -9,6 +10,8 @@ export function TemplateMenu() {
   const { templates, templatesSupported, createFromTemplate, createTemplate, openTemplateEditor, setTemplateRepeat, removeTemplate } = useBase()
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState('')
+  // 点击浮层外部只收起菜单，再次打开仍可继续填写名称。
+  useTabRetention(Boolean(draft))
   const [error, setError] = useState('')
 
   const submitNew = async (close: () => void) => {

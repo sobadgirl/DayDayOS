@@ -6,6 +6,7 @@ import { syntaxTree } from '@codemirror/language'
 import { Compartment, Facet, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import 'document-comments/styles.css'
+import type { TabHold } from '../file-tabs/tab-retention'
 import { AUTHOR } from './author'
 import { COMPACT_BELOW, compactComments } from './compact'
 import { installObsidianDom } from './obsidian/dom'
@@ -51,7 +52,8 @@ function toggle(view: EditorView, key: keyof Visibility) {
   return true
 }
 
-const compact = compactComments({
+const compact = (hold?: TabHold) => compactComments({
+  hold,
   compact: isCompact,
   visible: () => visibility,
   resize: (view, width) => {
@@ -121,7 +123,7 @@ export const commentCommands = {
 export type CommentCommand = keyof typeof commentCommands
 
 /** `cards` 为假时永远不占右侧一列，只用行尾数量和弹出面板。 */
-export const docComments = (cards = true): Extension => [
+export const docComments = (cards = true, hold?: TabHold): Extension => [
   commentField,
   tableHighlightPlugin,
   draftField,
@@ -129,6 +131,6 @@ export const docComments = (cards = true): Extension => [
   configured.of(configure(false)),
   editorLayoutField,
   marginPlugin,
-  compact,
+  compact(hold),
   keymap.of([{ key: 'Mod-Shift-m', run: commentCommands['add-comment'] }]),
 ]

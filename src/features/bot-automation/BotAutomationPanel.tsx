@@ -52,7 +52,7 @@ function RunHistory({ profile, job, version, onRefresh }: { profile: string; job
     {error && <div className="management-error" role="alert">{error}</div>}
     {rows && <>
       {rows.length ? <><div className="cron-history-scroll" role="region" aria-label="最近运行记录" tabIndex={0}><ol className="cron-history">{rows.map(run => <RunHistoryRow key={run.id} run={run} onOpen={button => { opener.current = button; setSelected({ profile: run.profile ?? job.profile ?? profile, jobId: job.id, run }) }} />)}</ol></div>
-        <p className="cron-history-range">Hermes 原生最近 20 条运行记录，本次返回 {rows.length} 条。</p></> : !loading && <p>尚无运行记录。</p>}
+        <p className="cron-history-range">显示最近 {rows.length} 条运行记录。</p></> : !loading && <p>尚无运行记录。</p>}
     </>}
     {selected && <CronRunDetails {...selected} onClose={() => { setSelected(null); opener.current?.focus() }} />}
   </section>
@@ -144,7 +144,7 @@ function AutomationSession({ profile, profileName, onDirtyChange }: BotAutomatio
 
   const renderList = () => <>
     <div className="management-heading">
-      <div><h2>定时任务</h2><p>让 {profileName ?? profile} 按计划自动执行。任务由 Hermes 调度，关闭页面也会保留。</p></div>
+      <div><h2>定时任务</h2><p>为 {profileName ?? profile} 安排任务。关闭页面后，任务计划会保留。</p></div>
       <div className="management-actions"><button type="button" className="ghost-action" disabled={loading} onClick={() => void refresh()}><RefreshCw size={14} aria-hidden />刷新任务</button><button type="button" className="primary-action" onClick={() => edit()}><Plus size={14} aria-hidden />创建定时任务</button></div>
     </div>
     {!loading && !error && !jobs.length && <div className="cron-empty"><Clock size={28} aria-hidden /><p>这个 BOT 还没有定时任务。</p><button type="button" className="ghost-action" onClick={() => edit()}>新建第一个任务</button></div>}

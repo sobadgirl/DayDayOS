@@ -15,6 +15,7 @@ import { FileCreateContext } from '../features/file-create/context'
 import { useLinkRepair, type Relink } from '../features/file-links/BrokenLink'
 import { baseName, linkDestination, relativePath } from '../features/file-links/file-links'
 import { FileMoveContext } from '../features/file-move/context'
+import { useTabRetention } from '../features/file-tabs/tab-retention'
 import { EditorAssetContext, formatAssetMarkdown, uploadEditorAsset } from '../features/editor-assets/service'
 import { liveFileDraftKey } from '../features/live-file/draft-store'
 import type { LiveFileState } from '../features/live-file/sync-engine'
@@ -90,7 +91,7 @@ function statusText(state: LiveFileState | null, now: number, missingKind?: Tras
       if (missingKind === 'checking') return '正在检查回收站…'
       if (missingKind === 'found') return `${docLabel}已移至回收站`
       if (missingKind === 'deleted') return `${docLabel}已永久删除`
-      return '文件已在外部被删除或移动'
+      return '原位置找不到文件'
     case 'readonly': return '已停止编辑'
     default:
       if (notice === 'reloaded') return '已载入外部修改'
@@ -166,7 +167,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const draftKey = !locked && file.exists !== false
     ? liveFileDraftKey(embedded ? `${draftProfile ?? ''}:embedded` : draftProfile, file.path)
     : undefined
-  const { engine, state } = useLiveFile(file.path, file.text, locked ? frozen : source, { structured: isMarkdownPath, draftKey, localScope: locked ? undefined : file.localScope })
+  const { engine, state } = useLiveFile(file.path, file.text, locked ? { ...frozen, active } : source, { structured: isMarkdownPath, draftKey, localScope: locked ? undefined : file.localScope })
   const [, refresh] = useState(0)
   const relink = useRef<Relink | null>(null)
   const propertyRelink = useRef<Relink | null>(null)
@@ -206,7 +207,11 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
   const conflict = state?.conflict
   // 冲突必须在源码编辑器里逐块处理。
   const inConflict = status === 'conflict'
-  const [otherView, setOtherView] = useState<'reading' | 'live' | 'source'>('reading')
+  const snapshot = !embedded && display.tab?.path === file.path ? display.tab.snapshot : undefined
+  const [otherView, setOtherView] = useState<'reading' | 'live' | 'source'>(snapshot?.otherView ?? 'reading')
+  useEffect(() => {
+    if (snapshot && !plain) snapshot.otherView = otherView
+  }, [snapshot, plain, otherView])
   const [showSourceEditor, setShowSourceEditor] = useState(false)
   const [asking, setAsking] = useState(false)
   useEffect(() => {
@@ -358,6 +363,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
     if (editorReady === 0 || !showInlineTitle || !anchorScope) return
     if (restoredAnchorFor.current === file.path) return
     restoredAnchorFor.current = file.path
+    if (display.tab?.path === file.path && display.tab.hasScroll) return
     const saved = anchorScope.getAnchor(file.path)
     if (saved && saved > 0) requestAnimationFrame(() => scrollToPos.current?.(saved))
   }, [editorReady, showInlineTitle, file.path, anchorScope])
@@ -372,6 +378,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
     : undefined
 
   const [trashState, setTrashState] = useState<TrashBannerState>({ kind: 'idle' })
+  useTabRetention(uploadState.busy > 0 || subPagePos !== null || Boolean(trashState.busy))
   const [confirmPermanentDelete, setConfirmPermanentDelete] = useState(false)
   const docLabel = markdown ? '文档' : '文件'
   const docsTarget = assetTarget?.projectId ? { projectId: assetTarget.projectId, owner: assetTarget.owner } : undefined
@@ -714,7 +721,7 @@ export function LiveFileSession({ file, source, headerActions, onDirtyChange, on
     </div>}
     {checkingTrash && <p className="file-editor-empty live-file-note" role="status">正在检查回收站…</p>}
     {status === 'missing' && !trashedItem && !permanentlyDeleted && !checkingTrash && <div className="live-file-banner" role="alert">
-      <p><strong>这个文件已在外部被删除或移动。</strong>你的内容还在编辑器里，自动保存已暂停。</p>
+      <p><strong>原位置找不到这个文件。</strong>你的内容还在编辑器里，自动保存已暂停。请先刷新目录，确认文件位置。</p>
       <div className="live-file-banner-actions"><button type="button" className="ghost-action" onClick={() => void engine?.recreate()}>按原路径重新创建</button></div>
     </div>}
     {status === 'readonly' && <p className="file-editor-empty live-file-note" role="note">{state?.readonlyReason} 如需继续编辑，请在外部恢复后等待自动检测。</p>}

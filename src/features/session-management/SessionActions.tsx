@@ -244,7 +244,7 @@ function SessionActionScope({ profile, sessionId, title, archived = false, reque
         : <p>{action === 'delete' ? '将永久删除此会话，以及 Hermes 关联的压缩历史和派生会话记录。此操作无法撤销；BOT、项目和工作目录文件会保留。' : action === 'archive' ? '归档后将从普通会话列表隐藏，并取消置顶。你可以从“已归档”列表恢复；归档不会停止正在执行的任务。' : '恢复后将重新显示在普通会话列表中。'}</p>}
       {loading && <p role="status">正在核对会话状态…</p>}
       {error && <p role="alert" className="sm-error">{error}</p>}
-      {uncertain && <p className="sm-note">核对会复用原请求凭证，只查询或完成同一次原生操作。</p>}
+      {uncertain && <p className="sm-note">核对时不会重复执行这次操作。</p>}
       <footer>
         {needsRefresh && !result && !uncertain && <button type="button" className="ghost-action" disabled={busy || loading || disabled} onClick={() => void refresh()}>刷新会话状态</button>}
         <button type="button" className={action === 'delete' ? 'sm-danger-action' : 'primary-action'} disabled={disabled || busy || loading || !state || needsRefresh && !result} onClick={() => void submit()}>{busy ? '正在处理…' : result ? '重试刷新列表' : uncertain ? '核对同一次操作' : action === 'rename' ? '保存标题' : `确认${labels[action]}`}</button>

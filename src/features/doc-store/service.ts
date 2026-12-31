@@ -15,6 +15,16 @@ export type DocsReport = { 待处理: number; 版本?: number; 自动改名?: un
 export type FileCategory = 'all' | 'md' | 'dbase' | 'txt' | 'pdf' | 'word' | 'ppt' | 'excel' | 'image' | 'video' | 'audio' | 'other'
 export type IndexTaskStatus = 'idle' | 'started' | 'running' | 'stopping' | 'stopped' | 'interrupted' | 'error' | 'done'
 export type ReconcileKind = 'index' | 'dbase' | 'trash'
+export type IndexFailureSummary = { total: number; ignored: number }
+export type IndexFailureRecord = {
+  scope: string
+  path: string
+  sha256?: string | null
+  reason: string
+  attempts: number
+  ignored: boolean
+  updatedAt: number
+}
 export type ReconcileTaskState = {
   running: boolean
   status: IndexTaskStatus
@@ -30,6 +40,7 @@ export type ReconcileTaskState = {
   error?: string | null
   last?: DocsReport | null
   deduplicated?: boolean
+  failures?: IndexFailureSummary
 }
 export type IndexStats = {
   exists: boolean
@@ -93,6 +104,7 @@ export type IndexHistoryResult = {
   runs: IndexRunRecord[]
   changes: IndexChangeRecord[]
   events: IndexEventRecord[]
+  index_failures?: IndexFailureRecord[]
 }
 export type DocSearchItem = {
   path: string
@@ -269,6 +281,9 @@ export const stopIndex = (target: DocTarget, signal?: AbortSignal) =>
 /** 解除停止状态并继续后台文件索引任务。 */
 export const resumeIndex = (target: DocTarget, signal?: AbortSignal) =>
   post<ReconcileTriggerResult>(target, 'reconcile/resume', {}, signal)
+/** 重置文件/全文索引的失败计数并继续核对。 */
+export const retryFailedIndex = (target: DocTarget, signal?: AbortSignal) =>
+  post<ReconcileTriggerResult>(target, 'reconcile/retry-failed', {}, signal)
 /** 读取后台文件索引的运行记录、改动明细和事件记录。 */
 export const indexHistory = (target: DocTarget, limit = 30, signal?: AbortSignal) =>
   post<IndexHistoryResult>(target, 'reconcile/history', { limit }, signal)

@@ -1,0 +1,1064 @@
+{
+  "variants": {
+    "old": {
+      "fixture": "8c85d3c67fb85f680058b34a1a011e964ccb562dec87ede2fef7b4e20d190339",
+      "source": {
+        "src/components/ResidentTabEditors.tsx": "45104299980bceff1832465fd5d95b45cf788ff2e783a8e75438f65e6b0bc0bb",
+        "src/components/LiveFileSession.tsx": "f585070b6daff792b62be6467ef12e6bd315a81fbc2ce1578a971399a63f6680",
+        "src/components/LiveCodeEditor.tsx": "432a667fa5c15115e3c47977cd652199455a12c88bb7ed4dcb7b025cd251aca2"
+      },
+      "bundle": "5cb404910fa965df6cecf3feb1b30e4d9cd6d23f49121c1df87d5a8dda41d05a"
+    },
+    "final": {
+      "fixture": "8c85d3c67fb85f680058b34a1a011e964ccb562dec87ede2fef7b4e20d190339",
+      "source": {
+        "src/components/ResidentTabEditors.tsx": "2248222d53cfcf60ab016a3e6971d4e474168d5c02181803b993807224c33172",
+        "src/components/LiveFileSession.tsx": "730121941c71f3ad047eb0662928749d390ace0ef9efde073fa9b291c6da6075",
+        "src/components/LiveCodeEditor.tsx": "7e8ecbc98ceba8fa70115c2724b60c589ecbf234789970aeccd9de66fed312ea"
+      },
+      "bundle": "1fbea743cbc73e1c62bd66f02e6c5345535934b5e4afc0cc3f17f529a7d944f1"
+    }
+  },
+  "runs": [
+    {
+      "environment": {
+        "label": "old",
+        "electron": "44.9.3",
+        "chrome": "152.0.7977.167",
+        "node": "24.22.0",
+        "hidden": true,
+        "offscreen": true,
+        "focusable": false,
+        "inMemory": true,
+        "frameRate": 30,
+        "backgroundThrottling": false,
+        "fixture": "8c85d3c67fb85f680058b34a1a011e964ccb562dec87ede2fef7b4e20d190339",
+        "ready": true,
+        "exposeGC": true,
+        "rendererErrors": 0
+      },
+      "observations": [
+        {
+          "stage": 4,
+          "opened": 4,
+          "reads": 5,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 4,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 146400,
+          "jsHeapBytes": 11587899,
+          "samples": {
+            "workingSetKiB": [
+              146224,
+              146336,
+              146400,
+              146416,
+              146432
+            ],
+            "jsHeapBytes": [
+              12005467,
+              11582071,
+              11588031,
+              11587899,
+              11587899
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 12,
+          "opened": 12,
+          "reads": 13,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 12,
+          "sizeBytes": 8450,
+          "panes": 12,
+          "active": 1,
+          "resident": 12,
+          "elements": 3853,
+          "nodes": 5029,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 158768,
+          "jsHeapBytes": 14701145,
+          "samples": {
+            "workingSetKiB": [
+              164016,
+              162992,
+              158768,
+              158592,
+              158272
+            ],
+            "jsHeapBytes": [
+              15879539,
+              14701169,
+              14700705,
+              14701145,
+              14701121
+            ]
+          },
+          "liveCounts": {
+            "views": 12,
+            "docs": 12,
+            "files": 12,
+            "dom": 12
+          }
+        },
+        {
+          "stage": 24,
+          "opened": 24,
+          "reads": 25,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 24,
+          "sizeBytes": 8450,
+          "panes": 24,
+          "active": 1,
+          "resident": 24,
+          "elements": 7705,
+          "nodes": 10057,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 178096,
+          "jsHeapBytes": 18951002,
+          "samples": {
+            "workingSetKiB": [
+              181776,
+              180496,
+              178096,
+              176736,
+              175312
+            ],
+            "jsHeapBytes": [
+              22430420,
+              18950586,
+              18951026,
+              18951002,
+              18950538
+            ]
+          },
+          "liveCounts": {
+            "views": 24,
+            "docs": 24,
+            "files": 24,
+            "dom": 24
+          }
+        },
+        {
+          "stage": 30,
+          "opened": 30,
+          "reads": 31,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 30,
+          "active": 1,
+          "resident": 30,
+          "elements": 9631,
+          "nodes": 12571,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 185152,
+          "jsHeapBytes": 20885045,
+          "samples": {
+            "workingSetKiB": [
+              185152,
+              185152,
+              185152,
+              185152,
+              185152
+            ],
+            "jsHeapBytes": [
+              22138389,
+              20884629,
+              20885069,
+              20884605,
+              20885045
+            ]
+          },
+          "liveCounts": {
+            "views": 30,
+            "docs": 30,
+            "files": 30,
+            "dom": 30
+          }
+        },
+        {
+          "stage": "closed",
+          "opened": 30,
+          "reads": 31,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 0,
+          "active": 0,
+          "resident": 0,
+          "elements": 0,
+          "nodes": 0,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 181408,
+          "jsHeapBytes": 11684768,
+          "samples": {
+            "workingSetKiB": [
+              181504,
+              181408,
+              181408,
+              181408,
+              181408
+            ],
+            "jsHeapBytes": [
+              12039794,
+              11684768,
+              11684768,
+              11684768,
+              11684768
+            ]
+          },
+          "liveCounts": {
+            "views": 0,
+            "docs": 0,
+            "files": 30,
+            "dom": 0
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "label": "final",
+        "electron": "44.9.3",
+        "chrome": "152.0.7977.167",
+        "node": "24.22.0",
+        "hidden": true,
+        "offscreen": true,
+        "focusable": false,
+        "inMemory": true,
+        "frameRate": 30,
+        "backgroundThrottling": false,
+        "fixture": "8c85d3c67fb85f680058b34a1a011e964ccb562dec87ede2fef7b4e20d190339",
+        "ready": true,
+        "exposeGC": true,
+        "rendererErrors": 0
+      },
+      "observations": [
+        {
+          "stage": 4,
+          "opened": 4,
+          "reads": 4,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 4,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 180336,
+          "jsHeapBytes": 11630996,
+          "samples": {
+            "workingSetKiB": [
+              180160,
+              180256,
+              180336,
+              180336,
+              180368
+            ],
+            "jsHeapBytes": [
+              12048508,
+              11634536,
+              11630996,
+              11630864,
+              11630864
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 12,
+          "opened": 12,
+          "reads": 12,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 12,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 196192,
+          "jsHeapBytes": 12385524,
+          "samples": {
+            "workingSetKiB": [
+              196112,
+              196192,
+              196192,
+              196192,
+              196192
+            ],
+            "jsHeapBytes": [
+              13092988,
+              12385524,
+              12385524,
+              12385524,
+              12385524
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 24,
+          "opened": 24,
+          "reads": 24,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 24,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 200192,
+          "jsHeapBytes": 12604190,
+          "samples": {
+            "workingSetKiB": [
+              200192,
+              200192,
+              200192,
+              200192,
+              181952
+            ],
+            "jsHeapBytes": [
+              13216866,
+              12604190,
+              12604190,
+              12604190,
+              12604190
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 30,
+          "opened": 30,
+          "reads": 30,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 183952,
+          "jsHeapBytes": 12698346,
+          "samples": {
+            "workingSetKiB": [
+              183952,
+              183952,
+              183952,
+              183968,
+              183968
+            ],
+            "jsHeapBytes": [
+              12944146,
+              12698346,
+              12698346,
+              12698346,
+              12698346
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": "closed",
+          "opened": 30,
+          "reads": 30,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 0,
+          "active": 0,
+          "resident": 0,
+          "elements": 0,
+          "nodes": 0,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 182624,
+          "jsHeapBytes": 11089024,
+          "samples": {
+            "workingSetKiB": [
+              182608,
+              182624,
+              182624,
+              182624,
+              182624
+            ],
+            "jsHeapBytes": [
+              11446542,
+              11089024,
+              11089024,
+              11089024,
+              11089024
+            ]
+          },
+          "liveCounts": {
+            "views": 0,
+            "docs": 0,
+            "files": 4,
+            "dom": 0
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "label": "final",
+        "electron": "44.9.3",
+        "chrome": "152.0.7977.167",
+        "node": "24.22.0",
+        "hidden": true,
+        "offscreen": true,
+        "focusable": false,
+        "inMemory": true,
+        "frameRate": 30,
+        "backgroundThrottling": false,
+        "fixture": "8c85d3c67fb85f680058b34a1a011e964ccb562dec87ede2fef7b4e20d190339",
+        "ready": true,
+        "exposeGC": true,
+        "rendererErrors": 0
+      },
+      "observations": [
+        {
+          "stage": 4,
+          "opened": 4,
+          "reads": 4,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 4,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 156672,
+          "jsHeapBytes": 11636695,
+          "samples": {
+            "workingSetKiB": [
+              157344,
+              156672,
+              156672,
+              156704,
+              156624
+            ],
+            "jsHeapBytes": [
+              12037544,
+              11630460,
+              11636859,
+              11636695,
+              11636231
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 12,
+          "opened": 12,
+          "reads": 12,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 12,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 163888,
+          "jsHeapBytes": 12387215,
+          "samples": {
+            "workingSetKiB": [
+              169904,
+              168880,
+              163888,
+              163296,
+              150352
+            ],
+            "jsHeapBytes": [
+              13093599,
+              12386799,
+              12386799,
+              12387239,
+              12387215
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 24,
+          "opened": 24,
+          "reads": 24,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 24,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 157888,
+          "jsHeapBytes": 12599795,
+          "samples": {
+            "workingSetKiB": [
+              158912,
+              158448,
+              157888,
+              157616,
+              155792
+            ],
+            "jsHeapBytes": [
+              13363431,
+              12599843,
+              12599795,
+              12599331,
+              12599331
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 30,
+          "opened": 30,
+          "reads": 30,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 160528,
+          "jsHeapBytes": 12704409,
+          "samples": {
+            "workingSetKiB": [
+              164112,
+              160656,
+              160528,
+              160528,
+              160528
+            ],
+            "jsHeapBytes": [
+              12945765,
+              12704409,
+              12704409,
+              12704849,
+              12704385
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": "closed",
+          "opened": 30,
+          "reads": 30,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 0,
+          "active": 0,
+          "resident": 0,
+          "elements": 0,
+          "nodes": 0,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 153344,
+          "jsHeapBytes": 11093195,
+          "samples": {
+            "workingSetKiB": [
+              155936,
+              155648,
+              153344,
+              152960,
+              152960
+            ],
+            "jsHeapBytes": [
+              11451397,
+              11093195,
+              11093195,
+              11093195,
+              11093195
+            ]
+          },
+          "liveCounts": {
+            "views": 0,
+            "docs": 0,
+            "files": 4,
+            "dom": 0
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "label": "old",
+        "electron": "44.9.3",
+        "chrome": "152.0.7977.167",
+        "node": "24.22.0",
+        "hidden": true,
+        "offscreen": true,
+        "focusable": false,
+        "inMemory": true,
+        "frameRate": 30,
+        "backgroundThrottling": false,
+        "fixture": "8c85d3c67fb85f680058b34a1a011e964ccb562dec87ede2fef7b4e20d190339",
+        "ready": true,
+        "exposeGC": true,
+        "rendererErrors": 0
+      },
+      "observations": [
+        {
+          "stage": 4,
+          "opened": 4,
+          "reads": 4,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 4,
+          "sizeBytes": 8450,
+          "panes": 4,
+          "active": 1,
+          "resident": 4,
+          "elements": 1285,
+          "nodes": 1677,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 151744,
+          "jsHeapBytes": 11585368,
+          "samples": {
+            "workingSetKiB": [
+              151600,
+              151856,
+              151744,
+              151744,
+              151744
+            ],
+            "jsHeapBytes": [
+              11988641,
+              11710153,
+              11585045,
+              11584913,
+              11585368
+            ]
+          },
+          "liveCounts": {
+            "views": 4,
+            "docs": 4,
+            "files": 4,
+            "dom": 4
+          }
+        },
+        {
+          "stage": 12,
+          "opened": 12,
+          "reads": 12,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 12,
+          "sizeBytes": 8450,
+          "panes": 12,
+          "active": 1,
+          "resident": 12,
+          "elements": 3853,
+          "nodes": 5029,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 175168,
+          "jsHeapBytes": 14701229,
+          "samples": {
+            "workingSetKiB": [
+              175904,
+              175392,
+              175168,
+              174832,
+              173840
+            ],
+            "jsHeapBytes": [
+              15886607,
+              14701229,
+              14701669,
+              14701205,
+              14701181
+            ]
+          },
+          "liveCounts": {
+            "views": 12,
+            "docs": 12,
+            "files": 12,
+            "dom": 12
+          }
+        },
+        {
+          "stage": 24,
+          "opened": 24,
+          "reads": 24,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 24,
+          "sizeBytes": 8450,
+          "panes": 24,
+          "active": 1,
+          "resident": 24,
+          "elements": 7705,
+          "nodes": 10057,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 193488,
+          "jsHeapBytes": 18947706,
+          "samples": {
+            "workingSetKiB": [
+              207360,
+              199360,
+              193488,
+              193456,
+              193280
+            ],
+            "jsHeapBytes": [
+              22421948,
+              18947730,
+              18947706,
+              18947682,
+              18947218
+            ]
+          },
+          "liveCounts": {
+            "views": 24,
+            "docs": 24,
+            "files": 24,
+            "dom": 24
+          }
+        },
+        {
+          "stage": 30,
+          "opened": 30,
+          "reads": 30,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 30,
+          "active": 1,
+          "resident": 30,
+          "elements": 9631,
+          "nodes": 12571,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 197424,
+          "jsHeapBytes": 20884141,
+          "samples": {
+            "workingSetKiB": [
+              197584,
+              197440,
+              197424,
+              194016,
+              194016
+            ],
+            "jsHeapBytes": [
+              22142693,
+              20884165,
+              20883701,
+              20884141,
+              20883677
+            ]
+          },
+          "liveCounts": {
+            "views": 30,
+            "docs": 30,
+            "files": 30,
+            "dom": 30
+          }
+        },
+        {
+          "stage": "closed",
+          "opened": 30,
+          "reads": 30,
+          "writes": 0,
+          "dirty": 0,
+          "uniqueFiles": 30,
+          "sizeBytes": 8450,
+          "panes": 0,
+          "active": 0,
+          "resident": 0,
+          "elements": 0,
+          "nodes": 0,
+          "blocked": 0,
+          "errors": 0,
+          "unloaded": 0,
+          "rendererIsolation": true,
+          "viewport": [
+            1280,
+            800
+          ],
+          "dpr": 1,
+          "react": "19.3.0",
+          "rendererWorkingSetKiB": 177120,
+          "jsHeapBytes": 11679528,
+          "samples": {
+            "workingSetKiB": [
+              177088,
+              177120,
+              177120,
+              177120,
+              177104
+            ],
+            "jsHeapBytes": [
+              12037926,
+              11679528,
+              11679528,
+              11679528,
+              11679528
+            ]
+          },
+          "liveCounts": {
+            "views": 0,
+            "docs": 0,
+            "files": 30,
+            "dom": 0
+          }
+        }
+      ]
+    }
+  ]
+}

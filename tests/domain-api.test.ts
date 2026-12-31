@@ -10,6 +10,28 @@ function setup(handler: (method: string, params: Record<string, unknown>) => unk
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('native BOT mentions', () => {
+  it('keeps the transcript clean and retains queued images with the agent-only note', async () => {
+    const { request, api } = setup()
+    const attachments = [{ path: '/work/test.png', mime: 'image/png' }]
+    await api.submit('dev', 'runtime', '@mini hello', { apiText: '@mini hello plus identity', queued: true, attachments })
+    expect(request).toHaveBeenCalledExactlyOnceWith('prompt.submit', {
+      profile: 'dev', session_id: 'runtime', submission_id: expect.any(String), text: '@mini hello',
+      api_text: '@mini hello plus identity', queued: true, attachments
+    })
+  })
+  it('reuses the submission ID only after explicit api_text rejection, never after an unknown outcome', async () => {
+    const { request, api } = setup()
+    request.mockRejectedValueOnce(Object.assign(new Error('invalid params for prompt.submit: api_text: Extra inputs are not permitted'), { code: 4000 }))
+    await api.submit('dev', 'runtime', '@mini', { apiText: '@mini plus identity' })
+    const params = request.mock.calls[0][1]
+    expect(request.mock.calls[1][1]).toEqual({ profile: 'dev', session_id: 'runtime', submission_id: params.submission_id, text: '@mini plus identity' })
+    request.mockRejectedValueOnce(new Error('disconnected'))
+    await expect(api.submit('dev', 'runtime', '@mini', { apiText: '@mini plus identity' })).rejects.toThrow('disconnected')
+    expect(request).toHaveBeenCalledTimes(3)
+  })
+})
+
 describe('native BOT directory names', () => {
   it('shows the shared Bot Mode title for a newly created profile with an empty display name', async () => {
     const profile = {
@@ -240,6 +262,20 @@ describe('native session projections', () => {
     const { api, request } = setup(() => ({ status: 'accepted', interrupted: true, execution_state: 'waiting', execution_generation: 8 }))
     expect(await api.interrupt('dev', 'runtime', 8)).toEqual({ status: 'accepted', interrupted: true, executionState: 'waiting', executionGeneration: 8 })
     expect(request).toHaveBeenCalledExactlyOnceWith('session.interrupt', { profile: 'dev', session_id: 'runtime', execution_generation: 8 })
+  })
+
+  it('uses the runtime selected by slash interrupt for session-scoped process.stop and validates counts', async () => {
+    const { api, request } = setup(method => {
+      if (method === 'session.resume') return { session_id: 'runtime', execution_generation: 8 }
+      if (method === 'session.interrupt') return { execution_state: 'running' }
+      return { killed: 2, delegations: 1 }
+    })
+    const receipt = await api.interrupt('dev', 'stored', undefined, 'slash')
+    expect(receipt.runtimeId).toBe('runtime')
+    expect(await api.stopProcesses('dev', receipt.runtimeId!)).toEqual({ killed: 2, delegations: 1 })
+    expect(request).toHaveBeenLastCalledWith('process.stop', { profile: 'dev', session_id: 'runtime' })
+    request.mockResolvedValueOnce({ killed: -1 })
+    await expect(api.stopProcesses('dev', 'runtime')).rejects.toThrow(/数量/)
   })
 
   it('resolves the runtime and generation from a native snapshot when no fence is available', async () => {

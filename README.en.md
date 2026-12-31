@@ -31,7 +31,7 @@ _id: 01MAP4ZE11B2T12S
 
 ## What is DayDayOS?
 
-**DayDayOS** is a daily-driver client for **Hermes Agent**, the open-source agent by Nous Research. It installs as a Hermes plugin and runs in your browser, talking to your local or remote Hermes backend. Everything you see (profiles, sessions, Bot Groups, projects, Kanban, files, skills, cron, MCP) is read from and written to Hermes itself: DayDayOS keeps no separate database of its own.
+**DayDayOS** is a desktop and web client for **Hermes Agent**, the open-source agent by Nous Research. The DayDayOS plugin connects the workspace to a local or remote Hermes service. Open the desktop app on your computer, or use the web address provided by your administrator. Hermes manages profiles, sessions, Bot Groups, projects, Kanban, files, skills, cron and MCP.
 
 The goal is not more features. It is to make Hermes much easier to pick up, and pleasant to use every day:
 
@@ -86,20 +86,24 @@ The goal is not more features. It is to make Hermes much easier to pick up, and 
 
 ## Install
 
-To start on a new computer, extract the full `daydayos-doctor` folder and ask an AI assistant with local access to read [SKILL.md](skills/daydayos-doctor/SKILL.md). Try “Please set up DayDayOS Desktop and help me start my first chat.” Doctor prepares the environment, installs and verifies Hermes Agent, then installs the DayDayOS plugin. It checks that the server has loaded the plugin before building the desktop app. Complete private sign-in steps on your own device.
+To start on a new computer, extract the full `daydayos-doctor` folder and ask an AI assistant with local access to read [SKILL.md](skills/daydayos-doctor/SKILL.md). Try “Please set up DayDayOS Desktop and help me start my first chat.” Doctor prepares the environment, installs and verifies Hermes Agent, then installs the DayDayOS plugin. On native Windows, verification includes running `hermes --version` and `hermes doctor` in a newly opened, regular PowerShell session. It checks that the server has loaded the plugin before building the desktop app. Complete private sign-in steps on your own device.
+
+### After installation
+
+Double-click **DayDayOS**. Choose **立即安装** to start the eight steps. Choose **停止安装** to stop and keep completed work. Pick an AI service, sign in or enter its API key, then confirm a model for the default assistant. After setup saves your progress, choose **开始使用 DayDayOS** to enter the workspace. Subsequent launches open the workspace directly. If you already have a remote address, choose **连接远程工作台**. Browser users keep their existing sign-in flow.
 
 ### Manual setup
 
-If your administrator already provides a DayDayOS web page, open it directly. On a machine with a working plugin, run `hermes daydayos webapp` to open the web client or `hermes daydayos` to build and open the desktop app as needed.
+For installers, `hermes daydayos` builds and opens the desktop app as needed. The `hermes daydayos webapp` command opens the web client. It cannot grant a desktop session to a browser.
 
 1. Install [Hermes Agent](https://hermesagent.com/docs/getting-started/installation) on the backend machine if needed. Use `hermes model` to configure a provider. Run `hermes doctor` and resolve any runtime, required package or configuration errors before proceeding. Building the plugin or desktop client requires Node.js 22.12 or newer and npm.
 2. Run `git clone https://github.com/sobadgirl/DayDayOS.git` if you need the source. Enter the DayDayOS directory and run `npm ci` in a fresh checkout.
-3. Verify the gateway's `HERMES_HOME`, particularly on native Windows. Back up existing copies before running `npm run plugin -- --install`. It replaces the main plugin, eligible profile copies and matching ordinary skill directories in `~/.agents/skills`. Loading the plugin can also initialize it for other profiles. Enable it with `hermes plugins enable daydayos` if needed.
-4. Check `hermes webapp --status`. If web access is off, use `hermes config set webapp.enabled true`. Use `hermes webapp` locally to start a stopped service. When a running gateway needs to reload changes, schedule the interruption before running `hermes gateway restart`. Open `hermes daydayos webapp` or the [default local page](http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html). Sign in as prompted by your Hermes service. Keep all credentials in the local sign-in window.
+3. Verify the gateway's `HERMES_HOME`. During a maintenance window, `npm run plugin -- --install` backs up the main plugin under `backups/daydayos-plugin-*/original` and preserves its skills. Other profile plugins and existing `~/.agents/skills` entries are left in place. Enable the plugin with `hermes plugins enable daydayos` on first use.
+4. Check `hermes webapp --status`. If web access is off, use `hermes config set webapp.enabled true`. Use `hermes webapp` locally to start a stopped service. When a running gateway needs to reload changes, schedule the interruption before running `hermes gateway restart`. Open DayDayOS from its desktop icon and verify the connection and bot list. Test the [default local page](http://127.0.0.1:9120/dashboard-plugins/daydayos/app/index.html) separately if needed.
 
 ### Desktop builds
 
-Once Hermes is working and the plugin has loaded, run `npm run desktop` on the target desktop machine to build from source and open the app. For a build without opening, use `npm run desktop -- --build-only`. Find the result in `desktop/release/`. The installed plugin also supports `hermes daydayos --build-only` and places the result in the Hermes cache. Both need a working backend with the plugin. To connect to an existing remote backend, use the connection control at the bottom left.
+Use Git, Node.js with npm, and Python 3.12 or newer on the target system. Run `npm run desktop -- --build-only` at the repository root to build the local app, or omit `--build-only` to open it. Run `npm run dist:mac`, `npm run dist:win` or `npm run dist:linux` for an installer in `desktop/release/`. The first build downloads and verifies a pinned Hermes runtime. A clean installation uses the included runtime, while existing workspaces keep their own backend. See [the build guide](docs/desktop-runtime.md).
 
 ---
 

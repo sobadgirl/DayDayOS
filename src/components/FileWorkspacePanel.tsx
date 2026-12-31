@@ -93,7 +93,7 @@ function TreeSettingsDialog({
             <input type="checkbox" checked={showSystemFiles} onChange={event => onToggleShowSystemFiles(event.target.checked)} />
             <span>
               <strong>显示系统配置文件</strong>
-              <small>开启后，显示应用维护的系统目录与配置文件（如 .trash、.daydayos、.config.yaml、.*_dbase_config、.files.jsonl、.trash.index.jsonl、*_order.jsonl）。</small>
+              <small>显示平时隐藏的系统文件。修改这些文件可能影响项目的正常使用。</small>
             </span>
           </label>
         </div>

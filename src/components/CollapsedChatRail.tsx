@@ -35,7 +35,7 @@ type Props = {
   currentSession?: SessionSummary
   projectHistory?: ProjectChatHistory
   rail?: CollapsedRailController
-  chatOptions?: Pick<ChatViewProps, 'composerApi' | 'request' | 'projectName' | 'onOpenBot' | 'onTitleChanged' | 'onEditTitle' | 'draftScope' | 'workspaceOwner' | 'contextPresentation'>
+  chatOptions?: Pick<ChatViewProps, 'onBranch' | 'composerApi' | 'request' | 'projectName' | 'onOpenBot' | 'onTitleChanged' | 'onEditTitle' | 'draftScope' | 'workspaceOwner' | 'contextPresentation'>
   onOpenFiles: () => void
   onOpenDelivery: (path: string, options?: { newTab?: boolean }) => void
   onOpenFolderRef: (path: string) => void

@@ -80,7 +80,7 @@ export function createSessionManagementAttempt(request: SessionManagementRequest
           else if (reason === 'session_read_only') stopped = new SessionManagementError('这个会话当前只读，Hermes 未执行修改。请刷新状态或在官方客户端处理。')
           else if (typeof reason === 'string' && ['permission_denied', 'invalid_params', 'not_found', 'profile_mismatch', 'runtime_draining', 'runtime_coordination_required', 'session_history_only'].includes(reason)) stopped = new SessionManagementError('Hermes 拒绝了这次操作，请刷新状态并检查会话权限或连接。')
           if (stopped) throw stopped
-          throw new SessionManagementError('操作回执尚未确认。请核对同一次操作，不要重复提交新的修改。', true)
+          throw new SessionManagementError('暂时无法确认是否已保存。请先核对结果，避免重复提交。', true)
         }
         cancelled(signal)
         const result = record(answer)

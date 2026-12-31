@@ -119,10 +119,10 @@ function BotDocumentWorkspace({ api, profile, document, documents, canDiscard, o
 }
 
 const sectionCopy: Record<BotDocumentSection, { title: string; description: string; empty: string }> = {
-  soul: { title: 'SOUL', description: '这是 BOT 的身份、原则与行为方式。编辑会通过 Hermes 原生接口写入 SOUL.md。', empty: '这个 BOT 的 SOUL.md 暂时不可用。' },
-  memories: { title: '记忆', description: 'MEMORY.md 与 USER.md 是 Hermes 核心记忆；其它 Markdown 是当前 profile 的本地组织。', empty: '这个 BOT 还没有可编辑的记忆文件。' },
-  journal: { title: '日记', description: '读取当前 profile 的 journal/YYYY-MM-DD.md，按日期从新到旧排列。', empty: '这个 BOT 还没有日期日记。' },
-  files: { title: '其他文件', description: '查看和编辑 BOT 配置根目录中开放的 Markdown 文件。', empty: '这个 BOT 根目录中没有其他可编辑文件。' },
+  soul: { title: 'SOUL', description: '在这里设定助手的身份、做事原则和回答方式。', empty: '暂时无法读取助手的身份设置。' },
+  memories: { title: '记忆', description: '查看或修改助手记住的内容。', empty: '这个 BOT 还没有可编辑的记忆文件。' },
+  journal: { title: '日记', description: '最近的日记排在最前面。', empty: '这个助手还没有日记。' },
+  files: { title: '其他文件', description: '查看或编辑这个助手的其他文件。', empty: '这个助手没有其他可编辑的文件。' },
 }
 
 export function BotFilesPanel({ api, profile, section, canDiscard, onDirtyChange }: {

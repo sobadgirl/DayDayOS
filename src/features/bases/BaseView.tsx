@@ -21,11 +21,13 @@ import {
   type DocTarget,
   type OrderGroup,
 } from '../doc-store/service'
+import { useTabRetention } from '../file-tabs/tab-retention'
 import { RecordPanel } from './components/RecordPanel'
 import { TemplateEditor } from './components/TemplateEditor'
 import { BaseScope } from './context'
 import { duplicateNote, ensureProjectFolders, readNote, renameNote, trashNote, updateProperties, uploadAttachment, createNote, type Changes } from './data/notes'
 import { evalFormulaColumn, useDbaseQuery } from './data/query'
+import { databaseParent, databasePathInVault } from './data/paths'
 import { useVault } from './data/useVault'
 import { addVisibleField, ensureViewIds, layoutOf, orderedViews, sortOf, type Change } from './model/config'
 import { isInternalFrontmatterKey } from '../doc-properties/split-body'
@@ -54,6 +56,7 @@ import { DatabaseHeader } from './toolbar/DatabaseHeader'
 import { FilterChips } from './toolbar/FilterChips'
 import { Toolbar } from './toolbar/Toolbar'
 import { ViewTabs } from './toolbar/ViewTabs'
+import { useBaseWrite } from './useBaseWrite'
 import { groupName } from './views/groups'
 import { viewComponent } from './views/registry'
 import './styles/base.css'
@@ -138,6 +141,9 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
   const views = base ? orderedViews(base) : []
   const view = views.find(item => item.name === viewName) ?? views[0]
   const editable = Boolean(onChange)
+  // 记录和模板有独立的正文、属性与评论草稿，不能只看 .dbase 文件本身是否改动。
+  useTabRetention(editable && Boolean((record && vault?.file(record)) || editingTemplate))
+  const withWrite = useBaseWrite()
   const useBackendQuery = Boolean(scope?.projectId && base)
   // 公式字段的增/删/改走单列 `/dbase/formula/eval-column`，不写入 queryVersion，避免全量刷新整表或竞态读到旧盘。
   const nonFormulaSchemaSig = useMemo(() => {
@@ -238,7 +244,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
     return backendOverlay.fieldErrors.filter(item => item.field !== '__schema__' && !formulaNames.has(item.field))
   }, [backendOverlay, base])
   const blockedByBackend = useBackendQuery && !backendOverlay
-  const thisPath = vault ? path.startsWith(`${vault.root}/`) ? path.slice(vault.root.length + 1) : path.split('/').at(-1)! : ''
+  const thisPath = vault ? databasePathInVault(vault, path) : ''
   const defaultSourceFolder = thisPath ? defaultFolderForDb(thisPath) : ''
   const currentDbMap = vault && dbCache.root === vault.root ? dbCache.map : new Map<string, { base?: Base; error?: string }>()
   const referencedDbPaths = useMemo(
@@ -316,6 +322,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
 
   const queried = useMemo((): { result?: QueryResult; error: string } => {
     if (!base || !view || !derived) return { error: '' }
+    if (!thisPath) return { error: '找不到这个数据库所在的文件夹，请从文件列表重新打开。' }
     try {
       const queryPaths = sourceMatched ? sourceMatched.paths : derived.vault.paths
       return { result: runQuery(queryBase(base, view.name, new Date(), Boolean(sourceMatched)), view.name, { host: derived.vault.host, paths: queryPaths, now: Date.now(), thisPath, search }), error: '' }
@@ -343,7 +350,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
   useEffect(() => {
     if (!active || !followFolder || !scope?.projectId) return
     const controller = new AbortController()
-    void docChildren({ projectId: scope.projectId, owner: scope.owner }, path.slice(0, path.lastIndexOf('/')), controller.signal)
+    void docChildren({ projectId: scope.projectId, owner: scope.owner }, databaseParent(path), controller.signal)
       .then(reply => setFolderOrder(reply.order ?? []), () => setFolderOrder([]))
     return () => controller.abort()
   }, [active, followFolder, scope?.projectId, scope?.owner, path])
@@ -421,7 +428,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
           const legacy = readLegacyTemplates(latest.current)
           if (legacy.length) {
             migratedLegacy.current.add(key)
-            await migrateDbTemplates(target, path, legacy)
+            await withWrite(() => migrateDbTemplates(target, path, legacy))
             if (!controller.signal.aborted) applyRef.current(stripLegacyTemplates, true)
           }
         }
@@ -435,7 +442,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
     }
     void run()
     return () => controller.abort()
-  }, [active, projectId, owner, path, editable])
+  }, [active, projectId, owner, path, editable, withWrite])
 
   // 手写或旧的 `.dbase` 视图缺编号时补上，手动排序要用。
   const unnumbered = Boolean(onChange) && Boolean(base?.views?.some(item => typeof item.id !== 'string'))
@@ -458,7 +465,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
     const absolute = (relative: string) => `${vault.root}/${relative}`
     const run = async (task: () => Promise<void>) => {
       setNotice('')
-      try { await task() } catch (cause) { setNotice(messageOf(cause)); refresh() }
+      try { await withWrite(task) } catch (cause) { setNotice(messageOf(cause)); refresh() }
     }
     const recordPaths = () => runQuery(
       queryBase({ ...base, views: [{ type: 'table', name: 'all' }] }, 'all', new Date(), Boolean(sourceMatched)),
@@ -603,10 +610,10 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
       sourceFolders,
       sourceWarnings,
       sourceOf: file => sourceMatched?.byPath.get(file),
-      setSources: editable ? async (next: DataSources | undefined) => {
+      setSources: editable ? (next: DataSources | undefined) => withWrite(async () => {
         apply(writeSources(next))
         if (next?.length && scope.projectId) await unbindSubfolder({ projectId: scope.projectId, owner: scope.owner }, path).catch(() => undefined)
-      } : undefined,
+      }) : undefined,
       getCachedDb: rel => rel === thisPath ? { base } : (dbCache.root === vault.root ? dbCache.map.get(rel) : undefined),
       reorder: manualKey && editable ? (moved, before, group) => run(() => reorder(moved, before, group)) : undefined,
       canUndo: history.current.undo.length > 0,
@@ -637,7 +644,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         for (const item of affected) await writeSynced(item.file, { [field]: item.value }, []).catch(() => failed++)
         if (failed) setNotice(`选项已改名，但有 ${failed} 条记录没有更新。`)
       }),
-      renameFieldKey: async (from, to) => {
+      renameFieldKey: (from, to) => withWrite(async () => {
         if (locked || !editable) return { updated: 0, skipped: 0, failed: 0 }
         const cleanFrom = from.trim()
         const cleanTo = to.trim()
@@ -668,8 +675,8 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         configure(renameSchemaFieldKey(cleanFrom, cleanTo))
         setNotice(`已批量改名「${cleanFrom} → ${cleanTo}」：更新 ${updated} 篇，跳过 ${skipped} 篇${failed ? `，失败 ${failed} 篇` : ''}（仅作用于当前筛选记录与当前数据库）。`)
         return { updated, skipped, failed }
-      },
-      deleteField: async (name, removeFromDocs) => {
+      }),
+      deleteField: (name, removeFromDocs) => withWrite(async () => {
         if (locked || !editable) return { removed: 0, skipped: 0, failed: 0 }
         if (!removeFromDocs || isComputed(catalog.kind(name)) || isInternalFrontmatterKey(name)) {
           configure(removeField(name))
@@ -701,7 +708,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         configure(removeField(name))
         setNotice(`已删除字段「${name}」：同步移除 ${removed} 篇文档中的属性，跳过 ${skipped} 篇${failed ? `，失败 ${failed} 篇` : ''}（仅作用于本数据库记录）。`)
         return { removed, skipped, failed }
-      },
+      }),
       update: (file, changes: Changes) => run(() => writeProperties(file, changes)),
       syncFrontmatter: syncFile,
       getWriteVersion,
@@ -720,24 +727,24 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         setCreated(relative)
         setRecord(relative)
       }),
-      createTemplate: async name => {
+      createTemplate: name => withWrite(async () => {
         if (!docTarget) throw new Error('非项目目录暂不支持模板。')
         const saved = await saveDbTemplate(docTarget, path, name, '', true)
         await reloadTemplates()
         setEditingTemplate(saved.name)
-      },
+      }),
       openTemplateEditor: name => { setEditingTemplate(name) },
-      saveRecordAsTemplate: async (recordPath, name) => {
+      saveRecordAsTemplate: (recordPath, name) => withWrite(async () => {
         if (!docTarget) throw new Error('非项目目录暂不支持模板。')
         await copyDocToDbTemplate(docTarget, path, absolute(recordPath), name, true)
         await reloadTemplates()
-      },
-      renameTemplate: async (name, newName) => {
+      }),
+      renameTemplate: (name, newName) => withWrite(async () => {
         if (!docTarget) throw new Error('非项目目录暂不支持模板。')
         await renameDbTemplate(docTarget, path, name, newName)
         await reloadTemplates()
-      },
-      setTemplateRepeat: async (name, repeat) => {
+      }),
+      setTemplateRepeat: (name, repeat) => withWrite(async () => {
         if (!docTarget) throw new Error('非项目目录暂不支持模板。')
         try {
           await updateDbTemplateSchedule(docTarget, path, name, repeat ? { repeat } : { clearRepeat: true })
@@ -745,8 +752,8 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         } catch (cause) {
           setNotice(messageOf(cause))
         }
-      },
-      removeTemplate: async name => {
+      }),
+      removeTemplate: name => withWrite(async () => {
         if (!docTarget) throw new Error('非项目目录暂不支持模板。')
         try {
           await deleteDbTemplate(docTarget, path, name)
@@ -755,7 +762,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         } catch (cause) {
           setNotice(messageOf(cause))
         }
-      },
+      }),
       moveToSource: (file, targetFolder) => run(async () => {
         if (!scope.projectId) throw new Error('非项目目录里暂不支持切换数据源。')
         const cleanTarget = targetFolder.trim().replace(/^\/+|\/+$/g, '')
@@ -784,13 +791,13 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         history.current = newHistory()
         setNotice(warning)
       }),
-      upload: async (_recordPath, file) => {
+      upload: (_recordPath, file) => withWrite(async () => {
         const target = await uploadAttachment(`${vault.root}/附件`, file)
         const relative = target.slice(vault.root.length + 1)
         const now = Date.now()
         patch(files => [...files, { path: relative, size: file.size, ctime: now, mtime: now }])
         return `[[${relative}|${relative.split('/').at(-1)}]]`
-      },
+      }),
       duplicate: file => run(async () => {
         const note = await duplicateNote(scope.owner, absolute(file))
         const relative = note.path.slice(vault.root.length + 1)
@@ -810,7 +817,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
       recordName: noteTitle,
     }
     // `steps` 变化时刷新撤销、重做按钮的可用状态。
-  }, [base, view, vault, derived, dbCache, resolvedSources, sourceMatched, sourceFolders, sourceWarnings, defaultSourceFolder, catalog, result, scope, docTarget, templates, templatesSupported, editable, locked, manualKey, order, apply, configure, patch, syncFile, getWriteVersion, refresh, reloadTemplates, path, thisPath, onOpenLink, steps])
+  }, [base, view, vault, derived, dbCache, resolvedSources, sourceMatched, sourceFolders, sourceWarnings, defaultSourceFolder, catalog, result, scope, docTarget, templates, templatesSupported, editable, locked, manualKey, order, apply, configure, patch, syncFile, getWriteVersion, refresh, reloadTemplates, path, thisPath, onOpenLink, steps, withWrite])
 
   // 重复模板：可编辑地打开数据库时检查 `templates.json`，生成到期的那一条。没有后台定时器。
   const repeated = useRef(new Set<string>())
@@ -821,7 +828,7 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
     for (const entry of dueTemplateEntries(templates, now)) {
       if (repeated.current.has(entry.name)) continue
       repeated.current.add(entry.name)
-      void (async () => {
+      void withWrite(async () => {
         try {
           await updateDbTemplateSchedule(docTarget, path, entry.name, { last: today })
           const detail = await readDbTemplate(docTarget, path, entry.name)
@@ -831,9 +838,9 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         } catch (cause) {
           setNotice(messageOf(cause))
         }
-      })()
+      })
     }
-  }, [active, session, docTarget, templates, path, reloadTemplates])
+  }, [active, session, docTarget, templates, path, reloadTemplates, withWrite])
 
   const closeRecord = useCallback(() => setRecord(undefined), [])
   const expandRecord = useCallback((options?: { newTab?: boolean }) => {
@@ -869,11 +876,12 @@ export default function BaseView({ text, path, onOpenLink, onExpandLink = onOpen
         search={search} onSearch={setSearch} loading={loading || backendQuery.loading} onRefresh={refresh} />
       <div className="base-body">
         <div className="base-main" tabIndex={-1} data-hidden={record && session.view.openIn === 'full' || undefined}><BaseMainView View={View} viewKey={session.view.name} /></div>
-        {record && <RecordPanel key={record} path={record} onClose={closeRecord} onExpand={expandRecord} />}
+        {record && <RecordPanel key={record} path={record} active={active} onClose={closeRecord} onExpand={expandRecord} />}
         {editingTemplate && docTarget && (
           <TemplateEditor
             key={editingTemplate}
             name={editingTemplate}
+            active={active}
             target={docTarget}
             dbPath={path}
             onClose={() => setEditingTemplate(undefined)}

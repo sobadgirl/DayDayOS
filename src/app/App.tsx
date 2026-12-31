@@ -1,3 +1,4 @@
+import type { CommandOutcome } from '../features/chat-composer/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AppView, BoardItem, BoardSnapshot, Bot, BotGroup, ConnectionStatus, FileItem, GroupMessage, NewProjectInput, ProjectItem, ProjectMember, SessionSummary } from '../domain/types'
 import { gatewayConfigFromEnv, HermesLiteGateway } from '../services/gateway/client'
@@ -6,6 +7,8 @@ import { invalidateDirectorySessionCache } from '../services/gateway/background-
 import { HermesBotProfileApi } from '../services/bot-profile-api'
 import { BotAutomationPanel } from '../features/bot-automation/BotAutomationPanel'
 import { McpPanel } from '../features/connections/McpPanel'
+import { stripAnsi } from '@hermes/shared'
+import { botApiText } from '../features/chat-composer/bot-mentions'
 import { HermesComposerApi } from '../features/chat-composer/service'
 import { stageAttachments, textWithAttachments, type StagedAttachments } from '../features/chat-composer/attachments'
 import type { BusyMode } from '../features/chat-composer/session-controls'
@@ -20,6 +23,10 @@ import { ConversationDetail } from '../components/ConversationDetail'
 import { GroupCreatePanel, clearGroupCreationIntents } from '../features/groups'
 import { GroupChatView } from '../components/GroupChatView'
 import { HomeView } from '../components/HomeView'
+import { applySavedSkin } from '../features/chat-composer/skin'
+import { BotModeHomeView } from '../components/BotModeHomeView'
+import { DEFAULT_CHAT_MODE, PRIMARY_BOT_PROFILE, fetchAppConfig, isHiddenInChatMode, saveAppConfig, type ChatMode } from '../features/bot-mode/app-config'
+import { ensurePrimaryBotChat, findPrimaryBotChatSession, resolveExistingPrimaryBotChat } from '../features/bot-mode/primary-bot-chat'
 import { useBoardDigest } from './hooks/useBlockedTasks'
 import { ImmersiveWorkspaceView } from '../components/ImmersiveWorkspaceView'
 import { FilesView } from '../components/FilesView'
@@ -30,7 +37,9 @@ import { HubsView } from '../components/HubsView'
 import { isHubEnabled } from '../features/hub/config'
 import { BackendSwitchDialog } from '../components/BackendSwitchDialog'
 import { HermesAuthDialog } from '../components/HermesAuthDialog'
-import { hermesPhaseLabel, type HermesStatusSnapshot } from '../components/HermesStatusPopover'
+import { SystemSettingsDialog } from '../components/SystemSettingsDialog'
+import type { HermesStatusSnapshot } from '../components/HermesStatusPopover'
+import { HermesConnectionNotice } from '../components/HermesConnectionNotice'
 import { ProjectFileEditorState, createFileEditorState } from '../components/file-editor-state'
 import { ProjectWorkspaceView } from '../components/ProjectWorkspaceView'
 import { Sidebar, type SidebarProjectAction, type SidebarSessionAction } from '../components/Sidebar'
@@ -55,8 +64,10 @@ import { ProjectCreateDialog } from '../components/ProjectCreateDialog'
 import { belongsToOtherChildProject, quickAccessGroups, usePinnedProjectSessions, useProjectPins } from '../features/project-pins'
 import { coalesceNativeProjects, nativeProjectMembers, projectVisibleTo, projectIdentityKey, migrateNativeProjectUiPreferences, normalizeNativeProjectKeys } from '../services/state/native-projects'
 import { SessionsView } from '../components/SessionsView'
-import { HermesAuthError, connectHermesApi, currentHermesIdentity, currentHermesUser, getSavedHermesApiOrigin, listAuthProviders, logoutHermes, passwordLogin, resolveActiveHermesOrigin, syncSavedHermesApiOrigin, type HermesAuthProvider, type HermesIdentity } from '../services/auth'
+import { HermesAuthError, LocalHermesAuthError, canAuthenticateLocal, connectHermesApi, currentHermesUser, isLoopbackOrigin, preferredLogin, getSavedHermesApiOrigin, listAuthProviders, logoutHermes, passwordLogin, resolveActiveHermesOrigin, syncSavedHermesApiOrigin, type HermesAuthProvider, type HermesIdentity } from '../services/auth'
 import { desktopBridge } from '../services/desktop'
+import { DesktopSetup } from '../features/setup/DesktopSetup'
+import { useDesktopSetup } from '../features/setup/useDesktopSetup'
 import { probeHermesHealth, type HermesConnectionPhase } from '../services/hermes-health'
 import { useHashRoute } from './routing/useHashRoute'
 import { routeHref, type AppRoute } from './routing/routes'
@@ -80,7 +91,7 @@ import { SessionActions } from '../features/session-management/SessionActions'
 import { createSessionManagementAttempt, readSessionManagementState, type SessionManagementResult } from '../features/session-management/service'
 import { useSessionContext } from './hooks/useSessionContext'
 import { clearAllLiveFileDrafts } from '../features/live-file/draft-store'
-import { clearConversationDrafts, clearConversationDraftsForSessions, captureNewConversationDraft, stageConversationDraft, prepareNewDraftRecipientChange } from './hooks/useConversationDraft'
+import { clearConversationDrafts, clearConversationDraftsForSessions, captureNewConversationDraft, stageConversationDraft, prepareDraftInsertion, prepareNewDraftRecipientChange } from './hooks/useConversationDraft'
 import { PendingRequestsPanel } from '../components/PendingRequestsPanel'
 import './tokens.css'
 import './styles.css'
@@ -93,7 +104,6 @@ const gateway = new HermesLiteGateway(config)
 const api = new HermesDomainApi(gateway)
 const botManagementApi = new HermesBotProfileApi()
 const nativeRequest = gateway.request.bind(gateway)
-const composerApi = new HermesComposerApi(nativeRequest)
 /** Where `@` mentions and `[[names]]` are searched: the owning profile and the directory being browsed. */
 const wikiScopes = new Map<string, WikiScopeValue>()
 const wikiScope = (profile?: string, root?: string) => {
@@ -130,6 +140,7 @@ const readExpandedQuickAccess = (): Set<string> => {
 }
 
 export function App() {
+  const setup = useDesktopSetup(config.wsUrl ? undefined : desktopBridge())
   const [fileDirty, setFileDirty] = useState(false)
   const [sessionActionDirty, setSessionActionDirty] = useState(false)
   const sessionActionDirtyRef = useRef(false)
@@ -158,6 +169,16 @@ export function App() {
   const routeRef = useRef(route)
   routeRef.current = route
   const [bots, setBots] = useState<Bot[]>([])
+  const [chatMode, setChatMode] = useState<ChatMode>(DEFAULT_CHAT_MODE)
+  const [chatModeBusy, setChatModeBusy] = useState(false)
+  const [chatModeError, setChatModeError] = useState('')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [primaryBotSessionId, setPrimaryBotSessionId] = useState<string | undefined>(undefined)
+  const [primaryBotLoading, setPrimaryBotLoading] = useState(false)
+  const [primaryBotError, setPrimaryBotError] = useState('')
+  const primaryBotEnsureRef = useRef<Promise<{ sessionId: string; runtimeSessionId?: string }> | null>(null)
+  const primaryBotResumedRef = useRef<string | null>(null)
+  const composerApi = useMemo(() => new HermesComposerApi(nativeRequest, bots, (profile, path) => api.browseDirectory(profile, path)), [bots])
   const [historyRevision, refreshProjectHistory] = useState(0)
   const [projects, setProjects] = useState<ProjectItem[]>([])
   const [nativeSharingAvailable, setNativeSharingAvailable] = useState(false)
@@ -208,9 +229,8 @@ export function App() {
   const [error, setError] = useState('')
   const [authenticated, setAuthenticated] = useState(Boolean(config.wsUrl))
   authenticatedRef.current = authenticated
-  const [authProviders, setAuthProviders] = useState<HermesAuthProvider[]>([
-    { name: 'basic', displayName: 'Username & Password', supportsPassword: true }
-  ])
+  const [login, setLogin] = useState<HermesAuthProvider>()
+  const [recovery, setRecovery] = useState<HermesStatusSnapshot['recovery']>()
   const [defaultCwd, setDefaultCwd] = useState('')
   const bootEpoch = useRef(0)
   const authIdentityEpoch = useRef(0)
@@ -229,6 +249,17 @@ export function App() {
   }, [route, authenticated])
   const bootTask = useRef<Promise<void> | null>(null)
   const authTask = useRef<Promise<void> | null>(null)
+  // 一次后台连接共享同一个取消信号。切换后，旧的 IPC 回执不能再探测新后台或覆盖它的身份。
+  const authController = useRef<AbortController | null>(null)
+  const authSignal = useCallback(() => (authController.current ??= new AbortController()).signal, [])
+  const invalidateAuthentication = useCallback(() => {
+    authController.current?.abort()
+    authController.current = null
+    authTask.current = null
+    bootTask.current = null
+    ++bootEpoch.current
+  }, [])
+  useEffect(() => invalidateAuthentication, [invalidateAuthentication])
   const priorityProfiles = useMemo(
     () => [...new Set([route.chatProfile, route.profile, route.filter, route.botId].filter((id): id is string => Boolean(id)))],
     [route.chatProfile, route.profile, route.filter, route.botId],
@@ -315,7 +346,7 @@ export function App() {
   }
   const conversations = useConversations(api, gateway, refreshSessions)
   const pendingRequests = usePendingRequests(gateway)
-  const backgroundWork = useBackgroundWork(api, gateway)
+  const backgroundWork = useBackgroundWork(api, gateway, conversations.send)
   const conversationsRef = useRef(conversations)
   conversationsRef.current = conversations
   const pendingRequestsRef = useRef(pendingRequests)
@@ -355,8 +386,8 @@ export function App() {
     setCreating(null)
     groupSendLocks.current.clear()
     setGroupSendStates({})
-    skillSendLocks.current.clear()
-    setPreparingSkills({})
+    dispatchLocks.current.clear()
+    setPreparingInput({})
     setReady(false)
     setGroupThreads({})
     setHermesIdentity(null)
@@ -364,21 +395,90 @@ export function App() {
     clearAllLiveFileDrafts()
   }, [])
 
-  const loadGatewayData = useCallback((): Promise<void> => {
+  const reportAccessProblem = useCallback((reason: HermesStatusSnapshot['recovery']) => {
+    setAuthDialogOpen(false)
+    setLogin(undefined)
+    setError('')
+    setRecovery(reason)
+    setStatus('error')
+    setHermesPhase('error')
+  }, [])
+
+  const prepareLogin = useCallback(async (signal: AbortSignal, session?: { health?: { authRequired?: boolean }, origin: string }) => {
+    setLogin(undefined)
+    setHermesIdentity(null)
+    setAuthenticated(false)
+    setHermesPhase('connecting')
+    setError('')
+    setRecovery(undefined)
+    try {
+      // A private Webapp rejects browser passwords even when a password account exists.
+      // A 401 during a later reconnect can follow a change in the server's sign-in mode.
+      const probe = session ? undefined : await probeHermesHealth(signal)
+      if (signal.aborted) return
+      if (probe?.status === 'unreachable') {
+        reportAccessProblem('methods')
+        return
+      }
+      if ((session?.health ?? (probe?.status === 'ok' ? probe.info : undefined))?.authRequired === false) {
+        const origin = session?.origin ?? await resolveActiveHermesOrigin(signal)
+        if (signal.aborted) return
+        setHermesAuthRequired(false)
+        if (desktopBridge()) reportAccessProblem('local')
+        else if (isLoopbackOrigin(window.location.origin) && isLoopbackOrigin(origin)) reportAccessProblem('desktop')
+        else reportAccessProblem('setup')
+        return
+      }
+      const providers = await listAuthProviders(signal)
+      if (signal.aborted) return
+      const method = preferredLogin(providers)
+      if (!method) {
+        reportAccessProblem('setup')
+        return
+      }
+      setLogin(method)
+      setHermesAuthRequired(true)
+      setHermesPhase('auth_required')
+      setStatus('error')
+    } catch (cause) {
+      if (signal.aborted) return
+      if (cause instanceof HermesAuthError && cause.status === 403) reportAccessProblem('denied')
+      else reportAccessProblem('methods')
+    }
+  }, [reportAccessProblem])
+
+  const loadGatewayData = useCallback((verifiedLocal = false): Promise<void> => {
     if (bootTask.current) return bootTask.current
     const epoch = ++bootEpoch.current
-    skillSendLocks.current.clear(); setPreparingSkills({})
+    const signal = authSignal()
+    dispatchLocks.current.clear(); setPreparingInput({})
     setStatus('connecting')
     setHermesPhase(hadConnectedRef.current ? 'restarting' : 'connecting')
     setLastCheckedAt(Date.now())
     setError('')
     const task = (async () => {
       try {
-        await gateway.connect()
-        const plugin = await checkPluginHealth()
+        try {
+          await gateway.connect()
+        } catch (cause) {
+          // 只重取一次过期的连接票据。不进入正在等待本次启动的 authTask，也不重放业务请求。
+          if (signal.aborted || config.wsUrl || verifiedLocal || !desktopBridge()?.authenticateLocal
+            || !(cause instanceof HermesAuthError) || cause.status !== 401) throw cause
+          const [health, origin] = await Promise.all([probeHermesHealth(signal), resolveActiveHermesOrigin(signal)])
+          if (signal.aborted) return
+          const session = { health: health.status === 'ok' ? health.info : undefined, origin, signal, onIdentity: setHermesIdentity }
+          if (!canAuthenticateLocal(session) || !await currentHermesUser(session)) throw cause
+          if (signal.aborted) return
+          verifiedLocal = true
+          await gateway.connect()
+        }
+        if (signal.aborted) return
+        const plugin = await checkPluginHealth(signal)
+        if (signal.aborted) return
         setPluginVersion(plugin.version)
         const nextBots = await api.listBots()
-        if (!nextBots.length) throw new Error('Hermes 没有返回任何 profile。')
+        if (signal.aborted) return
+        if (!nextBots.length) throw new Error('暂时找不到可用的助手，请重新连接工作台。')
         const defaultCwdProfile = nextBots.find(bot => bot.id === 'default')?.id ?? nextBots[0].id
         const bootstrapPromise = typeof api.getWorkspaceBootstrap === 'function'
           ? api.getWorkspaceBootstrap()
@@ -441,17 +541,22 @@ export function App() {
         if (epoch !== bootEpoch.current) return
         setLastCheckedAt(Date.now())
         setStatus('error')
+        if (cause instanceof LocalHermesAuthError || (verifiedLocal && cause instanceof HermesAuthError && cause.status === 401)) {
+          reportAccessProblem('local')
+          return
+        }
         setError(messageOf(cause))
         if (!config.wsUrl && cause instanceof HermesAuthError && (cause.status === 401 || cause.status === 403)) {
-          setHermesAuthRequired(true)
-          setHermesPhase('auth_required')
           if (fileDirtyRef.current || sessionActionDirtyRef.current) {
-            setError('Hermes 认证已过期，未保存的修改仍保留在本页。如需保留修改，请先复制草稿；然后取消编辑，再完成 Hermes 后端认证。')
+            setLogin(undefined)
+            setHermesPhase('auth_required')
+            setError('登录已过期。请先复制未保存的内容，再退出编辑并重新登录。')
             return
           }
           clearSessionState()
           setAuthenticated(false)
-          try { setAuthProviders(await listAuthProviders()) } catch { /* Keep the auth error and retry action. */ }
+          if (cause.status === 403) reportAccessProblem('denied')
+          else await prepareLogin(signal)
           return
         }
         if (cause instanceof PluginMissingError) {
@@ -464,47 +569,77 @@ export function App() {
     })().finally(() => { if (bootTask.current === task) bootTask.current = null })
     bootTask.current = task
     return task
-  }, [clearSessionState])
+  }, [authSignal, clearSessionState, prepareLogin, reportAccessProblem])
 
-  const checkAuthentication = useCallback((remoteUrl?: string): Promise<void> => {
+  const checkAuthentication = useCallback((action: 'check' | 'retry' | 'start' | 'confirm' = 'check'): Promise<void> => {
     if (authTask.current) return authTask.current
+    const startLocal = action === 'start'
+    const signal = authSignal()
     setLastCheckedAt(Date.now())
-    setHermesPhase(hadConnectedRef.current ? 'restarting' : 'connecting')
+    setHermesPhase(!startLocal && hadConnectedRef.current ? 'restarting' : 'connecting')
     setError('')
+    setRecovery(startLocal ? 'starting' : undefined)
+    setLogin(undefined)
+    setAuthDialogOpen(false)
     const task = (async () => {
       try {
-        syncSavedHermesApiOrigin()
-        if (remoteUrl) {
-          const connected = await connectHermesApi(remoteUrl)
-          setHermesOrigin(connected)
-        } else {
-          void resolveActiveHermesOrigin().then(setHermesOrigin).catch(() => undefined)
+        const bridge = desktopBridge()
+        if (startLocal) {
+          // Recheck the actual service even if the launch acknowledgement was lost.
+          await bridge?.startLocalConnection?.().catch(() => undefined)
+          if (signal.aborted) return
+          setRecovery(undefined)
         }
-        const health = await probeHermesHealth()
+        const saved = syncSavedHermesApiOrigin()
+        const [initialHealth, origin] = await Promise.all([probeHermesHealth(signal), resolveActiveHermesOrigin(signal)])
+        if (signal.aborted) return
+        setHermesOrigin(origin || saved)
+        let health = initialHealth
+        if (health.status === 'unreachable' && !config.wsUrl && bridge?.localConnection && bridge.startLocalConnection && isLoopbackOrigin(origin)) {
+          if (startLocal) {
+            reportAccessProblem('start_failed')
+            return
+          }
+          const local = await bridge.localConnection().catch(() => 'unavailable')
+          if (signal.aborted) return
+          if (local === 'stopped') {
+            reportAccessProblem('start')
+            return
+          }
+          if (local === 'unavailable' && action === 'retry') {
+            reportAccessProblem('unavailable')
+            return
+          }
+          // The service may have finished starting while the native status check was running.
+          if (local === 'running') health = await probeHermesHealth(signal)
+          if (signal.aborted) return
+        }
         if (health.status === 'ok') {
           setHermesVersion(health.info.displayVersion || health.info.version)
           setHermesAuthRequired(health.info.authRequired)
         } else if (health.status === 'unreachable') {
           setStatus('error')
-          setError(health.reason)
+          setError('暂时无法连接工作台，请稍后重试。')
           setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
           return
         }
-        if (config.wsUrl || await currentHermesUser()) {
-          if (!config.wsUrl && health.status === 'ok') {
-            void currentHermesIdentity().then(identity => { if (identity) setHermesIdentity(identity) }).catch(() => undefined)
-          }
+        const session = { health: health.status === 'ok' ? health.info : undefined, origin, signal, onIdentity: setHermesIdentity }
+        const signedIn = config.wsUrl || await currentHermesUser(session)
+        if (signal.aborted) return
+        if (signedIn) {
+          const verifiedLocal = !config.wsUrl && canAuthenticateLocal(session)
           try {
-            const plugin = await checkPluginHealth()
+            const plugin = await checkPluginHealth(signal)
+            if (signal.aborted) return
             setPluginVersion(plugin.version)
           } catch (pluginError) {
+            if (signal.aborted) return
+            if (verifiedLocal && pluginError instanceof HermesAuthError && pluginError.status === 401) throw new LocalHermesAuthError()
             if (!config.wsUrl && pluginError instanceof HermesAuthError && (pluginError.status === 401 || pluginError.status === 403)) {
               setAuthenticated(false)
-              setHermesAuthRequired(true)
-              setHermesPhase('auth_required')
-              setStatus('error')
-              setError(messageOf(pluginError))
-              setAuthProviders(await listAuthProviders().catch(() => [{ name: 'basic', displayName: 'Username & Password', supportsPassword: true }]))
+              if (pluginError.status === 403) reportAccessProblem('denied')
+              else if (action === 'confirm') reportAccessProblem('session')
+              else await prepareLogin(signal, session)
               return
             }
             if (pluginError instanceof PluginMissingError) {
@@ -523,35 +658,42 @@ export function App() {
             throw pluginError
           }
           setAuthenticated(true)
-          await loadGatewayData()
+          await loadGatewayData(verifiedLocal)
         } else {
           clearSectionHistoryRef.current()
           setAuthenticated(false)
           setHermesIdentity(null)
-          setHermesAuthRequired(true)
-          setHermesPhase('auth_required')
-          setStatus('error')
-          setAuthProviders(await listAuthProviders().catch(() => []))
+          if (action === 'confirm' && session.health?.authRequired !== false) reportAccessProblem('session')
+          else await prepareLogin(signal, session)
         }
       } catch (cause) {
+        if (signal.aborted) return
+        if (cause instanceof HermesAuthError && cause.status === 403) {
+          reportAccessProblem('denied')
+          return
+        }
+        if (cause instanceof LocalHermesAuthError) {
+          reportAccessProblem(action === 'retry' ? 'unavailable' : 'local')
+          return
+        }
         setError(messageOf(cause))
         setStatus('error')
         setHermesPhase(hadConnectedRef.current ? 'restarting' : 'error')
       } finally {
-        setLastCheckedAt(Date.now())
+        if (!signal.aborted) setLastCheckedAt(Date.now())
       }
     })().finally(() => { if (authTask.current === task) authTask.current = null })
     authTask.current = task
     return task
-  }, [loadGatewayData])
+  }, [authSignal, loadGatewayData, prepareLogin, reportAccessProblem])
 
   useEffect(() => {
+    if (!setup.canConnect) return
     const stopState = gateway.onState(state => {
       if (state === 'open') {
+        // The socket alone does not prove that the plugin and BOT directory are ready.
+        if (bootTask.current) return
         setStatus('connected')
-        reconnectAttemptRef.current = 0
-        setReconnectAttempt(0)
-        setHermesPhase(current => current === 'restarting' ? 'connected' : current)
       }
       if (state === 'closed' || state === 'error') {
         setStatus('error')
@@ -570,88 +712,118 @@ export function App() {
     })
     void checkAuthentication()
     return () => { stopState(); stopEvents(); invalidateDirectorySessionCache(api) }
-  }, [checkAuthentication, invalidateSessionsFromEvent])
+  }, [setup.canConnect, checkAuthentication, invalidateSessionsFromEvent])
 
   useEffect(() => {
     if (hermesPhase !== 'restarting') return
     const delays = [2000, 3000, 5000, 8000, 10000]
     let cancelled = false
+    const signal = authSignal()
     const delay = delays[Math.min(reconnectAttemptRef.current, delays.length - 1)]
     const timer = window.setTimeout(() => {
       void (async () => {
-        if (cancelled) return
+        if (cancelled || signal.aborted) return
         const attempt = reconnectAttemptRef.current + 1
         reconnectAttemptRef.current = attempt
-        setReconnectAttempt(attempt)
         setLastCheckedAt(Date.now())
-        const health = await probeHermesHealth()
-        if (cancelled) return
+        const health = await probeHermesHealth(signal)
+        if (cancelled || signal.aborted) return
         if (health.status === 'unreachable') {
+          const bridge = desktopBridge()
+          if (!config.wsUrl && attempt % 3 === 2 && bridge?.localConnection && bridge.startLocalConnection) {
+            const local = await bridge.localConnection().catch(() => 'unavailable')
+            if (cancelled || signal.aborted) return
+            if (local === 'stopped') {
+              reportAccessProblem('start')
+              return
+            }
+          }
           setError(health.reason)
           setLastCheckedAt(Date.now())
-          return
+        } else {
+          if (health.status === 'ok') {
+            setHermesVersion(health.info.displayVersion || health.info.version)
+            setHermesAuthRequired(health.info.authRequired)
+          }
+          if (authTask.current) await authTask.current
+          else if (authenticatedRef.current || config.wsUrl) await loadGatewayData()
+          else await checkAuthentication()
         }
-        if (health.status === 'ok') {
-          setHermesVersion(health.info.displayVersion || health.info.version)
-          setHermesAuthRequired(health.info.authRequired)
-        }
-        if (authenticatedRef.current || config.wsUrl) await loadGatewayData()
-        else await checkAuthentication()
+        // 更新计数会清理当前 effect。等本轮结束再调度下一轮，以免中断慢速健康检查。
+        if (!cancelled && !signal.aborted && reconnectAttemptRef.current === attempt) setReconnectAttempt(attempt)
       })()
     }, delay)
     return () => { cancelled = true; window.clearTimeout(timer) }
-  }, [hermesPhase, reconnectAttempt, loadGatewayData, checkAuthentication])
+  }, [hermesPhase, reconnectAttempt, authSignal, loadGatewayData, checkAuthentication, reportAccessProblem])
 
-  const handleLogin = async (provider: string, username: string, password: string) => {
-    await passwordLogin(provider, username, password)
-    const plugin = await checkPluginHealth()
-    setPluginVersion(plugin.version)
+  const handleLogin = async (username: string, password: string) => {
+    if (!login?.supportsPassword) return
+    const previous = authSignal()
+    try {
+      await passwordLogin(login.name, username, password, previous)
+    } catch (cause) {
+      if (previous.aborted) return
+      if (cause instanceof HermesAuthError && cause.status === 403) {
+        reportAccessProblem('denied')
+        return
+      }
+      if (cause instanceof HermesAuthError && cause.status && cause.status < 500) throw cause
+      // The return path may have failed after the session was established. Never resend the password.
+      await checkAuthentication()
+      return
+    }
+    if (previous.aborted) return
+    invalidateAuthentication()
     clearSectionHistory()
     ++authIdentityEpoch.current
     invalidateDirectorySessionCache(api)
     clearAllLiveFileDrafts()
     clearGroupCreationIntents()
-    setAuthenticated(true)
-    setAuthDialogOpen(false)
-    const health = await probeHermesHealth()
-    if (health.status === 'ok') {
-      setHermesVersion(health.info.displayVersion || health.info.version)
-      setHermesAuthRequired(health.info.authRequired)
-      void currentHermesIdentity().then(identity => { if (identity) setHermesIdentity(identity) }).catch(() => undefined)
-    }
-    await loadGatewayData()
+    // Recheck identity, plugin and Gateway. A missing plugin must never prompt for the password again.
+    await checkAuthentication('confirm')
   }
   const handleLogout = async () => {
-    if ((fileDirty || sessionActionDirty) && !window.confirm('有未保存的修改。确定放弃修改并退出 Hermes 后端认证吗？')) return
+    if ((fileDirty || sessionActionDirty) && !window.confirm('退出登录会丢失未保存的修改。确定退出吗？')) return
+    const previous = authSignal()
     try {
       await logoutHermes()
-      ++bootEpoch.current; bootTask.current = null
+      if (previous.aborted) return
+      invalidateAuthentication()
+      setPrimaryBotSessionId(undefined)
+      primaryBotResumedRef.current = null
+      primaryBotEnsureRef.current = null
+      setPrimaryBotError('')
+      setPrimaryBotLoading(false)
       sessionIndex.reset(); archivedIndex.reset(); globalSessions.reset(); filteredSessions.reset(); archivedAggregated.reset()
       clearSessionState()
       hadConnectedRef.current = false
-      setAuthenticated(false)
-      setHermesAuthRequired(true)
-      setHermesPhase('auth_required')
-      setStatus('error')
-      setError('')
-      setAuthProviders(await listAuthProviders().catch(() => []))
-    } catch (cause) { setError(messageOf(cause)) }
+      await prepareLogin(authSignal())
+    } catch (cause) { if (!previous.aborted) setError(messageOf(cause)) }
   }
   const handleReconnect = useCallback(() => {
-    if (hermesPhaseRef.current === 'auth_required' && !authenticatedRef.current && !config.wsUrl) {
-      void checkAuthentication()
-      return
-    }
-    if (!authenticatedRef.current && !config.wsUrl) {
-      void checkAuthentication()
+    if (authTask.current || bootTask.current) return
+    if (!config.wsUrl && (!authenticatedRef.current || hermesPhaseRef.current === 'error' ||
+      (hermesPhaseRef.current === 'restarting' && desktopBridge()?.localConnection && !fileDirtyRef.current && !sessionActionDirtyRef.current))) {
+      void checkAuthentication(recovery === 'start' && hermesPhaseRef.current === 'error' ? 'start' : 'retry')
       return
     }
     void loadGatewayData()
-  }, [checkAuthentication, loadGatewayData])
+  }, [checkAuthentication, loadGatewayData, recovery])
   const handleSwitchBackend = async (nextOrigin: string) => {
-    if ((fileDirtyRef.current || sessionActionDirtyRef.current) && !window.confirm('切换后台会清空当前未保存的修改。确定继续吗？')) return
-    const connected = await connectHermesApi(nextOrigin)
-    ++bootEpoch.current; bootTask.current = null
+    if ((fileDirtyRef.current || sessionActionDirtyRef.current) && !window.confirm('切换工作台会丢失未保存的修改。确定继续吗？')) return
+    setAuthDialogOpen(false)
+    const checking = Boolean(authTask.current || bootTask.current || hermesPhaseRef.current === 'restarting')
+    invalidateAuthentication()
+    const signal = authSignal()
+    let connected: string
+    try {
+      connected = await connectHermesApi(nextOrigin)
+    } catch (cause) {
+      if (!signal.aborted && checking) void checkAuthentication()
+      throw cause
+    }
+    if (signal.aborted) return
+    invalidateAuthentication()
     sessionIndex.reset(); archivedIndex.reset(); globalSessions.reset(); filteredSessions.reset(); archivedAggregated.reset()
     clearSessionState()
     hadConnectedRef.current = false
@@ -665,16 +837,35 @@ export function App() {
     setError('')
     await checkAuthentication()
   }
-  const handleOpenAuthDialog = () => {
-    setAuthDialogOpen(true)
-    void listAuthProviders().then(setAuthProviders).catch(() => undefined)
-  }
-  const handleCloseAuthDialog = () => {
-    setAuthDialogOpen(false)
-  }
+  const handleOpenAuthDialog = login && !config.wsUrl ? () => setAuthDialogOpen(true) : undefined
 
-  const defaultBot = bots.find(bot => bot.id === 'default') ?? bots[0]
-  const detailBot = bots.find(bot => bot.id === route.botId)
+  const primaryBot = bots.find(bot => bot.id === PRIMARY_BOT_PROFILE) ?? null
+  const visibleBots = useMemo(
+    () => chatMode === 'bot' ? bots.filter(bot => bot.id !== PRIMARY_BOT_PROFILE) : bots,
+    [bots, chatMode],
+  )
+  // In Bot mode the first-run connection belongs to the home assistant. Keep its internal profile hidden.
+  const providerSources = useMemo(() => chatMode === 'bot' && primaryBot
+    ? [{ id: primaryBot.id, name: '首页助手', isHome: true }, ...visibleBots] : visibleBots,
+  [chatMode, primaryBot, visibleBots])
+  const defaultBot = chatMode === 'bot' ? visibleBots[0] : (bots.find(bot => bot.id === PRIMARY_BOT_PROFILE) ?? bots[0])
+  const detailBot = visibleBots.find(bot => bot.id === route.botId)
+  useEffect(() => {
+    if (!aggregatedConnected) return
+    const controller = new AbortController()
+    void fetchAppConfig(controller.signal).then(cfg => {
+      if (!controller.signal.aborted) setChatMode(cfg.chatMode)
+    })
+    return () => controller.abort()
+  }, [aggregatedConnected])
+  const handleChatModeChange = useCallback((next: ChatMode) => {
+    setChatModeBusy(true)
+    setChatModeError('')
+    void saveAppConfig({ chatMode: next })
+      .then(cfg => setChatMode(cfg.chatMode))
+      .catch(cause => setChatModeError(messageOf(cause)))
+      .finally(() => setChatModeBusy(false))
+  }, [])
   const selectedProject = projects.find(project => project.id === route.projectId && projectVisibleTo(project, route.profile))
   const projectRoot = selectedProject?.primaryPath || selectedProject?.folderPaths?.[0]
   const membersForProject = (project: ProjectItem) => project.nativeAgents ? nativeProjectMembers(project) : projectMembers[projectKey(project)] ?? []
@@ -709,7 +900,7 @@ export function App() {
     const members = membersForProject(project)
     return [project.ownerProfile, ...members.map(member => member.profileId)]
       .filter((id, index, ids) => ids.indexOf(id) === index)
-      .flatMap(id => bots.find(bot => bot.id === id) ?? [])
+      .flatMap(id => visibleBots.find(bot => bot.id === id) ?? [])
   }
   const projectTeamBots = selectedProject ? teamBotsForProject(selectedProject) : []
   const botById = useMemo(() => new Map(bots.map(bot => [bot.id, bot])), [bots])
@@ -722,8 +913,12 @@ export function App() {
         .sort((a, b) => (b.session.lastActive ?? b.session.startedAt ?? 0) - (a.session.lastActive ?? a.session.startedAt ?? 0))
     : mapAggregatedRows(globalSessions.sessions),
   [useLegacySessions, bots, sessionIndex.sessionsByProfile, globalSessions.sessions, mapAggregatedRows])
+  const visibleAllSessions = useMemo(
+    () => chatMode === 'bot' ? allSessions.filter(item => !isHiddenInChatMode(chatMode, item.bot.id)) : allSessions,
+    [allSessions, chatMode],
+  )
   const recents = useRecentConversations(api, {
-    sessions: allSessions, groups, projects, projectErrors, enabled: aggregatedConnected,
+    sessions: visibleAllSessions, groups, projects, projectErrors, enabled: aggregatedConnected,
     identityKey: authIdentityEpoch.current, revision: historyRevision,
     skipWindowBackfill: !useLegacySessions,
     skipProjectLookup: !useLegacySessions,
@@ -740,10 +935,12 @@ export function App() {
         .sort((a, b) => (b.session.lastActive ?? b.session.startedAt ?? 0) - (a.session.lastActive ?? a.session.startedAt ?? 0))
     : mapAggregatedRows(archivedAggregated.sessions),
   [useLegacySessions, bots, archivedIndex.sessionsByProfile, archivedAggregated.sessions, mapAggregatedRows])
-  const visibleSingleSessions = useMemo(() => useLegacySessions
-    ? (browsingArchived ? archivedSessions : allSessions)
-    : mapAggregatedRows(activeAggregated.sessions),
-  [useLegacySessions, browsingArchived, archivedSessions, allSessions, activeAggregated.sessions, mapAggregatedRows])
+  const visibleSingleSessions = useMemo(() => {
+    const raw = useLegacySessions
+      ? (browsingArchived ? archivedSessions : allSessions)
+      : mapAggregatedRows(activeAggregated.sessions)
+    return chatMode === 'bot' ? raw.filter(item => !isHiddenInChatMode(chatMode, item.bot.id)) : raw
+  }, [useLegacySessions, browsingArchived, archivedSessions, allSessions, activeAggregated.sessions, mapAggregatedRows, chatMode])
   const projectPins = useProjectPins(api, { enabled: aggregatedConnected, identity: authIdentityEpoch.current, projects })
   useEffect(() => {
     if (!projects.some(project => project.nativeAgents)) return
@@ -756,7 +953,7 @@ export function App() {
     })
   }, [projects])
   const pinnedProjectSessions = usePinnedProjectSessions(api, {
-    projects, pins: projectPins.pins, bots, sessionsByBot,
+    projects, pins: projectPins.pins, bots: visibleBots, sessionsByBot,
     enabled: aggregatedConnected,
     identity: authIdentityEpoch.current,
     revision: historyRevision,
@@ -765,9 +962,9 @@ export function App() {
   })
   const nativeProjectSessions = useProjectSessions(api, ready && route.view === 'projects' && Boolean(selectedProject), selectedProject?.ownerProfile, selectedProject?.id, sessionsByBot[selectedProject?.ownerProfile ?? '']?.length, { identity: authIdentityEpoch.current, connected: status === 'connected', nativeAgents: selectedProject?.nativeAgents })
   const projectSessions = useMemo(() => nativeProjectSessions.sessions.flatMap(session => {
-    const bot = bots.find(item => item.id === session.profile)
+    const bot = visibleBots.find(item => item.id === session.profile)
     return bot ? [{ bot, session }] : []
-  }), [nativeProjectSessions.sessions, bots])
+  }), [nativeProjectSessions.sessions, visibleBots])
   const projectMemberIdsKey = JSON.stringify(projectTeamBots.map(bot => bot.id))
   const projectMemberIds = useMemo<string[]>(() => JSON.parse(projectMemberIdsKey), [projectMemberIdsKey])
   const directoryConversations = useProjectDirectoryConversations(api, {
@@ -825,11 +1022,141 @@ export function App() {
   useEffect(() => {
     if (ready && status === 'connected' && authenticated && shouldShowChat && chatProfile && chatSessionId) void conversations.ensure(chatProfile, chatSessionId).catch(() => undefined)
   }, [ready, status, authenticated, shouldShowChat, chatProfile, chatSessionId, conversations.ensure])
+  const primaryBotKey = primaryBotSessionId ? conversationKey(PRIMARY_BOT_PROFILE, primaryBotSessionId) : ''
+  const primaryBotThread = primaryBotKey ? conversations.threads[primaryBotKey] : undefined
+  useEffect(() => {
+    if (!aggregatedConnected || chatMode !== 'bot' || !primaryBot) return
+    const loadedExisting = findPrimaryBotChatSession(sessionsByBot[PRIMARY_BOT_PROFILE] ?? [])
+    if (loadedExisting) {
+      if (primaryBotSessionId !== loadedExisting.id) setPrimaryBotSessionId(loadedExisting.id)
+      const token = `${authIdentityEpoch.current}:${loadedExisting.id}`
+      if (primaryBotResumedRef.current !== token) {
+        primaryBotResumedRef.current = token
+        setPrimaryBotLoading(true)
+        setPrimaryBotError('')
+        void conversations.ensure(PRIMARY_BOT_PROFILE, loadedExisting.id)
+          .catch((cause: unknown) => setPrimaryBotError(messageOf(cause)))
+          .finally(() => setPrimaryBotLoading(false))
+      }
+      return
+    }
+    if (primaryBotSessionId) {
+      const token = `${authIdentityEpoch.current}:${primaryBotSessionId}`
+      if (primaryBotResumedRef.current === token && !primaryBotEnsureRef.current) {
+        setPrimaryBotLoading(false)
+      }
+      return
+    }
+    const epoch = authIdentityEpoch.current
+    setPrimaryBotLoading(true)
+    void resolveExistingPrimaryBotChat(api, PRIMARY_BOT_PROFILE)
+      .then(existing => {
+        if (authIdentityEpoch.current !== epoch) return
+        if (!existing) {
+          setPrimaryBotLoading(false)
+          return
+        }
+        setPrimaryBotSessionId(existing.id)
+        const token = `${epoch}:${existing.id}`
+        if (primaryBotResumedRef.current !== token) {
+          primaryBotResumedRef.current = token
+          return conversations.ensure(PRIMARY_BOT_PROFILE, existing.id)
+        }
+      })
+      .catch((cause: unknown) => {
+        if (authIdentityEpoch.current === epoch) setPrimaryBotError(messageOf(cause))
+      })
+      .finally(() => {
+        if (authIdentityEpoch.current === epoch) setPrimaryBotLoading(false)
+      })
+  }, [aggregatedConnected, chatMode, primaryBot, sessionsByBot, primaryBotSessionId, conversations.ensure])
+  const conversationsThreadsRef = useRef(conversations.threads)
+  conversationsThreadsRef.current = conversations.threads
+  const ensurePrimaryBotReady = useCallback(async (options?: ChatSendOptions): Promise<{ sessionId: string; runtimeSessionId?: string }> => {
+    if (status !== 'connected') throw new Error('请先重新连接 Hermes，再发送消息。')
+    if (!primaryBot) throw new Error('未找到主助手配置，请检查 Hermes 连接状态。')
+    if (primaryBotSessionId && primaryBotThread?.ready && primaryBotThread.runtimeSessionId) {
+      return { sessionId: primaryBotSessionId, runtimeSessionId: primaryBotThread.runtimeSessionId }
+    }
+    if (primaryBotEnsureRef.current) return primaryBotEnsureRef.current
+    const task = (async () => {
+      setPrimaryBotLoading(true)
+      setPrimaryBotError('')
+      try {
+        const result = await ensurePrimaryBotChat(api, conversations, {
+          profile: PRIMARY_BOT_PROFILE,
+          knownSessionId: primaryBotSessionId,
+          ...options?.model,
+          ...(options?.reasoning ? { reasoning: options.reasoning } : {}),
+          ...(options?.serviceTier ? { serviceTier: options.serviceTier } : {}),
+        })
+        setPrimaryBotSessionId(result.sessionId)
+        primaryBotResumedRef.current = `${authIdentityEpoch.current}:${result.sessionId}`
+        const runtimeSessionId = result.runtimeSessionId
+          ?? conversationsThreadsRef.current[conversationKey(PRIMARY_BOT_PROFILE, result.sessionId)]?.runtimeSessionId
+        return { sessionId: result.sessionId, runtimeSessionId }
+      } catch (cause) {
+        const message = messageOf(cause)
+        setPrimaryBotError(message)
+        throw cause
+      } finally {
+        setPrimaryBotLoading(false)
+        primaryBotEnsureRef.current = null
+      }
+    })()
+    primaryBotEnsureRef.current = task
+    return task
+  }, [status, primaryBot, primaryBotSessionId, primaryBotThread?.ready, primaryBotThread?.runtimeSessionId, conversations])
+  const sendPrimaryBotMessage = useCallback(async (text: string, options?: ChatSendOptions) => {
+    if (status !== 'connected') throw new Error('请先重新连接 Hermes，再发送消息。')
+    const epoch = bootEpoch.current
+    const { sessionId: sid, runtimeSessionId: runtimeId } = await ensurePrimaryBotReady(options)
+    await submitSessionInput(PRIMARY_BOT_PROFILE, sid, runtimeId, text, options, epoch)
+  }, [status, ensurePrimaryBotReady])
+  const sendPrimaryBotBusyMessage = useCallback(async (text: string, action: BusyMode, options?: ChatSendOptions): Promise<string | void> => {
+    const sid = primaryBotSessionId
+    if (!sid) throw new Error('请等待主对话准备完成后再试。')
+    if (status !== 'connected') throw new Error('请先重新连接 Hermes，再发送消息。')
+    const epoch = bootEpoch.current
+    if (action !== 'queue') {
+      const result = await conversations.correct(PRIMARY_BOT_PROFILE, sid, action === 'steer' ? 'steer' : 'redirect', text)
+      if (result.status === 'voice_stopped') return
+      if (result.status !== 'rejected') return action === 'steer' ? '已引导当前回复。' : '已打断当前回复，按这条消息继续。'
+      if (result.delivered !== false) throw new Error('当前回复没有接受这次引导。请核对对话后决定是否排队。')
+    }
+    const staged = await stageFiles(PRIMARY_BOT_PROFILE, primaryBotThread?.runtimeSessionId, options, epoch)
+    const full = staged ? textWithAttachments(text, staged) : text
+    const apiText = botApiText(bots, PRIMARY_BOT_PROFILE, text, full)
+    await conversations.enqueue(PRIMARY_BOT_PROFILE, sid, full, { attachments: staged?.images, apiText })
+    return '已排队，当前回复结束后发送。'
+  }, [primaryBotSessionId, status, conversations, primaryBotThread?.runtimeSessionId, bots])
+  const stopPrimaryBot = useCallback(() => {
+    if (primaryBotSessionId) void conversations.stop(PRIMARY_BOT_PROFILE, primaryBotSessionId).catch(cause => setPrimaryBotError(messageOf(cause)))
+  }, [primaryBotSessionId, conversations])
+  const loadOlderPrimaryBot = useCallback(() => {
+    if (primaryBotSessionId) void conversations.loadOlder(PRIMARY_BOT_PROFILE, primaryBotSessionId).catch(() => undefined)
+  }, [primaryBotSessionId, conversations])
+  const primaryBotQueueActions = useMemo(() => ({
+    onRemove: (item: QueuedPrompt) => primaryBotSessionId ? conversations.cancelQueued(PRIMARY_BOT_PROFILE, primaryBotSessionId, item.admissionId) : Promise.resolve(),
+    onSteer: (item: QueuedPrompt) => primaryBotSessionId ? conversations.steerQueued(PRIMARY_BOT_PROFILE, primaryBotSessionId, item.admissionId) : Promise.resolve(),
+    onReplace: (item: QueuedPrompt, text: string, requestId: string) => primaryBotSessionId ? conversations.replaceQueued(PRIMARY_BOT_PROFILE, primaryBotSessionId, item.admissionId, text, requestId) : Promise.resolve(),
+  }), [primaryBotSessionId, conversations])
+  const primaryBotPrompts = useMemo(
+    () => primaryBotThread?.runtimeSessionId
+      ? pendingRequests.prompts.filter(prompt => prompt.sessionId === primaryBotThread.runtimeSessionId && (!prompt.profile || prompt.profile === PRIMARY_BOT_PROFILE))
+      : [],
+    [pendingRequests.prompts, primaryBotThread?.runtimeSessionId],
+  )
+  const primaryBotBackground = useMemo(
+    () => primaryBotSessionId ? backgroundWork.getForSession(PRIMARY_BOT_PROFILE, primaryBotSessionId, primaryBotThread?.runtimeSessionId) : undefined,
+    [primaryBotSessionId, backgroundWork, primaryBotThread?.runtimeSessionId],
+  )
   const rosterProfiles = useMemo(() => [...new Set([
     chatProfile,
     route.filter,
+    ...(chatMode === 'bot' && primaryBot ? [PRIMARY_BOT_PROFILE] : []),
     ...Object.values(conversations.threads).map(item => item.profile),
-  ].filter((value): value is string => Boolean(value)))], [chatProfile, route.filter, conversations.threads])
+  ].filter((value): value is string => Boolean(value)))], [chatProfile, route.filter, chatMode, primaryBot, conversations.threads])
   useBackgroundWorkPolling(backgroundWork, {
     connected: ready && authenticated && status === 'connected',
     activeSession: shouldShowChat && chatProfile && chatSessionId ? { profile: chatProfile, storedId: chatSessionId, runtimeId: thread?.runtimeSessionId } : undefined,
@@ -982,8 +1309,8 @@ export function App() {
     return () => window.removeEventListener('focus', refreshRecentIndexes)
   }, [ready, authenticated, status, refreshGroups, refreshSessions])
   const [creating, setCreating] = useState<string | null>(null)
-  const [preparingSkills, setPreparingSkills] = useState<Record<string, boolean>>({})
-  const skillSendLocks = useRef(new Map<string, number>())
+  const [preparingInput, setPreparingInput] = useState<Record<string, boolean>>({})
+  const dispatchLocks = useRef(new Map<string, number>())
   const createLock = useRef<number | null>(null)
   const creationSequence = useRef(0)
   const stageFiles = async (profile: string, runtimeSessionId: string | undefined, options: ChatSendOptions | undefined, epoch: number): Promise<StagedAttachments | undefined> => {
@@ -1001,28 +1328,42 @@ export function App() {
       const pictures = (options?.attachments ?? []).filter(item => item.kind === 'image').map(item => `@image:\`${URL.createObjectURL(item.file)}\``)
       return pictures.length ? [...pictures, shown].filter(Boolean).join('\n') : shown
     }
-    const deliver = (value: string, displayText?: string) => {
-      if (!staged) return displayText === undefined ? conversations.send(profile, storedId, value) : conversations.send(profile, storedId, value, { displayText })
-      const full = textWithAttachments(value, staged)
+    const deliver = (value: string, displayText?: string, goalResume?: string) => {
+      const full = staged ? textWithAttachments(value, staged) : value
+      const apiText = botApiText(bots, profile, text, full)
+      if (!staged && displayText === undefined && !apiText && !goalResume) return conversations.send(profile, storedId, full)
       const hasPictures = (options?.attachments ?? []).some(item => item.kind === 'image')
-      return conversations.send(profile, storedId, full, { ...(displayText === undefined && !hasPictures ? {} : { displayText: echo(displayText ?? full) }), attachments: staged.images })
+      return conversations.send(profile, storedId, full, { ...(displayText === undefined && !hasPictures ? {} : { displayText: echo(displayText ?? full) }), ...(staged && { attachments: staged.images }), ...(apiText && { apiText }), ...(goalResume && { goalResume }) })
     }
     if (options?.prepared) {
-      await deliver(options.prepared.text, options.prepared.displayText)
-    } else if (options?.skill) {
-      if (!runtimeSessionId) throw new Error('请等待会话恢复完成后再调用技能。')
+      await deliver(options.prepared.text, options.prepared.displayText, options.prepared.goalResume)
+    } else if (options?.skill || options?.command) {
+      if (!runtimeSessionId) throw new Error('请等待会话恢复完成后再执行命令或技能。')
       const key = conversationKey(profile, storedId)
-      if (skillSendLocks.current.has(key)) throw new Error('这个会话正在准备技能，请稍候。')
-      skillSendLocks.current.set(key, epoch)
-      setPreparingSkills(current => ({ ...current, [key]: true }))
+      if (dispatchLocks.current.has(key)) throw new Error('这个会话正在准备命令或技能，请稍候。')
+      dispatchLocks.current.set(key, epoch)
+      setPreparingInput(current => ({ ...current, [key]: true }))
       try {
-        const prepared = await composerApi.prepareSkillSubmission({ profile, sessionId: runtimeSessionId }, text)
+        const context = { profile, sessionId: runtimeSessionId }
+        // The draft route has already changed. Bind both output and kickoff to
+        // the exact session we just created, even if another chat is now open.
+        const result = options.command
+          ? await composerApi.runCommand(staged ? { ...context, staged } : context, text)
+          : { kind: 'send' as const, prepared: await composerApi.prepareSkillSubmission(context, text) }
         if (epoch !== bootEpoch.current) throw new Error('登录或连接已变化，本次发送已取消。')
-        await deliver(prepared.text, prepared.displayText)
+        if (options.command && /^\/goal(?:\s|$)/i.test(text)) void backgroundWork.refreshGoal(profile, runtimeSessionId)
+        if (result.refreshHistory) await conversations.ensure(profile, storedId, true)
+        if (result.title) void refreshSessions(profile)
+        const notice = result.kind === 'output' ? result.text : result.notice
+        if (notice) conversations.appendNotice(profile, storedId, stripAnsi(notice))
+        if (result.kind === 'send') await deliver(result.prepared.text, result.prepared.displayText, result.prepared.goalResume)
+        if (result.kind === 'prefill') {
+          prepareDraftInsertion({ kind: 'session', profile, sessionId: storedId })(current => current.trim() === text ? result.message : current)
+        }
       } finally {
-        if (skillSendLocks.current.get(key) === epoch) {
-          skillSendLocks.current.delete(key)
-          setPreparingSkills(current => { const next = { ...current }; delete next[key]; return next })
+        if (dispatchLocks.current.get(key) === epoch) {
+          dispatchLocks.current.delete(key)
+          setPreparingInput(current => { const next = { ...current }; delete next[key]; return next })
         }
       }
     } else await deliver(text)
@@ -1044,7 +1385,7 @@ export function App() {
         ? route.cwd ?? route.path ?? (fileWorkspace.path || (await api.getWorkspacePath(fileProfile)).cwd)
         : route.cwd ?? projectRoot ?? (await api.getWorkspacePath(chatProfile)).cwd
       assertCurrent()
-      const launchOptions = { ...options?.model, ...(options?.reasoning ? { reasoning: options.reasoning } : {}), ...(options?.serviceTier ? { serviceTier: options.serviceTier } : {}) }
+      const launchOptions = { ...options?.model, ...(options?.title && { title: options.title }), ...(options?.reasoning ? { reasoning: options.reasoning } : {}), ...(options?.serviceTier ? { serviceTier: options.serviceTier } : {}) }
       const created = Object.keys(launchOptions).length ? await conversations.create(chatProfile, cwd, launchOptions) : await conversations.create(chatProfile, cwd)
       assertCurrent()
       const confirmFirstSend = finishDraftMove(created.id)
@@ -1060,8 +1401,8 @@ export function App() {
       }
     } catch (cause) {
       // Creating the native session replaces the draft route. Its old composer
-      // may already be unmounted when expansion fails, so keep the error visible.
-      if (epoch === bootEpoch.current && options?.skill) setError(messageOf(cause))
+      // may already be unmounted when dispatch fails, so keep the error visible.
+      if (epoch === bootEpoch.current && (options?.skill || options?.command)) setError(messageOf(cause))
       throw cause
     } finally { if (createLock.current === creation) { createLock.current = null; setCreating(null) } }
   }
@@ -1072,7 +1413,7 @@ export function App() {
     const origin = routeHref(routeRef.current)
     const workspace = cwd ?? project?.primaryPath ?? (await api.getWorkspacePath(bot.id)).cwd
     assertCurrent()
-    const launchOptions = { ...options?.model, ...(options?.reasoning ? { reasoning: options.reasoning } : {}), ...(options?.serviceTier ? { serviceTier: options.serviceTier } : {}) }
+    const launchOptions = { ...options?.model, ...(options?.title && { title: options.title }), ...(options?.reasoning ? { reasoning: options.reasoning } : {}), ...(options?.serviceTier ? { serviceTier: options.serviceTier } : {}) }
     const created = Object.keys(launchOptions).length ? await conversations.create(bot.id, workspace, launchOptions) : await conversations.create(bot.id, workspace)
     assertCurrent()
     const confirmFirstSend = stageConversationDraft(bot.id, created.id, text, options?.attachments)
@@ -1083,7 +1424,7 @@ export function App() {
       if (epoch === bootEpoch.current) refreshProjectHistory(value => value + 1)
       void refreshSessions(bot.id)
     } catch (cause) {
-      if (epoch === bootEpoch.current && options?.skill) setError(messageOf(cause))
+      if (epoch === bootEpoch.current && (options?.skill || options?.command)) setError(messageOf(cause))
       throw cause
     }
   }
@@ -1100,7 +1441,9 @@ export function App() {
       if (result.delivered !== false) throw new Error('当前回复没有接受这次引导。请核对对话后决定是否排队。')
     }
     const staged = await stageFiles(chatProfile, thread?.runtimeSessionId, options, epoch)
-    await conversations.enqueue(chatProfile, chatSessionId, staged ? textWithAttachments(text, staged) : text, staged ? { attachments: staged.images } : undefined)
+    const full = staged ? textWithAttachments(text, staged) : text
+    const apiText = botApiText(bots, chatProfile, text, full)
+    await conversations.enqueue(chatProfile, chatSessionId, full, { attachments: staged?.images, apiText })
     return '已排队，当前回复结束后发送。'
   }
   const stopStreaming = () => {
@@ -1167,7 +1510,10 @@ export function App() {
   const [docSearchOpen, setDocSearchOpen] = useState(false)
   const [externalOpenFile, setExternalOpenFile] = useState<{ nonce: number; path: string; newTab?: boolean }>()
   const externalOpenSeqRef = useRef(0)
-  useEffect(() => desktopBridge()?.onOpenBackendSwitch?.(() => setSwitchDialogOpen(true)), [])
+  useEffect(() => desktopBridge()?.onOpenBackendSwitch?.(() => {
+    setAuthDialogOpen(false)
+    setSwitchDialogOpen(true)
+  }), [])
   useEffect(() => {
     if (!ready || route.view !== 'projects' || !selectedProject?.ownerProfile) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1355,8 +1701,20 @@ export function App() {
     return accepted
   }
   // 新建项目对话只能由负责人或成员发起；正在看的若是非成员 BOT 的对话，新对话回到负责人。
-  const newWorkspaceSession = () =>
-    navigate({ ...route, chatProfile: route.view === 'projects' && !projectTeamBots.some(bot => bot.id === chatProfile) ? selectedProject?.ownerProfile : chatProfile ?? selectedProject?.ownerProfile, chatSession: undefined })
+  const [namedDraft, setNamedDraft] = useState<{ href: string; identity: number; title: string }>()
+  const skinProfile = chatProfile ?? primaryBot?.id ?? defaultBot?.id ?? ''
+  useEffect(() => { applySavedSkin(skinProfile) }, [skinProfile])
+  const draftHref = routeHref(route)
+  useEffect(() => {
+    if (namedDraft && (namedDraft.href !== draftHref || namedDraft.identity !== authIdentityEpoch.current)) setNamedDraft(undefined)
+  }, [draftHref, namedDraft])
+  const startSessionDraft = (destination: AppRoute, title?: string) => {
+    if (!navigate(destination)) return false
+    setNamedDraft(title ? { href: routeHref(destination), identity: authIdentityEpoch.current, title } : undefined)
+    return true
+  }
+  const newWorkspaceSession = (title?: string) =>
+    startSessionDraft({ ...route, chatProfile: route.view === 'projects' && !projectTeamBots.some(bot => bot.id === chatProfile) ? selectedProject?.ownerProfile : chatProfile ?? selectedProject?.ownerProfile, chatSession: undefined }, title)
   const changeProjectDraftBot = (bot: Bot) => {
     if (route.view !== 'projects' || !selectedProject || !draftScope || !chatProfile || chatSessionId
       || createLock.current || status !== 'connected' || !bots.some(candidate => candidate.id === bot.id)) return false
@@ -1643,7 +2001,43 @@ export function App() {
     ? projects.find(project => project.primaryPath === route.cwd && project.ownerProfile === route.profile) ?? projects.find(project => project.primaryPath === route.cwd)
     : undefined
   const draftProjectTeamBots = draftProject ? teamBotsForProject(draftProject) : []
+  const branchFromReply = async (profile: string, parentId: string, throughMessageId: number) => {
+    const origin = routeRef.current
+    const signal = authSignal()
+    const childId = await api.branchSession(profile, parentId, throughMessageId, signal)
+    signal.throwIfAborted()
+    invalidateDirectorySessionCache(api, { identity: authIdentityEpoch.current, profile })
+    refreshProjectHistory(value => value + 1)
+    if (useLegacySessionsRef.current) void sessionIndex.invalidate(profile)
+    else {
+      void globalSessions.refresh(profile, { bypassEtag: true })
+      if (singleProfileFilterRef.current === profile) void filteredSessions.refresh(profile, { bypassEtag: true })
+    }
+    if (origin.view === 'projects' && routeRef.current === origin) {
+      nativeProjectSessions.retry()
+      directoryConversations.refresh()
+    }
+    const destination: AppRoute = origin.view === 'projects' || origin.view === 'files'
+      ? { ...origin, chatProfile: profile, chatSession: childId, collapsedPanels: origin.collapsedPanels?.filter(panel => panel !== 'chat') }
+      : { view: 'sessions', mode: 'single', layout: origin.layout, profile, sessionId: childId, filter: profile }
+    return () => !signal.aborted && routeRef.current === origin && navigate(destination)
+  }
   const chatIntegration = {
+    onSlashStop: async () => {
+      if (!chatProfile || !chatSessionId || !thread?.runtimeSessionId) throw new Error('请先恢复会话。')
+      const stopEpoch = bootEpoch.current
+      const report = await conversations.stop(chatProfile, chatSessionId, 'slash')
+      if (routeHref(routeRef.current) === draftHref && stopEpoch === bootEpoch.current) void backgroundWork.refreshProcesses(chatProfile, chatSessionId, thread.runtimeSessionId)
+      return report
+    },
+    draftTitle: namedDraft?.href === draftHref && namedDraft.identity === authIdentityEpoch.current ? namedDraft.title : undefined,
+    profileOptions: { bots: visibleBots, open: (target: Bot) => navigateFromSidebar({ view: 'sessions', mode: 'single', filter: target.id, profile: target.id, newSession: true }) },
+    onCommandEffect: async (outcome: CommandOutcome, command: string) => {
+      if (!chatProfile || !chatSessionId) return
+      if (command === '/goal' && thread?.runtimeSessionId) void backgroundWork.refreshGoal(chatProfile, thread.runtimeSessionId)
+      if (outcome.refreshHistory) await conversations.ensure(chatProfile, chatSessionId, true)
+    },
+    onBranch: status === 'connected' ? branchFromReply : undefined,
     pendingRequests: chatPrompts.length ? <PendingRequestsPanel prompts={chatPrompts} onRespond={pendingRequests.respond} /> : undefined,
     backgroundWork: backgroundWork.getForSession(chatProfile, chatSessionId, thread?.runtimeSessionId),
     workspaceOwner,
@@ -1752,7 +2146,7 @@ export function App() {
       fileActions={fileActionsFor(sessionWorkspace.fileContent, chatProfile, sessionWorkspace.fileLoading || Boolean(sessionWorkspace.fileError))}
       onRetry={sessionWorkspace.retryDirectory} onRetryFile={sessionWorkspace.retryFile} onNavigate={path => navigate({ ...route, path, file: undefined })}
       onOpenFile={file => file.path ? navigate({ ...route, file: file.path }) : false} onCloseFile={() => navigate({ ...route, file: undefined })} loadFolder={path => api.listFiles(chatProfile, path)} treeRefreshSignal={sessionWorkspace.treeRefreshSignal}>
-      {({ onOpenFiles, sideOpen, onToggleSide, onOpenDelivery }) => <ChatView bot={chatBot} {...chatIntegration} onEnterImmersive={chatSessionId && chatProject?.ownerProfile ? chatIntegration.onOpenProject : undefined} onOpenFiles={onOpenFiles} onOpenDelivery={onOpenDelivery} sidePanel={{ open: sideOpen, onToggle: onToggleSide }} showSessionSwitcher={false} messages={thread?.messages ?? []} isStreaming={thread?.running ?? false} loading={Boolean(chatSessionId && !thread?.ready) && !chatLoadError || creating === routeHref(route) || preparingSkills[chatKey]} error={chatLoadError} onRetry={() => chatSessionId && void conversations.ensure(chatBot.id, chatSessionId, true).catch(() => undefined)} session={chatSession} sessions={visibleChatSessions} onSessionChange={id => navigate({ ...route, profile: chatBot.id, sessionId: id, newSession: undefined, path: undefined, file: undefined })} onNewSession={() => navigate({ ...route, profile: chatBot.id, sessionId: undefined, newSession: true, archived: undefined, path: undefined, file: undefined })} onSend={sendMessage} onStop={stopStreaming} />}
+      {({ onOpenFiles, sideOpen, onToggleSide, onOpenDelivery }) => <ChatView bot={chatBot} {...chatIntegration} onEnterImmersive={chatSessionId && chatProject?.ownerProfile ? chatIntegration.onOpenProject : undefined} onOpenFiles={onOpenFiles} onOpenDelivery={onOpenDelivery} sidePanel={{ open: sideOpen, onToggle: onToggleSide }} showSessionSwitcher={false} messages={thread?.messages ?? []} isStreaming={thread?.running ?? false} loading={Boolean(chatSessionId && !thread?.ready) && !chatLoadError || creating === routeHref(route) || preparingInput[chatKey]} error={chatLoadError} onRetry={() => chatSessionId && void conversations.ensure(chatBot.id, chatSessionId, true).catch(() => undefined)} session={chatSession} sessions={visibleChatSessions} onSessionChange={id => navigate({ ...route, profile: chatBot.id, sessionId: id, newSession: undefined, path: undefined, file: undefined })} onNewSession={title => startSessionDraft({ ...route, profile: chatBot.id, sessionId: undefined, newSession: true, archived: undefined, path: undefined, file: undefined }, title)} onSend={sendMessage} onStop={stopStreaming} />}
     </ConversationWorkspace></WikiScope.Provider>
   }
   const renderView = () => {
@@ -1764,14 +2158,52 @@ export function App() {
         <button type="button" className="ghost-action" onClick={() => window.history.back()}>返回上一页</button>
       </div>
     </section>
-    if (route.view === 'home') return <HomeView composerApi={composerApi} request={nativeRequest} bots={bots} projects={projects} recentSessions={allSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} resolveDefaultCwd={profile => api.getWorkspacePath(profile).then(result => result.cwd)} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} />
+    if (route.view === 'home') return chatMode === 'bot'
+      ? <BotModeHomeView
+          bot={primaryBot}
+          bots={visibleBots}
+          projects={projects}
+          recentSessions={visibleAllSessions}
+          onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })}
+          onOpenProject={openProject}
+          sessionId={primaryBotSessionId}
+          runtimeSessionId={primaryBotThread?.runtimeSessionId}
+          messages={primaryBotThread?.messages ?? []}
+          isStreaming={Boolean(primaryBotThread?.running)}
+          loading={(primaryBotLoading || Boolean(primaryBotThread?.loading)) && !primaryBotThread?.ready}
+          error={primaryBotError || primaryBotThread?.error}
+          hasOlder={primaryBotThread?.hasOlder}
+          loadingOlder={primaryBotThread?.loadingOlder}
+          olderError={primaryBotThread?.olderError}
+          onLoadOlder={loadOlderPrimaryBot}
+          onRetry={() => { void ensurePrimaryBotReady().catch(() => undefined) }}
+          onEnsureReady={() => { void ensurePrimaryBotReady().catch(() => undefined) }}
+          onSend={sendPrimaryBotMessage}
+          onStop={stopPrimaryBot}
+          onSystemNotice={(text) => { if (primaryBotSessionId) conversations.appendNotice(PRIMARY_BOT_PROFILE, primaryBotSessionId, text) }}
+          onOpenNewSession={title => startSessionDraft({ view: 'sessions', mode: 'single', profile: PRIMARY_BOT_PROFILE, newSession: true }, title)}
+          onSlashStop={primaryBotSessionId ? () => conversations.stop(PRIMARY_BOT_PROFILE, primaryBotSessionId, 'slash') : undefined}
+          profileOptions={chatIntegration.profileOptions}
+          onBranch={chatIntegration.onBranch}
+          pendingRequests={primaryBotPrompts.length ? <PendingRequestsPanel prompts={primaryBotPrompts} onRespond={pendingRequests.respond} /> : undefined}
+          backgroundWork={primaryBotBackground}
+          busyInput={primaryBotSessionId ? {
+            onSend: sendPrimaryBotBusyMessage,
+            queue: primaryBotThread?.queue ?? [],
+            actions: primaryBotQueueActions,
+            awaitingInput: primaryBotPrompts.length > 0,
+          } : undefined}
+          composerApi={composerApi}
+          request={nativeRequest}
+        />
+      : <HomeView composerApi={composerApi} request={nativeRequest} bots={visibleBots} projects={projects} recentSessions={visibleAllSessions} defaultBot={defaultBot ?? null} defaultCwd={defaultCwd} resolveDefaultCwd={profile => api.getWorkspacePath(profile).then(result => result.cwd)} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onStart={startHomeChat} onOpenSession={(bot, session) => openRecent({ kind: 'session', bot, session })} onOpenProject={openProject} />
     if (route.view === 'bots') return route.botId ? detailBot ? <BotProfileView key={authIdentityEpoch.current} onAllBots={allBots} bot={detailBot} managementApi={botManagementApi} activeTab={route.botTab ?? 'soul'} onTabChange={tab => {
       if (BOT_PROFILE_TABS.includes(tab as BotProfileTab)) navigate({ ...route, botTab: tab as BotProfileTab })
     }} onDirtyChange={setFileDirty} onOpenWorkspace={path => navigate({ view: 'files', profile: detailBot.id, path })} extraTabs={[
-      { id: 'settings', label: '基本设置', content: <BotSettingsPanel profile={detailBot.id} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setFileDirty} onSaved={async profile => { await refreshBotDirectory(); botDirectory.refresh(profile) }} /> },
-      { id: 'automation', label: '定时任务', content: <BotAutomationPanel onDirtyChange={setFileDirty} profile={detailBot.id} profileName={detailBot.name} /> },
-      { id: 'mcp', label: '连接管理', content: <McpPanel activeTab={route.connectionTab ?? 'connected'} onTabChange={tab => navigate({ ...route, connectionTab: tab }, true)} onDirtyChange={setFileDirty} profile={detailBot.id} profileName={detailBot.name} request={nativeRequest} /> }
-    ]} ownedProjects={projects.filter(project => project.ownerProfile === detailBot.id)} memberProjects={projects.filter(project => project.ownerProfile !== detailBot.id && membersForProject(project).some(member => member.profileId === detailBot.id))} onOpenProject={openProject} onChat={() => openBotChat(detailBot)} /> : missingSectionItem('这个 BOT 不存在或已删除。', '全部 BOT', allBots) : <BotsView onBotCreated={openCreatedBot} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setFileDirty} onGroupsChanged={refreshBotDirectory} metrics={botDirectory.metrics} refreshingMetrics={botDirectory.refreshing} onRefreshMetrics={() => { botDirectory.refresh(); void refreshSessions() }} onRetryMetrics={profile => { botDirectory.refresh(profile); void refreshSessions(profile) }} query={route.query ?? ''} onQueryChange={query => navigate({ ...route, query }, true)} selectedTags={route.tags ?? []} onSelectedTagsChange={tags => navigate({ ...route, tags }, true)} bots={bots} selectedBot={null} onOpenBot={openBot} onChatBot={openBotChat} />
+      { id: 'settings', label: '基本设置', content: reportDirty => <BotSettingsPanel bots={providerSources} origin={hermesOrigin} profile={detailBot.id} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={reportDirty} onSaved={async profile => { await refreshBotDirectory(); botDirectory.refresh(profile) }} /> },
+      { id: 'automation', label: '定时任务', content: reportDirty => <BotAutomationPanel onDirtyChange={reportDirty} profile={detailBot.id} profileName={detailBot.name} /> },
+      { id: 'mcp', label: '连接管理', content: reportDirty => <McpPanel activeTab={route.connectionTab ?? 'connected'} onTabChange={tab => navigate({ ...route, connectionTab: tab }, true)} onDirtyChange={reportDirty} profile={detailBot.id} profileName={detailBot.name} request={nativeRequest} /> }
+    ]} ownedProjects={projects.filter(project => project.ownerProfile === detailBot.id)} memberProjects={projects.filter(project => project.ownerProfile !== detailBot.id && membersForProject(project).some(member => member.profileId === detailBot.id))} onOpenProject={openProject} onChat={() => openBotChat(detailBot)} /> : missingSectionItem('这个 BOT 不存在或已删除。', '全部 BOT', allBots) : <BotsView onBotCreated={openCreatedBot} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setFileDirty} onGroupsChanged={refreshBotDirectory} metrics={botDirectory.metrics} refreshingMetrics={botDirectory.refreshing} onRefreshMetrics={() => { botDirectory.refresh(); void refreshSessions() }} onRetryMetrics={profile => { botDirectory.refresh(profile); void refreshSessions(profile) }} query={route.query ?? ''} onQueryChange={query => navigate({ ...route, query }, true)} selectedTags={route.tags ?? []} onSelectedTagsChange={tags => navigate({ ...route, tags }, true)} bots={visibleBots} selectedBot={null} onOpenBot={openBot} onChatBot={openBotChat} />
     if (route.view === 'sessions') {
       const groupThread = activeGroup ? groupThreads[groupKey(activeGroup)] : undefined
       const pagination = useLegacySessions ? (() => {
@@ -1799,9 +2231,9 @@ export function App() {
         onLoadMore: () => void activeAggregated.loadMore(),
         onRetry: () => void activeAggregated.refresh(undefined, { bypassEtag: true })
       }
-      const content = route.mode === 'group' ? route.newGroup ? <GroupCreatePanel bots={bots} request={nativeRequest} initialOwner={route.filter || defaultBot?.id} contextKey={authIdentityEpoch.current} connected={status === 'connected'} onCancel={() => navigate({ view: 'sessions', mode: 'group', filter: route.filter, query: route.query })} onCreated={group => { setGroups(current => [...current.filter(item => groupKey(item) !== groupKey(group)), group]); openGroup(group) }} /> : !route.groupId ? empty('从左侧选择一个群聊。') : activeGroup ? <GroupChatView key={groupKey(activeGroup)} group={activeGroup.name.trim() ? activeGroup : { ...activeGroup, name: '未命名群聊' }} ownerLabel={activeGroup.ownerProfile ? bots.find(bot => bot.id === activeGroup.ownerProfile)?.name : undefined} messages={groupThread?.messages ?? []} loading={groupThread?.loading ?? true} error={groupThread?.error} sending={groupSendStates[groupKey(activeGroup)]?.sending} submissionError={groupSendStates[groupKey(activeGroup)]?.error} onRetry={() => setGroupReload(value => value + 1)} onSend={sendGroup} /> : empty('这个群聊不存在或已不可用。') : renderChat()
+      const content = route.mode === 'group' ? route.newGroup ? <GroupCreatePanel bots={visibleBots} request={nativeRequest} initialOwner={route.filter || defaultBot?.id} contextKey={authIdentityEpoch.current} connected={status === 'connected'} onCancel={() => navigate({ view: 'sessions', mode: 'group', filter: route.filter, query: route.query })} onCreated={group => { setGroups(current => [...current.filter(item => groupKey(item) !== groupKey(group)), group]); openGroup(group) }} /> : !route.groupId ? empty('从左侧选择一个群聊。') : activeGroup ? <GroupChatView key={groupKey(activeGroup)} group={activeGroup.name.trim() ? activeGroup : { ...activeGroup, name: '未命名群聊' }} ownerLabel={activeGroup.ownerProfile ? bots.find(bot => bot.id === activeGroup.ownerProfile)?.name : undefined} messages={groupThread?.messages ?? []} loading={groupThread?.loading ?? true} error={groupThread?.error} sending={groupSendStates[groupKey(activeGroup)]?.sending} submissionError={groupSendStates[groupKey(activeGroup)]?.error} onRetry={() => setGroupReload(value => value + 1)} onSend={sendGroup} /> : empty('这个群聊不存在或已不可用。') : renderChat()
       if (route.layout === 'detail') return <ConversationDetail onBrowse={() => resumeSection('sessions')}>{content}</ConversationDetail>
-      return <SessionsView archived={browsingArchived} onArchiveFilterChange={archived => navigate({ view: 'sessions', mode: 'single', filter: route.filter, query: route.query, archived: archived || undefined })} pagination={pagination} bots={bots} sessions={visibleSingleSessions} groups={groups} mode={route.mode ?? 'single'} profileFilter={route.filter ?? ''} query={route.query ?? ''} selectedSession={route.profile && route.sessionId ? { profile: route.profile, id: route.sessionId } : undefined} selectedGroupId={route.groupId} selectedGroupProfile={route.profile} runtimeStates={runtimeStates} onModeChange={mode => navigate({ view: 'sessions', mode, filter: route.filter, query: route.query })} onProfileFilterChange={filter => navigate({ view: 'sessions', mode: route.mode, filter, query: route.query, archived: route.archived })} onQueryChange={query => navigate({ ...route, query }, true)} onOpenSession={openSession} onOpenGroup={openGroup} onNewSession={newSession} onNewGroup={() => navigate({ view: 'sessions', mode: 'group', filter: route.filter, query: route.query, newGroup: true })} creatingSession={route.newSession} creatingGroup={route.newGroup} groupLoading={groupListLoading} groupError={groupListError} onRetryGroups={() => void refreshGroups()}>{content}</SessionsView>
+      return <SessionsView archived={browsingArchived} onArchiveFilterChange={archived => navigate({ view: 'sessions', mode: 'single', filter: route.filter, query: route.query, archived: archived || undefined })} pagination={pagination} bots={visibleBots} sessions={visibleSingleSessions} groups={groups} mode={route.mode ?? 'single'} profileFilter={route.filter ?? ''} query={route.query ?? ''} selectedSession={route.profile && route.sessionId ? { profile: route.profile, id: route.sessionId } : undefined} selectedGroupId={route.groupId} selectedGroupProfile={route.profile} runtimeStates={runtimeStates} onModeChange={mode => navigate({ view: 'sessions', mode, filter: route.filter, query: route.query })} onProfileFilterChange={filter => navigate({ view: 'sessions', mode: route.mode, filter, query: route.query, archived: route.archived })} onQueryChange={query => navigate({ ...route, query }, true)} onOpenSession={openSession} onOpenGroup={openGroup} onNewSession={newSession} onNewGroup={() => navigate({ view: 'sessions', mode: 'group', filter: route.filter, query: route.query, newGroup: true })} creatingSession={route.newSession} creatingGroup={route.newGroup} groupLoading={groupListLoading} groupError={groupListError} onRetryGroups={() => void refreshGroups()}>{content}</SessionsView>
     }
     if (route.view === 'files') return <BaseScope.Provider value={baseScope({ owner: fileProfile, root: fileWorkspace.root, people: bots.map(bot => bot.name) })}><EditorAssetContext.Provider value={{ owner: fileProfile }}><FileCreateContext.Provider value={activeFileCreate}><WikiScope.Provider value={wikiScope(fileProfile, fileWorkspace.root)}><FilesView previewProfile={fileProfile} previewFullscreen={Boolean(route.previewFullscreen && route.file)} onPreviewFullscreenChange={next => navigate({ ...route, previewFullscreen: next ? true : undefined })} selectedFilePath={route.file ?? null} fileOwnerName={bots.find(bot => bot.id === fileProfile)?.name ?? fileProfile} loadFolder={path => api.listFiles(fileProfile, path)} treeRefreshSignal={fileWorkspace.treeRefreshSignal} onEnterImmersive={() => navigate({ ...route, profile: fileProfile, immersive: true, cwd: fileWorkspace.path, path: fileWorkspace.path, chatProfile: route.chatProfile ?? fileProfile, previewFullscreen: undefined })} files={fileWorkspace.files} path={fileWorkspace.path} roots={fileWorkspace.root ? [{ path: fileWorkspace.root }] : []} contextKey={fileProfile} fileContent={fileWorkspace.fileContent} loading={fileWorkspace.loading} error={fileWorkspace.error} onRetry={fileWorkspace.retryDirectory} fileLoading={fileWorkspace.fileLoading} fileError={fileWorkspace.fileError} onRetryFile={fileWorkspace.retryFile} liveFile={fileWorkspace.live} onDirtyChange={setFileDirty} onNavigatePath={path => navigate({ ...route, profile: fileProfile, path, file: undefined, previewFullscreen: undefined })} onOpenFolder={file => file.path && navigate({ ...route, profile: fileProfile, path: file.path, file: undefined, previewFullscreen: undefined })} onOpenFile={file => file.path ? navigate({ ...route, profile: fileProfile, file: file.path, previewFullscreen: undefined }) : false} onClose={() => navigate({ ...route, file: undefined, previewFullscreen: undefined })} /></WikiScope.Provider></FileCreateContext.Provider></EditorAssetContext.Provider></BaseScope.Provider>
     if (route.view === 'projects') {
@@ -1833,7 +2265,7 @@ export function App() {
         treeRefreshSignal={projectWorkspace.treeRefreshSignal}
         onEnterImmersive={() => navigate({ ...route, immersive: true, previewFullscreen: undefined, chatProfile: chatProfile ?? selectedProject?.ownerProfile })}
         onEnterImmersiveProject={openProjectImmersive}
-        members={selectedMembers} bots={bots} onAddMember={addMember} onRemoveMember={removeMember} onOpenBot={openBot}
+        members={selectedMembers} bots={visibleBots} onAddMember={addMember} onRemoveMember={removeMember} onOpenBot={openBot}
         linkedBoard={linkedBoard} blockedTasks={linkedBoard ? blockedTasks.filter(task => task.boardId === linkedBoard.id) : []} boardProgress={linkedBoard ? boardDigest.progress[linkedBoard.id] : undefined}
         summary={nativeProjectSessions.summary} latestSession={projectSessions[0] ? { botName: projectSessions[0].bot.name, title: projectSessions[0].session.title, lastActive: projectSessions[0].session.lastActive ?? projectSessions[0].session.startedAt } : undefined}
         boardSnapshot={boardSnapshot} boardLoading={boardLoading} boardError={boardError} onRefreshBoard={() => setBoardReload(value => value + 1)}
@@ -1855,7 +2287,7 @@ export function App() {
     if (route.view === 'boards') return <BoardsView boards={boards} projects={projects} snapshot={boardSnapshot} selectedBoard={route.boardId} onSelectBoard={board => navigate({ view: 'boards', boardId: board.id })} onRefresh={() => void refreshBoards()} error={boardError} loading={boardLoading} />
     if (route.view === 'hubs') return isHubEnabled()
       ? <HubsView localProjects={projects} onOpenLocalProject={project => openProject(project)} />
-      : missingSectionItem('Hub 入口已隐藏。如需使用，请配置环境变量 VITE_DAYDAYOS_ENABLE_HUB=true。', '返回首页', () => navigate({ view: 'home' }))
+      : missingSectionItem('当前工作台尚未开启 Hub。', '返回首页', () => navigate({ view: 'home' }))
   }
 
   const hermesStatus: HermesStatusSnapshot = {
@@ -1868,18 +2300,22 @@ export function App() {
     error,
     lastCheckedAt,
     reconnectAttempt,
+    login,
+    recovery: hermesPhase === 'error' || hermesPhase === 'connecting' ? recovery : undefined,
   }
-  const showAuthDialog = !config.wsUrl && authDialogOpen
-  const showStatusBanner = hermesPhase !== 'connected'
-  const statusBannerText = hermesPhase === 'auth_required'
-    ? (error || '当前 Hermes 后端需要 Webapp 认证，请完成后继续使用。')
-    : hermesPhase === 'restarting'
-      ? (error || (reconnectAttempt ? `Hermes 可能正在重启，正在自动重连（第 ${reconnectAttempt} 次）…` : 'Hermes 可能正在重启或连接中断，正在自动重连…'))
-      : hermesPhase === 'plugin_missing'
-        ? (error || '已连上 Hermes，但未检测到 DayDayOS 后端插件。')
-        : hermesPhase === 'connecting'
-          ? '正在连接 Hermes 后端…'
-          : (error || '无法连接 Hermes 后端。')
+  const showAuthDialog = authDialogOpen && login?.supportsPassword && hermesPhase === 'auth_required'
+  if (setup.stage.kind !== 'workspace') return (
+    <DesktopSetup controller={setup} status={hermesStatus} request={nativeRequest} onLogin={handleLogin}
+      defaultAvailable={ready && status === 'connected' && bots.some(bot => bot.id === 'default')}
+      onReconnect={handleReconnect} onOpenAuth={handleOpenAuthDialog}
+      onComplete={({ model, provider }) => {
+        setBots(previous => previous.map(bot => bot.id === 'default' ? { ...bot, model, provider } : bot))
+        setup.enter()
+      }} />
+  )
+  const connectionNotice = hermesPhase !== 'connected'
+    ? <HermesConnectionNotice initial={!ready} status={hermesStatus} onOpenAuth={handleOpenAuthDialog} onReconnect={handleReconnect} />
+    : undefined
   let immersiveWorkspace = null
   let createDialog = null
   const createWorkspace = route.view === 'projects' ? projectWorkspace : fileWorkspace
@@ -1954,9 +2390,9 @@ export function App() {
       fileLoading={workspace.fileLoading} fileError={workspace.fileError} onRetryFile={workspace.retryFile}
       onDirtyChange={setFileDirty} onNavigatePath={path => navigate({ ...route, path, file: undefined, previewFullscreen: undefined })}
       loadFolder={path => api.listFiles(owner, path)}
-      connectionNotice={status !== 'connected' || error ? <div className="workspace-connection-notice" role={error ? 'alert' : 'status'}><span>{error || (status === 'connecting' ? '正在连接 Hermes…' : 'Hermes 连接已断开')}</span>{status === 'error' && <button type="button" className="ghost-action" onClick={() => void loadGatewayData()}>重新连接</button>}</div> : undefined}
+      connectionNotice={connectionNotice ?? (error ? <div className="workspace-connection-notice" role="alert">{error}</div> : undefined)}
       bot={chatBot} messages={thread?.messages ?? []} isStreaming={Boolean(thread?.running)}
-      loading={Boolean(chatSessionId && !thread?.ready && !chatLoadError || creating === routeHref(route) || route.view === 'files' && !directoryChatRoot)} error={chatLoadError}
+      loading={Boolean(chatSessionId && !thread?.ready && !chatLoadError || creating === routeHref(route) || preparingInput[chatKey] || route.view === 'files' && !directoryChatRoot)} error={chatLoadError}
       onRetry={() => chatProfile && chatSessionId && void conversations.ensure(chatProfile, chatSessionId, true).catch(() => undefined)}
       session={chatSession} sessions={workspaceSessionOptions}
       onOpenFile={file => file.path ? navigate({ ...route, file: file.path, previewFullscreen: undefined }) : false}
@@ -1982,7 +2418,7 @@ export function App() {
       }}
     /></WikiScope.Provider></ProjectFileEditorState.Provider></ProjectAnchorContext.Provider></FileMoveContext.Provider></FileCreateContext.Provider></EditorAssetContext.Provider></BaseScope.Provider>
   }
-  const modalBotRecord = modalBot ? bots.find(bot => bot.id === modalBot.botId) : undefined
+  const modalBotRecord = modalBot ? visibleBots.find(bot => bot.id === modalBot.botId) : undefined
   const botProfileModal = modalBot && modalBotRecord ? (
     <div className="hl-profile-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeModalBot() }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closeModalBot() } }}>
       <div className="hl-profile-modal-dialog" role="dialog" aria-modal="true" aria-label={`${modalBotRecord.name} 详情`}>
@@ -2001,9 +2437,9 @@ export function App() {
           onDirtyChange={setModalBotDirty}
           onOpenWorkspace={path => { if (closeModalBot()) navigate({ view: 'files', profile: modalBotRecord.id, path }) }}
           extraTabs={[
-            { id: 'settings', label: '基本设置', content: <BotSettingsPanel profile={modalBotRecord.id} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={setModalBotDirty} onSaved={async profile => { await refreshBotDirectory(); botDirectory.refresh(profile) }} /> },
-            { id: 'automation', label: '定时任务', content: <BotAutomationPanel onDirtyChange={setModalBotDirty} profile={modalBotRecord.id} profileName={modalBotRecord.name} /> },
-            { id: 'mcp', label: '连接管理', content: <McpPanel activeTab="connected" onTabChange={() => undefined} onDirtyChange={setModalBotDirty} profile={modalBotRecord.id} profileName={modalBotRecord.name} request={nativeRequest} /> },
+            { id: 'settings', label: '基本设置', content: reportDirty => <BotSettingsPanel bots={providerSources} origin={hermesOrigin} profile={modalBotRecord.id} request={nativeRequest} identityKey={authIdentityEpoch.current} onDirtyChange={reportDirty} onSaved={async profile => { await refreshBotDirectory(); botDirectory.refresh(profile) }} /> },
+            { id: 'automation', label: '定时任务', content: reportDirty => <BotAutomationPanel onDirtyChange={reportDirty} profile={modalBotRecord.id} profileName={modalBotRecord.name} /> },
+            { id: 'mcp', label: '连接管理', content: reportDirty => <McpPanel activeTab="connected" onTabChange={() => undefined} onDirtyChange={reportDirty} profile={modalBotRecord.id} profileName={modalBotRecord.name} request={nativeRequest} /> },
           ]}
           ownedProjects={projects.filter(project => project.ownerProfile === modalBotRecord.id)}
           memberProjects={projects.filter(project => project.ownerProfile !== modalBotRecord.id && membersForProject(project).some(member => member.profileId === modalBotRecord.id))}
@@ -2058,9 +2494,15 @@ export function App() {
       onDirtyChange={reportSessionActionDirty} onChanged={result => applySessionChange(result, sidebarDialog.item.session)} />}
     onLogout={authenticated && !config.wsUrl ? () => void handleLogout() : undefined}
     onReconnect={handleReconnect}
-    onOpenAuth={!config.wsUrl ? handleOpenAuthDialog : undefined}
+    onOpenAuth={handleOpenAuthDialog}
     onSwitchBackend={() => setSwitchDialogOpen(true)}
     hermesStatus={hermesStatus}
-    connected={status === 'connected' && ready} />{showAuthDialog && <HermesAuthDialog providers={authProviders} currentOrigin={hermesOrigin} initialError={hermesPhase === 'auth_required' ? error : undefined} onLogin={handleLogin} onSwitchBackend={() => { setAuthDialogOpen(false); setSwitchDialogOpen(true) }} onClose={handleCloseAuthDialog} />}{switchDialogOpen && <BackendSwitchDialog currentOrigin={hermesOrigin} onSwitch={handleSwitchBackend} onClose={() => setSwitchDialogOpen(false)} />}{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name} shared={Boolean(projectDialog.project.nativeAgents)}
-      onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={bots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div>{showStatusBanner && <div className={`hermes-status-banner is-${hermesPhase}`} role={hermesPhase === 'error' || hermesPhase === 'plugin_missing' ? 'alert' : 'status'}><div className="hermes-status-banner-main"><span className={`hs-dot is-${hermesPhase}`} aria-hidden="true" /><strong>{hermesPhaseLabel(hermesPhase)}</strong><span>{statusBannerText}</span></div><div className="hermes-status-banner-actions">{hermesPhase === 'auth_required' && !config.wsUrl && <button type="button" className="primary-action" onClick={handleOpenAuthDialog}>认证 Hermes 后端</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={handleReconnect}>{hermesPhase === 'plugin_missing' ? '重新检查' : '重新连接'}</button>}{hermesPhase !== 'connecting' && <button type="button" className="ghost-action" onClick={() => setSwitchDialogOpen(true)}>切换后台</button>}</div></div>}{!ready && route.view !== 'home' ? (hermesPhase === 'connecting' ? empty('正在读取你的工作空间…') : renderView()) : renderView()}{error && ready && hermesPhase === 'connected' && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
+    connected={status === 'connected' && ready}
+    onOpenSettings={() => setSettingsOpen(true)} />
+    {settingsOpen && <SystemSettingsDialog chatMode={chatMode} chatModeBusy={chatModeBusy} chatModeError={chatModeError} onChatModeChange={handleChatModeChange} onClose={() => setSettingsOpen(false)} />}
+    {showAuthDialog && <HermesAuthDialog currentOrigin={hermesOrigin} onLogin={handleLogin} onClose={() => setAuthDialogOpen(false)} />}
+    {switchDialogOpen && <BackendSwitchDialog currentOrigin={hermesOrigin} onSwitch={handleSwitchBackend} onClose={() => setSwitchDialogOpen(false)} />}{projectDialog && <ProjectActionDialog key={projectKey(projectDialog.project) + projectDialog.action} action={projectDialog.action} name={projectDialog.project.name} shared={Boolean(projectDialog.project.nativeAgents)}
+      onSubmit={name => submitProjectAction(projectDialog.project, projectDialog.action, name)} onClose={() => setProjectDialog(undefined)} />}{creatingProject && <ProjectCreateDialog key={authIdentityEpoch.current} owners={visibleBots} defaultOwner={defaultBot?.id} browseDirectory={(owner, path) => api.browseDirectory(owner, path)} onSubmit={submitNewProject} onClose={() => setCreatingProject(false)} />}{!immersiveWorkspace && <main className="main-shell"><div className="mobile-brand"><BrandMark small /><strong>DayDayOS</strong></div>
+      {connectionNotice}
+      {ready && renderView()}{error && ready && hermesPhase === 'connected' && <div className="inline-error" role="alert">{error}<button className="icon-button" onClick={() => setError('')} aria-label="关闭错误">×</button></div>}</main>}</div></>
 }

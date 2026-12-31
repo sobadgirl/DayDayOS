@@ -1,3 +1,5 @@
+import { CommandDestination, profilePicker, resumePicker, type CommandPicker } from '../features/chat-composer/CommandDestination'
+import { setMessageTimes } from '../features/chat-composer/message-times'
 import { ArrowRight, ChevronDown, FolderKanban, FolderOpen, LoaderCircle, MessageSquare, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { looksLikeSlashCommand } from '@hermes/shared'
@@ -70,6 +72,24 @@ export function HomeView({ bots, projects, recentSessions, defaultBot, defaultCw
   const [pickingFolder, setPickingFolder] = useState(false)
   const [openingPicker, setOpeningPicker] = useState(false)
   const [botCwds, setBotCwds] = useState<Record<string, string>>({})
+  const [draftTitle, setDraftTitle] = useState('')
+  const [picker, setPicker] = useState<CommandPicker>()
+  const runViewCommand = (name: string, arg: string) => {
+    if (name === '/profile') {
+      const target = bots.find(item => item.id === arg)
+      if (target) setProfileId(target.id)
+      else setPicker(profilePicker(bots, arg, bot => setProfileId(bot.id)))
+    } else if (name === '/resume') {
+      if (!selectedBot) throw new Error('请先选择 BOT。')
+      const choose = (session: SessionSummary) => onOpenSession(selectedBot, session)
+      const rows = recentSessions.filter(row => row.bot.id === selectedBot.id).map(row => row.session)
+      const match = rows.find(row => row.id === arg)
+      if (match) choose(match)
+      else setPicker(resumePicker(rows, arg, choose))
+    } else if (name === '/timestamps') setTimeNotice(setMessageTimes(arg))
+    else throw new Error('请先在会话中执行这个命令。')
+  }
+  const [timeNotice, setTimeNotice] = useState('')
   const [draft, setDraft] = useState('')
   const [files, setFiles] = useState<DraftAttachment[]>([])
   const [sendError, setSendError] = useState('')
@@ -115,7 +135,7 @@ export function HomeView({ bots, projects, recentSessions, defaultBot, defaultCw
   useEffect(() => {
     setProfileId(current => bots.some(bot => bot.id === current) ? current : defaultBot?.id ?? bots[0]?.id ?? '')
   }, [bots, defaultBot?.id])
-  useEffect(() => { setSendError(''); lastIntent.current = undefined }, [selectedBot?.id])
+  useEffect(() => { setDraftTitle(''); setSendError(''); lastIntent.current = undefined }, [selectedBot?.id])
   useEffect(() => { setSendError('') }, [contextMode, projectId, customCwd])
   useEffect(() => {
     const id = selectedBot?.id
@@ -194,20 +214,24 @@ export function HomeView({ bots, projects, recentSessions, defaultBot, defaultCw
       return
     }
     const submittedDraft = draft, submittedFiles = files
+    const body = intent?.kind === 'message' ? intent.body ?? submittedDraft : submittedDraft
     lastIntent.current = intent
     submittingRef.current = true
     setSubmitting(true)
     setSendError('')
     try {
       const options: ChatSendOptions = {
+        ...(draftTitle && { title: draftTitle }),
+        ...(intent?.kind === 'command' ? { command: true } : {}),
         ...(intent?.kind === 'skill' ? { skill: true } : {}),
         ...(command.draftModel ? { model: command.draftModel } : {}),
         ...(command.draftReasoning ? { reasoning: command.draftReasoning } : {}),
         ...(command.draftSpeed ? { serviceTier: command.draftSpeed } : {}),
         ...(submittedFiles.length ? { attachments: submittedFiles } : {})
       }
-      if (Object.keys(options).length) await onStart(selectedBot, submittedDraft.trim(), cwd, selectedProject, options)
-      else await onStart(selectedBot, submittedDraft.trim(), cwd, selectedProject)
+      if (Object.keys(options).length) await onStart(selectedBot, body.trim(), cwd, selectedProject, options)
+      else await onStart(selectedBot, body.trim(), cwd, selectedProject)
+      setDraftTitle('')
       setDraft(current => current === submittedDraft ? '' : current)
       setFiles(current => current.filter(item => !submittedFiles.includes(item)))
     } catch (cause) {
@@ -273,6 +297,9 @@ export function HomeView({ bots, projects, recentSessions, defaultBot, defaultCw
         {command.draftModel && <p className="composer-command-notice">新会话模型：{command.draftModel.model} · {command.draftModel.provider}</p>}
         {command.draftReasoning && <p className="composer-command-notice">新会话推理强度：{command.draftReasoning}</p>}
 
+        {draftTitle && <p className="composer-command-notice">新会话标题：{draftTitle}</p>}
+        {picker && <CommandDestination picker={picker} onClose={() => setPicker(undefined)} />}
+        {timeNotice && <p className="composer-command-notice" role="status">{timeNotice}</p>}
         {composerApi ? (
           <ChatComposer
             attachments={files}
@@ -281,12 +308,12 @@ export function HomeView({ bots, projects, recentSessions, defaultBot, defaultCw
             controls={request && selectedBot ? <ComposerSettings request={request} profile={selectedBot.id} command={command} disabled={submitting} /> : undefined}
             value={draft}
             onChange={setDraft}
-            onSubmit={submit}
+            onSubmit={submit} onViewCommand={runViewCommand}
             onStop={() => undefined}
-            onNewSession={() => { setDraft(''); command.reset(); setSendError(''); lastIntent.current = undefined }}
+            onNewSession={title => { setDraftTitle(title ?? ''); setDraft(''); command.reset(); setSendError(''); lastIntent.current = undefined }}
             onModelCommand={command.runModel}
             onReasoningCommand={command.runReasoning}
-            context={{ profile: selectedBot?.id ?? '', cwd }}
+            context={{ profile: selectedBot?.id ?? '', newSession: true, cwd }}
             api={composerApi}
             disabled={!selectedBot || command.uncertain}
             submitting={submitting || command.busy}

@@ -539,6 +539,8 @@ def sync_project(
     on_progress: Optional[Callable[[int, int, str], None]] = None,
     include_video: Optional[bool] = None,
     deny: Optional[Callable[[Path], bool]] = None,
+    cpu_monitor: Optional[Any] = None,
+    on_cpu_state: Optional[Callable[[bool, str], None]] = None,
 ) -> dict[str, Any]:
     """Incrementally sync ``vectors.sqlite`` from ``index.sqlite`` (commits per chunk/file)."""
     root = Path(os.path.realpath(root))
@@ -688,6 +690,17 @@ def sync_project(
         def _should_abort() -> bool:
             return stop_flag.is_set() or bool(should_stop and should_stop())
 
+        def _wait_cpu() -> bool:
+            if cpu_monitor is None:
+                return not _should_abort()
+            return bool(
+                cpu_monitor.wait_if_busy(
+                    _should_abort,
+                    on_pause=(lambda label: on_cpu_state(True, label)) if on_cpu_state else None,
+                    on_resume=(lambda: on_cpu_state(False, "")) if on_cpu_state else None,
+                )
+            )
+
         def _prepare_one(item: tuple[str, tuple[str, str, int, int]]) -> Optional[dict[str, Any]]:
             sha, (rel, kind, _fsize, _fmtime) = item
             cost = RESOURCE_COST.get(kind, 10)
@@ -792,7 +805,7 @@ def sync_project(
         idx = 0
         try:
             while True:
-                if _should_abort():
+                if not _wait_cpu():
                     stopped = True
                     stop_flag.set()
                     break
@@ -827,7 +840,7 @@ def sync_project(
                         task_store.record_vector_log(rel, sha, 0, now_ms() - started_file, "error", prepared["error"])
                         continue
                     n_chunks, err = _embed_prepared(
-                        conn, eng, rt, prepared, model, _should_abort, vec_cfg=vec_cfg
+                        conn, eng, rt, prepared, model, _should_abort, vec_cfg=vec_cfg, wait_cpu=_wait_cpu
                     )
                     if err == "__STOPPED__":
                         stopped = True
@@ -903,6 +916,7 @@ def _embed_prepared(
     should_stop: Callable[[], bool],
     *,
     vec_cfg: dict[str, Any],
+    wait_cpu: Optional[Callable[[], bool]] = None,
 ) -> tuple[int, Optional[str]]:
     sha = prepared["sha"]
     kind = prepared["kind"]
@@ -935,7 +949,7 @@ def _embed_prepared(
         # Batch-embed missing chunks concurrently across the GPU engine pool.
         batch_size = COMMIT_BATCH_CHUNKS
         for start in range(0, len(need_embed), batch_size):
-            if should_stop():
+            if should_stop() or (wait_cpu is not None and not wait_cpu()):
                 if pending_writes:
                     conn.commit()
                 return len(keep), "__STOPPED__"

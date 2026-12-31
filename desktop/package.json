@@ -3,13 +3,18 @@
   "productName": "DayDayOS",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
-  "version": "0.1.0",
+  "version": "0.9.0-beta.1",
   "description": "Electron shell for the DayDayOS web client",
   "author": "DayDayOS",
   "type": "module",
   "main": "main.mjs",
   "scripts": {
     "pack": "electron-builder --dir --publish never",
+    "build:assets": "npm --prefix .. run runtime:prepare && npm --prefix .. run build && npm --prefix .. run plugin",
+    "prepack": "npm run build:assets",
+    "predist:mac": "npm run build:assets",
+    "predist:win": "npm run build:assets",
+    "predist:linux": "npm run build:assets",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:win": "electron-builder --win --publish never",
     "dist:linux": "electron-builder --linux --publish never"
@@ -17,6 +22,10 @@
   "build": {
     "appId": "local.daydayos",
     "productName": "DayDayOS",
+    "afterPack": "./runtime-after-pack.mjs",
+    "protocols": [
+      { "name": "DayDayOS", "schemes": ["daydayos"] }
+    ],
     "directories": {
       "output": "release"
     },
@@ -24,19 +33,30 @@
       "main.mjs",
       "server.mjs",
       "hermes.mjs",
+      "plugin-install.mjs",
+      "bundled-runtime.mjs",
+      "bundled-fingerprint.mjs",
+      "setup.mjs",
+      "webapp-auth.mjs",
       "local-file.mjs",
+      "file-read-error.mjs",
       "local-file-ipc.mjs",
       "ppt-file.mjs",
       "ppt-ipc.mjs",
       "preload.cjs",
       "icon.png",
       "THIRD-PARTY-NOTICES.txt",
+      "hermes-runtime.lock.json",
       "package.json"
     ],
     "extraResources": [
       {
         "from": "../dist",
         "to": "web"
+      },
+      {
+        "from": "../plugin-dist/daydayos",
+        "to": "plugin"
       }
     ],
     "mac": {
@@ -47,11 +67,17 @@
       ],
       "category": "public.app-category.productivity"
     },
+    "dmg": {
+      "icon": "build/icon.icns"
+    },
     "win": {
+      "artifactName": "DayDayOS-Setup-${version}-${arch}.${ext}",
       "icon": "build/icon.ico",
+      "extraResources": [
+        { "from": "build/icon.ico", "to": "icon.ico" }
+      ],
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ]
     },
     "nsis": {

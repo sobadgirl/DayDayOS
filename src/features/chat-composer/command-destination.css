@@ -1,0 +1,11 @@
+.command-destination { width: min(440px, 90vw); max-height: 75dvh; padding: 16px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); color: var(--ink); box-shadow: var(--sheet-shadow); }
+.command-destination::backdrop { background: rgb(0 0 0 / 24%); }
+.command-destination header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.command-destination input { width: 100%; box-sizing: border-box; border: 1px solid var(--line-2); background: transparent; color: inherit; font: inherit; padding: 9px; border-radius: 8px; }
+.command-destination button { border: 0; background: transparent; color: inherit; font: inherit; text-align: left; border-radius: 8px; padding: 8px; cursor: pointer; }
+.command-destination button:hover { background: var(--hover); }
+.command-destination-list { margin-top: 8px; max-height: 50dvh; overflow-y: auto; }
+.command-destination-list button { display: grid; gap: 4px; width: 100%; overflow-wrap: anywhere; }
+.command-destination-list small { color: var(--ink-2); }
+.message-turn > .desktop-turn-time { font: 11px/1.5 var(--mono); color: var(--ink-2); margin: 0 0 3px; }
+.message-row.user .desktop-turn-time { align-self: flex-end; }

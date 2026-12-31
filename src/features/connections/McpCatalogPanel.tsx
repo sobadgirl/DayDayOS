@@ -23,14 +23,14 @@ function authDescription(entry: McpCatalogEntry) {
   if (oauthEntry(entry)) return 'OAuth 授权'
   if (entry.auth_type === 'none') return '无需认证'
   if (entry.required_env.length) return '配置凭据'
-  return entry.auth_type || '按原生配置认证'
+  return entry.auth_type || '使用默认登录方式'
 }
 function safeLink(value?: string | null) {
   try { const url = new URL(value ?? ''); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : undefined } catch { return undefined }
 }
 function InstallationDetails({ entry }: { entry: McpCatalogEntry }) {
   const serviceUrl = safeLink(entry.url), installUrl = safeLink(entry.install_url)
-  return <details className="mcp-catalog-install-details"><summary>查看原生安装内容</summary>
+  return <details className="mcp-catalog-install-details"><summary>查看安装详情</summary>
     <pre>{JSON.stringify({ transport: entry.transport, command: entry.command, args: entry.args, url: entry.url, install_url: entry.install_url, install_ref: entry.install_ref, bootstrap: entry.bootstrap }, null, 2)}</pre>
     {serviceUrl && <a href={serviceUrl} target="_blank" rel="noopener noreferrer">服务器地址</a>}{installUrl && <a href={installUrl} target="_blank" rel="noopener noreferrer">安装来源</a>}
     {entry.post_install && <p className="plugin-muted">{entry.post_install}</p>}
@@ -128,7 +128,7 @@ function CatalogSession({ profile, profileName, refreshVersion = 0, disabled = f
         <h3>安装到 {profileName ?? profile}</h3>
         {oauthEntry(selected) && <p className="plugin-muted">安装完成后，还需要进行 OAuth 授权。</p>}
         {selected.required_env.map((field, index) => <label key={field.name} htmlFor={`${id}-env-${index}`}><span>{field.prompt || field.name}</span><small id={`${id}-help-${index}`}>{field.name} · {field.required ? '必填' : '可选'}；内容仅提交给 Hermes。</small><input id={`${id}-env-${index}`} aria-label={field.prompt || field.name} aria-describedby={`${id}-help-${index}`} type="password" autoComplete="new-password" spellCheck={false} value={values[field.name] ?? ''} required={field.required} disabled={installing || disabled} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))} /></label>)}
-        {background && <p className="plugin-muted" role="status">Hermes 正在后台安装，完成后会刷新配置。离开页面只停止等待，不会取消原生安装。</p>}
+        {background && <p className="plugin-muted" role="status">正在安装。离开此页后安装会继续。</p>}
         {uncertain && <p className="plugin-muted" role="status">安装结果尚未确认，已暂停重复添加。请刷新目录，或到“已安装”中核对。刷新目录不会重新提交安装。</p>}
         {!loading && !current && !loadError && <p className="plugin-muted">此条目已不在当前目录中，请返回后刷新目录。</p>}
         <div className="management-actions"><button type="submit" className="primary-action" disabled={installing || uncertain || disabled || loading || Boolean(loadError) || !current}>{installing ? '正在安装…' : uncertain ? '等待确认安装结果' : '安装到 BOT'}</button></div>

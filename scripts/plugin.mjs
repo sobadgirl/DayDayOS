@@ -4,10 +4,11 @@
  * relative asset paths, so the gateway can serve it under /dashboard-plugins/daydayos/app/:
  *
  *   npm run plugin                 type-check, build the web client and assemble
- *   npm run plugin -- --install    also copy it to <HERMES_HOME>/plugins/daydayos and sync skills to ~/.agents/skills
+ *   npm run plugin -- --install    also copy it to <HERMES_HOME>/plugins/daydayos and add missing skills to ~/.agents/skills
  *
  * Installing does not enable it; run `hermes plugins enable daydayos` once.
  */
+import { installMainPlugin } from '../desktop/plugin-install.mjs'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -91,27 +92,7 @@ export function stripIdsInDir(dir) {
 
 const RM_OPTIONS = { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }
 
-function isSymlink(path) {
-  try {
-    return lstatSync(path).isSymbolicLink()
-  } catch {
-    return false
-  }
-}
-
-function emptyDirContents(dir) {
-  for (const child of readdirSync(dir)) {
-    rmSync(join(dir, child), RM_OPTIONS)
-  }
-}
-
-/**
- * Copy each skill directory from `skillsSourceDir` into `agentsSkillsDir` (default `~/.agents/skills`).
- * Preserves an existing destination skill folder itself (empties its contents, then copies new files in)
- * so external symlinks/junctions/watchers pointing at that folder stay valid.
- * Uses recursive copy (no symlinks required, so Windows works without Developer Mode/admin),
- * filters cache/bytecode files, strips frontmatter `_id`, and skips existing symlinks/junctions.
- */
+/** Install missing skills only. All existing names, files and junctions belong to the user. */
 export function syncSkillsToAgentsDir(skillsSourceDir, agentsSkillsDir = join(homedir(), '.agents', 'skills')) {
   if (!existsSync(skillsSourceDir)) return { synced: 0, skipped: [], targetDir: agentsSkillsDir }
   mkdirSync(agentsSkillsDir, { recursive: true })
@@ -121,24 +102,12 @@ export function syncSkillsToAgentsDir(skillsSourceDir, agentsSkillsDir = join(ho
     if (!entry.isDirectory()) continue
     const sourceSkillDir = join(skillsSourceDir, entry.name)
     const destSkillDir = join(agentsSkillsDir, entry.name)
-    let destStat = null
-    try {
-      destStat = lstatSync(destSkillDir)
-    } catch {
-      destStat = null
-    }
-    // Use lstatSync so broken symlinks and Windows NTFS junctions are detected and preserved.
-    if (destStat?.isSymbolicLink()) {
+    if (lstatSync(destSkillDir, { throwIfNoEntry: false })) {
       skipped.push(entry.name)
       continue
     }
-    if (destStat?.isDirectory()) {
-      emptyDirContents(destSkillDir)
-    } else {
-      if (destStat) rmSync(destSkillDir, RM_OPTIONS)
-      mkdirSync(destSkillDir, { recursive: true })
-    }
-    cpSync(sourceSkillDir, destSkillDir, { recursive: true, force: true, filter: shouldCopyPluginFile })
+    mkdirSync(destSkillDir, { mode: 0o700 })
+    cpSync(sourceSkillDir, destSkillDir, { recursive: true, force: false, errorOnExist: true, filter: shouldCopyPluginFile })
     stripIdsInDir(destSkillDir)
     synced += 1
   }
@@ -153,7 +122,7 @@ function isMainModule() {
     : import.meta.url === entryUrl
 }
 
-function buildPlugin() {
+async function buildPlugin() {
   const root = fileURLToPath(new URL('..', import.meta.url))
   const out = join(root, 'plugin-dist', 'daydayos')
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
@@ -167,49 +136,40 @@ function buildPlugin() {
   run(['run', 'typecheck'])
   // Use a cwd-relative outDir so cmd.exe (shell: true on Windows) does not split paths containing spaces.
   run(['exec', '--', 'vite', 'build', '--base=./', '--outDir', join('plugin-dist', 'daydayos', 'dashboard', 'app'), '--emptyOutDir'])
-  for (const file of ['plugin.yaml', '__init__.py', 'dashboard/manifest.json', 'dashboard/noop.js', 'dashboard/plugin_api.py', 'dashboard/hub_client.py', 'dashboard/sessions_api.py', 'dashboard/references_api.py']) cpSync(join(root, 'plugin', file), join(out, file))
+  for (const file of ['plugin.yaml', '__init__.py', 'dashboard/manifest.json', 'dashboard/noop.js', 'dashboard/plugin_api.py', 'dashboard/hub_client.py', 'dashboard/sessions_api.py', 'dashboard/references_api.py', 'dashboard/provider_import.py']) cpSync(join(root, 'plugin', file), join(out, file))
   cpSync(join(root, 'plugin', 'skills'), join(out, 'skills'), { recursive: true, filter: shouldCopyPluginFile })
   const stripped = stripIdsInDir(join(out, 'skills'))
   if (stripped > 0) console.log(`已移除 ${stripped} 篇构建产物 Markdown 的 _id。`)
   // 文档存储层（编号、索引、同名跟随、引用、复制）是 plugin_api.py 旁边的 Python 包；不带上缓存字节码或索引缓存。
   cpSync(join(root, 'plugin', 'dashboard', 'doc_store'), join(out, 'dashboard', 'doc_store'), { recursive: true, filter: shouldCopyPluginFile })
-  for (const file of ['main.mjs', 'server.mjs', 'hermes.mjs', 'local-file.mjs', 'local-file-ipc.mjs', 'ppt-file.mjs', 'ppt-ipc.mjs', 'preload.cjs', 'icon.png', 'THIRD-PARTY-NOTICES.txt', 'package.json', 'package-lock.json']) {
+  for (const file of ['main.mjs', 'server.mjs', 'hermes.mjs', 'hermes-runtime.lock.json', 'bundled-runtime.mjs', 'bundled-fingerprint.mjs', 'plugin-install.mjs', 'setup.mjs', 'webapp-auth.mjs', 'local-file.mjs', 'file-read-error.mjs', 'local-file-ipc.mjs', 'ppt-file.mjs', 'ppt-ipc.mjs', 'preload.cjs', 'icon.png', 'THIRD-PARTY-NOTICES.txt', 'package.json', 'package-lock.json']) {
     cpSync(join(root, 'desktop', file), join(out, 'desktop', file))
   }
+  // The optional "hermes daydayos" command already runs inside the user's Hermes.
+  // Its cache has the web assets but no source tree or second copy of Hermes.
+  const file = join(out, 'desktop', 'package.json')
+  const client = JSON.parse(readFileSync(file, 'utf8'))
+  client.daydayosStandaloneClient = true
+  client.scripts = { pack: client.scripts.pack }
+  delete client.build.afterPack
+  writeFileSync(file, JSON.stringify(client, null, 2) + '\n')
   cpSync(join(root, 'desktop', 'build'), join(out, 'desktop', 'build'), { recursive: true })
   console.log(`\n插件已生成：${out}`)
 
   if (process.argv.includes('--install')) {
-    const hermesHome = process.env.HERMES_HOME || join(homedir(), '.hermes')
-    const target = join(hermesHome, 'plugins', 'daydayos')
-    rmSync(target, RM_OPTIONS)
-    cpSync(out, target, { recursive: true, force: true })
-    console.log(`已复制到 ${target}。首次使用请执行：hermes plugins enable daydayos`)
-
-    // 同步替换所有已存在 plugins/daydayos 的 profile 插件副本（跳过软链及用户已删除的 profile）。
-    const profilesDir = join(hermesHome, 'profiles')
-    if (existsSync(profilesDir)) {
-      let synced = 0
-      for (const entry of readdirSync(profilesDir, { withFileTypes: true })) {
-        if (!entry.isDirectory()) continue
-        const profileTarget = join(profilesDir, entry.name, 'plugins', 'daydayos')
-        if (!existsSync(profileTarget)) continue
-        if (isSymlink(profileTarget)) continue
-        rmSync(profileTarget, RM_OPTIONS)
-        cpSync(out, profileTarget, { recursive: true, force: true })
-        synced += 1
-      }
-      if (synced > 0) console.log(`已同步替换 ${synced} 个已有 profile 的 daydayos 插件副本。`)
-    }
-
-    // Skill 只同步到 ~/.agents/skills/<skill>（清空目录内容但保留文件夹本身，不扫描 profile skills）。
-    // 使用递归复制而非软链以兼容 Windows 无软链权限环境；跳过已有软链/junction。
+    const hermesHome = process.env.HERMES_HOME || (process.platform === 'win32'
+      ? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData/Local'), 'hermes')
+      : join(homedir(), '.hermes'))
+    const backup = await installMainPlugin(hermesHome, out)
+    console.log('已安装 DayDayOS 主插件。其他助手的插件保持不变。')
+    if (backup) console.log('旧插件已保存在', backup)
+    else console.log('首次使用请执行 hermes plugins enable daydayos')
     const { synced: skillsSynced, skipped: skillsSkipped, targetDir: agentsSkillsDir } = syncSkillsToAgentsDir(join(out, 'skills'))
     if (skillsSynced > 0) console.log(`已同步 ${skillsSynced} 个 skill 到 ${agentsSkillsDir}。`)
-    if (skillsSkipped.length > 0) console.log(`已跳过软链 skill：${skillsSkipped.join('、')}（位于 ${agentsSkillsDir}）。`)
+    if (skillsSkipped.length > 0) console.log(`已保留已有 skill：${skillsSkipped.join('、')}（位于 ${agentsSkillsDir}）。`)
   }
 }
 
 if (isMainModule()) {
-  buildPlugin()
+  await buildPlugin()
 }

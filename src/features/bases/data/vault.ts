@@ -4,6 +4,7 @@
  */
 import { readYaml, type BaseHost } from '@type32/obsidian-bases-parser'
 import { parseRef, refName } from '../model/refs'
+import { vaultPath } from './paths'
 
 type Link = { link: string; display: string }
 export type ScanFile = { path: string; size: number; ctime: number; mtime: number; id?: string; frontmatter?: string | null; tags?: string[]; links?: Link[]; embeds?: Link[] }
@@ -171,5 +172,5 @@ export function buildVault(scan: Scan): Vault {
     const segs = path.split('/').slice(0, -1)
     for (let index = 1; index <= segs.length; index++) folders.add(segs.slice(0, index).join('/'))
   }
-  return { root: scan.root.replace(/\/+$/, ''), paths: [...files.keys()], folders: [...folders].sort((a, b) => a.localeCompare(b, 'zh')), host: { file: path => files.get(path) ?? null, resolve, backlinks }, file: path => records.get(path), resolveRef, truncated: scan.truncated, unread: scan.unread, invalid }
+  return { root: vaultPath(scan.root).replace(/\/+$/, ''), paths: [...files.keys()], folders: [...folders].sort((a, b) => a.localeCompare(b, 'zh')), host: { file: path => files.get(path) ?? null, resolve, backlinks }, file: path => records.get(path), resolveRef, truncated: scan.truncated, unread: scan.unread, invalid }
 }

@@ -77,6 +77,7 @@ fsutil = store.fsutil
 DocStoreError = store.DocStoreError
 
 router = APIRouter()
+router.include_router(_load_module("daydayos_provider_import", "provider_import.py").router)
 PLUGIN_NAME = "daydayos"
 PLUGIN_VERSION = "0.4.0"
 
@@ -853,6 +854,13 @@ def docs_reconcile_resume(project_id: str, body: OwnerRequest) -> dict:
     return service.resume(roots)
 
 
+@router.post("/projects/{project_id}/docs/reconcile/retry-failed")
+def docs_reconcile_retry_failed(project_id: str, body: OwnerRequest) -> dict:
+    """Reset file/FTS failure counts and resume background file indexing."""
+    _, roots = _context(project_id, body.owner)
+    return service.reconcile_retry_failed(roots)
+
+
 @router.post("/projects/{project_id}/docs/reconcile/history")
 def docs_reconcile_history(project_id: str, body: JournalRequest) -> dict:
     """Read background run history, changes and events from ``logs.sqlite``."""
@@ -944,6 +952,48 @@ class DocSettingsSaveRequest(OwnerRequest):
 
 class DocSettingsResetRequest(OwnerRequest):
     section: str
+
+
+class AppConfigUpdateRequest(BaseModel):
+    chatMode: Optional[str] = None
+
+
+_VALID_CHAT_MODES = ("bot", "session")
+
+
+def _app_config_path() -> Path:
+    return store.settings.local_store.home() / "config.yaml"
+
+
+@router.get("/app-config")
+def app_config_get() -> dict:
+    """Read machine-local DayDayOS preferences from ``<DAYDAYOS_HOME>/config.yaml``."""
+    data = store.settings._read_yaml_file(_app_config_path())
+    raw_mode = data.get("chat_mode")
+    chat_mode = raw_mode if isinstance(raw_mode, str) and raw_mode in _VALID_CHAT_MODES else "bot"
+    return {"chatMode": chat_mode}
+
+
+@router.put("/app-config")
+def app_config_put(body: AppConfigUpdateRequest) -> dict:
+    """Persist machine-local DayDayOS preferences into ``<DAYDAYOS_HOME>/config.yaml``."""
+    path = _app_config_path()
+    data = dict(store.settings._read_yaml_file(path))
+    if body.chatMode is not None:
+        if body.chatMode not in _VALID_CHAT_MODES:
+            raise HTTPException(400, "无效的工作模式。")
+        data["chat_mode"] = body.chatMode
+    store.settings._write_yaml_file(path, data)
+    raw_mode = data.get("chat_mode")
+    chat_mode = raw_mode if isinstance(raw_mode, str) and raw_mode in _VALID_CHAT_MODES else "bot"
+    return {"chatMode": chat_mode}
+
+
+@router.get("/primary-bot-chat")
+def primary_bot_chat_get(profile: str = Query("default")) -> dict:
+    """Locate a profile's canonical ``Bot Chat`` session (including ``hidden = 1`` rows)."""
+    row = sessions_api.find_primary_bot_chat(profile)
+    return {"profile": profile, "session": row}
 
 
 @router.post("/projects/{project_id}/docs/settings/get")
@@ -2070,157 +2120,58 @@ def list_cron_jobs(
 # --- One-time per-profile DayDayOS plugin seeding ----------------------------
 
 
-def _is_plugin_seeded_in_config(config_path: Path) -> bool:
-    """Return True when ``plugins.entries.daydayos.settings.seeded`` is truthy in ``config.yaml``."""
-    import yaml
-
-    if not config_path.is_file():
-        return False
-    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    if not isinstance(loaded, dict):
-        return False
-    plugins_cfg = loaded.get("plugins")
-    if not isinstance(plugins_cfg, dict):
-        return False
-    entries = plugins_cfg.get("entries")
-    if not isinstance(entries, dict):
-        return False
-    entry = entries.get(PLUGIN_NAME)
-    if not isinstance(entry, dict):
-        return False
-    settings = entry.get("settings")
-    return isinstance(settings, dict) and settings.get("seeded") is True
-
-
-def _mark_plugin_seeded_in_config(config_path: Path, *, enable: bool) -> bool:
-    """Record ``plugins.entries.daydayos.settings.seeded: true`` (and optionally enable) in ``config.yaml``."""
-    import yaml
-
-    data: dict = {}
-    if config_path.is_file():
-        loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-        if isinstance(loaded, dict):
-            data = loaded
-    plugins_cfg = data.get("plugins")
-    if not isinstance(plugins_cfg, dict):
-        plugins_cfg = {}
-        data["plugins"] = plugins_cfg
-
-    enabled_now = False
-    if enable:
-        disabled = plugins_cfg.get("disabled")
-        is_disabled = isinstance(disabled, list) and PLUGIN_NAME in disabled
-        if not is_disabled:
-            enabled = plugins_cfg.get("enabled")
-            if not isinstance(enabled, list):
-                enabled = []
-                plugins_cfg["enabled"] = enabled
-            if PLUGIN_NAME not in enabled:
-                enabled.append(PLUGIN_NAME)
-                enabled_now = True
-
-    entries = plugins_cfg.get("entries")
-    if not isinstance(entries, dict):
-        entries = {}
-        plugins_cfg["entries"] = entries
-    entry = entries.get(PLUGIN_NAME)
-    if not isinstance(entry, dict):
-        entry = {}
-        entries[PLUGIN_NAME] = entry
-    settings = entry.get("settings")
-    if not isinstance(settings, dict):
-        settings = {}
-        entry["settings"] = settings
-    settings["seeded"] = True
-
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = config_path.with_suffix(".yaml.tmp")
-    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    tmp.replace(config_path)
-    return enabled_now
-
-
-def _skill_tree_digest(skill_dir: Path) -> list[tuple[str, bytes]]:
-    files: list[tuple[str, bytes]] = []
-    for path in sorted(skill_dir.rglob("*")):
-        if path.is_file() and not path.name.startswith(".index."):
-            files.append((path.relative_to(skill_dir).as_posix(), path.read_bytes()))
-    return files
-
-
-def _sync_profile_skills(source_root: Path, target_root: Path) -> list[str]:
-    """Replace same-name skill directories under *target_root*/skills when content differs."""
-    import shutil
-
-    source_skills = source_root / "skills"
-    if not source_skills.is_dir() or target_root.is_symlink():
-        return []
-    replaced: list[str] = []
-    target_skills = target_root / "skills"
-    for child in sorted(source_skills.iterdir()):
-        if not child.is_dir() or not (child / "SKILL.md").is_file():
-            continue
-        dest = target_skills / child.name
-        if dest.is_symlink():
-            continue
-        if dest.is_dir() and _skill_tree_digest(dest) == _skill_tree_digest(child):
-            continue
-        target_skills.mkdir(parents=True, exist_ok=True)
-        if dest.exists():
-            shutil.rmtree(dest)
-        shutil.copytree(child, dest, ignore=shutil.ignore_patterns(".index.*"))
-        replaced.append(child.name)
-    return replaced
-
-
 def seed_profile_daydayos(profile_name: str) -> dict:
-    """Install and enable the DayDayOS plugin for *profile_name* at most once.
-
-    For already-seeded profiles whose ``plugins/daydayos`` still exists, replace
-    same-name skill directories when they drift from the launch-scope plugin copy.
-    """
+    """Called explicitly after creating a BOT. Never scan or refresh existing profiles."""
     import shutil
+    import tempfile
+    import yaml
     from hermes_cli import profiles as profiles_mod
 
     if not profiles_mod.profile_exists(profile_name):
         raise HTTPException(404, "找不到这个 BOT。")
-    profile_dir = profiles_mod.get_profile_dir(profiles_mod.normalize_profile_name(profile_name))
-    config_path = profile_dir / "config.yaml"
-    plugin_root = Path(__file__).resolve().parents[1]
-    target = profile_dir / "plugins" / PLUGIN_NAME
-    if _is_plugin_seeded_in_config(config_path):
-        synced_skills: list[str] = []
-        if target.is_dir() and target.resolve() != plugin_root.resolve():
-            synced_skills = _sync_profile_skills(plugin_root, target)
-        return {"profile": profile_name, "seeded": False, "skipped": True, "syncedSkills": synced_skills}
-
+    name = profiles_mod.normalize_profile_name(profile_name)
+    profile_dir = profiles_mod.get_profile_dir(name)
+    config = profile_dir / "config.yaml"
     plugins_dir = profile_dir / "plugins"
-    plugins_dir.mkdir(parents=True, exist_ok=True)
-    if (plugin_root / "plugin.yaml").is_file() and target.resolve() != plugin_root.resolve() and not target.exists():
-        shutil.copytree(
-            plugin_root,
-            target,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules", "release"),
-            dirs_exist_ok=True,
-        )
-    enabled_now = _mark_plugin_seeded_in_config(config_path, enable=True)
-    return {"profile": profile_name, "seeded": True, "enabled": enabled_now}
+    target = plugins_dir / PLUGIN_NAME
+    skipped = {"profile": profile_name, "seeded": False, "skipped": True, "syncedSkills": []}
+    if (name == "default" or profile_dir.is_symlink() or plugins_dir.is_symlink()
+            or config.is_symlink() or target.is_symlink() or target.exists()):
+        return skipped
 
+    # Do not reconstruct a damaged or disabled configuration from defaults.
+    original = config.read_bytes() if config.is_file() else None
+    data = yaml.safe_load(original) if original is not None else {}
+    if not isinstance(data, dict):
+        return skipped
+    plugins = data.setdefault("plugins", {})
+    if not isinstance(plugins, dict):
+        return skipped
+    enabled = plugins.setdefault("enabled", [])
+    disabled = plugins.get("disabled", [])
+    entries = plugins.setdefault("entries", {})
+    if (not isinstance(enabled, list) or not isinstance(disabled, list) or not isinstance(entries, dict)
+            or PLUGIN_NAME in disabled or PLUGIN_NAME in entries or PLUGIN_NAME in enabled):
+        return skipped
 
-def seed_all_unseeded_profiles() -> list[dict]:
-    """One-time backfill for every existing profile that lacks ``.daydayos-seeded``."""
-    from hermes_cli import profiles as profiles_mod
-
-    results: list[dict] = []
-    for info in profiles_mod.list_profiles(lazy_skill_count=True):
-        name = str(getattr(info, "name", "") or "").strip()
-        if not name:
-            continue
-        try:
-            results.append(seed_profile_daydayos(name))
-        except Exception:
-            continue
-    return results
+    plugin_root = Path(__file__).resolve().parents[1]
+    if not (plugin_root / "plugin.yaml").is_file():
+        return skipped
+    plugins_dir.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".daydayos-", dir=profile_dir) as scratch:
+        staged = Path(scratch) / PLUGIN_NAME
+        shutil.copytree(plugin_root, staged, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules", "release"))
+        enabled.append(PLUGIN_NAME)
+        entries[PLUGIN_NAME] = {"settings": {"seeded": True}}
+        pending = Path(scratch) / "config.yaml"
+        pending.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        pending.chmod(0o600)
+        if (target.is_symlink() or target.exists() or plugins_dir.is_symlink() or config.is_symlink()
+                or (config.read_bytes() if config.exists() else None) != original):
+            return skipped
+        staged.rename(target)
+        pending.replace(config)
+    return {"profile": profile_name, "seeded": True, "enabled": True}
 
 
 @router.post("/profiles/{profile}/seed-plugin")
@@ -2268,14 +2219,3 @@ def verify_reference_route(body: ReferenceVerifyRequest) -> dict:
     if not verified:
         return {"ok": False, "reason": "unconfirmed"}
     return {"ok": True, **verified}
-
-
-def _start_initial_profile_seed() -> threading.Thread:
-    import threading
-
-    t = threading.Thread(target=seed_all_unseeded_profiles, name="daydayos-seed-profiles", daemon=True)
-    t.start()
-    return t
-
-
-_initial_seed_thread = _start_initial_profile_seed()

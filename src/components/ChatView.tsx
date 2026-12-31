@@ -1,3 +1,6 @@
+import { CommandDestination, profilePicker, resumePicker, type CommandPicker } from '../features/chat-composer/CommandDestination'
+import { setMessageTimes } from '../features/chat-composer/message-times'
+import type { ChatComposerProps as SlashHostProps } from '../features/chat-composer/types'
 import { Archive, ArrowLeft, Copy, Folder, LoaderCircle, Maximize2, PanelRight, Pencil, Plus, RotateCcw, Send, Square, SquarePen, Trash2, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { looksLikeSlashCommand } from '@hermes/shared'
@@ -33,7 +36,7 @@ import { botRoleDescription } from '../features/bot-directory/presentation'
 import './workspace.css'
 import './conversation-workspace.css'
 
-export type ChatSendOptions = { skill?: boolean; prepared?: PreparedSkillSubmission; model?: ModelSelection; reasoning?: string; serviceTier?: SpeedTier; attachments?: DraftAttachment[] }
+export type ChatSendOptions = { title?: string; command?: boolean; skill?: boolean; prepared?: PreparedSkillSubmission; model?: ModelSelection; reasoning?: string; serviceTier?: SpeedTier; attachments?: DraftAttachment[] }
 export type ChatNavigationFocusRequest = {
   token: number
   target: 'draft-bot' | 'project-history'
@@ -96,8 +99,9 @@ export type ChatViewProps = {
   onStop: () => void
   session?: SessionSummary
   sessions: SessionSummary[]
+  onBranch?: (profile: string, parentId: string, throughMessageId: number) => Promise<() => boolean>
   onSessionChange: (sessionId: string) => void | boolean
-  onNewSession: () => void | boolean
+  onNewSession: (title?: string) => void | boolean
   loading?: boolean
   error?: string
   onRetry?: () => void
@@ -108,6 +112,10 @@ export type ChatViewProps = {
   loadingOlder?: boolean
   olderError?: string
   onLoadOlder?: () => void | Promise<void>
+  onCommandEffect?: SlashHostProps['onCommandEffect']
+  onSlashStop?: () => Promise<string>
+  draftTitle?: string
+  profileOptions?: { bots: Bot[]; open: (bot: Bot) => void }
   composerApi?: ComposerApi
   request?: ComposerRequest
   runtimeSessionId?: string
@@ -143,7 +151,7 @@ export type ChatViewProps = {
   onNavigationFocusHandled?: (token: number) => void
 }
 
-export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, messages, isStreaming, onBack, onSend, onSystemNotice, onStop, session, sessions, onSessionChange, onNewSession, loading = false, error, onRetry, composerApi, request, runtimeSessionId, cwd, hasOlder = false, loadingOlder = false, olderError, onLoadOlder, onTitleChanged, onEditTitle, projectName, workspaceOwner, contextPresentation, projectLoading, contextError, onRetryContext, onOpenProject, onEnterImmersive, onOpenBot, onOpenFiles, sidePanel, onOpenDelivery, onOpenFolderRef, showSessionSwitcher = true, sessionActions, sessionMenu, onCollapse, workspace = false, focused = false, projectHistory: suppliedHistory, draftBotSelection, draftScope, focusRequest, navigationFocus, onNavigationFocusHandled }: ChatViewProps) {
+export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, messages, isStreaming, onBack, onSend, onBranch, onSystemNotice, onStop, session, sessions, onSessionChange, onNewSession, loading = false, error, onRetry, composerApi, onCommandEffect, profileOptions, draftTitle, onSlashStop, request, runtimeSessionId, cwd, hasOlder = false, loadingOlder = false, olderError, onLoadOlder, onTitleChanged, onEditTitle, projectName, workspaceOwner, contextPresentation, projectLoading, contextError, onRetryContext, onOpenProject, onEnterImmersive, onOpenBot, onOpenFiles, sidePanel, onOpenDelivery, onOpenFolderRef, showSessionSwitcher = true, sessionActions, sessionMenu, onCollapse, workspace = false, focused = false, projectHistory: suppliedHistory, draftBotSelection, draftScope, focusRequest, navigationFocus, onNavigationFocusHandled }: ChatViewProps) {
   const projectHistory = focused ? undefined : suppliedHistory
   const { draft, setDraft, beginSubmission, files, setFiles, dropFiles } = useConversationDraft({ kind: 'session', profile: bot.id, sessionId: session?.id, scope: draftScope })
   const [sendError, setSendError] = useState('')
@@ -225,14 +233,26 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
     setOlderRequestPending(false)
   }, [readingScope])
 
+  const focusComposer = () => {
+    const input = composerRef.current?.querySelector<RichInputElement | HTMLTextAreaElement>('.composer-rich, textarea')
+    if (!input || input.closest('[hidden]')) return
+    input.focus()
+    input.setSelectionRange(input.value.length, input.value.length)
+  }
+  const editBlocked = draft || files.length ? '请先处理输入框里的草稿或附件'
+    : isStreaming || loading || submitting || command.busy || command.uncertain || command.confirmation ? '请等待当前操作结束' : undefined
+  const editMessage = (text: string) => {
+    if (editBlocked || submittingRef.current || composingRef.current) return
+    lastIntent.current = undefined
+    setSendError('')
+    setDraft(text)
+    requestAnimationFrame(focusComposer)
+  }
+
   useEffect(() => {
     if (!focusRequest || lastFocusRequest.current === focusRequest) return
     lastFocusRequest.current = focusRequest
-    const frame = requestAnimationFrame(() => {
-      const input = composerRef.current?.querySelector<RichInputElement | HTMLTextAreaElement>('.composer-rich, textarea')
-      if (!input || input.closest('[hidden]')) return
-      input.focus(); input.setSelectionRange(input.value.length, input.value.length)
-    })
+    const frame = requestAnimationFrame(focusComposer)
     return () => cancelAnimationFrame(frame)
   }, [focusRequest])
 
@@ -278,6 +298,7 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
     if (!canSend || submittingRef.current || composingRef.current) return
     if (composerApi && looksLikeSlashCommand(draft.trim()) && (!intent || intent.text.trim() !== draft.trim())) { setSendError('请通过输入框重新确认这条命令或技能。'); return }
     const submittedDraft = draft, submittedFiles = files
+    const body = intent?.kind === 'message' ? intent.body ?? submittedDraft : submittedDraft
     lastIntent.current = intent
     const confirmSubmitted = beginSubmission()
     submittingRef.current = true
@@ -285,12 +306,16 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
     setSendError('')
     jumpToLatest()
     try {
-      const options: ChatSendOptions = { ...(intent?.kind === 'skill' ? { skill: true } : {}), ...(intent?.kind === 'prepared' ? { prepared: intent.prepared } : {}), ...(!session && command.draftModel ? { model: command.draftModel } : {}), ...(!session && command.draftReasoning ? { reasoning: command.draftReasoning } : {}), ...(!session && command.draftSpeed ? { serviceTier: command.draftSpeed } : {}), ...(submittedFiles.length ? { attachments: submittedFiles } : {}) }
-      if (Object.keys(options).length) await onSend(submittedDraft.trim(), options)
-      else await onSend(submittedDraft.trim())
+      const options: ChatSendOptions = { ...(!session && draftTitle ? { title: draftTitle } : {}), ...(intent?.kind === 'command' ? { command: true } : {}), ...(intent?.kind === 'skill' ? { skill: true } : {}), ...(intent?.kind === 'prepared' ? { prepared: intent.prepared } : {}), ...(!session && command.draftModel ? { model: command.draftModel } : {}), ...(!session && command.draftReasoning ? { reasoning: command.draftReasoning } : {}), ...(!session && command.draftSpeed ? { serviceTier: command.draftSpeed } : {}), ...(submittedFiles.length ? { attachments: submittedFiles } : {}) }
+      if (Object.keys(options).length) await onSend(body.trim(), options)
+      else await onSend(body.trim())
       confirmSubmitted()
       dropFiles(submittedFiles)
     } catch (cause) {
+      if (intent?.kind === 'prepared' && /^\/retry(?:\s|$)/i.test(intent.text)) {
+        lastIntent.current = undefined
+        setDraft(intent.prepared.displayText)
+      }
       setSendError(cause instanceof Error ? cause.message : '消息发送失败，请重试。')
     } finally {
       submittingRef.current = false
@@ -363,6 +388,45 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
   }), [regenerateLabel, regenerateHint, canRunRegenerate])
   const [copyStatus, setCopyStatus] = useState<{ scope: string; error?: string; ok?: boolean }>()
   const visibleCopyStatus = copyStatus?.scope === titleScope ? copyStatus : undefined
+  const [picker, setPicker] = useState<CommandPicker>()
+  useEffect(() => { setPicker(undefined) }, [titleScope])
+  const runViewCommand = async (name: string, arg: string) => {
+    switch (name) {
+      case '/stop':
+        if (onSlashStop) return onSlashStop()
+        if (!isStreaming) throw new Error('当前没有正在生成的回复。')
+        onStop()
+        break
+      case '/timestamps': return setMessageTimes(arg)
+      case '/profile': {
+        const choices = profileOptions?.bots ?? draftBotSelection?.bots
+        const choose = profileOptions?.open ?? draftBotSelection?.onSelect
+        if (!choices || !choose) throw new Error('请在工作台的 BOT 目录里选择新对话的助手。')
+        const target = choices.find(item => item.id === arg)
+        if (target) choose(target)
+        else setPicker(profilePicker(choices, arg, choose))
+        break
+      }
+      case '/resume': {
+        const choices = projectHistory?.sessions.filter(row => row.bot.id === bot.id).map(row => row.session) ?? sessions
+        const choose = (item: SessionSummary) => projectHistory ? projectHistory.onSelect(bot, item) : onSessionChange(item.id)
+        const match = choices.find(row => row.id === arg)
+        if (match) choose(match)
+        else setPicker(resumePicker(choices, arg, choose))
+        break
+      }
+      case '/branch': {
+        if (arg) throw new Error('请直接发送 /branch，从最近一条保存的回复创建分支。')
+        if (isStreaming || !session || !onBranch || session.source === 'cron') throw new Error('请在已有会话中等待回复完成后再创建分支。')
+        const last = [...messages].reverse().find(row => row.role === 'assistant' && row.text.trim() && !row.notice)
+        if (!last?.rowId || last.streaming || last.toolResultOnly || last.contentRefused) throw new Error('当前会话还没有可分支的已保存回复。')
+        const enter = await onBranch(bot.id, session.id, last.rowId)
+        if (!enter()) throw new Error('分支已创建，请在会话列表中打开。')
+        break
+      }
+      default: throw new Error('当前会话无法执行这个界面操作。')
+    }
+  }
   const copySessionId = (id: string) => {
     void Promise.resolve().then(() => {
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
@@ -496,7 +560,9 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
           {olderError && <p role="alert">{olderError}</p>}
           <button type="button" disabled={loadingOlder} onClick={loadOlder}>{loadingOlder ? '正在加载更早消息…' : olderError ? '重试加载更早消息' : '加载更早消息'}</button>
         </div>}
-        <MessageList key={readingScope} messages={messages} bot={bot} running={isStreaming} onReadingChange={reading.onReadingChange}
+        <MessageList showReasoning={command.showReasoning} key={readingScope} messages={messages} bot={bot} running={isStreaming} onEdit={editMessage} editBlocked={editBlocked}
+          onBranch={session && onBranch && !loading && !submitting && session.source !== 'cron'
+            ? rowId => onBranch(bot.id, session.id, rowId) : undefined} onReadingChange={reading.onReadingChange}
           files={fileAccess} />
       </div>
       <MessageDotRail messages={messages} scrollRef={scrollRef} />
@@ -510,13 +576,23 @@ export function ChatView({ pendingRequests, backgroundWork, busyInput, bot, mess
       <SessionCommandStatus command={command} />
       <ComposerStatusStack key={`status-${readingScope}`} backgroundWork={backgroundWork} />
       {busyInput && <ComposerQueue key={readingScope} items={busyInput.queue} running={isStreaming} actions={busyInput.actions} />}
+      {picker && <CommandDestination picker={picker} onClose={() => setPicker(undefined)} />}
       {busyNotice && <p className="composer-command-notice" role="status">{busyNotice}</p>}
+      {!session && draftTitle && <p className="composer-command-notice">新会话标题：{draftTitle}</p>}
       {!session && command.draftModel && <p className="composer-command-notice">新会话模型：{command.draftModel.model} · {command.draftModel.provider}</p>}
       {!session && command.draftReasoning && <p className="composer-command-notice">新会话推理强度：{command.draftReasoning}</p>}
-      {composerApi ? <ChatComposer onOpenReference={openReference} onSystemNotice={onSystemNotice} attachments={files} onAttachmentsChange={setFiles} history={history} onBusySend={busyInput ? submitBusy : undefined} busyMode={busyMode} awaitingInput={busyInput?.awaitingInput}
+      {composerApi ? <ChatComposer onViewCommand={runViewCommand} queued={busyInput?.queue}
+        onCommandEffect={async (outcome, name) => {
+          if (outcome.title) await onTitleChanged?.(outcome.title)
+          await onCommandEffect?.(outcome, name)
+        }} onOpenReference={openReference} onSystemNotice={onSystemNotice} attachments={files} onAttachmentsChange={setFiles} history={history} onBusySend={busyInput ? submitBusy : undefined} busyMode={busyMode} awaitingInput={busyInput?.awaitingInput}
         leadingTool={draftBotPicker}
         controls={request ? <ComposerSettings request={request} profile={bot.id} sessionId={runtimeSessionId} existingSession={Boolean(session)} command={command} disabled={loading} running={isStreaming} /> : undefined}
-        workspace={workspace} expandable value={draft} onChange={setDraft} onSubmit={submit} onStop={onStop} onNewSession={() => { setDraft(''); command.reset(); onNewSession() }} onModelCommand={command.runModel} onReasoningCommand={command.runReasoning} context={{ profile: bot.id, sessionId: runtimeSessionId, cwd: cwd ?? session?.cwd ?? undefined }} api={composerApi} disabled={loading || command.uncertain} submitting={submitting || command.busy} isStreaming={isStreaming} ariaLabel={`发送消息给 ${bot.name}`} placeholder={loading ? '等待会话加载…' : `给 ${bot.name} 发消息（Enter 发送，Shift+Enter 换行，/ 命令，@ 引用）…`} /> : <div className="composer">
+        workspace={workspace} expandable value={draft} onChange={setDraft} onSubmit={submit} onStop={onStop} onNewSession={title => {
+          if (onNewSession(title) === false) return
+          setDraft('')
+          command.reset()
+        }} onModelCommand={command.runModel} onReasoningCommand={command.runReasoning} context={{ profile: bot.id, newSession: !session, sessionId: runtimeSessionId, cwd: cwd ?? session?.cwd ?? undefined }} api={composerApi} disabled={loading || command.uncertain} submitting={submitting || command.busy} isStreaming={isStreaming} ariaLabel={`发送消息给 ${bot.name}`} placeholder={loading ? '等待会话加载…' : `给 ${bot.name} 发消息（Enter 发送，Shift+Enter 换行，/ 命令，@ 引用）…`} /> : <div className="composer">
         <textarea value={draft} disabled={loading || submitting} onChange={event => setDraft(event.target.value)} onCompositionStart={() => { composingRef.current = true }} onCompositionEnd={() => { composingRef.current = false }} onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229 && !composingRef.current) {
             event.preventDefault()

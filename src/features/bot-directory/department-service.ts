@@ -138,14 +138,14 @@ export function createDepartmentService(request: DepartmentRequest) {
         } catch {
           aborted(signal)
           // The native write has no request-id receipt. Never blindly resend after a lost response.
-          throw new DepartmentError('unknown', '保存回执尚未确认，请先刷新核对这个 BOT 的分组，不要直接重复操作。')
+          throw new DepartmentError('unknown', '暂时无法确认是否已保存。请刷新查看助手分组，避免重复操作。')
         }
         aborted(signal)
         const applied = object(reply) && object(reply.applied) ? reply.applied : null
         if (applied?.ui_meta === true && !applied.ui_meta_conflicts) return
         if (object(applied?.ui_meta_conflicts) && Object.hasOwn(applied.ui_meta_conflicts, NAMESPACE)) continue
         if (applied?.ui_meta === false) throw new DepartmentError('unavailable', 'Hermes 未保存这个 BOT 的分组资料，请刷新后重试。')
-        throw new DepartmentError('unknown', 'Hermes 未提供明确的保存回执，请先刷新核对分组归属。')
+        throw new DepartmentError('unknown', '暂时无法确认是否已保存。请刷新查看助手分组。')
       }
       throw new DepartmentError('conflict', '这个 BOT 的资料正在被其他客户端修改，请刷新后重试。')
     })

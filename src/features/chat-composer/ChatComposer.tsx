@@ -1,16 +1,19 @@
+import { Pet } from './pet'
 import { RichInput, type RichInputElement } from './RichInput'
+import { Journey } from './journey'
+import { runSkinCommand } from './skin'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { looksLikeSlashCommand, parseSlashCommand, REASONING_EFFORT_VALUES, stripAnsi } from '@hermes/shared'
-import { desktopSlashUnavailableMessage } from '../../vendor/hermes-desktop/lib/desktop-slash-commands'
-import { AtSign, ChevronDown, LoaderCircle, Maximize2, Mic, Minimize2, Send, Slash, Square, WandSparkles, X } from 'lucide-react'
+import { desktopRetiredSlashNotice, desktopSlashUnavailableMessage } from '../../vendor/hermes-desktop/lib/desktop-slash-commands'
+import { AtSign, Bot, ChevronDown, LoaderCircle, Maximize2, Mic, Minimize2, Send, Slash, Square, WandSparkles, X } from 'lucide-react'
 import { AddMenu, AttachmentTray, ComposerHelp } from './ComposerExtras'
 import { draftAttachments, LARGE_PASTE_THRESHOLD, pastedTextFile } from './attachments'
 import { appendText, browseHistory, exactUrl, pasteLink, type HistoryCursor } from './input-text'
 import { canRecord, useDictation } from './useDictation'
 import type { BusyMode } from './session-controls'
 import type { ChatComposerProps, ComposerCatalog, NativeCompletion, SlashCompletion } from './types'
-import { applyCompletion, canonicalCommand, commandName, commandRoute, commandUsage, inputTrigger, isSkill, isSupported, parseModelCommandArg, formatModelCommand } from './completion'
-import { parseReasoningCommand, type ModelCatalog } from './model-service'
+import { applyCompletion, canonicalCommand, commandName, commandRoute, commandUsage, VIEW_COMMANDS, includeClientActions, inputTrigger, isSkill, isSupported, parseModelCommandArg, formatModelCommand } from './completion'
+import { parseReasoningSlash, type ModelCatalog } from './model-service'
 import './chat-composer.css'
 import './composer-controls.css'
 
@@ -22,7 +25,7 @@ export function ChatComposer(props: ChatComposerProps) {
   return <ScopedComposer key={JSON.stringify([props.context.profile, props.context.sessionId, props.context.cwd])} {...props} />
 }
 
-function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onModelCommand, onReasoningCommand, onSystemNotice, context, api, disabled = false, submitting = false, isStreaming = false, workspace = false, expandable = false, ariaLabel = '输入消息', placeholder = '输入消息（Enter 发送，Shift+Enter 换行，/ 命令，@ 引用，? 帮助）', attachments = [], onAttachmentsChange, history = [], onBusySend, busyMode, awaitingInput = false, controls, footerLeading, leadingTool, transcribe, onOpenReference }: ChatComposerProps) {
+function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onViewCommand, onCommandEffect, queued = [], onModelCommand, onReasoningCommand, onSystemNotice, context, api, disabled = false, submitting = false, isStreaming = false, workspace = false, expandable = false, ariaLabel = '输入消息', placeholder = '输入消息（Enter 发送，Shift+Enter 换行，/ 命令，@ 引用，? 帮助）', attachments = [], onAttachmentsChange, history = [], onBusySend, busyMode, awaitingInput = false, controls, footerLeading, leadingTool, transcribe, onOpenReference }: ChatComposerProps) {
   const id = useId()
   const textarea = useRef<RichInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -32,6 +35,9 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
   const expanded = expandedFrom !== null
   const suggestions = useRef<HTMLUListElement>(null)
   const composing = useRef(false)
+  const [petArg, setPetArg] = useState<string>()
+  const [journeyOpen, setJourneyOpen] = useState(false)
+  const [localNotice, setLocalNotice] = useState('')
   const mounted = useRef(true)
   const busy = useRef(false)
   const modelCache = useRef<Promise<ModelCatalog> | null>(null)
@@ -73,7 +79,7 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
     setError(rejected.join('；'))
     if (accepted.length) onAttachmentsChange([...attachments, ...accepted])
   }
-  const insertAtEnd = (text: string) => { const next = appendText(value, text); update(next, next.length) }
+  const insertAtEnd = (text: string) => { const next = appendText(latestValue.current, text); update(next, next.length) }
   const insertUrl = (url: string) => {
     const base = value && !/(\s|@url:)$/.test(value) ? `${value} ` : value
     const next = pasteLink(base, base.length, base.length, url)
@@ -93,14 +99,14 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
   useEffect(() => {
     let current = true
     setCatalog(undefined); setCatalogError(''); modelCache.current = null
-    void api.catalog(context).then(result => { if (current) { setCatalog(result); setCatalogRevision(revision) } }).catch(() => { if (current) setCatalogError('无法读取当前 BOT 的原生命令和技能。') })
+    void api.catalog(context).then(result => { if (current) { setCatalog(result); setCatalogRevision(revision) } }).catch(() => { if (current) setCatalogError('暂时无法读取助手的命令和技能。') })
     return () => { current = false }
   }, [api, context.profile, context.sessionId, context.cwd, revision])
 
   useEffect(() => {
     let current = true
     setMenu({ items: [] }); setActive(0); setMenuError('')
-    if (!open || !catalog || catalogRevision !== revision) { setLoading(false); modelCache.current = null; return }
+    if (!open || (!reference && (!catalog || catalogRevision !== revision))) { setLoading(false); modelCache.current = null; return }
     setLoading(true)
     const request: Promise<SlashCompletion> = modelMode
       ? (modelCache.current ??= api.models(context)).then(result => {
@@ -109,7 +115,7 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
           return { items: result.options.filter(item => terms.every(term => `${item.model} ${item.provider} ${item.providerName}`.toLowerCase().includes(term)))
             .map(item => ({ text: formatModelCommand(item), display: item.model, meta: `${item.providerName} · ${item.provider}${item.unavailable ? ' · 暂不可用' : ''}`, current: item.current, unavailable: item.unavailable })) }
         })
-      : manual && !query
+      : manual && !query && catalog
       ? Promise.resolve({ items: catalog.pairs.map(([text, meta]) => ({ text, meta })) })
       : reference
       ? api.completeReferences(context, queryText).then(items => ({ items }))
@@ -118,21 +124,30 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
       if (!current) return
       if (modelMode) { setMenu({ items: result.items, kind: 'models' }); return }
       if (reasoningMode) {
+        const scope = parseSlashCommand(queryText).arg.match(/(?:^|\s)(--global|-g|global|--session|-s|session)(?=\s|$)/i)?.[1]
         const items = result.items.flatMap(item => {
-          const effort = item.text.startsWith('/') ? parseSlashCommand(item.text).arg.trim() : item.text.trim()
-          return REASONING_EFFORT_VALUES.some(value => value === effort) ? [{ ...item, text: `/reasoning ${effort}`, display: effort }] : []
+          const option = item.text.startsWith('/') ? parseSlashCommand(item.text).arg.trim() : item.text.trim()
+          if (!REASONING_EFFORT_VALUES.some(value => value === option)
+            && !['show', 'hide', 'full', 'clamp', '--global', '--session'].includes(option)) return []
+          if (scope && option.startsWith('--')) return []
+          const arg = scope ? `${scope} ${option}` : option
+          return [{ ...item, text: `/reasoning ${arg}`, display: arg }]
         })
         setMenu({ items, kind: 'reasoning' }); return
       }
       const parameter = !reference && result.replace_from !== undefined && result.replace_from > 1
       let items = result.items
-      if (!reference) {
+      if (!reference && catalog) {
         const invocation = manual ? '' : queryText
-        items = items.filter(item => parameter ? isSupported(catalog, invocation) : isSupported(catalog, item.text))
+        items = items.filter(item => {
+          if (parameter && canonicalCommand(catalog, invocation) === '/wake') return item.text.replace(/^\/wake\s+/, '') === 'status'
+          return isSupported(catalog, parameter ? invocation : item.text)
+        })
         if (manual === 'skills') items = items.filter(item => isSkill(catalog, item.text))
+        else if (!parameter) items = includeClientActions(catalog, items, queryText)
       }
       setMenu({ items, replaceFrom: result.replace_from })
-    }).catch(() => { if (current) setMenuError(modelMode ? '当前 BOT 的模型目录暂时无法读取，请重试。' : '原生补全暂时不可用，请重试。') }).finally(() => { if (current) setLoading(false) })
+    }).catch(() => { if (current) setMenuError(modelMode ? '暂时无法读取模型列表，请重试。' : '暂时无法显示输入建议，请重试。') }).finally(() => { if (current) setLoading(false) })
     return () => { current = false }
   }, [api, context.profile, context.sessionId, context.cwd, catalog, open, queryText, reference, manual, query, revision, modelMode, reasoningMode, catalogRevision])
 
@@ -172,6 +187,7 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
     const text = value.trim()
     historyCursor.current = null
     dictation.cancel()
+    setLocalNotice('')
     busy.current = true; setExecuting(true); setError(''); close()
     try {
       if (!looksLikeSlashCommand(text)) {
@@ -184,36 +200,130 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
           await onSubmit({ kind: 'message', text })
         }
       } else {
-        if (!catalog) throw new Error('原生命令目录尚未加载，请重试。')
+        if (!catalog) throw new Error('命令列表还未加载完成，请稍后重试。')
         const parsed = parseSlashCommand(text)
+        const retired = desktopRetiredSlashNotice(text, context.sessionId)
+        if (retired) {
+          if (onSystemNotice && context.sessionId) onSystemNotice(retired, commandName(text))
+          else setLocalNotice(retired)
+          onChange('')
+          return
+        }
         if (isSkill(catalog, text)) {
           if (isStreaming) throw new Error('请等待当前回复结束，或先停止回复。')
           collapse()
           await onSubmit({ kind: 'skill', text, command: parsed.name, arg: parsed.arg })
         } else {
           switch (canonicalCommand(catalog, text)) {
+            case '/pet':
+            case '/hatch':
+              setPetArg(canonicalCommand(catalog, text) === '/hatch' ? 'hatch ' + parsed.arg : parsed.arg)
+              onChange('')
+              break
+            case '/journey':
+              setJourneyOpen(true)
+              onChange('')
+              break
+            case '/skin': {
+              const notice = runSkinCommand(parsed.arg, context.profile)
+              if (onSystemNotice && context.sessionId) onSystemNotice(notice, '/skin')
+              else setLocalNotice(notice)
+              onChange('')
+              break
+            }
             case '/new':
-              if (parsed.arg) throw new Error('/new 不接受参数。请清除参数后重试。')
-              await onNewSession(); break
+              if (attachments.length) throw new Error('请先处理当前附件，再开始新会话。')
+              if (parsed.arg) await onNewSession(parsed.arg)
+              else await onNewSession()
+              break
             case '/model':
               if (isStreaming) throw new Error('请等待回复完成或停止后再切换模型。')
               parseModelCommandArg(parsed.arg)
               await onModelCommand(parsed.arg); modelCache.current = null; break
-            case '/reasoning':
-              if (!isSupported(catalog, text)) throw new Error('当前 BOT 没有提供原生 /reasoning 命令。')
-              if (isStreaming) throw new Error('请等待回复完成或停止后再调整思考强度。')
-              try { parseReasoningCommand(parsed.arg) } catch { throw new Error('请从下拉列表选择思考强度；显示模式、全局设置和其它参数尚未接入。') }
-              if (!onReasoningCommand) throw new Error('当前页面尚未接入思考强度设置。')
-              await onReasoningCommand(parseReasoningCommand(parsed.arg)); break
+            case '/reasoning': {
+              if (!isSupported(catalog, text)) throw new Error('当前助手不支持 /reasoning 命令。')
+              const reasoning = parseReasoningSlash(parsed.arg)
+              if (isStreaming && reasoning.kind === 'effort') throw new Error('请等待回复完成或停止后再调整思考强度。')
+              if (!onReasoningCommand) throw new Error('当前页面尚未接入思考设置。')
+              await onReasoningCommand(reasoning.text); break
+            }
             case '/stop':
               if (parsed.arg) throw new Error('/stop 不接受参数。')
-              if (!isStreaming) throw new Error('当前没有正在生成的回复。')
-              onStop(); break
-            case '/help': setManual('commands'); setQuery(''); break
+              if (onViewCommand && context.sessionId) {
+                const report = await onViewCommand('/stop', '')
+                if (mounted.current) {
+                  if (report) onSystemNotice?.(report, '/stop')
+                  onChange('')
+                }
+              } else {
+                if (!isStreaming) throw new Error('当前没有正在生成的回复。')
+                onStop()
+              }
+              break
+            case '/queue':
+            case '/steer': {
+              const action = canonicalCommand(catalog, text) === '/steer' ? 'steer' : 'queue'
+              if (!parsed.arg && !attachments.length) {
+                if (action === 'steer') throw new Error('请在 /steer 后输入要补充的内容。')
+                if (!context.sessionId) throw new Error('当前还没有会话，队列为空。')
+                const list = queued.map((entry, index) => {
+                  const preview = entry.text.trim().replace(/\s+/g, ' ').slice(0, 120)
+                  return String(index + 1) + '. ' + (entry.steering ? '引导 · ' : '') + (preview || '附件')
+                })
+                const summary = ['等待发送的消息：' + queued.length + ' 条', ...list].join('\n')
+                if (onSystemNotice) onSystemNotice(summary, '/queue')
+                else setLocalNotice(summary)
+                onChange('')
+                break
+              }
+              if (action === 'steer' && attachments.length) throw new Error('引导回复只接受文字。请移除附件或使用 /queue。')
+              collapse()
+              if (isStreaming) {
+                if (!onBusySend) throw new Error('当前会话无法排队，请等待回复完成后重试。')
+                await onBusySend(parsed.arg, awaitingInput ? 'queue' : action)
+              } else {
+                await onSubmit({ kind: 'message', text, body: parsed.arg })
+              }
+              break
+            }
+            case '/palette':
+              if (parsed.arg) throw new Error('/palette 不接受参数。')
+              onChange('')
+              setManual('commands'); setQuery(''); break
+            case '/help':
+              setManual('commands'); setQuery(parsed.arg.replace(/^\//, '')); break
             default: {
               const canonical = canonicalCommand(catalog, text)
-              if (commandRoute(catalog, text) !== 'backend') throw new Error(desktopSlashUnavailableMessage(canonical) ?? `${commandName(text)} 尚未接入当前界面，不会作为普通消息发送。`)
-              const outcome = await api.runCommand(context, text)
+              if (VIEW_COMMANDS.has(canonical)) {
+                if (['/branch', '/resume', '/profile'].includes(canonical) && attachments.length) throw new Error('请先处理当前草稿里的附件，再切换对话。')
+                if (!onViewCommand) throw new Error(`请在单聊中使用 ${canonical}。`)
+                const message = await onViewCommand(canonical, parsed.arg)
+                if (!mounted.current) return
+                if (message) onSystemNotice?.(message, canonical)
+                onChange('')
+                break
+              }
+              if (attachments.length && ['/undo', '/retry', '/compress', '/save'].includes(canonical)) {
+                throw new Error(`请先移除附件再执行 ${canonical}，以免遗漏附件。`)
+              }
+              if (isStreaming && ['/undo', '/retry', '/compress', '/rollback'].includes(canonical)) throw new Error('请等待当前回复结束，或先停止回复。')
+              if (context.newSession && ['/undo', '/retry', '/compress', '/rollback', '/history', '/save', '/browser', '/yolo', '/handoff', '/backup', '/wake'].includes(canonical)) throw new Error('请先打开已有会话，再执行这个命令。')
+              if (['/btw', '/bg'].includes(canonical) && !parsed.arg) throw new Error(`请在 ${canonical} 后输入内容。`)
+              if (canonical === '/title' && !parsed.arg && context.newSession) throw new Error('这段对话还没有标题。可以用 /new 标题 命名新会话。')
+              if (canonical === '/wake' && parsed.arg.trim().toLowerCase() !== 'status') {
+                throw new Error('请用 /wake status 查看唤醒状态。连续监听和启停需要官方 Desktop 的语音监听器。')
+              }
+              if (commandRoute(catalog, text) !== 'backend') throw new Error(desktopSlashUnavailableMessage(canonical) ?? (catalog.pairs.some(([name]) => canonicalCommand(catalog, name) === canonical)
+                ? `${canonical} 需要官方 Desktop 的专用界面。命令菜单会列出本机可用的操作，不会作为普通消息发送。`
+                : `当前命令目录里没有 ${commandName(text)}。请用 /help 查找命令，不会作为普通消息发送。`))
+              if ((attachments.length && ['/btw', '/bg'].includes(canonical)) || (!context.sessionId && context.newSession && !isStreaming)) {
+                collapse()
+                await onSubmit({ kind: 'command', text })
+                break
+              }
+              const outcome = await api.runCommand({ ...context, isCurrent: () => mounted.current }, text)
+              if (!mounted.current) return
+              await onCommandEffect?.(outcome, canonical)
               if (!mounted.current) return
               const emitNotice = (notice: string) => {
                 onSystemNotice?.(stripAnsi(notice), commandName(text))
@@ -224,7 +334,12 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
                 if (outcome.notice) emitNotice(outcome.notice)
                 if (isStreaming) throw new Error('请等待当前回复结束，再重新执行这个命令。')
                 collapse()
-                await onSubmit({ kind: 'prepared', text, prepared: outcome.prepared })
+                try {
+                  await onSubmit({ kind: 'prepared', text, prepared: outcome.prepared })
+                } catch (cause) {
+                  if (mounted.current && canonical === '/retry') update(outcome.prepared.displayText, outcome.prepared.displayText.length)
+                  throw cause
+                }
               }
             }
           }
@@ -251,13 +366,14 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
   }, [catalog, menu, reference])
   // Display, keyboard selection and active-descendant IDs share one grouped order.
   const options = useMemo(() => groups.flatMap(group => group.items), [groups])
-  const menuLoading = (!catalog && !catalogError) || loading || (Boolean(catalog) && catalogRevision !== revision)
+  const suggestionError = menuError || (reference ? '' : catalogError)
+  const menuLoading = loading || (!reference && ((!catalog && !catalogError) || (Boolean(catalog) && catalogRevision !== revision)))
   // Match Desktop's argStageEmpty: once a supported slash command is in its argument stage with no matching subcommands, hide the empty popover.
-  const argStageEmpty = Boolean(!manual && !reference && !modelMode && !reasoningMode && catalog && trigger && isSupported(catalog, trigger.text) && /\s/.test(trigger.text.trimStart()) && !menuLoading && !options.length && !catalogError && !menuError)
+  const argStageEmpty = Boolean(!manual && !reference && !modelMode && !reasoningMode && catalog && trigger && isSupported(catalog, trigger.text) && /\s/.test(trigger.text.trimStart()) && !menuLoading && !options.length && !suggestionError)
   const showMenu = open && !argStageEmpty
-  const selected = !menuLoading && !catalogError && !menuError ? options[active] : undefined
+  const selected = !menuLoading && !suggestionError ? options[active] : undefined
   const menuNote = menuLoading ? '补全加载中 · Enter 不会发送 · Esc 关闭'
-    : catalogError || menuError ? '补全暂不可用 · Enter 不会发送 · Esc 关闭'
+    : suggestionError ? '补全暂不可用 · Enter 不会发送 · Esc 关闭'
     : !selected ? '没有可选建议 · Enter 不会发送 · Esc 关闭'
     : selected.unavailable ? '此项暂不可用 · ↑ ↓ 选择其他项 · Esc 关闭'
     : '↑ ↓ 选择 · Enter 补全 · Esc 关闭 · 点击发送执行'
@@ -267,14 +383,14 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
   const renderOption = (item: NativeCompletion, index: number) => {
     const usage = catalog && !reference && !menu.kind ? commandUsage(catalog, (menu.replaceFrom ?? 0) > 1 ? queryText : item.text) : undefined
     const showUsage = Boolean(usage && usage.trim() !== (item.meta ?? '').trim())
-    return <li role="presentation" key={`${item.text}-${index}`}><button type="button" id={`${id}-option-${index}`} role="option" aria-selected={index === active} onMouseEnter={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} disabled={item.unavailable}><span><strong>{item.display || (reference ? item.text : item.text.startsWith('/') || (menu.replaceFrom ?? 0) > 1 ? item.text : `/${item.text}`)}</strong>{item.meta && <small>{item.meta}</small>}{item.current && <em className="native-composer-current">当前模型</em>}</span>{showUsage && <small>{usage}</small>}</button></li>
+    return <li role="presentation" key={`${item.text}-${index}`}><button type="button" id={`${id}-option-${index}`} role="option" aria-selected={index === active} onMouseEnter={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} disabled={item.unavailable}>{reference && item.kind === 'bot' && <Bot size={15} aria-hidden="true" />}<span><strong>{item.display || (reference ? item.text : item.text.startsWith('/') || (menu.replaceFrom ?? 0) > 1 ? item.text : `/${item.text}`)}</strong>{item.meta && <small>{item.meta}</small>}{item.current && <em className="native-composer-current">当前模型</em>}</span>{showUsage && <small>{usage}</small>}</button></li>
   }
   const tools = <div className="native-composer-tools" aria-label="输入辅助">
-      <AddMenu disabled={blocked} canAttach={Boolean(onAttachmentsChange)} onFiles={addFiles} onError={setError}
+      <AddMenu context={context} browseDirectory={api.browseDirectory} disabled={blocked} canAttach={Boolean(onAttachmentsChange)} onFiles={addFiles} onError={setError}
         onInsert={insertAtEnd} onUrl={insertUrl} />
       <button type="button" disabled={blocked} onClick={() => startManual('commands')} aria-expanded={manual === 'commands'} title="命令"><Slash size={14} /><span className="tool-label">命令</span></button>
       <button type="button" disabled={blocked} onClick={() => startManual('skills')} aria-expanded={manual === 'skills'} title="技能"><WandSparkles size={14} /><span className="tool-label">技能</span></button>
-      <button type="button" title="引用文件" disabled={blocked} onClick={() => { const pos = textarea.current?.selectionStart ?? value.length; const prefix = value.slice(0, pos); const insertion = `${prefix && !/\s$/.test(prefix) ? ' ' : ''}@`; update(prefix + insertion + value.slice(pos), pos + insertion.length, true) }}><AtSign size={14} /><span className="tool-label">引用文件</span></button>
+      <button type="button" title="提及 BOT 或引用文件" disabled={blocked} onClick={() => { const pos = textarea.current?.selectionStart ?? value.length; const prefix = value.slice(0, pos); const insertion = `${prefix && !/\s$/.test(prefix) ? ' ' : ''}@`; update(prefix + insertion + value.slice(pos), pos + insertion.length, true) }}><AtSign size={14} /><span className="tool-label">BOT 和文件</span></button>
     </div>
   const stopButton = <button type="button" className="send-button stop" aria-label="停止回复" onClick={onStop} disabled={disabled}><Square size={15} fill="currentColor" /></button>
   const busyLabel = busyAction === 'interrupt' ? '打断并发送' : busyAction === 'steer' ? '引导回复' : '排队发送'
@@ -313,9 +429,12 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
     {expanded && <header className="composer-expanded-head"><strong>{ariaLabel}</strong><button type="button" className="composer-expand" aria-label="收起输入框" title="收起（Esc）" onClick={collapse}><Minimize2 size={15} /></button></header>}
     {tools}
     {value === '?' && <ComposerHelp running={isStreaming} />}
+    {petArg !== undefined && <Pet profile={context.profile} sessionId={context.sessionId} request={api.request} argument={petArg} onClose={() => setPetArg(undefined)} />}
+    {journeyOpen && <Journey profile={context.profile} sessionId={context.sessionId} onClose={() => setJourneyOpen(false)} />}
+    {localNotice && <p role="status" className="composer-command-notice" style={{ whiteSpace: 'pre-wrap' }}>{localNotice}</p>}
     <AttachmentTray items={attachments} disabled={blocked} onRemove={id => onAttachmentsChange?.(attachments.filter(item => item.id !== id))} />
-    {showMenu && <div className="native-composer-menu">
-      <div className="native-composer-menu-head"><strong>{reference ? '引用工作目录中的文件' : modelMode ? '选择模型' : reasoningMode ? '选择思考强度' : manual === 'skills' ? '当前 BOT 的技能' : '命令与技能'}</strong><button type="button" onClick={close} aria-label="关闭输入辅助"><X size={14} /></button></div>
+    {showMenu && <div className={reference ? 'native-composer-menu is-reference' : 'native-composer-menu'}>
+      <div className="native-composer-menu-head"><strong>{reference ? '提及 BOT 或引用文件' : modelMode ? '选择模型' : reasoningMode ? '选择思考强度' : manual === 'skills' ? '当前 BOT 的技能' : '命令与技能'}</strong><button type="button" onClick={close} aria-label="关闭输入辅助"><X size={14} /></button></div>
       {manual && <input autoFocus aria-label={manual === 'skills' ? '搜索技能' : '搜索命令'} aria-autocomplete="list" aria-controls={`${id}-options`} aria-activedescendant={selected ? `${id}-option-${active}` : undefined} aria-describedby={`${id}-keyboard-note`} placeholder="输入关键词查找…" value={query} onChange={event => setQuery(event.target.value)} onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }} onBlur={() => { composing.current = false }} onKeyDown={event => {
         if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
         if (event.key === 'Escape') { event.preventDefault(); close(); textarea.current?.focus(); return }
@@ -323,16 +442,16 @@ function ScopedComposer({ value, onChange, onSubmit, onStop, onNewSession, onMod
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActive(index => options.length ? (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length : 0) }
         if (event.key === 'Enter') { event.preventDefault(); if (selected && !event.shiftKey) choose(selected) }
       }} />}
-      {(catalogError || menuError) && <div role="alert">{catalogError || menuError}<button type="button" onClick={() => setRevision(v => v + 1)}>重试补全</button></div>}
-      {menuLoading ? <p role="status">正在读取原生补全…</p> : <ul ref={suggestions} role="listbox" id={`${id}-options`} aria-label="输入建议">
+      {suggestionError && <div role="alert">{suggestionError}<button type="button" onClick={() => setRevision(v => v + 1)}>重试补全</button></div>}
+      {menuLoading ? <p role="status">正在查找输入建议…</p> : <ul ref={suggestions} role="listbox" id={`${id}-options`} aria-label="输入建议">
         {groups.map(group => group.label ? <li key={group.key} className="native-composer-group" role="group" aria-label={group.label}>
           <div className="native-composer-group-title" aria-hidden="true">{group.key === 'skills' ? <WandSparkles size={13} /> : <Slash size={13} />}<span>{group.label}</span><small>{group.items.length}</small></div>
           <ul role="presentation">{group.items.map((item, index) => renderOption(item, group.start + index))}</ul>
         </li> : group.items.map((item, index) => renderOption(item, group.start + index)))}
-        {!options.length && !menuError && !catalogError && <li className="native-composer-empty">没有匹配的{reference ? '引用' : modelMode ? '模型' : reasoningMode ? '思考强度' : '可用命令或技能'}。</li>}
+        {!options.length && !suggestionError && <li className="native-composer-empty">没有匹配的{reference ? '引用' : modelMode ? '模型' : reasoningMode ? '思考强度' : '可用命令或技能'}。</li>}
       </ul>}
       <p className="native-composer-hint">{menuNote}</p>
-      {catalog?.warning && <p role="status">{catalog.warning}</p>}
+      {!reference && catalog?.warning && <p role="status">{catalog.warning}</p>}
     </div>}
     <div className="composer native-composer-input">
       <div className="native-composer-main">

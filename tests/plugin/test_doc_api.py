@@ -390,6 +390,47 @@ class DocsApiTest(unittest.TestCase):
         ruguo = self.ok("search", query="如果", content=True)
         self.assertNotIn("如何从不会写到用AI跑出结果.md", [item["path"] for item in ruguo["items"]])
 
+    def test_vendored_jieba_odd_cjk_title_and_bm25_ranking(self):
+        file_index = api.store.file_index
+        doc_search = api.store.search
+
+        self.assertEqual(file_index.tokenizer_name(), "jieba")
+        self.assertGreater(doc_search._bm25_bonus(-17.0, 40.0), doc_search._bm25_bonus(-12.0, 40.0))
+        self.assertGreater(doc_search._bm25_bonus(-12.0, 40.0), doc_search._bm25_bonus(-5.0, 40.0))
+        self.assertGreater(doc_search._bm25_bonus(-17.0, 20.0), doc_search._bm25_bonus(-12.0, 20.0))
+
+        self.write("06 学生管理/初三 沈知远.md", "---\n_id: 01SZY0000001\n---\n初三男生，家长反馈数学进步明显。\n")
+        self.write("05 班级管理/第四期 初三秋季班/班级学生名单/沈知远.md", "---\n_id: 01SZY0000002\n---\n在班情况：在读。\n")
+        self.write("06 学生管理/初三 沈知远/01 学习档案/考试成绩.md", "---\n_id: 01SZY0000003\n---\n期中 91 分。\n")
+        self.write("笔记/纯正文命中.md", "---\n_id: 01SZY0000004\n---\n本周初三例会提到沈知远需要补画图步骤。\n")
+        self.write("笔记/仅初三.md", "---\n_id: 01SZY0000005\n---\n初三秋季班开课通知。\n")
+        img = self.root / "截图/2026-12-25_目录_初三沈知远_整理前扁平旧结构.png"
+        img.parent.mkdir(parents=True, exist_ok=True)
+        img.write_bytes(b"\x89PNG\r\n\x1a\n")
+        self.sync()
+
+        found = self.ok("search", query="沈知远初三", content=True)
+        paths = [item["path"] for item in found["items"]]
+        self.assertEqual(paths[0], "06 学生管理/初三 沈知远.md")
+        self.assertIn("截图/2026-12-25_目录_初三沈知远_整理前扁平旧结构.png", paths)
+        self.assertIn("05 班级管理/第四期 初三秋季班/班级学生名单/沈知远.md", paths)
+        self.assertIn("06 学生管理/初三 沈知远/01 学习档案/考试成绩.md", paths)
+        self.assertIn("笔记/纯正文命中.md", paths)
+        self.assertNotIn("笔记/仅初三.md", paths)
+        # 标题多词命中（初三 沈知远.md）高于路径+文件名命中，路径命中高于纯正文命中。
+        self.assertLess(
+            paths.index("06 学生管理/初三 沈知远.md"),
+            paths.index("05 班级管理/第四期 初三秋季班/班级学生名单/沈知远.md"),
+        )
+        self.assertLess(
+            paths.index("05 班级管理/第四期 初三秋季班/班级学生名单/沈知远.md"),
+            paths.index("笔记/纯正文命中.md"),
+        )
+        self.assertEqual(found["typeCounts"].get("md"), 4)
+        self.assertEqual(found["typeCounts"].get("image"), 1)
+        terms = set(found.get("queryTerms", []))
+        self.assertTrue({"沈知", "远", "初三"}.issubset(terms))
+
     def test_search_pagination_offset_and_has_more(self):
         for idx in range(5):
             self.write(f"笔记/分页文档{idx}.md", f"# 分页测试\n\n第 {idx} 篇内容。\n")

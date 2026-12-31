@@ -2,7 +2,7 @@
   "name": "daydayos",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
-  "version": "0.1.0",
+  "version": "0.9.0-beta.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,11 @@
     "test:plugin": "PYTHONPATH=\"${HERMES_AGENT_DIR:-$HOME/.hermes/hermes-agent}\" \"${HERMES_AGENT_DIR:-$HOME/.hermes/hermes-agent}/venv/bin/python\" -m unittest discover -s tests/plugin",
     "sync:hermes": "node scripts/sync-hermes-vendor.mjs",
     "desktop": "node scripts/desktop.mjs",
+    "runtime:prepare": "node scripts/runtime.mjs prepare",
+    "runtime:verify": "node scripts/runtime.mjs verify",
+    "dist:mac": "node scripts/desktop.mjs --dist=mac",
+    "dist:win": "node scripts/desktop.mjs --dist=win",
+    "dist:linux": "node scripts/desktop.mjs --dist=linux",
     "plugin": "node scripts/plugin.mjs",
     "test:comments-upstream": "vitest run -c vitest.upstream.config.mjs"
   },

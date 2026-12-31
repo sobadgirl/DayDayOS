@@ -1,6 +1,6 @@
 ---
 name: daydayos-doctor
-description: DayDayOS 的独立安装助手。帮助只有这个技能的用户从零安装 Hermes Agent 和 DayDayOS。用于安装前咨询、补齐 Python 或 Node 环境、修复安装和连接问题、编译桌面版或首次上手。无需预装 Hermes、DayDayOS 或其他技能。已装好后的具体功能和日常工作交给 daydayos。
+description: DayDayOS 的独立安装助手。帮助只有这个技能的用户从零安装 Hermes Agent 和 DayDayOS。用于安装前咨询、补齐 Python 或 Node 环境、修复 PowerShell 找不到 hermes 或启动了桌面程序、排查安装和连接问题、编译桌面版或首次上手。无需预装 Hermes、DayDayOS 或其他技能。已装好后的具体功能和日常工作交给 daydayos。
 ---
 
 # DayDayOS Doctor
@@ -22,7 +22,7 @@ description: DayDayOS 的独立安装助手。帮助只有这个技能的用户�
 ## 接到“帮我装好”就开始
 
 1. **准备目标电脑。** 确认工具能操作用户要用的电脑。按[环境与 Hermes](references/hermes.md)识别系统，检查 Git、Python、Node.js 和 npm。复用可用环境，缺的由你补齐。
-2. **先验收 Hermes Agent。** 在目标环境运行 `hermes doctor`，核实 Hermes 自己的 Python、核心依赖和命令确实可用。**失败或无法确认就停在这里，解决后复验。只看到版本号不算通过。**
+2. **先验收 Hermes Agent。** 在原生 Windows 上，先按 [PowerShell 验收](references/hermes.md#windows-powershell-验收)确保用户重新打开常用 PowerShell 后，直接输入 `hermes` 就能调用正确的 Agent 命令行。所有系统都要运行 `hermes doctor`，核实 Python、核心依赖和配置。**失败或无法确认，先修复再复验，不安装插件、不编译。**
 3. **再安装 DayDayOS。** 先验证构建环境中的 Node.js 和 npm，再按[插件与桌面](references/daydayos.md)取得源码、安装并验证插件。确认目标服务已加载插件，才进入桌面构建和使用。已有安装或只要求编译也遵守这个顺序，只补缺项。
 4. **把结果交给用户。** 验证能打开工作台、连上目标 Hermes。告诉他下次从哪里打开。想试用时，陪他做一个小任务，确认能收到并找回回复。把待本人操作或尚未验证的部分说清楚。
 

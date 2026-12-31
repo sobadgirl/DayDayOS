@@ -65,20 +65,9 @@ const ASSET_TABS: Array<{ id: AssetTab; label: string }> = [
 const DEFAULT_HUB_ENDPOINT = 'http://127.0.0.1:8080'
 
 function formatInstallSummary(kind: HubAssetItem['kind'], res: HubAssetInstallResponse): string {
-  const parts: string[] = []
-  const storePath = res.store_path || res.installed_path
-  const metaPath = res.meta_path || res.metadata_path
-  if (storePath) parts.push(`已安装至 ${storePath}`)
-  if (res.symlink_path) parts.push(`软链：${res.symlink_path}`)
-  if (metaPath) parts.push(`元数据：${metaPath}`)
-  if (res.config_path) parts.push(`配置：${res.config_path}`)
-  if (res.target_dir) parts.push(`已导出至 ${res.target_dir}`)
-  if (res.path && !storePath && !res.target_dir) parts.push(`路径：${res.path}`)
-  if (res.message) parts.push(res.message)
-  if (parts.length > 0) return parts.join('；')
-  if (kind === 'skill') return '已通过软链安装（~/.agents/skills/... + profile 软链 + ./daydayos-hub.json）。'
-  if (kind === 'profile') return '已将 daydayos-hub.id 写入目标 Profile config.yaml（不含密钥）。'
-  if (kind === 'template') return '模板文件已导出（未执行任何脚本）。'
+  if (kind === 'skill') return '已为所选助手安装技能。'
+  if (kind === 'profile') return '已关联所选助手。'
+  if (kind === 'template') return res.target_dir ? `模板已导出至 ${res.target_dir}` : '已导出模板文件。'
   return '操作完成。'
 }
 
@@ -353,7 +342,7 @@ export function HubsView({ localProjects, onOpenLocalProject }: HubsViewProps) {
         collab_enabled: true,
         sync_mode: 'auto',
       })
-      setNotice(`已将「${local.name}」绑定到 ${overview.hub.coordinate} / ${remote.name}（写入 .daydayos-hub.yaml，不含密钥）。`)
+      setNotice(`已将「${local.name}」绑定到 ${overview.hub.coordinate} / ${remote.name}。`)
       notifyHubBindingChange({ owner: local.ownerProfile, projectId: local.id, bound: true })
       if (onOpenLocalProject) {
         onOpenLocalProject(local)
@@ -683,36 +672,36 @@ export function HubsView({ localProjects, onOpenLocalProject }: HubsViewProps) {
                     </div>}
 
                     {activeTab === 'skills' && <div className="hub-install-box">
-                      <p className="hub-hint">安装位置：<code>~/.agents/skills/...</code>，在目标 Profile 建立软链并写入 <code>./daydayos-hub.json</code>。</p>
+                      <p className="hub-hint">选择要使用这个技能的助手。</p>
                       <div className="hub-bind-row">
                         <input
                           className="hub-bind-select"
                           list={profileDatalistId}
-                          aria-label={`选择安装 ${item.name} 的目标 Profile`}
-                          placeholder="目标 Profile（默认 default）"
+                          aria-label={`选择要安装 ${item.name} 的助手`}
+                          placeholder="选择助手，留空使用默认助手"
                           value={installProfiles[item.asset_id] ?? 'default'}
                           onChange={e => setInstallProfiles(prev => ({ ...prev, [item.asset_id]: e.target.value }))}
                         />
                         <button type="button" className="ghost-action" disabled={installingId === item.asset_id} onClick={() => void handleInstallAsset(item)}>
-                          <Download size={14} aria-hidden="true" />{installingId === item.asset_id ? '安装中…' : '安装（软链）'}
+                          <Download size={14} aria-hidden="true" />{installingId === item.asset_id ? '安装中…' : '安装技能'}
                         </button>
                       </div>
                       {installResults[item.asset_id] && <span className="hub-inline-result">{installResults[item.asset_id]}</span>}
                     </div>}
 
                     {activeTab === 'profiles' && <div className="hub-install-box">
-                      <p className="hub-hint">仅向目标 Profile 的 <code>config.yaml</code> 写入 <code>daydayos-hub.id</code>，不会写入任何密钥或令牌。</p>
+                      <p className="hub-hint">选择要与 Hub 关联的本机助手。</p>
                       <div className="hub-bind-row">
                         <input
                           className="hub-bind-select"
                           list={profileDatalistId}
-                          aria-label={`输入绑定 ${item.name} 的目标 Profile`}
-                          placeholder="目标 Profile 名称"
+                          aria-label={`选择要与 ${item.name} 关联的助手`}
+                          placeholder="助手名称"
                           value={installProfiles[item.asset_id] ?? 'default'}
                           onChange={e => setInstallProfiles(prev => ({ ...prev, [item.asset_id]: e.target.value }))}
                         />
                         <button type="button" className="ghost-action" disabled={installingId === item.asset_id} onClick={() => void handleInstallAsset(item)}>
-                          <Download size={14} aria-hidden="true" />{installingId === item.asset_id ? '处理中…' : '安装 / 绑定 ID'}
+                          <Download size={14} aria-hidden="true" />{installingId === item.asset_id ? '处理中…' : '关联助手'}
                         </button>
                       </div>
                       {installResults[item.asset_id] && <span className="hub-inline-result">{installResults[item.asset_id]}</span>}

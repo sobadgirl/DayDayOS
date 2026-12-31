@@ -330,8 +330,8 @@ export function HubPublishDialog(props: HubPublishDialogProps) {
 
             <p className="hb-ver-note">
               {props.kind === 'profile'
-                ? '同步时会把资产 ID 写入 config.yaml 的 daydayos-hub.id，并自动排除记忆、会话、密钥及外部软链技能（仅记录技能引用清单）。'
-                : '同步时会把资产 ID 写入 ./daydayos-hub.json，保留 agents/openai.yaml，不改动 SKILL.md；若为软链技能则打包其原始目录。'}
+                ? '同步时不会上传记忆、对话和密钥。外部技能只同步引用清单。'
+                : '如果技能链接到其他文件夹，会上传原文件夹中的内容。请确认其中没有私人文件。'}
             </p>
 
             {error && <p className="hb-ver-note is-error" role="alert">{error}</p>}

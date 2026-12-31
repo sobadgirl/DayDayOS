@@ -1,0 +1,22 @@
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Desktop installer to test
+        type: choice
+        default: windows-x64
+        options: [windows-x64, windows-arm64, macos-arm64, linux-x64, all]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    uses: ./.github/workflows/runtime.yml
+    with:
+      # A tagged release always runs the entire native matrix.
+      target: ${{ inputs.target || 'all' }}
+      package-desktop: true

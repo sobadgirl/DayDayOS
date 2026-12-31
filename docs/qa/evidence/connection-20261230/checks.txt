@@ -1,0 +1,49 @@
+DayDayOS 2026-12-30  /  e50ba84 + working tree  /  Node 22.22.3  /  Vitest 5.1.0
+
+Full suite, before final UX changes
+> vitest run --maxWorkers=4 --reporter=dot
+Test Files  7 failed | 158 passed | 1 skipped (166)
+Tests  22 failed | 1991 passed | 14 skipped (2027)
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > creates a tag from the directory on the native profile and reads it back after a reload
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > keeps an unsaved tag draft when leaving is declined, and leaves an untouched one without asking
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > restores the BOT connector-market subtab through section navigation and reload
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > opens a scheduler run as owner-scoped read-only history within the BOT automation route
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 工作空间 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 定时任务 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+Prior record matches  FAIL  tests/App.bot-management.test.tsx > App BOT management route and dirty integration > retains the 连接管理 draft when tab/BOT navigation is declined, then leaves after explicit cancellation
+Prior record matches  FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > checks the actual cross-owner runtime, retains the draft and adds only a quoted token without sending
+Prior record matches  FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > prepares a new project draft without native creation and sends its token only on explicit send
+Prior record matches  FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > appends to text edited while native verification was pending
+Prior record matches  FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > isolates new directory drafts from another directory and ordinary new chat, restoring each on return
+Prior record matches  FAIL  tests/App.file-reference.test.tsx > App opened file to native conversation draft > moves a directory reference draft into its created conversation and preserves it after a failed first send
+Prior record matches  FAIL  tests/BotProfileManagement.test.tsx > BOT profile management > loads full skill detail and separately toggles enablement and Agent-edit protection
+FAIL  tests/GroupCreatePanel.test.tsx > GroupCreatePanel > offers native seatable members only and creates under the chosen owner, not a selected member
+Prior record matches  FAIL  tests/connections-catalog-ui.test.tsx > connected and connector-market tabs > keeps the same native OAuth flow alive while switching tabs
+Prior record matches  FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > starts a profile-owned OAuth flow, offers its safe link, and cancels it on profile change
+Prior record matches  FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > rejects an unsafe OAuth link without rendering it
+Prior record matches  FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > reports a failed test without claiming a connection or exposing backend credential text
+Prior record matches  FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > hides URL userinfo, path and query tokens and does not offer OAuth for header auth
+Prior record matches  FAIL  tests/connections-mcp-ui.test.tsx > MCP native management UI > keeps an OAuth flow when native cancellation returns ok false
+Prior record matches  FAIL  tests/file-reference-button.test.tsx > adds a quoted reference to the current project draft without creating or sending anything
+Prior record matches  FAIL  tests/file-reference-button.test.tsx > preserves text edited during native verification and only inserts into the actual persisted identity
+
+Group creation rerun
+> vitest run tests/GroupCreatePanel.test.tsx --maxWorkers=1
+Test Files  1 passed (1)
+Tests  6 passed (6)
+
+Focused suite with two workers
+> vitest run tests/auth.test.ts tests/HermesAuthDialog.test.tsx tests/hermes-connection.test.tsx tests/App.lifecycle.test.tsx tests/BrandMark.test.tsx tests/page-layout.test.tsx tests/App.navigation.test.tsx tests/App.composer.test.tsx tests/desktop-local-connect.test.ts tests/desktop-webapp-auth.test.ts tests/gateway-client.test.ts --maxWorkers=2 --testTimeout=14000
+Test Files  1 failed | 10 passed (11)
+Tests  2 failed | 202 passed (204)
+FAIL  tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > shows full metadata, opens cwd files in place, and restores the selected file from the deep link
+FAIL  tests/App.navigation.test.tsx > ordinary conversation native metadata and file context > switches owner and cwd without retaining the previous file or directory in the URL
+
+Final focused suite with one worker
+> vitest run tests/auth.test.ts tests/HermesAuthDialog.test.tsx tests/hermes-connection.test.tsx tests/App.lifecycle.test.tsx tests/BrandMark.test.tsx tests/page-layout.test.tsx tests/App.navigation.test.tsx tests/App.composer.test.tsx tests/desktop-local-connect.test.ts tests/desktop-webapp-auth.test.ts tests/gateway-client.test.ts --maxWorkers=1 --testTimeout=14000
+Test Files  11 passed (11)
+Tests  204 passed (204)
+
+Plugin entry, unittest discover -s tests/plugin -p test_plugin_entry.py
+Ran 5 tests in 3.008s
+OK

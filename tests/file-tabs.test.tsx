@@ -82,11 +82,13 @@ const baseProps = (overrides: Partial<ImmersiveWorkspaceViewProps> = {}): Immers
 
 beforeEach(() => {
   localStorage.clear()
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   if (!HTMLElement.prototype.scrollTo) HTMLElement.prototype.scrollTo = vi.fn()
 })
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   localStorage.clear()
 })
 
@@ -192,6 +194,25 @@ describe('file-tabs state logic', () => {
     const afterCloseAll = closeFileTab(afterCloseLast.state, a.id)
     expect(afterCloseAll.nextPath).toBeNull()
     expect(afterCloseAll.state.tabs).toHaveLength(0)
+  })
+
+  it('第 31 个文件、空白页或外部路径不自动关闭未完成编辑，全部受保护时优先保稿', () => {
+    const paths = Array.from({ length: 30 }, (_, index) => '/chapter/' + index + '.md')
+    const full = paths.reduce((state, path) => openFileTab(state, path, { origin: 'tree', newTab: true }).state, createEmptyFileTabsState())
+    const protectedPaths = new Set(paths.slice(0, 2))
+    for (const next of [
+      openFileTab(full, '/more.md', { origin: 'tree', newTab: true, protectedPaths }).state,
+      openBlankFileTab(full, protectedPaths),
+      syncExternalFile(full, '/external.md', protectedPaths),
+    ]) {
+      expect(next.tabs).toHaveLength(30)
+      expect(next.tabs.slice(0, 3).map(tab => tab.path)).toEqual([paths[0], paths[1], paths[3]])
+      expect(getActiveFileTab(next)).toBe(next.tabs.at(-1))
+    }
+    const busy = openBlankFileTab(full, new Set(paths))
+    expect(busy.tabs).toHaveLength(31)
+    expect(getActiveFileTab(busy)?.path).toBeNull()
+    expect(syncExternalFile(busy, '/after-save.md').tabs).toHaveLength(30)
   })
 
   it('syncExternalFile、move 重命名同步与 localStorage 持久化正常', () => {
@@ -304,7 +325,7 @@ describe('ImmersiveWorkspaceView file tabs integration', () => {
     expect(tabsIn().map(t => t.textContent)).toEqual(['a-new.md'])
   })
 
-  it('多标签常驻实例：切回已打开标签不重新请求、不卸载编辑器，且保留各自视图模式与滚动位置', async () => {
+  it('近期标签切回时复用编辑器，且保留各自视图模式与滚动位置', async () => {
     const readFile = vi.fn(async (path: string) => fileDoc(path, `# ${path}\n\n${'正文行\n'.repeat(10)}`))
     const writeFile = vi.fn(async () => undefined)
     const tabIo = { identity: 1, readFile, writeFile }
@@ -463,7 +484,10 @@ describe('ImmersiveWorkspaceView file tabs integration', () => {
         tabsStorageKey="files:teacher:dir_path_display"
       />,
     )
+    // 项目和目录工作区各自读取同一路径，不复用上个工作区的正文或视图快照。
+    await screen.findByRole('textbox', { name: `编辑文件 ${projectFile}` }, { timeout: 3000 })
     const paneDir = container.querySelector<HTMLElement>(`[data-tab-path="${projectFile}"]`)!
+    expect(paneDir).not.toBe(paneProject)
     expect(paneDir.querySelector('header strong')!.textContent).toBe(projectFile)
     expect(paneDir.querySelector('header strong')!.getAttribute('title')).toBe(projectFile)
   })

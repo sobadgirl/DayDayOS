@@ -4,10 +4,11 @@ import { hasMessageContent, reasoningText } from '../../features/chat-messages/n
 import type { ChatHistoryPage, ChatToolCall, ChatMessage, QueuedPrompt, SessionResumeState, SessionPendingPrompt, SessionSubmitResult } from '../../domain/types'
 import type { CorrectionResult, CorrectionVerb } from '../../features/chat-composer/session-controls'
 import { queuedPrompts, type HermesDomainApi } from '../../services/gateway/domain-api'
+import { isSessionGoneError } from '../../services/gateway/session-errors'
 import type { HermesLiteGateway } from '../../services/gateway/client'
 
 export const conversationKey = (profile: string, id: string) => `${profile}:${id}`
-type SubmitOptions = { attachments?: { path: string; mime: string }[]; queued?: boolean }
+type SubmitOptions = { goalResume?: string; apiText?: string; attachments?: { path: string; mime: string }[]; queued?: boolean }
 export type ConversationThread = {
   messages: ChatMessage[]
   loading: boolean
@@ -26,7 +27,7 @@ export type ConversationThread = {
   loadingOlder?: boolean
   olderError?: string
 }
-type ConversationApi = Partial<Pick<HermesDomainApi, 'historyPage'>> & Pick<HermesDomainApi, 'resumeSession' | 'createSession' | 'interrupt' | 'history'> & Partial<Pick<HermesDomainApi, 'correct' | 'cancelQueued' | 'steerQueued' | 'replaceQueued'>> & { submit(profile: string, sessionId: string, text: string, options?: SubmitOptions): Promise<SessionSubmitResult | void> }
+type ConversationApi = Partial<Pick<HermesDomainApi, 'historyPage'>> & Pick<HermesDomainApi, 'resumeSession' | 'createSession' | 'interrupt' | 'history'> & Partial<Pick<HermesDomainApi, 'stopProcesses' | 'correct' | 'cancelQueued' | 'steerQueued' | 'replaceQueued'>> & { submit(profile: string, sessionId: string, text: string, options?: SubmitOptions): Promise<SessionSubmitResult | void> }
 type ConversationGateway = Pick<HermesLiteGateway, 'onEvent' | 'onState'>
 type Metadata = {
   profile: string
@@ -45,7 +46,7 @@ type Metadata = {
 }
 const blank = (): ConversationThread => ({ messages: [], loading: false, ready: false, running: false, error: '' })
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : String(cause)
-const relevant = new Set(['message.start', 'message.delta', 'message.interim', 'message.complete', 'error', 'session.info', 'session.replay_gap', 'reasoning.delta', 'reasoning.available', 'tool.start', 'tool.complete', 'tool.progress'])
+const relevant = new Set(['btw.complete', 'background.complete', 'message.start', 'message.delta', 'message.interim', 'message.complete', 'error', 'session.info', 'session.replay_gap', 'reasoning.delta', 'reasoning.available', 'tool.start', 'tool.complete', 'tool.progress'])
 const now = () => new Date().toISOString()
 const unknownExecution = 'Hermes 已接收请求，但执行结果不明。请先在 Hermes 官方客户端核实或处理该请求，避免重复发送。'
 let messageCounter = 0
@@ -68,6 +69,7 @@ export class ConversationController {
 
   constructor(private readonly api: ConversationApi, private readonly gateway: ConversationGateway, onChanged: (profile: string) => void | Promise<void> = () => {}) {
     this.onChanged = onChanged
+    this.stop = this.stop.bind(this)
   }
   getSnapshot = () => this.threads
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
@@ -284,7 +286,7 @@ export class ConversationController {
     }
     return messages
   }
-  create = async (profile: string, cwd?: string, options?: { model?: string; provider?: string; reasoning?: string }): Promise<{ id: string; runtimeSessionId?: string }> => {
+  create = async (profile: string, cwd?: string, options?: { title?: string; model?: string; provider?: string; reasoning?: string; serviceTier?: string }): Promise<{ id: string; runtimeSessionId?: string }> => {
     const epoch = this.epoch
     const created = await this.api.createSession(profile, { cwd, ...options })
     if (epoch !== this.epoch) throw new Error('连接已变化，请重新创建会话。')
@@ -302,7 +304,7 @@ export class ConversationController {
     this.changed(profile)
     return { id, runtimeSessionId: created.sessionId }
   }
-  send = async (profile: string, id: string, text: string, options?: { displayText?: string; attachments?: SubmitOptions['attachments'] }): Promise<void> => {
+  send = async (profile: string, id: string, text: string, options?: Omit<SubmitOptions, 'queued'> & { displayText?: string }): Promise<void> => {
     const { key, meta } = this.meta(profile, id)
     const current = this.threads[key]
     if (!text.trim()) return
@@ -314,8 +316,12 @@ export class ConversationController {
     const optimisticUser = message('user', options?.displayText ?? text)
     this.publish(key, { running: true, error: '', messages: [...current.messages, optimisticUser, message('assistant', '', true)] })
     try {
-      const receipt = options?.attachments?.length
-        ? await this.api.submit(profile, meta.runtimeId, text, { attachments: options.attachments })
+      const receipt = options?.attachments?.length || options?.apiText || options?.goalResume
+        ? await this.api.submit(profile, meta.runtimeId, text, {
+          ...(options.attachments?.length && { attachments: options.attachments }),
+          ...(options.goalResume && { goalResume: options.goalResume }),
+          ...(options.apiText && { apiText: options.apiText })
+        })
         : await this.api.submit(profile, meta.runtimeId, text)
       if (epoch === this.epoch && this.owns(key, meta)) {
         this.bindSubmittedUserRow(key, optimisticUser.id, receipt?.userRowId)
@@ -357,9 +363,9 @@ export class ConversationController {
     return { key, meta, thread, runtimeId: meta.runtimeId, epoch: this.epoch }
   }
   /** Add the next turn to Hermes' FIFO while the current one keeps running. */
-  enqueue = async (profile: string, id: string, text: string, options?: { attachments?: SubmitOptions['attachments'] }): Promise<void> => {
+  enqueue = async (profile: string, id: string, text: string, options?: Omit<SubmitOptions, 'queued'>): Promise<void> => {
     const { key, meta, runtimeId, epoch } = this.live(profile, id)
-    const receipt = await this.api.submit(profile, runtimeId, text, { queued: true, ...(options?.attachments?.length ? { attachments: options.attachments } : {}) })
+    const receipt = await this.api.submit(profile, runtimeId, text, { queued: true, ...(options?.apiText && { apiText: options.apiText }), ...(options?.attachments?.length ? { attachments: options.attachments } : {}) })
     if (epoch !== this.epoch || !this.owns(key, meta)) return
     const queue = this.threads[key]?.queue ?? []
     const admissionId = receipt?.admissionId
@@ -404,7 +410,10 @@ export class ConversationController {
     await this.api.replaceQueued(profile, runtimeId, admissionId, text, requestId)
     this.dropQueued(key, admissionId)
   }
-  stop = async (profile: string, id: string): Promise<void> => {
+  stop(profile: string, id: string): Promise<void>
+  stop(profile: string, id: string, intent: 'slash'): Promise<string>
+  async stop(profile: string, id: string, intent?: 'slash'): Promise<void | string> {
+    if (intent === 'slash') return this.stopFromCommand(profile, id)
     const { key, meta } = this.meta(profile, id)
     const thread = this.threads[key]
     if (!thread?.ready || !meta.runtimeId) throw new Error('会话尚未恢复，无法停止。')
@@ -417,6 +426,47 @@ export class ConversationController {
       throw cause
     }
   }
+
+  /** Desktop's /stop also stops the session's background work, independently of the turn. */
+  private async stopFromCommand(profile: string, id: string): Promise<string> {
+    const { key, meta, thread, runtimeId, epoch } = this.live(profile, id)
+    const current = () => epoch === this.epoch && this.owns(key, meta)
+    const generation = thread.executionGeneration
+    let sessionId = runtimeId
+    let turn: string
+    try {
+      const receipt = await this.api.interrupt(profile, sessionId, generation, 'slash').catch(async cause => {
+        // Only an explicit missing runtime permits a single recovery. Never replay an uncertain write.
+        if (!current() || !isSessionGoneError(cause)) throw cause
+        await this.ensure(profile, id, true)
+        if (!current() || !meta.runtimeId) throw cause
+        sessionId = meta.runtimeId
+        const recovered = this.threads[key]
+        if (generation !== undefined && recovered.executionGeneration !== generation) throw new Error('会话已进入另一轮回复。')
+        return this.api.interrupt(profile, sessionId, recovered.executionGeneration, 'slash')
+      })
+      sessionId = receipt.runtimeId ?? sessionId
+      if (receipt.status === 'idle' || receipt.executionState === 'idle') turn = '当前没有正在生成的回复。'
+      else if (receipt.interrupted === false || receipt.status === 'not_interrupted') turn = '当前回复未被中断。'
+      else if (receipt.interrupted || receipt.status === 'interrupted' || receipt.status === 'accepted' || receipt.executionState === 'running' || receipt.executionState === 'waiting') {
+        turn = '已请求停止当前回复。'
+      } else turn = '当前回复的停止结果未确认。'
+    } catch (cause) {
+      turn = '停止当前回复失败：' + errorText(cause)
+    }
+    if (!current() || !meta.runtimeId || (meta.runtimeId !== runtimeId && meta.runtimeId !== sessionId)) {
+      return turn + '\n会话连接已变化，已取消后续后台操作。'
+    }
+    if (!this.api.stopProcesses) return turn + '\n当前连接不支持停止后台任务。'
+    try {
+      const stopped = await this.api.stopProcesses(profile, sessionId)
+      const delegated = stopped.delegations === undefined ? '' : `，已中断 ${stopped.delegations} 个后台委派任务`
+      return `${turn}\n已停止 ${stopped.killed} 个后台进程${delegated}。`
+    } catch (cause) {
+      return turn + '\n停止后台任务失败：' + errorText(cause)
+    }
+  }
+
   private applyEvent(key: string, meta: Metadata, event: GatewayEvent, hydrating = false) {
     if (!this.owns(key, meta)) return
     const replayEpoch = event.replay_epoch ?? event.replayEpoch
@@ -431,6 +481,13 @@ export class ConversationController {
     const generation = event.execution_generation ?? (typeof payload.execution_generation === 'number' ? payload.execution_generation : undefined)
     if (generation !== undefined && current.executionGeneration !== undefined && generation < current.executionGeneration) return
     const executionGeneration = generation ?? current.executionGeneration
+    if (event.type === 'btw.complete' || event.type === 'background.complete') {
+      if (typeof payload.text !== 'string' || !payload.text.trim()) return
+      const label = event.type === 'btw.complete' ? '旁支回答' : '后台任务结果'
+      const task = typeof payload.task_id === 'string' ? payload.task_id : ''
+      this.appendNotice(meta.profile, meta.storedId, [label, task].filter(Boolean).join(' · ') + '\n' + payload.text)
+      return
+    }
     if (event.type === 'session.info') {
       const info = (payload.info && typeof payload.info === 'object' ? payload.info : payload) as Record<string, unknown>
       if (info.running === true || generation !== undefined && generation > (current.executionGeneration ?? -1)) ++meta.version

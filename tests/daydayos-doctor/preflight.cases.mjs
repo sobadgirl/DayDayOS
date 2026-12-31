@@ -42,3 +42,15 @@ test('discovered shims are never executed and never prove Hermes is installed', 
   const report = inventory(t, true)
   for (const name of names) assert.equal(report.tools[name].state, 'visible', name)
 })
+
+test('Windows PowerShell resolves the intended Agent before any CLI call', {
+  skip: windows ? false : 'requires native Windows PowerShell',
+}, () => {
+  const shell = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe')
+  const cases = fileURLToPath(new URL('./windows-command.cases.ps1', import.meta.url))
+  const run = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-File', cases], {
+    encoding: 'utf8', timeout: 20000,
+  })
+  assert.equal(run.status, 0, run.error?.message || run.stderr)
+  assert.match(run.stdout, /Windows command resolution checks passed/)
+})

@@ -1,10 +1,12 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
 import type { FileContent, FileItem } from '../domain/types'
+import { TabHoldContext, type TabHold } from '../features/file-tabs/tab-retention'
+import { useTabViewState, type TabViewSnapshot } from '../features/file-tabs/tab-view-state'
 import type { LiveFileIo } from '../features/live-file/sync-engine'
 import { httpStatusOf } from '../features/live-file/sync-engine'
 import type { LiveFileSource } from '../features/live-file/useLiveFile'
 import { binaryVisualKind } from '../features/viewers/kinds'
-import { createFileEditorState, ProjectFileEditorState } from './file-editor-state'
+import { ProjectFileEditorState } from './file-editor-state'
 import { FileEditor, type FileRoot } from './FileEditor'
 
 export type FileTabsIo = {
@@ -18,9 +20,7 @@ type EntryState = {
   file: FileContent | null
   loading: boolean
   error: string
-  revision: number
-  writes: number
-  io: (LiveFileIo & { close?: () => void }) | null
+  io: LiveFileIo
 }
 
 type ResidentTabEditorsProps = {
@@ -35,6 +35,7 @@ type ResidentTabEditorsProps = {
   agentSignal: string
   onOpenLink: (file: FileItem, options?: { newTab?: boolean }) => boolean | void
   onDirtyPathsChange: (dirtyPaths: string[]) => void
+  protectedPathsRef?: Ref<() => ReadonlySet<string>>
   tabIo?: FileTabsIo
   renderFileActions?: (file: FileContent, options: { unavailable: boolean; dirty: boolean }) => ReactNode
   movedFileEvent?: { version: number; mapPath: (path: string) => string }
@@ -46,7 +47,23 @@ type ResidentTabEditorsProps = {
   fallbackFileActions?: ReactNode
 }
 
-const SCROLL_SELECTOR = '.live-file-editor-slot, .file-reading-surface, .cm-scroller'
+/** 只限制编辑器实例，不限制标签数量。超出最近四个文件的未完成编辑额外保留。 */
+const RESIDENT_LIMIT = 4
+
+function createTabMemory(onReleased: () => void) {
+  let count = 0
+  const hold: TabHold = () => {
+    count++
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (--count === 0) onReleased()
+    }
+  }
+  return { snapshot: {} as TabViewSnapshot, hold, get held() { return count > 0 } }
+}
+type TabMemory = ReturnType<typeof createTabMemory>
 
 function createEntryIo(
   path: string,
@@ -89,6 +106,7 @@ function createEntryIo(
 
 function ResidentEditorPane({
   path,
+  memory,
   hidden,
   active,
   inheritOuterView,
@@ -107,6 +125,7 @@ function ResidentEditorPane({
   onDirtyChange,
 }: {
   path: string
+  memory: TabMemory
   hidden: boolean
   active: boolean
   inheritOuterView: boolean
@@ -114,7 +133,7 @@ function ResidentEditorPane({
   live?: LiveFileSource
   loading: boolean
   error: string
-  onRetry?: () => void
+  onRetry?: (path: string) => void
   contextKey: string
   previewProfile?: string
   previewFullscreen?: boolean
@@ -124,53 +143,11 @@ function ResidentEditorPane({
   onOpenLink: (target: string, options?: { newTab?: boolean }) => void
   onDirtyChange: (dirty: boolean) => void
 }) {
-  const paneRef = useRef<HTMLDivElement>(null)
-  const outerEditorState = useContext(ProjectFileEditorState)
-  const [editorState] = useState(() => {
-    const next = createFileEditorState()
-    if (inheritOuterView) {
-      const inherited = outerEditorState?.getSnapshot()
-      if (inherited?.markdownView) next.update(inherited)
-    }
-    return next
+  const { paneRef, editorState, handleScrollCapture } = useTabViewState({
+    path, hidden, inheritOuterView, loaded: Boolean(file), snapshot: memory.snapshot,
   })
-  useEffect(() => {
-    if (hidden || !outerEditorState || !inheritOuterView) return
-    return editorState.subscribe(() => {
-      outerEditorState.update(editorState.getSnapshot())
-    })
-  }, [hidden, outerEditorState, inheritOuterView, editorState])
-  const scrollCache = useRef(new WeakMap<Element, { top: number; left: number }>())
-  const wasHidden = useRef(hidden)
-
-  // display: none 可能让部分浏览器归零 scrollTop；在可见时记录，切回时还原。
-  useLayoutEffect(() => {
-    if (wasHidden.current && !hidden && paneRef.current) {
-      const restore = () => {
-        const root = paneRef.current
-        if (!root) return
-        root.querySelectorAll<HTMLElement>(SCROLL_SELECTOR).forEach(node => {
-          const saved = scrollCache.current.get(node)
-          if (!saved) return
-          node.scrollTop = saved.top
-          node.scrollLeft = saved.left
-        })
-      }
-      restore()
-      const frame = requestAnimationFrame(restore)
-      wasHidden.current = hidden
-      return () => cancelAnimationFrame(frame)
-    }
-    wasHidden.current = hidden
-  }, [hidden])
-
-  const handleScrollCapture = (event: React.UIEvent<HTMLDivElement>) => {
-    if (hidden) return
-    const target = event.target
-    if (target instanceof HTMLElement && target.matches(SCROLL_SELECTOR)) {
-      scrollCache.current.set(target, { top: target.scrollTop, left: target.scrollLeft })
-    }
-  }
+  // 仅绑定本窗格路径，避免旧 React 节点经回调继续引用父层整批文件内容。
+  const retry = useCallback(() => onRetry?.(path), [onRetry, path])
 
   return (
     <div
@@ -181,34 +158,40 @@ function ResidentEditorPane({
       onScrollCapture={handleScrollCapture}
     >
       <ProjectFileEditorState.Provider value={editorState}>
-        <FileEditor
-          file={file}
-          live={live}
-          onDirtyChange={onDirtyChange}
-          contextKey={contextKey}
-          loading={loading}
-          error={error}
-          onRetry={onRetry}
-          className="fw-file-editor"
-          headerActions={headerActions}
-          previewProfile={previewProfile}
-          previewFullscreen={previewFullscreen}
-          onPreviewFullscreenChange={onPreviewFullscreenChange}
-          defaultView="live"
-          displayRoots={displayRoots}
-          onOpenLink={onOpenLink}
-          active={active}
-        />
+        <TabHoldContext.Provider value={memory.hold}>
+          <FileEditor
+            file={file}
+            live={live}
+            onDirtyChange={onDirtyChange}
+            contextKey={contextKey}
+            loading={loading}
+            error={error}
+            onRetry={onRetry ? retry : undefined}
+            className="fw-file-editor"
+            headerActions={headerActions}
+            previewProfile={previewProfile}
+            previewFullscreen={previewFullscreen}
+            onPreviewFullscreenChange={onPreviewFullscreenChange}
+            defaultView="live"
+            displayRoots={displayRoots}
+            onOpenLink={onOpenLink}
+            active={active}
+          />
+        </TabHoldContext.Provider>
       </ProjectFileEditorState.Provider>
     </div>
   )
 }
 
-/**
- * 为已打开的文件标签保持常驻编辑实例：切换标签仅切换 hidden，不重新请求、不卸载编辑器，
- * 保留光标、滚动位置、撤销记录、阅读/编辑/源码模式以及冲突状态。
- */
-export function ResidentTabEditors({
+/** 旧实例销毁时仍要核对当前身份，禁止跨登录写入。 */
+export function ResidentTabEditors(props: ResidentTabEditorsProps) {
+  const identityRef = useRef(props.tabIo?.identity)
+  identityRef.current = props.tabIo?.identity
+  return <TabEditors key={JSON.stringify([props.fileContextKey, props.tabIo?.identity])} {...props} identityRef={identityRef} />
+}
+
+function TabEditors({
+  identityRef,
   paths,
   activePath,
   fileContextKey = '',
@@ -220,6 +203,7 @@ export function ResidentTabEditors({
   agentSignal,
   onOpenLink,
   onDirtyPathsChange,
+  protectedPathsRef,
   tabIo,
   renderFileActions,
   movedFileEvent,
@@ -229,9 +213,7 @@ export function ResidentTabEditors({
   fallbackError = '',
   fallbackRetry,
   fallbackFileActions,
-}: ResidentTabEditorsProps) {
-  const identityRef = useRef(tabIo?.identity)
-  identityRef.current = tabIo?.identity
+}: ResidentTabEditorsProps & { identityRef: { current: number | undefined } }) {
   const tabIoRef = useRef(tabIo)
   tabIoRef.current = tabIo
   const lastMoveVersion = useRef(movedFileEvent?.version ?? 0)
@@ -244,16 +226,34 @@ export function ResidentTabEditors({
   const [entries, setEntries] = useState<Record<string, EntryState>>({})
   const entriesRef = useRef(entries)
   entriesRef.current = entries
-  // 懒挂载：初始仅挂载当前激活标签；访问过的标签保持常驻以保留光标/滚动/撤销，关闭时移除。
+  // Set 插入顺序表示实际访问顺序，固定和拖动标签不改变最近使用顺序。
   const [mountedPaths, setMountedPaths] = useState<Set<string>>(() => {
     const initial = new Set<string>()
     if (activePath && paths.includes(activePath)) initial.add(activePath)
     return initial
   })
   const mountedPathsRef = useRef(mountedPaths)
-  mountedPathsRef.current = mountedPaths
-  const inFlightRef = useRef(new Set<string>())
+  const memories = useRef(new Map<string, TabMemory>())
+  const [releaseVersion, reconsider] = useReducer((n: number) => n + 1, 0)
+  const onReleased = useCallback(() => {
+    if (mountedPathsRef.current.size > RESIDENT_LIMIT) reconsider()
+  }, [])
+  const memoryFor = (path: string) => {
+    let memory = memories.current.get(path)
+    if (!memory) {
+      memory = createTabMemory(onReleased)
+      memories.current.set(path, memory)
+    }
+    return memory
+  }
+  const inFlightRef = useRef(new Map<string, LiveFileIo>())
   const dirtyPathsRef = useRef(new Set<string>())
+  // 达到 30 个标签时，标签栏也要跳过进行中的工作，但不额外触发导航确认。
+  useImperativeHandle(protectedPathsRef, () => () => {
+    const protectedPaths = new Set(dirtyPathsRef.current)
+    for (const [path, memory] of memories.current) if (memory.held) protectedPaths.add(path)
+    return protectedPaths
+  }, [])
   const [dirtySnapshot, setDirtySnapshot] = useState<string[]>([])
   const dirtyCallbackRef = useRef(onDirtyPathsChange)
   dirtyCallbackRef.current = onDirtyPathsChange
@@ -284,218 +284,132 @@ export function ResidentTabEditors({
     return handler
   }, [emitDirty])
 
-  const loadPath = useCallback((path: string, revision: number) => {
-    const ioConfig = tabIoRef.current
-    if (!ioConfig) return
-    const key = `${path}#${revision}`
-    if (inFlightRef.current.has(key)) return
-    inFlightRef.current.add(key)
-
-    const currentEntry = entriesRef.current[path]
-    const writeCountBefore = currentEntry?.writes ?? 0
-    const fileIo = currentEntry?.io ?? createEntryIo(path, ioConfig, identityRef, text => {
+  const ioFor = useCallback((path: string, config: FileTabsIo) => {
+    const io = createEntryIo(path, config, identityRef, text => {
+      if (!mountedRef.current) return
       setEntries(prev => {
         const existing = prev[path]
-        if (!existing || !existing.file) return prev
-        return {
-          ...prev,
-          [path]: {
-            ...existing,
-            writes: existing.writes + 1,
-            file: { ...existing.file, text },
-            loading: false,
-            error: '',
-          },
-        }
+        if (!existing?.file || existing.io !== io) return prev
+        return { ...prev, [path]: { ...existing, file: { ...existing.file, text } } }
       })
     })
+    return io
+  }, [identityRef])
 
-    setEntries(prev => {
-      const existing = prev[path]
-      return {
-        ...prev,
-        [path]: {
-          file: existing?.file ?? null,
-          loading: true,
-          error: '',
-          revision,
-          writes: existing?.writes ?? 0,
-          io: fileIo,
-        },
-      }
-    })
-
-    const readPromise = binaryVisualKind(path)
+  // 一次装载使用自己的 io 作为身份。同一路径回收再打开时，旧读写回执一律无效。
+  const loadPath = useCallback((path: string) => {
+    const config = tabIoRef.current
+    if (!config || inFlightRef.current.has(path)) return
+    const io = ioFor(path, config)
+    inFlightRef.current.set(path, io)
+    setEntries(prev => ({ ...prev, [path]: { file: null, loading: true, error: '', io } }))
+    const finish = (file: FileContent | null, error: string) => {
+      if (!mountedRef.current || inFlightRef.current.get(path) !== io) return
+      inFlightRef.current.delete(path)
+      setEntries(prev => prev[path]?.io !== io ? prev : {
+        ...prev, [path]: { file, loading: false, error, io },
+      })
+    }
+    const read = binaryVisualKind(path)
       ? Promise.resolve<FileContent>({ path, text: '', binary: true, truncated: false })
-      : ioConfig.readFile(path)
+      : config.readFile(path)
+    void read.then(file => finish(file, ''), cause => finish(null, cause instanceof Error ? cause.message : String(cause)))
+  }, [ioFor])
 
-    void readPromise.then(content => {
-      if (!mountedRef.current) return
-      setEntries(prev => {
-        const existing = prev[path]
-        if (!existing || existing.revision !== revision || existing.writes !== writeCountBefore) return prev
-        return {
-          ...prev,
-          [path]: {
-            ...existing,
-            file: content,
-            loading: false,
-            error: '',
-          },
-        }
-      })
-    }).catch(cause => {
-      if (!mountedRef.current) return
-      const message = cause instanceof Error ? cause.message : String(cause)
-      setEntries(prev => {
-        const existing = prev[path]
-        if (!existing || existing.revision !== revision || existing.writes !== writeCountBefore) return prev
-        return {
-          ...prev,
-          [path]: {
-            ...existing,
-            loading: false,
-            error: message,
-          },
-        }
-      })
-    }).finally(() => {
-      inFlightRef.current.delete(key)
-    })
-  }, [])
-
-  // 同步外部重命名/移动，让常驻实例跟着切换路径与读写目标。
-  useEffect(() => {
-    if (!movedFileEvent || movedFileEvent.version === lastMoveVersion.current) return
-    lastMoveVersion.current = movedFileEvent.version
-    const ioConfig = tabIoRef.current
-    if (dirtyPathsRef.current.size > 0) {
-      const nextDirty = new Set<string>()
-      for (const path of dirtyPathsRef.current) nextDirty.add(movedFileEvent.mapPath(path))
-      dirtyPathsRef.current = nextDirty
-      emitDirty()
-    }
-    setMountedPaths(prev => {
-      let moved = false
-      const next = new Set<string>()
-      for (const p of prev) {
-        const mapped = movedFileEvent.mapPath(p)
-        if (mapped !== p) moved = true
-        next.add(mapped)
-      }
-      if (!moved) return prev
-      mountedPathsRef.current = next
-      return next
-    })
-    if (!ioConfig) {
-      const nextFallback = new Map<string, { file: FileContent; io?: LiveFileSource['io'] | null }>()
-      for (const [path, cached] of fallbackCacheRef.current) {
-        const mapped = movedFileEvent.mapPath(path)
-        nextFallback.set(mapped, mapped === path ? cached : { ...cached, file: { ...cached.file, path: mapped } })
-      }
-      fallbackCacheRef.current = nextFallback
-      return
-    }
-    let migrated: Record<string, EntryState> | null = null
-    const current = entriesRef.current
-    let changed = false
-    const next: Record<string, EntryState> = {}
-    for (const [path, entry] of Object.entries(current)) {
-      const mapped = movedFileEvent.mapPath(path)
-      if (mapped === path) {
-        next[path] = entry
-        continue
-      }
-      changed = true
-      const nextIo = createEntryIo(mapped, ioConfig, identityRef, text => {
-        setEntries(latest => {
-          const existing = latest[mapped]
-          if (!existing || !existing.file) return latest
-          return {
-            ...latest,
-            [mapped]: { ...existing, writes: existing.writes + 1, file: { ...existing.file, text }, loading: false, error: '' },
-          }
-        })
-      })
-      next[mapped] = {
-        ...entry,
-        file: entry.file ? { ...entry.file, path: mapped } : null,
-        io: nextIo,
-      }
-    }
-    if (changed) {
-      migrated = next
-      entriesRef.current = migrated
-      setEntries(migrated)
-    }
-  }, [movedFileEvent, emitDirty])
-
-  // 为新打开的标签发起一次读取；关闭/替换掉的标签清理缓存并释放编辑器。
   const pathsKey = paths.join('\0')
+  const hasIo = Boolean(tabIo)
   useEffect(() => {
-    const keep = new Set(paths)
+    // 父组件在同一轮 effect 内更新标签路径，此处先按移动后的路径计算，避免误删快照。
+    const move = movedFileEvent && movedFileEvent.version !== lastMoveVersion.current ? movedFileEvent : null
+    const config = tabIoRef.current
+    const mapPath = move?.mapPath ?? ((path: string) => path)
+    const open = new Set(paths.map(mapPath))
+    const active = activePath && mapPath(activePath)
+    if (move) {
+      lastMoveVersion.current = move.version
+      memories.current = new Map(Array.from(memories.current, ([path, memory]) => [mapPath(path), memory]))
+      if (dirtyPathsRef.current.size > 0) {
+        dirtyPathsRef.current = new Set(Array.from(dirtyPathsRef.current, mapPath))
+        emitDirty()
+      }
+      if (!config) {
+        const moved = new Map<string, { file: FileContent; io?: LiveFileSource['io'] | null }>()
+        for (const [path, cached] of fallbackCacheRef.current) {
+          const mapped = mapPath(path)
+          moved.set(mapped, mapped === path ? cached : { ...cached, file: { ...cached.file, path: mapped } })
+        }
+        fallbackCacheRef.current = moved
+      }
+    }
+
+    const previous = mountedPathsRef.current
+    const recent = new Set(Array.from(previous, mapPath).filter(path => open.has(path)))
+    if (active && open.has(active)) {
+      recent.delete(active)
+      recent.add(active)
+    }
+    const oldest = Array.from(recent).slice(0, -RESIDENT_LIMIT)
+    for (const path of oldest) {
+      if (!memories.current.get(path)?.held && !dirtyPathsRef.current.has(path)) recent.delete(path)
+    }
+    const previousOrder = Array.from(previous)
+    if (recent.size !== previous.size || Array.from(recent).some((path, i) => path !== previousOrder[i])) {
+      mountedPathsRef.current = recent
+      setMountedPaths(recent)
+    }
+
     let dirtyChanged = false
-    for (const dirtyPath of [...dirtyPathsRef.current]) {
-      if (!keep.has(dirtyPath)) {
-        dirtyPathsRef.current.delete(dirtyPath)
-        dirtyHandlersRef.current.delete(dirtyPath)
+    for (const path of dirtyPathsRef.current) {
+      if (!open.has(path)) {
+        dirtyPathsRef.current.delete(path)
         dirtyChanged = true
       }
     }
     if (dirtyChanged) emitDirty()
-
-    setMountedPaths(prev => {
-      let changed = false
-      const next = new Set<string>()
-      for (const p of prev) {
-        if (keep.has(p)) next.add(p)
-        else changed = true
+    for (const path of memories.current.keys()) {
+      if (!open.has(path)) memories.current.delete(path)
+    }
+    for (const cache of [dirtyHandlersRef.current, fallbackCacheRef.current, inFlightRef.current]) {
+      for (const path of cache.keys()) {
+        if (!recent.has(path)) cache.delete(path)
       }
-      if (activePath && keep.has(activePath) && !next.has(activePath)) {
-        next.add(activePath)
+    }
+
+    // 同时释放正文和写入通道。移动中的未完成读取须在新路径重发。
+    const current = entriesRef.current
+    const next: Record<string, EntryState> = {}
+    let changed = false
+    for (const [path, entry] of Object.entries(current)) {
+      const mapped = mapPath(path)
+      if (!config || !recent.has(mapped)) {
         changed = true
+      } else if (mapped !== path) {
+        changed = true
+        if (entry.file) next[mapped] = { ...entry, file: { ...entry.file, path: mapped }, io: ioFor(mapped, config) }
+      } else {
+        next[path] = entry
       }
-      if (!changed) return prev
-      mountedPathsRef.current = next
-      return next
-    })
-
-    if (!tabIo) {
-      for (const cachedPath of [...fallbackCacheRef.current.keys()]) {
-        if (!keep.has(cachedPath)) fallbackCacheRef.current.delete(cachedPath)
-      }
-      return
     }
-
-    setEntries(prev => {
-      let removed = false
-      const next: Record<string, EntryState> = {}
-      for (const [path, entry] of Object.entries(prev)) {
-        if (keep.has(path)) next[path] = entry
-        else removed = true
-      }
-      return removed ? next : prev
-    })
-
-    // 懒加载：仅对已挂载或当前激活的标签发起读取，避免恢复历史标签时批量发请求。
-    for (const path of paths) {
-      if ((path === activePath || mountedPathsRef.current.has(path)) && !entriesRef.current[path]) loadPath(path, 0)
+    if (changed) {
+      entriesRef.current = next
+      setEntries(next)
     }
-  }, [pathsKey, activePath, tabIo, loadPath, emitDirty])
+    if (config) {
+      for (const path of recent) {
+        if (!next[path]) loadPath(path)
+      }
+    }
+  }, [pathsKey, activePath, hasIo, movedFileEvent, dirtySnapshot, releaseVersion, emitDirty, ioFor, loadPath])
 
-  // 无 tabIo 时（如组件测试或降级调用方），缓存每次传入的 fallbackFileContent。
-  if (!tabIo && fallbackFileContent?.path && paths.includes(fallbackFileContent.path)) {
-    fallbackCacheRef.current.set(fallbackFileContent.path, { file: fallbackFileContent, io: fallbackLiveFile })
+  // 降级调用方的正文由上层提供，切换途中不得将上个文件作为新文件显示。
+  if (!tabIo && activePath && fallbackFileContent?.path === activePath && paths.includes(activePath)) {
+    fallbackCacheRef.current.set(activePath, { file: fallbackFileContent, io: fallbackLiveFile })
   }
 
   const retryPath = useCallback((path: string) => {
-    if (!tabIo) {
-      fallbackRetry?.()
-      return
-    }
-    const nextRevision = (entriesRef.current[path]?.revision ?? 0) + 1
-    loadPath(path, nextRevision)
-  }, [tabIo, loadPath, fallbackRetry])
+    if (hasIo) loadPath(path)
+    else fallbackRetry?.()
+  }, [hasIo, loadPath, fallbackRetry])
 
   const openLinkCallback = useCallback((target: string, options?: { newTab?: boolean }) => {
     const item: FileItem = {
@@ -536,6 +450,7 @@ export function ResidentTabEditors({
           return (
             <ResidentEditorPane
               key={path}
+              memory={memoryFor(path)}
               path={path}
               hidden={!isActive}
               active={isActive}
@@ -544,7 +459,7 @@ export function ResidentTabEditors({
               live={live}
               loading={loading}
               error={error}
-              onRetry={() => retryPath(path)}
+              onRetry={retryPath}
               contextKey={fileContextKey}
               previewProfile={previewProfile}
               previewFullscreen={isActive ? previewFullscreen : false}
@@ -558,13 +473,14 @@ export function ResidentTabEditors({
         }
 
         const cached = fallbackCacheRef.current.get(path)
-        const file = cached?.file ?? (isActive ? fallbackFileContent ?? null : null)
-        const io = cached?.io ?? (isActive ? fallbackLiveFile : undefined)
+        const file = cached?.file ?? null
+        const io = cached?.io
         const live = io ? { io, signal: isActive ? agentSignal : undefined, active: isActive } : undefined
         const headerActions = isActive ? fallbackFileActions : undefined
         return (
           <ResidentEditorPane
             key={path}
+            memory={memoryFor(path)}
             path={path}
             hidden={!isActive}
             active={isActive}
@@ -573,7 +489,7 @@ export function ResidentTabEditors({
             live={live}
             loading={isActive ? fallbackLoading : false}
             error={isActive ? fallbackError : ''}
-            onRetry={isActive ? fallbackRetry : undefined}
+            onRetry={isActive && fallbackRetry ? retryPath : undefined}
             contextKey={fileContextKey}
             previewProfile={previewProfile}
             previewFullscreen={isActive ? previewFullscreen : false}

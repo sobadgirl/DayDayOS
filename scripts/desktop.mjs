@@ -8,8 +8,7 @@
  * The app is built for this machine only: no developer certificate, notarisation or auto update.
  */
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,6 +17,9 @@ const desktop = join(root, 'desktop')
 const windows = process.platform === 'win32', mac = process.platform === 'darwin'
 const npm = windows ? 'npm.cmd' : 'npm'
 const fail = message => { console.error(`\n${message}`); process.exit(1) }
+const target = process.argv.slice(2).find(arg => arg.startsWith('--dist='))?.slice(7)
+const host = mac ? 'mac' : windows ? 'win' : 'linux'
+if (target && target !== host) fail(`内置运行环境需要在目标平台上打包。当前环境可执行 npm run dist:${host}。`)
 
 const [major, minor] = process.versions.node.split('.').map(Number)
 if (major < 22 || major === 22 && minor < 12) fail(`需要 Node 22.12 或更高版本，当前是 ${process.versions.node}。`)
@@ -37,28 +39,13 @@ function install(label, directory) {
 
 install('安装网页依赖', root)
 install('安装桌面依赖（首次会下载 Electron）', desktop)
-run('构建网页', npm, ['run', 'build'], root)
-run('构建插件产物', npm, ['run', 'plugin'], root)
-// electron-builder v27 rejects `-c.extraResources[0]...` dot-path array flags; pass a temp config file instead
-// so desktop/package.json stays valid when copied into plugin-dist/daydayos/desktop/.
-const tempConfigDir = mkdtempSync(join(tmpdir(), 'daydayos-pack-'))
-try {
-  const pkg = JSON.parse(readFileSync(join(desktop, 'package.json'), 'utf8'))
-  const packConfig = join(tempConfigDir, 'electron-builder.json')
-  writeFileSync(packConfig, JSON.stringify({
-    ...pkg.build,
-    extraResources: [
-      { from: '../dist', to: 'web' },
-      { from: '../plugin-dist/daydayos', to: 'plugin' },
-    ],
-  }, null, 2))
-  run('打包应用', npm, ['run', 'pack', '--', '--config', packConfig], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
-} finally {
-  rmSync(tempConfigDir, { recursive: true, force: true })
-}
+// All entry points run the same desktop build:assets lifecycle before packaging.
+const extra = process.argv.includes('--isolated-output') ? ['--', '--config.directories.output=release/bundled'] : []
+run('打包应用', npm, ['run', target ? `dist:${target}` : 'pack', ...extra], desktop, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
+if (target) process.exit(0)
 
 const arch = process.arch === 'arm64' ? '-arm64' : ''
-const built = join(desktop, 'release', mac ? `mac${arch}/DayDayOS.app` : windows ? `win${arch}-unpacked/DayDayOS.exe` : `linux${arch}-unpacked/daydayos`)
+const built = join(desktop, 'release', extra.length ? 'bundled' : '', mac ? `mac${arch}/DayDayOS.app` : windows ? `win${arch}-unpacked/DayDayOS.exe` : `linux${arch}-unpacked/daydayos`)
 if (!existsSync(built)) fail(`打包结束但没有找到应用：${built}`)
 // As Hermes does for local rebuilds, an ad-hoc signature lets macOS run the freshly assembled bundle.
 if (mac) run('本机临时签名', 'codesign', ['--force', '--deep', '--sign', '-', built], root)

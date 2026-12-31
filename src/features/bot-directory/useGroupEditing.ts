@@ -111,6 +111,42 @@ export function useGroupEditing({ bots, request, onChanged, onDirtyChange }: Gro
     restoreFocus.current = true
     setEdit(null); setError('')
   }
+  function clearOutcome() {
+    if (active.current || verify) return
+    setOutcome(null); setError('')
+  }
+  function toggleCreateMember(bot: Bot) {
+    if (busy || !edit || edit.kind !== 'create') return
+    setError('')
+    const exists = edit.members.some(member => member.id === bot.id)
+    setEdit({ ...edit, members: exists ? edit.members.filter(member => member.id !== bot.id) : [...edit.members, bot] })
+  }
+  async function moveBotDirect(bot: Bot, target: DirectoryGroup | null) {
+    if (!api || active.current || verify) return false
+    const currentId = bot.sectionId ?? null
+    const targetId = target?.id ?? null
+    if (currentId === targetId) return true
+    const controller = new AbortController()
+    active.current = controller
+    setBusy(true); setError(''); setOutcome(null)
+    try {
+      const result = await api.moveBot(bot.id, target ? { id: target.id, name: target.name } : null, controller.signal, bot)
+      if (controller.signal.aborted) return false
+      if (result.snapshot) setReadback({ base: bots, data: result.snapshot })
+      setOutcome(result)
+      setVerify(Boolean(result.refreshError || result.failures.some(failure => failure.kind === 'unknown')))
+      try { await callbacks.current.onChanged?.() }
+      catch {
+        if (!controller.signal.aborted) { setVerify(true); setError('分组操作已结束，目录未能刷新。请重新核对分组。') }
+      }
+      return result.complete
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '分组未能保存，请重试。')
+      return false
+    } finally {
+      if (!controller.signal.aborted) { active.current = null; setBusy(false) }
+    }
+  }
   async function refresh() {
     if (!api || active.current) return
     const controller = new AbortController()
@@ -170,6 +206,6 @@ export function useGroupEditing({ bots, request, onChanged, onDirtyChange }: Gro
       if (!controller.signal.aborted) { active.current = null; setBusy(false) }
     }
   }
-  return { roster, groups, edit, setEdit, outcome, error, verify, busy, editable: Boolean(api), focusId, start, cancel, submit, refresh }
+  return { roster, groups, edit, setEdit, outcome, error, verify, busy, editable: Boolean(api), focusId, start, cancel, clearOutcome, toggleCreateMember, moveBotDirect, submit, refresh }
 }
 export type GroupEditing = ReturnType<typeof useGroupEditing>

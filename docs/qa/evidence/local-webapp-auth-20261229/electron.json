@@ -1,0 +1,92 @@
+{
+  "Hermes": "1.1.2",
+  "Electron": "44.9.3",
+  "platform": "macOS arm64",
+  "scope": "Isolated CLI, gateway, desktop main process and built renderer. No production account.",
+  "checks": {
+    "freshAndSessionRevocation": {
+      "ok": true,
+      "status": {
+        "connected": true,
+        "prompt": false,
+        "login": false,
+        "pluginMissing": false,
+        "localError": false,
+        "bridge": true,
+        "noWebappSessionKey": true
+      },
+      "sawPrompt": false,
+      "api": {
+        "me": 200,
+        "plugin": 200,
+        "readFile": true,
+        "target": true,
+        "loopbackIdentity": true
+      },
+      "outsideRequest": 401,
+      "outsideAfterReconnect": 401,
+      "socket": true,
+      "recovered": true,
+      "errors": 0,
+      "routes": [
+        "/api/health 200",
+        "/api/auth/me 401",
+        "/api/auth/me 200",
+        "/api/plugins/daydayos/health 200",
+        "/api/webapp/socket-ticket 200",
+        "/api/ws 101",
+        "/api/plugins/daydayos/health 200",
+        "/api/auth/me 200",
+        "/api/plugins/daydayos/health 200",
+        "/api/fs/stat 200",
+        "/api/health 200",
+        "/api/webapp/socket-ticket 401",
+        "/api/health 200",
+        "/api/auth/me 401",
+        "/api/auth/me 200",
+        "/api/webapp/socket-ticket 200",
+        "/api/ws 101",
+        "/api/plugins/daydayos/health 200"
+      ],
+      "ms": 7466
+    },
+    "lateGatewayAfterRetry": {
+      "ok": true,
+      "status": {
+        "connected": true,
+        "prompt": false,
+        "login": false,
+        "pluginMissing": false,
+        "localError": false,
+        "bridge": true,
+        "noWebappSessionKey": true
+      },
+      "sawPrompt": false,
+      "api": {
+        "me": 200,
+        "plugin": 200,
+        "readFile": true,
+        "target": true,
+        "loopbackIdentity": true
+      },
+      "outsideRequest": 401,
+      "socket": true,
+      "retry": true,
+      "errors": 0,
+      "routes": [
+        "/api/health 502",
+        "/api/health 200",
+        "/api/auth/me 401",
+        "/api/auth/me 200",
+        "/api/plugins/daydayos/health 200",
+        "/api/webapp/socket-ticket 200",
+        "/api/ws 101",
+        "/api/plugins/daydayos/health 200",
+        "/api/auth/me 200",
+        "/api/plugins/daydayos/health 200",
+        "/api/fs/stat 200"
+      ],
+      "ms": 16750
+    }
+  }
+}

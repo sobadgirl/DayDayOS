@@ -42,7 +42,7 @@ const HERMES_ATTACHED_MARKER_RE = /\r?\n\r?\n--- Attached Context ---\r?\n\r?\n(
 const HERMES_WARNINGS_MARKER_RE = /(?:^|\r?\n\r?\n)--- Context Warnings ---[\s\S]*$/
 const HERMES_CONTEXT_REF_RE = /@(?:file|folder|url|image|tool|terminal):(?:"[^"\n]+"|'[^'\n]+'|`[^`\n]+`|\S+)/g
 
-function stripHermesAttachedContext(text: string): string {
+export function stripHermesAttachedContext(text: string): string {
   const marker = HERMES_ATTACHED_MARKER_RE.exec(text)
   if (!marker || marker.index === undefined) return text
   const visibleText = text.slice(0, marker.index).replace(HERMES_WARNINGS_MARKER_RE, '').trim()

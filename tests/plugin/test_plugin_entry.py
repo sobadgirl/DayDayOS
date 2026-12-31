@@ -20,6 +20,23 @@ SPEC.loader.exec_module(plugin_entry)
 
 
 class PluginEntryTest(unittest.TestCase):
+    def test_webapp_opens_daydayos_without_guessing_browser_login_methods(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        settings = SimpleNamespace(enabled=True, bind=("127.0.0.1", 49191), public_url=None)
+        output = StringIO()
+        with patch("gateway.webapp_listener.webapp_settings", return_value=settings), \
+                patch.object(plugin_entry, "_status", return_value=200), \
+                patch.object(plugin_entry.urllib.request, "urlopen") as probe, \
+                patch.object(plugin_entry.webbrowser, "open") as launch, redirect_stdout(output):
+            plugin_entry._webapp(SimpleNamespace(no_open=False))
+        launch.assert_called_once_with("http://127.0.0.1:49191" + plugin_entry.WEB_PATH)
+        probe.assert_not_called()
+        self.assertNotIn("密码", output.getvalue())
+
     def test_register_exposes_cli_skills_and_prompt_section(self):
         manager = PluginManager()
         manifest = PluginManifest(
