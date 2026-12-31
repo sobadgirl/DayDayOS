@@ -106,8 +106,10 @@ export function syncSkillsToAgentsDir(skillsSourceDir, agentsSkillsDir = join(ho
       skipped.push(entry.name)
       continue
     }
+    // Exclusive mkdirSync guarantees destSkillDir is brand-new and empty; Node 24 cpSync
+    // rejects an already-created destination directory when errorOnExist is true.
     mkdirSync(destSkillDir, { mode: 0o700 })
-    cpSync(sourceSkillDir, destSkillDir, { recursive: true, force: false, errorOnExist: true, filter: shouldCopyPluginFile })
+    cpSync(sourceSkillDir, destSkillDir, { recursive: true, force: true, filter: shouldCopyPluginFile })
     stripIdsInDir(destSkillDir)
     synced += 1
   }

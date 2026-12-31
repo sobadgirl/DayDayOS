@@ -7,7 +7,20 @@ import subprocess
 import sys
 
 
+def _force_utf8_stdio():
+    # Upstream desktop_toolchain launches the cached Python with -I, which ignores
+    # PYTHONUTF8/PYTHONIOENCODING. Reconfigure stdio in-process so Windows cp1252
+    # consoles do not crash printing progress arrows such as "\u2192".
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def stage(source, work, cache, out, commit):
+    _force_utf8_stdio()
     # Called inside the upstream PM interpreter with isolated HOME and tool store.
     from scripts.bundles.desktop_toolchain import prepare_tools
     from scripts.bundles.native import finish_native, prepare_native
@@ -35,6 +48,7 @@ def stage(source, work, cache, out, commit):
 
 
 if __name__ == "__main__":
+    _force_utf8_stdio()
     worker = sys.argv[1] == "--request"
     request = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")) if worker else sys.argv[1:]
     source, work, cache, out = [Path(p).resolve() for p in request[:4]]
